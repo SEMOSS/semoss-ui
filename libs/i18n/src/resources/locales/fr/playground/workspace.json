@@ -187,6 +187,21 @@
 		"running": "Examen de votre boîte de réception et préparation des brouillons de réponse.",
 		"failed": "L’examen de la boîte de réception n’a pas pu aboutir"
 	},
+	"personaTeams": {
+		"addTitle": "Ajouter {{files}} à ce persona ?",
+		"chooseTitle": "Choisir {{files}} pour le nouveau persona ?",
+		"adding": "Ajout de fichiers",
+		"choosing": "Sélection de fichiers",
+		"added": "Vous avez ajouté {{files}} à ce persona.",
+		"chose": "Vous avez choisi {{files}} pour le nouveau persona. La sélection sera ajoutée à la création du persona.",
+		"failed": "Impossible d’enregistrer {{files}}.",
+		"skipped": "La copie de {{files}} a été ignorée pour éviter les doublons dans ce persona.",
+		"skippedChosen": "La sélection de {{files}} a été ignorée pour éviter les doublons dans vos choix.",
+		"add": "Ajouter",
+		"choose": "Choisir",
+		"keepOpen": "Gardez cette page ouverte jusqu’à la fin de la copie des fichiers.",
+		"copyingFrom": "Copie des fichiers depuis « {{location}} ». Gardez cette page ouverte."
+	},
 	"personaSearch": {
 		"description": "Décrivez ce que ce persona doit savoir. Recherchez dans Outlook, les conversations Teams, OneDrive et les fichiers Teams, puis choisissez les résultats à ajouter.",
 		"signIn": "Connectez-vous à Microsoft 365 pour effectuer une recherche dans les sources sélectionnées.",

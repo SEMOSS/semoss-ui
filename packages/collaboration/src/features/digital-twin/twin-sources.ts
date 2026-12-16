@@ -44,8 +44,9 @@ export const TWIN_SOURCES = {
 	"teams-files": {
 		label: "Teams files",
 		icon: TeamsFilesIcon,
-		description:
-			"The files of a Teams channel. Choose a team and a channel, then save a file to add it to this persona.",
+		get description() {
+			return getI18n().t("connectors:teams.filesHelp");
+		},
 	},
 } as const;
 

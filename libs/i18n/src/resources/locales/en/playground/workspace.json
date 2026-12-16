@@ -186,6 +186,21 @@
 		"running": "Reviewing your inbox and preparing reply drafts.",
 		"failed": "The inbox review could not be completed"
 	},
+	"personaTeams": {
+		"addTitle": "Add {{files}} to This Persona?",
+		"chooseTitle": "Choose {{files}} for the New Persona?",
+		"adding": "Adding Files",
+		"choosing": "Choosing Files",
+		"added": "Added {{files}} to this persona.",
+		"chose": "Chose {{files}} for the new persona. They are added when the new persona is created.",
+		"failed": "Could not save {{files}}.",
+		"skipped": "Skipped {{files}} already in this persona.",
+		"skippedChosen": "Skipped {{files}} you already chose.",
+		"add": "Add",
+		"choose": "Choose",
+		"keepOpen": "Keep this page open until the files finish copying.",
+		"copyingFrom": "Copying files from “{{location}}”. Keep this page open."
+	},
 	"personaSearch": {
 		"description": "Describe what this persona should know. Search Outlook, Teams chats, OneDrive and Teams files, then choose which results to add.",
 		"signIn": "Sign in to Microsoft 365 to search your selected sources.",

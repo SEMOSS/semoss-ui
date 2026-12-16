@@ -25,17 +25,17 @@ import type { TwinFolderAdd } from "./use-twin-folder-add";
 interface TwinFolderAddDialogProps {
 	/** The folder that waits for a go-ahead, and the run that goes through it. */
 	folderAdd: TwinFolderAdd;
-	/** Takes one conversation saved into the page's files; resolves to whether it is in. */
+	/** Takes one item saved into the page's files; resolves to whether it is in. */
 	onAdd: (file: ConnectorSavedFile) => Promise<boolean>;
 	/** Who can read what is taken, as a sentence; left out where that cannot be said yet. */
 	audience?: string;
-	/** How full the persona is, kept up as the run goes; left out where nothing holds the conversations yet. */
+	/** How full the persona is, kept up as the run goes; omitted during creation. */
 	storage?: TwinStorage;
 }
 
 /**
- * Previews a whole Outlook folder, optionally including its subfolders, before
- * adding its conversations to a persona. Once confirmed it stays open as the
+ * Reviews a Teams selection or an Outlook folder before saving. Teams includes
+ * all subfolders automatically. Once confirmed the dialog shows the
  * run's progress with a way to stop it. While it runs it cannot be dismissed,
  * so nothing else on the page starts in the middle of it.
  */
@@ -50,31 +50,88 @@ export function TwinFolderAddDialog({
 	const previousFocus = useRef<HTMLElement | null>(null);
 	const {
 		selection,
-		subfolders,
+		preview,
 		setIncludeSubfolders,
 		progress,
+		isNew,
 		words,
 		start,
 		stop,
 		cancel,
 	} = folderAdd;
 	if (!selection) return null;
-	const count = selection.threads.length;
-	const hasPreview = !subfolders || subfolders.status === "ready";
-	const countLabel =
-		hasPreview && count > 0
-			? `${count.toLocaleString()} ${count === 1 ? "Conversation" : "Conversations"}`
-			: "Conversations";
+	const count = selection.items.length;
+	const hasPreview = !preview || preview.status === "ready";
+	const isMail = selection.scope === "mail";
 	const isRunning = progress !== null;
-	const standalone = selection.threads.filter(
-		(thread) => "messageId" in thread,
-	).length;
-	const conversationScope =
-		standalone === count
-			? "In the Online Archive each email is a conversation of its own: its replies in your other folders are not brought along."
-			: standalone > 0
-				? t("mail.mixedConversationScope")
-				: "Each conversation is taken whole, with its emails in your other folders.";
+	const { folderName, held } = selection;
+	let title: string;
+	let description: string;
+	let heldText: string;
+	let conversationScope: string;
+	if (isMail) {
+		const label =
+			hasPreview && count > 0
+				? `${count.toLocaleString()} ${count === 1 ? "Conversation" : "Conversations"}`
+				: "Conversations";
+		title = isRunning
+			? `${words.doing} Conversations`
+			: `${words.verb} ${label} ${words.whereTitle}?`;
+		if (isRunning) {
+			description = `From "${folderName}". Keep this page open until it is done.`;
+		} else if (selection.wholeFolders) {
+			description = t(
+				preview
+					? "mail.wholeFoldersWithSubfolders"
+					: "mail.wholeFoldersScope",
+				{ folders: folderName },
+			);
+		} else {
+			description = preview
+				? t("mail.subfolderScope", { folder: folderName })
+				: `Every conversation in "${folderName}", as the list is searched and narrowed now.`;
+		}
+		const are = held === 1 ? "is" : "are";
+		heldText = `${held.toLocaleString()} more ${are} already ${words.held} and ${are} skipped.`;
+		const standalone = selection.items.filter(
+			(thread) => "messageId" in thread,
+		).length;
+		conversationScope =
+			standalone === count
+				? "In the Online Archive each email is a conversation of its own: its replies in your other folders are not brought along."
+				: standalone > 0
+					? t("mail.mixedConversationScope")
+					: "Each conversation is taken whole, with its emails in your other folders.";
+	} else {
+		const files =
+			count > 0 ? t("teams.fileTitle", { count }) : t("teams.filesLabel");
+		title = isRunning
+			? t(
+					isNew
+						? "workspace:personaTeams.choosing"
+						: "workspace:personaTeams.adding",
+				)
+			: t(
+					isNew
+						? "workspace:personaTeams.chooseTitle"
+						: "workspace:personaTeams.addTitle",
+					{ files },
+				);
+		description = t(
+			isRunning
+				? "workspace:personaTeams.copyingFrom"
+				: `teams.${selection.scope}Scope`,
+			{ location: folderName },
+		);
+		heldText = t(
+			isNew
+				? "workspace:personaTeams.skippedChosen"
+				: "workspace:personaTeams.skipped",
+			{
+				files: t("teams.fileCount", { count: held }),
+			},
+		);
+	}
 	return (
 		<Dialog
 			open
@@ -105,25 +162,10 @@ export function TwinFolderAddDialog({
 			>
 				<DialogHeader>
 					<DialogTitle className="wrap-anywhere" aria-live="polite">
-						{isRunning
-							? `${words.doing} Conversations`
-							: `${words.verb} ${countLabel} ${words.whereTitle}?`}
+						{title}
 					</DialogTitle>
 					<DialogDescription className="max-h-24 overflow-y-auto wrap-anywhere">
-						{isRunning
-							? `From "${selection.folderName}". Keep this page open until it is done.`
-							: selection.wholeFolders
-								? t(
-										subfolders
-											? "mail.wholeFoldersWithSubfolders"
-											: "mail.wholeFoldersScope",
-										{ folders: selection.folderName },
-									)
-								: subfolders
-									? t("mail.subfolderScope", {
-											folder: selection.folderName,
-										})
-									: `Every conversation in "${selection.folderName}", as the list is searched and narrowed now.`}
+						{description}
 					</DialogDescription>
 				</DialogHeader>
 				{!isRunning && folderAdd.canIncludeSubfolders && (
@@ -133,7 +175,7 @@ export function TwinFolderAddDialog({
 					>
 						<Checkbox
 							id={includeId}
-							checked={subfolders !== null}
+							checked={preview !== null}
 							onCheckedChange={(checked) =>
 								void setIncludeSubfolders(checked === true)
 							}
@@ -155,17 +197,27 @@ export function TwinFolderAddDialog({
 								` · ${progress.failed.toLocaleString()} could not be taken`}
 						</P>
 					</div>
-				) : subfolders?.status === "loading" ? (
+				) : preview?.status === "loading" ? (
 					<output className="text-muted-foreground flex items-center gap-2 text-sm">
 						<Spinner aria-hidden="true" />
-						{t("mail.readingSubfolders")}
+						{t(
+							isMail
+								? "mail.readingSubfolders"
+								: "teams.readingFiles",
+						)}
 					</output>
-				) : subfolders?.status === "error" ? (
+				) : preview?.status === "error" ? (
 					<Alert variant="destructive">
-						<AlertTitle>{t("mail.subfoldersLoadError")}</AlertTitle>
+						<AlertTitle>
+							{t(
+								isMail
+									? "mail.subfoldersLoadError"
+									: "teams.filesLoadError",
+							)}
+						</AlertTitle>
 						<AlertDescription>
-							{t(`errors.${subfolders.error.kind}`, {
-								message: subfolders.error.message,
+							{t(`errors.${preview.error.kind}`, {
+								message: preview.error.message,
 							})}
 							<Button
 								type="button"
@@ -179,25 +231,29 @@ export function TwinFolderAddDialog({
 					</Alert>
 				) : (
 					<ul className="flex list-disc flex-col gap-1.5 ps-5 text-sm">
-						{count === 0 && <li>{t("mail.noNewConversations")}</li>}
-						{selection.held > 0 && (
+						{count === 0 && (
 							<li>
-								{selection.held.toLocaleString()} more{" "}
-								{selection.held === 1 ? "is" : "are"} already{" "}
-								{words.held} and{" "}
-								{selection.held === 1 ? "is" : "are"} skipped.
+								{t(
+									isMail
+										? "mail.noNewConversations"
+										: "teams.noNewFiles",
+								)}
 							</li>
 						)}
-						{selection.isCapped && (
+						{!isMail && selection.skipped > 0 && (
+							<li>{t("teams.skippedItems")}</li>
+						)}
+						{held > 0 && <li>{heldText}</li>}
+						{isMail && selection.isCapped && (
 							<li>
 								{selection.wholeFolders
 									? t("mail.wholeFoldersLimit")
-									: subfolders
+									: preview
 										? t("mail.subfolderLimit")
 										: "The folder holds more than these. Narrow the list by sender or date to take the rest."}
 							</li>
 						)}
-						{count > 0 && (
+						{isMail && count > 0 && (
 							<li>
 								{conversationScope}{" "}
 								{t("mail.attachmentsExcluded")}
@@ -206,8 +262,9 @@ export function TwinFolderAddDialog({
 						{audience && <li>{audience}</li>}
 						{count > 0 && (
 							<li>
-								Each takes a few seconds. Keep this page open
-								until it is done.
+								{isMail
+									? "Each takes a few seconds. Keep this page open until it is done."
+									: t("workspace:personaTeams.keepOpen")}
 							</li>
 						)}
 					</ul>
@@ -231,14 +288,20 @@ export function TwinFolderAddDialog({
 								variant="outline"
 								onClick={cancel}
 							>
-								Cancel
+								{t("common:buttons.cancel")}
 							</Button>
 							<Button
 								type="button"
 								disabled={!hasPreview || count === 0}
 								onClick={() => void start(onAdd)}
 							>
-								{words.verb}
+								{isMail
+									? words.verb
+									: t(
+											isNew
+												? "workspace:personaTeams.choose"
+												: "workspace:personaTeams.add",
+										)}
 								{hasPreview && ` ${count.toLocaleString()}`}
 							</Button>
 						</>

@@ -106,9 +106,10 @@ const GROUPS: TopicPlaceGroup[] = [
 		places: [
 			TWIN_FINDER,
 			{ id: "wiki", ...PLACES.wiki },
-			...Object.entries(TWIN_SOURCES).map(([id, source]) => ({
+			...Object.entries(TWIN_SOURCES).map(([id, { label, icon }]) => ({
 				id,
-				...source,
+				label,
+				icon,
 			})),
 		],
 	},
@@ -122,8 +123,8 @@ const GROUPS: TopicPlaceGroup[] = [
  * and the page then copies it into the twin. After an email, its attachments
  * can be added in one go. Where the server can read transcripts, the calendar
  * marks the meetings that have one, and an opened meeting offers its
- * transcript on its own. The Outlook list can be taken whole with Select All,
- * after a go-ahead. A list marks what the twin already holds a copy of,
+ * transcript on its own. Select All previews Outlook conversations or Teams
+ * files before copying. A list marks what the twin already holds a copy of,
  * whenever it was added. The copy is a snapshot: its Updates place lists the
  * copies whose original has changed since, and nothing is written over one
  * until the owner chooses. The header says how full the twin is against the
@@ -149,7 +150,7 @@ export function TwinContents() {
 	const contents = useTwinRead(readContents);
 	// what each copy holds is described for the twin's chats a moment after the page opens and after each change here
 	const requestIndex = useTwinIndex(contents.data?.id);
-	// a whole Outlook folder taken at once: it waits for a go-ahead, reports once, and has the index asked for once
+	// A batch reports once and requests indexing once, even if stopped partway through.
 	const folderAdd = useTwinFolderAdd({ onAdded: requestIndex });
 	// what a check found in the owner's twins, the read the sidebar and Today share
 	const twinUpdates = useTwinUpdates();
@@ -609,6 +610,8 @@ export function TwinContents() {
 					aria-labelledby={labelId}
 					className={cn(
 						"flex min-h-0 min-w-0 flex-1 flex-col",
+						// At high zoom, let the heading scroll away to keep folder actions reachable.
+						place === "teams-files" && "overflow-y-auto",
 						// rows with nothing to read beside them stay a readable width on a wide screen
 						place !== "files" && "xl:max-w-4xl xl:border-r",
 					)}
@@ -659,6 +662,7 @@ export function TwinContents() {
 						key={place}
 						className={cn(
 							"min-h-0 flex-1",
+							place === "teams-files" && "min-h-64",
 							twin && isFinding && "hidden",
 						)}
 					>
