@@ -334,6 +334,7 @@ export const AddVariablePopover = observer((props: AddVariablePopoverProps) => {
 				<Select
 					disabled={!variableType || selectOptions.length === 0}
 					value={selectValue}
+					items={selectOptions}
 					onValueChange={(val) => {
 						if (isPointerType(variableType)) {
 							setVariablePointer(val);

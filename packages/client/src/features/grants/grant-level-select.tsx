@@ -1,6 +1,5 @@
 import { FormSelect, FormSelectItem } from "@semoss/ui/form";
-import { getLevelLabel } from "@/features/bulk-access-management/permission-batch";
-import { GRANT_LEVELS } from "./grant-levels";
+import { GRANT_LEVEL_OPTIONS } from "./grant-levels";
 
 /** Props for {@link GrantLevelSelect}. */
 export interface GrantLevelSelectProps {
@@ -23,11 +22,12 @@ export const GrantLevelSelect = ({
 		label="Permission"
 		description={description}
 		disabled={disabled}
+		items={GRANT_LEVEL_OPTIONS}
 		triggerClassName="w-full sm:w-56"
 	>
-		{GRANT_LEVELS.map((level) => (
-			<FormSelectItem key={level} value={level}>
-				{getLevelLabel(level)}
+		{GRANT_LEVEL_OPTIONS.map((option) => (
+			<FormSelectItem key={option.value} value={option.value}>
+				{option.label}
 			</FormSelectItem>
 		))}
 	</FormSelect>

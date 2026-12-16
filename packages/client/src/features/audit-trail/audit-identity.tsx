@@ -24,10 +24,11 @@ interface AuditIdentityProps {
 }
 
 /**
- * Who did something, or whom it was for, in the audit trail. A person is shown
- * as everywhere people are listed (`PersonIdentity`: their avatar with their
- * login's logo, their name and their id); SEMOSS itself and an agent are shown
- * with a cog or a robot in a circle of the same size, so every row lines up.
+ * Who did something, or whom it was for, in the audit trail and the usage
+ * reports. A person is shown as everywhere people are listed (`PersonIdentity`:
+ * their avatar with their login's logo, their name and their id); SEMOSS itself
+ * and an agent are shown with a cog or a robot in a circle of the same size, so
+ * every row lines up.
  */
 export function AuditIdentity({
 	id,

@@ -1,11 +1,14 @@
 import { Info, Terminal } from "lucide-react";
 import { useMemo } from "react";
 import { usePixel } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import { Markdown, MarkdownDocumentTitle } from "@semoss/ui/markdown";
 import { Separator } from "@semoss/ui/separator";
 import { Spinner } from "@semoss/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { H4, P } from "@semoss/ui/typography";
+import { getErrorMessage } from "@semoss/utility/error";
 import { capitalize } from "@semoss/utility/text";
 import { useEngine } from "@/hooks";
 
@@ -98,7 +101,9 @@ const isPending = ({ code }: UsageSection) =>
 	code.trim().toLowerCase() === PENDING_CODE;
 
 /**
- * Wrap the Database, Storage, Model routes
+ * An engine's Usage tab: how to call it, one tab per channel. The headings show
+ * at once and the examples fill in under them when their read arrives; a read
+ * that takes a while shows a spinner, and one that fails says why.
  */
 export const EngineUsagePage = () => {
 	// get the database information
@@ -122,14 +127,7 @@ export const EngineUsagePage = () => {
 			(section) => section.type.toLowerCase() === "introduction",
 		);
 
-	// show a loading screen when it is pending
-	if (GetEngineUsage.status !== "SUCCESS") {
-		return (
-			<div className="flex h-full flex-col items-center justify-center gap-4">
-				<Spinner />
-			</div>
-		);
-	}
+	const isRead = GetEngineUsage.status === "SUCCESS";
 
 	return (
 		<div className="flex min-w-0 flex-col gap-4">
@@ -157,6 +155,31 @@ export const EngineUsagePage = () => {
 			<H4 className="font-semibold">API & SDK Usage</H4>
 			<Separator />
 
+			{GetEngineUsage.status === "ERROR" ? (
+				<Alert variant="destructive">
+					<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+						{`Failed to load the usage examples: ${getErrorMessage(GetEngineUsage.error, "The read failed.")}`}
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={GetEngineUsage.refresh}
+						>
+							Retry
+						</Button>
+					</AlertDescription>
+				</Alert>
+			) : !isRead ? (
+				// as tall as a short example, so the page keeps its height
+				<output
+					aria-label="Loading usage examples"
+					className="flex min-h-120 justify-center pt-12"
+				>
+					<div className="fade-in-0 animate-in fill-mode-backwards delay-300 duration-200">
+						<Spinner />
+					</div>
+				</output>
+			) : null}
+
 			{hasPendingDocs && (
 				<div className="border-border bg-muted/40 flex items-start gap-3 rounded-md border p-4">
 					<Info className="text-muted-foreground mt-0.5 size-4 flex-shrink-0" />
@@ -173,7 +196,7 @@ export const EngineUsagePage = () => {
 				</div>
 			)}
 
-			{documented.length === 0 && !hasPendingDocs && (
+			{isRead && documented.length === 0 && !hasPendingDocs && (
 				<div className="flex items-center justify-center p-8">
 					<P className="text-muted-foreground">No Details</P>
 				</div>

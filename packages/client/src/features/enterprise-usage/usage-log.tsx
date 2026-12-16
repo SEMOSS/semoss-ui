@@ -18,6 +18,8 @@ import {
 	summaryQuery,
 	USAGE_PAGE_SIZE,
 } from "@/api/enterprise-usage-requests";
+import { AuditIdentity } from "@/features/audit-trail/audit-identity";
+import { auditText } from "@/features/audit-trail/audit-labels";
 import type { UsageFilters, UsageSelection, UsageSource } from "./usage.types";
 import { describeMessageBilledTo } from "./usage-billed-to";
 import { UsageDetail } from "./usage-detail";
@@ -80,7 +82,7 @@ export function UsageLog({ source, filters }: UsageLogProps) {
 	const handleExport = (): Promise<void> =>
 		exportReport({ view: "logs", format: "csv", source, filters });
 	return (
-		<div className="min-w-0 space-y-2">
+		<div className="flex min-w-0 flex-col gap-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex items-center gap-1">
 					<H3>{title}</H3>
@@ -104,7 +106,11 @@ export function UsageLog({ source, filters }: UsageLogProps) {
 						: "Export CSV (Up To 5,000 Rows)"}
 				</Button>
 			</div>
-			<output className="text-muted-foreground text-sm">
+			<output
+				className={
+					exportStatus ? "text-muted-foreground text-sm" : "sr-only"
+				}
+			>
 				{exportStatus}
 			</output>
 			{exportError && (
@@ -175,12 +181,13 @@ export function UsageLog({ source, filters }: UsageLogProps) {
 										<TableCell>
 											{String(row.TIME ?? "-")}
 										</TableCell>
-										<TableCell className="max-w-48 break-words whitespace-normal">
-											{String(
-												row.USER_NAME ||
-													row.USER_ID ||
-													"Unattributed",
-											)}
+										<TableCell className="max-w-56">
+											<AuditIdentity
+												id={auditText(row.USER_ID)}
+												type={auditText(row.USER_TYPE)}
+												name={auditText(row.USER_NAME)}
+												emptyLabel="Unattributed"
+											/>
 										</TableCell>
 										<TableCell className="max-w-48 break-words whitespace-normal">
 											{String(

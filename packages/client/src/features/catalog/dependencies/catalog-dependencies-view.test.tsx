@@ -347,6 +347,7 @@ const renderAgentView = ({
 			<CatalogDependenciesView
 				catalogId="agent-1"
 				catalogName="Helpdesk"
+				catalogType="WORKSPACE"
 				canEdit={canEdit}
 				onDependenciesChanged={onRefresh}
 			/>
@@ -951,6 +952,7 @@ describe("CatalogDependenciesView", () => {
 				<CatalogDependenciesView
 					catalogId="agent-1"
 					catalogName="Helpdesk"
+					catalogType="WORKSPACE"
 					canEdit
 				/>
 			</MemoryRouter>,
@@ -975,12 +977,13 @@ describe("CatalogDependenciesView", () => {
 		expect(mocks.refreshGraph).toHaveBeenCalledOnce();
 	});
 
-	it("shows a placeholder until the first read arrives", () => {
+	it("shows an empty canvas under the heading until the first read arrives", () => {
 		render(
 			<MemoryRouter>
 				<CatalogDependenciesView
 					catalogId="agent-1"
 					catalogName="Helpdesk"
+					catalogType="WORKSPACE"
 					canEdit
 				/>
 			</MemoryRouter>,
@@ -988,7 +991,14 @@ describe("CatalogDependenciesView", () => {
 		expect(
 			screen.getByRole("status", { name: "Loading dependencies" }),
 		).toBeInTheDocument();
-		expect(screen.queryByText("Ontology")).not.toBeInTheDocument();
+		// the heading does not wait for the read
+		expect(
+			screen.getByRole("heading", { level: 4, name: "Ontology" }),
+		).toBeInTheDocument();
+		// nothing can be edited before what it has is known
+		expect(
+			screen.queryByRole("button", { name: "Edit Dependencies" }),
+		).not.toBeInTheDocument();
 	});
 
 	it("says when there are no dependencies, and offers the edit", () => {
@@ -1002,6 +1012,7 @@ describe("CatalogDependenciesView", () => {
 				<CatalogDependenciesView
 					catalogId="model-1"
 					catalogName="GPT"
+					catalogType="MODEL"
 					canEdit
 				/>
 			</MemoryRouter>,

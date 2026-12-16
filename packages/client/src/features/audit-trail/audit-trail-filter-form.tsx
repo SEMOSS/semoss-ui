@@ -54,7 +54,38 @@ const schema = z
 		},
 	);
 
-const ALL = AUDIT_FILTER_ALL;
+/**
+ * A filter's choices: every value first, then each stored one under its label.
+ *
+ * @param allLabel what the choice that keeps every event is called
+ * @param values the stored values, in order
+ * @param labels the labels of the values
+ * @returns the choices, as value and label
+ */
+const toFilterOptions = (
+	allLabel: string,
+	values: readonly string[],
+	labels: Readonly<Record<string, string>>,
+): { value: string; label: string }[] => [
+	{ value: AUDIT_FILTER_ALL, label: allLabel },
+	...values.map((value) => ({ value, label: auditLabel(labels, value) })),
+];
+
+const CATEGORY_OPTIONS = toFilterOptions(
+	"All categories",
+	AUDIT_CATEGORIES,
+	AUDIT_CATEGORY_LABELS,
+);
+const STATUS_OPTIONS = toFilterOptions(
+	"All statuses",
+	AUDIT_STATUSES,
+	AUDIT_STATUS_LABELS,
+);
+const SEVERITY_OPTIONS = toFilterOptions(
+	"All severities",
+	AUDIT_SEVERITIES,
+	AUDIT_SEVERITY_LABELS,
+);
 
 const TEXT_FILTERS: {
 	name: keyof AuditTrailFilters;
@@ -123,11 +154,11 @@ export const AuditTrailFilterForm = ({
 						name="category"
 						label="Category"
 						placeholder="All categories"
+						items={CATEGORY_OPTIONS}
 					>
-						<SelectItem value={ALL}>All categories</SelectItem>
-						{AUDIT_CATEGORIES.map((category) => (
-							<SelectItem key={category} value={category}>
-								{auditLabel(AUDIT_CATEGORY_LABELS, category)}
+						{CATEGORY_OPTIONS.map((option) => (
+							<SelectItem key={option.value} value={option.value}>
+								{option.label}
 							</SelectItem>
 						))}
 					</FormSelect>
@@ -136,11 +167,11 @@ export const AuditTrailFilterForm = ({
 					name="status"
 					label="Status"
 					placeholder="All statuses"
+					items={STATUS_OPTIONS}
 				>
-					<SelectItem value={ALL}>All statuses</SelectItem>
-					{AUDIT_STATUSES.map((status) => (
-						<SelectItem key={status} value={status}>
-							{auditLabel(AUDIT_STATUS_LABELS, status)}
+					{STATUS_OPTIONS.map((option) => (
+						<SelectItem key={option.value} value={option.value}>
+							{option.label}
 						</SelectItem>
 					))}
 				</FormSelect>
@@ -148,11 +179,11 @@ export const AuditTrailFilterForm = ({
 					name="severity"
 					label="Severity"
 					placeholder="All severities"
+					items={SEVERITY_OPTIONS}
 				>
-					<SelectItem value={ALL}>All severities</SelectItem>
-					{AUDIT_SEVERITIES.map((severity) => (
-						<SelectItem key={severity} value={severity}>
-							{auditLabel(AUDIT_SEVERITY_LABELS, severity)}
+					{SEVERITY_OPTIONS.map((option) => (
+						<SelectItem key={option.value} value={option.value}>
+							{option.label}
 						</SelectItem>
 					))}
 				</FormSelect>

@@ -13,7 +13,9 @@ export interface MemberAvatarProps {
 	type: string;
 	/** Whether this is the login the session is signed in with, shown with a star instead of the initial */
 	isCurrentLogin?: boolean;
-	/** Classes for the avatar, such as its size; it is h-8 w-8 unless they say otherwise */
+	/** How big it is: 32px, or 24px with `sm` for one line of text, such as a chosen person in a field */
+	size?: "default" | "sm";
+	/** Classes for the avatar */
 	className?: string;
 }
 
@@ -28,8 +30,10 @@ export const MemberAvatar = ({
 	name,
 	type,
 	isCurrentLogin = false,
+	size = "default",
 	className,
 }: MemberAvatarProps) => {
+	const isSmall = size === "sm";
 	const loginName = type ? getLoginTypeName(type) : null;
 	const loginLabel = loginName ? `${loginName} login` : null;
 	const label =
@@ -42,17 +46,26 @@ export const MemberAvatar = ({
 			title={label ?? undefined}
 		>
 			{/* the initial repeats the name shown beside it */}
-			<Avatar aria-hidden className={cn("h-8 w-8", className)}>
+			<Avatar
+				aria-hidden
+				className={cn(isSmall ? "h-6 w-6" : "h-8 w-8", className)}
+			>
 				<AvatarFallback
 					className={cn(
-						"text-sm",
+						isSmall ? "text-xs" : "text-sm",
 						isCurrentLogin
 							? "bg-info/10 text-info"
 							: getNameTint(name),
 					)}
 				>
 					{isCurrentLogin ? (
-						<Star className="fill-info size-4" aria-hidden />
+						<Star
+							className={cn(
+								"fill-info",
+								isSmall ? "size-3" : "size-4",
+							)}
+							aria-hidden
+						/>
 					) : (
 						name.charAt(0).toUpperCase()
 					)}
@@ -63,9 +76,15 @@ export const MemberAvatar = ({
 				// logo's corners stay within the circle
 				<span
 					aria-hidden
-					className="bg-background ring-border absolute -end-0.5 -bottom-0.5 flex size-4 items-center justify-center overflow-hidden rounded-full ring-1"
+					className={cn(
+						"bg-background ring-border absolute -end-0.5 -bottom-0.5 flex items-center justify-center overflow-hidden rounded-full ring-1",
+						isSmall ? "size-3" : "size-4",
+					)}
 				>
-					<LoginTypeIcon type={type} className="size-2.5" />
+					<LoginTypeIcon
+						type={type}
+						className={isSmall ? "size-2" : "size-2.5"}
+					/>
 				</span>
 			) : null}
 			{label ? <span className="sr-only">{label}</span> : null}
