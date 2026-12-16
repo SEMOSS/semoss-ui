@@ -563,8 +563,11 @@ describe("DependencyMap", () => {
 		);
 		expect(audit).toHaveAttribute("target", "_blank");
 		expect(
-			within(drawer).getByRole("link", { name: /^Apps/ }),
-		).toHaveAttribute("href", "/settings/resources/MODEL/model?tab=apps");
+			within(drawer).getByRole("link", { name: /^Delegates/ }),
+		).toHaveAttribute(
+			"href",
+			"/settings/resources/MODEL/model?tab=delegates",
+		);
 	});
 
 	it("closes the drawer with Close or Escape", () => {

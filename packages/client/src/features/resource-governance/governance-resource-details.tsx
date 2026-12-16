@@ -36,23 +36,17 @@ interface GovernanceTab {
 
 const TABS: readonly GovernanceTab[] = [
 	{ value: "access", label: "Access" },
-	{ value: "apps", label: "Apps and Agents" },
-	{
-		value: "engines",
-		label: "Engines",
-		isAvailable: (entry) => entry.kind === "ENGINE",
-	},
-	{ value: "uses-engines", label: "Can Use" },
+	{ value: "delegates", label: "Delegates" },
 	{ value: "effective-permissions", label: "Effective Permissions" },
-	{ value: "requests", label: "Requests" },
-	{ value: "visibility", label: "Visibility" },
-	{ value: "audit-trail", label: "Audit Trail" },
-	{ value: "smss", label: "SMSS" },
 	{
 		value: "usage-limits",
 		label: "Usage Limits",
 		isAvailable: (entry) => entry.type === "MODEL",
 	},
+	{ value: "requests", label: "Requests" },
+	{ value: "visibility", label: "Visibility" },
+	{ value: "audit-trail", label: "Audit Trail" },
+	{ value: "smss", label: "SMSS" },
 ];
 
 interface GovernanceResourceDetailsProps {
@@ -68,10 +62,11 @@ interface GovernanceResourceDetailsProps {
 
 /**
  * Everything about one project or engine for an admin: who can use it, with
- * changes for many people staged and saved together, the apps an engine gives
- * a permission to, its effective permissions, requests, visibility, audit
- * trail and SMSS, and a model's usage limits. The tab is kept in the address,
- * so a link opens it. Per the board it is one `rounded-3xl` card panel: a header with the 52px
+ * changes for many people staged and saved together, its delegates (the apps,
+ * agents and engines it gives a permission to, and what it can use itself),
+ * its effective permissions, a model's usage limits, and its requests,
+ * visibility, audit trail and SMSS. The tab is kept in the address, so a link
+ * opens it. Per the board it is one `rounded-3xl` card panel: a header with the 52px
  * icon, the name (`text-lg` 500), the mono id and a "Type · Created by · date" meta line, and an
  * outline Open, then a bare `sm` tab track, each divided by a `border` rule.
  */
@@ -196,30 +191,30 @@ export const GovernanceResourceDetails = ({
 							headingLevel={3}
 						/>
 					</TabsContent>
-					<TabsContent value="apps">
+					<TabsContent
+						value="delegates"
+						className="flex flex-col gap-6"
+					>
 						<GrantedAppsTable
-							key={resourceId}
+							key={`apps-${resourceId}`}
 							target={target}
 							type={entry.type}
 							admin
 						/>
-					</TabsContent>
-					{entry.kind === "ENGINE" ? (
-						<TabsContent value="engines">
+						{entry.kind === "ENGINE" ? (
 							<EngineEnginesTable
-								key={resourceId}
+								key={`engines-${resourceId}`}
 								id={resourceId}
 								type={entry.type}
 								admin
 							/>
-						</TabsContent>
-					) : null}
-					<TabsContent value="uses-engines">
+						) : null}
 						<AccessToEnginesTable
-							key={resourceId}
+							key={`access-to-engines-${resourceId}`}
 							resourceType={entry.kind}
 							id={resourceId}
 							type={entry.type}
+							name={name}
 							admin
 						/>
 					</TabsContent>
@@ -233,6 +228,11 @@ export const GovernanceResourceDetails = ({
 							headingLevel={3}
 						/>
 					</TabsContent>
+					{isModel ? (
+						<TabsContent value="usage-limits">
+							<ModelUsageLimitsCard engineId={resourceId} admin />
+						</TabsContent>
+					) : null}
 					<TabsContent value="requests">
 						<PendingMembersTable
 							type={settingsType}
@@ -257,11 +257,6 @@ export const GovernanceResourceDetails = ({
 					<TabsContent value="smss">
 						<UpdateSMSS type={settingsType} id={resourceId} />
 					</TabsContent>
-					{isModel ? (
-						<TabsContent value="usage-limits">
-							<ModelUsageLimitsCard engineId={resourceId} admin />
-						</TabsContent>
-					) : null}
 				</div>
 			</Tabs>
 		</section>

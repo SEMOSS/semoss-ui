@@ -1,5 +1,4 @@
 import {
-	AppWindow,
 	ArrowDownToLine,
 	ArrowUpFromLine,
 	ExternalLink,
@@ -75,15 +74,14 @@ const SECURITY_LINKS = [
 		icon: Users,
 	},
 	{
+		tab: "delegates",
+		label: "Delegates",
+		icon: KeyRound,
+	},
+	{
 		tab: "effective-permissions",
 		label: "Effective Permissions",
 		icon: UserCheck,
-	},
-	{
-		tab: "apps",
-		label: "Apps",
-		icon: AppWindow,
-		isEngineOnly: true,
 	},
 	{
 		tab: "requests",
@@ -138,10 +136,10 @@ export interface DependencyMapDrawerProps {
  *
  * An item shows its overview (description, facts, and how far a change to it
  * reaches), what it uses and what uses it, and a Security tab linking to its
- * access, effective permissions, requests, audit trail and visibility in
- * Resource Governance. Its header traverses one level upstream or downstream
- * from it, naming how many items that shows. A link shows both ends, its
- * role, where it came from, and the access its dependency delegates to the
+ * access, delegates, effective permissions, requests, audit trail and
+ * visibility in Resource Governance. Its header traverses one level upstream or
+ * downstream from it, naming how many items that shows. A link shows both ends,
+ * its role, where it came from, and the access its dependency delegates to the
  * item that uses it. With a user picked, a link says how they get through it
  * and whose delegated access covers it, and an item lists the links out of it
  * they can't follow and those delegated access covers, as the backend walks
@@ -591,43 +589,41 @@ export const DependencyMapDrawer = ({
 								aria-label="Open in Resource Governance"
 								className="flex flex-col"
 							>
-								{SECURITY_LINKS.filter(
-									(link) =>
-										!("isEngineOnly" in link) ||
-										node.kind === "ENGINE",
-								).map(({ tab, label, icon: Icon }) => (
-									<li key={tab}>
-										<Item
-											size="sm"
-											className="px-2"
-											render={
-												<Link
-													to={`${getGovernancePath(node.type, node.id)}?tab=${tab}`}
-													target="_blank"
-													rel="noopener noreferrer"
-												/>
-											}
-										>
-											<ItemMedia variant="icon">
-												<Icon aria-hidden="true" />
-											</ItemMedia>
-											<ItemContent>
-												<ItemTitle>
-													{`${label} `}
-													<span className="sr-only">
-														(opens in a new tab)
-													</span>
-												</ItemTitle>
-											</ItemContent>
-											<ItemActions>
-												<ExternalLink
-													className="text-muted-foreground size-3.5"
-													aria-hidden="true"
-												/>
-											</ItemActions>
-										</Item>
-									</li>
-								))}
+								{SECURITY_LINKS.map(
+									({ tab, label, icon: Icon }) => (
+										<li key={tab}>
+											<Item
+												size="sm"
+												className="px-2"
+												render={
+													<Link
+														to={`${getGovernancePath(node.type, node.id)}?tab=${tab}`}
+														target="_blank"
+														rel="noopener noreferrer"
+													/>
+												}
+											>
+												<ItemMedia variant="icon">
+													<Icon aria-hidden="true" />
+												</ItemMedia>
+												<ItemContent>
+													<ItemTitle>
+														{`${label} `}
+														<span className="sr-only">
+															(opens in a new tab)
+														</span>
+													</ItemTitle>
+												</ItemContent>
+												<ItemActions>
+													<ExternalLink
+														className="text-muted-foreground size-3.5"
+														aria-hidden="true"
+													/>
+												</ItemActions>
+											</Item>
+										</li>
+									),
+								)}
 							</ul>
 						</AccordionContent>
 					</AccordionItem>
