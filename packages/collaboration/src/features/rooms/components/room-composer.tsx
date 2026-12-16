@@ -21,7 +21,6 @@ import {
 } from "lexical";
 import {
 	BookOpen,
-	Files,
 	Mail,
 	MailPlus,
 	Mic,
@@ -55,11 +54,7 @@ import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
-	DropdownMenuPortal,
 	DropdownMenuSeparator,
-	DropdownMenuSub,
-	DropdownMenuSubContent,
-	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
 	P,
 	Spinner,
@@ -98,7 +93,6 @@ import {
 	type ComposerDraft,
 	type ComposerPanelAction,
 	type ComposerPrompt,
-	type ComposerSharedFile,
 } from "./room-composer.types";
 import { RoomComposerEnterPlugin } from "./room-composer-enter-plugin";
 import { RoomComposerFiles } from "./room-composer-files";
@@ -111,7 +105,6 @@ import {
 import { RoomContextIndicator } from "./room-context-indicator";
 import { RoomPromptPicker } from "./room-prompt-picker";
 import { RoomSettingsDialog } from "./room-settings-dialog";
-import { SharedFilePicker, sharedFilesQuestion } from "./shared-file-picker";
 import { isSubmittedComposerContent } from "./submitted-composer-draft";
 
 interface RoomComposerProps {
@@ -145,8 +138,6 @@ interface RoomComposerProps {
 	onCompact?: () => void;
 	/** Saved prompts already available to this conversation. */
 	prompts?: readonly ComposerPrompt[];
-	/** Files the agent holds, listed under + so one can be asked about. Picking one fills the editor; it never submits. */
-	sharedFiles?: readonly ComposerSharedFile[];
 	/** Starting points fill an empty editor for review; they never submit. */
 	starterPrompts?: readonly ComposerPrompt[];
 	/** Stable focus return target when closing a host panel. */
@@ -229,7 +220,6 @@ interface RoomComposerProps {
 const EMPTY_ACTIONS: readonly ComposerPanelAction[] = [];
 const EMPTY_COMMANDS: readonly RoomSlashCommand[] = [];
 const EMPTY_PROMPTS: readonly ComposerPrompt[] = [];
-const EMPTY_SHARED_FILES: readonly ComposerSharedFile[] = [];
 
 const MAX_CHARACTERS = COMPOSER_MAX_CHARACTERS;
 // total size of one message's attachments; there is no file-count limit
@@ -320,7 +310,6 @@ export function RoomComposer({
 	onCompact,
 	prompts = EMPTY_PROMPTS,
 	starterPrompts = EMPTY_PROMPTS,
-	sharedFiles = EMPTY_SHARED_FILES,
 	actionsTriggerId,
 	renderActions,
 	children,
@@ -1052,39 +1041,6 @@ export function RoomComposer({
 											<Paperclip aria-hidden="true" />
 											Source attachments
 										</DropdownMenuItem>
-									)}
-									{!isEmail && sharedFiles.length > 0 && (
-										<DropdownMenuSub>
-											<DropdownMenuSubTrigger className="pointer-coarse:min-h-11">
-												<Files aria-hidden="true" />
-												Shared file
-											</DropdownMenuSubTrigger>
-											<DropdownMenuPortal>
-												<DropdownMenuSubContent
-													aria-label="Shared files"
-													className="w-80 max-w-(--radix-dropdown-menu-content-available-width) p-0"
-												>
-													<SharedFilePicker
-														files={sharedFiles}
-														onAsk={(picked) => {
-															const ask =
-																sharedFilesQuestion(
-																	picked,
-																);
-															setEditorText(
-																draftRef.current.trim()
-																	? `${draftRef.current.trimEnd()}\n${ask}`
-																	: ask,
-															);
-															setIsActionsOpen(
-																false,
-															);
-															focusEditor();
-														}}
-													/>
-												</DropdownMenuSubContent>
-											</DropdownMenuPortal>
-										</DropdownMenuSub>
 									)}
 									{!isEmail && prompts.length > 0 && (
 										<DropdownMenuItem

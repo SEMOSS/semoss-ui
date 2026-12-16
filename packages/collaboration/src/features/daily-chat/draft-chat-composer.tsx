@@ -5,7 +5,6 @@ import { RoomComposer } from "@/features/rooms/components/room-composer";
 import type {
 	ComposerPanelAction,
 	ComposerPrompt,
-	ComposerSharedFile,
 } from "@/features/rooms/components/room-composer.types";
 import { RoomContextFiles } from "@/features/rooms/components/room-context-files";
 import type {
@@ -39,8 +38,6 @@ interface DraftChatComposerProps {
 	isFocused?: boolean;
 	/** Suggested first messages for the empty composer. */
 	starterPrompts?: readonly ComposerPrompt[];
-	/** Files the agent holds, offered from the + menu. */
-	sharedFiles?: readonly ComposerSharedFile[];
 	panelActions: readonly ComposerPanelAction[];
 }
 
@@ -59,7 +56,6 @@ export function DraftChatComposer({
 	isAgentLocked = false,
 	isFocused = false,
 	starterPrompts,
-	sharedFiles,
 	panelActions,
 }: DraftChatComposerProps) {
 	const chat = useChatAgent({
@@ -113,7 +109,6 @@ export function DraftChatComposer({
 						: undefined
 				}
 				starterPrompts={starterPrompts}
-				sharedFiles={sharedFiles}
 				surfaceClassName={isHero ? "shadow-lg" : undefined}
 				// the hero's longer placeholder wraps on a phone, so it keeps the full height there
 				inputClassName={
