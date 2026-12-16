@@ -5,7 +5,6 @@ import { ChevronRightIcon, PanelLeftIcon, PinIcon, XIcon } from "lucide-react";
 import * as React from "react";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
-import { Separator } from "@/components/separator";
 import {
 	Sheet,
 	SheetContent,
@@ -408,27 +407,6 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
 			data-slot="sidebar-footer"
 			data-sidebar="footer"
 			className={cn("flex flex-col gap-2 p-2", className)}
-			{...props}
-		/>
-	);
-}
-
-/**
- * A `sidebar-border` rule between sidebar blocks, inset 8px from each side. The app drawers no
- * longer use it: The board separates groups by space, labels and the scroll edge fade.
- */
-function SidebarSeparator({
-	className,
-	...props
-}: React.ComponentProps<typeof Separator>) {
-	return (
-		<Separator
-			data-slot="sidebar-separator"
-			data-sidebar="separator"
-			className={cn(
-				"bg-sidebar-border mx-2 data-[orientation=horizontal]:w-auto",
-				className,
-			)}
 			{...props}
 		/>
 	);
@@ -910,7 +888,6 @@ export {
 	SidebarPinButton,
 	SidebarProvider,
 	SidebarRail,
-	SidebarSeparator,
 	SidebarTrigger,
 	useSidebar,
 };

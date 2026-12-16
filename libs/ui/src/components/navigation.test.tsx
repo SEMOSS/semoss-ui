@@ -56,7 +56,6 @@ import {
 	SidebarMenuItem,
 	SidebarPinButton,
 	SidebarProvider,
-	SidebarSeparator,
 	SidebarTrigger,
 	useSidebar,
 } from "@/components/sidebar";
@@ -642,7 +641,7 @@ describe("Sidebar", () => {
 		expect(slot("sidebar")?.className).toContain("w-(--sidebar-width)");
 	});
 
-	it("sizes menu buttons h-8, sm h-7, and lg h-12, and draws a separator", () => {
+	it("sizes menu buttons h-8, sm h-7, and lg h-12", () => {
 		render(
 			<SidebarProvider>
 				<Sidebar collapsible="none">
@@ -661,7 +660,6 @@ describe("Sidebar", () => {
 							</SidebarMenuButton>
 						</SidebarMenuItem>
 					</SidebarMenu>
-					<SidebarSeparator />
 				</Sidebar>
 			</SidebarProvider>,
 		);
@@ -675,9 +673,6 @@ describe("Sidebar", () => {
 		expect(
 			screen.getByRole("button", { name: "Account" }).className,
 		).toContain("h-12");
-		expect(slot("sidebar-separator")?.className).toContain(
-			"bg-sidebar-border",
-		);
 	});
 });
 

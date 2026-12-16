@@ -113,6 +113,51 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
 	);
 }
 
+/** Props for `TableEmpty`: row props, the column count to span, and the content to show. */
+type TableEmptyProps = React.ComponentProps<"tr"> & {
+	/** How many columns the table has. HTML cannot span "all", so the row needs the count. */
+	colSpan: number;
+};
+
+/**
+ * The row a table shows in place of its rows. It holds whatever `children` the caller passes (a
+ * `Spinner` while loading, a no-match message, an error with a retry `Button`), so the table
+ * decides what to say and the kit only lays it out. Put it inside `TableBody`. It is a real `tr`
+ * with one `td` spanning `colSpan` columns, so the table stays valid HTML, the header keeps
+ * labelling the columns, and screen readers read a one-row table rather than a stray paragraph.
+ * `h-24` is a floor, not a fixed size (a cell's `height` grows with its content), so swapping a
+ * spinner for a message does not jump and an empty table keeps some body. Content is centred
+ * `text-sm muted-foreground`, wraps with `gap-2` instead of widening the table, and sits in a
+ * polite live region so the content that replaces a spinner is read out; the row takes no hover
+ * wash.
+ */
+function TableEmpty({
+	colSpan,
+	className,
+	children,
+	...props
+}: TableEmptyProps) {
+	return (
+		<tr
+			data-slot="table-empty"
+			className={cn("hover:bg-transparent", className)}
+			{...props}
+		>
+			<td
+				colSpan={colSpan}
+				className="text-muted-foreground h-24 px-2.5 py-2 text-center align-middle text-sm whitespace-normal"
+			>
+				<div
+					aria-live="polite"
+					className="flex flex-wrap items-center justify-center gap-2"
+				>
+					{children}
+				</div>
+			</td>
+		</tr>
+	);
+}
+
 /** A caption under the table: `text-xs muted-foreground`, `px-3 py-2`, start-aligned under a top rule. */
 function TableCaption({
 	className,
@@ -135,6 +180,7 @@ export {
 	TableBody,
 	TableCaption,
 	TableCell,
+	TableEmpty,
 	TableFooter,
 	TableHead,
 	TableHeader,

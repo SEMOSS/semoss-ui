@@ -50,6 +50,7 @@ import {
 	TableBody,
 	TableCaption,
 	TableCell,
+	TableEmpty,
 	TableFooter,
 	TableHead,
 	TableHeader,
@@ -193,6 +194,40 @@ describe("data display", () => {
 		expect(
 			container.querySelector("[data-state=selected]")?.className,
 		).toContain("bg-accent");
+	});
+
+	it("TableEmpty is one valid row that renders any children", () => {
+		const { container } = render(
+			<Table>
+				<TableHeader>
+					<TableRow>
+						<TableHead>Name</TableHead>
+						<TableHead>Role</TableHead>
+						<TableHead>Added</TableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					<TableEmpty colSpan={3}>
+						<span>Could not load members</span>
+						<button type="button">Retry</button>
+					</TableEmpty>
+				</TableBody>
+			</Table>,
+		);
+		const row = container.querySelector(
+			"tbody > tr[data-slot=table-empty]",
+		);
+		const cells = row?.querySelectorAll(":scope > td");
+		expect(cells?.length).toBe(1);
+		expect(cells?.[0].getAttribute("colspan")).toBe("3");
+		expect(cells?.[0].className).toContain("h-24");
+		expect(row?.className).toContain("hover:bg-transparent");
+		expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+		expect(
+			screen
+				.getByText("Could not load members")
+				.parentElement?.getAttribute("aria-live"),
+		).toBe("polite");
 	});
 
 	it("Table marks the sorted header and draws a caption and unfilled footer", () => {
