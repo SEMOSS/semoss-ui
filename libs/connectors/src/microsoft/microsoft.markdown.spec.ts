@@ -23,6 +23,7 @@ const reply = (id: string, body: string): TeamsMessage => ({
 	body: body,
 	isBodyTruncated: false,
 	attachments: [],
+	images: [],
 	replies: [],
 });
 

@@ -63,6 +63,14 @@ export interface TeamsAttachment {
 	isFile: boolean;
 }
 
+/**
+ * An image pasted into a Teams message. It is hosted content, not an attachment,
+ * and is downloaded by its id, which is never shown.
+ */
+export interface TeamsImage {
+	id: string;
+}
+
 /** A Teams message, in a channel or a chat. */
 export interface TeamsMessage {
 	id: string;
@@ -80,6 +88,8 @@ export interface TeamsMessage {
 	body: string;
 	isBodyTruncated: boolean;
 	attachments: TeamsAttachment[];
+	/** The images pasted into the message, in the order they appear. */
+	images: TeamsImage[];
 	/** How many replies the thread has, when replies were read. */
 	replyCount?: number;
 	/** The thread's replies, oldest first, when they were read. */

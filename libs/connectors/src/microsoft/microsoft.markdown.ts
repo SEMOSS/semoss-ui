@@ -34,7 +34,8 @@ const teamsMessageToSection = (message: TeamsMessage): string => {
 		toFieldLines([["Sent", toMomentText(message.createdDateTime)]]),
 		message.isDeleted
 			? "_This message was deleted._"
-			: toMarkdownText(message.body) || "_No text._",
+			: toMarkdownText(message.body) ||
+				(message.images.length > 0 ? "_Pasted image._" : "_No text._"),
 		toFieldLines([["Attachments", attachments]]),
 		message.isBodyTruncated ? TRUNCATED_NOTE : undefined,
 	]).trimEnd();
