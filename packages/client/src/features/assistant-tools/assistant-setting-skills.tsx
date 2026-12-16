@@ -208,7 +208,7 @@ export const AssistantSettingSkills = ({
 				)}
 			</Dialog>
 			{items.length ? (
-				<ScrollArea className="border-border min-w-0 rounded-md border [&_[data-slot=scroll-area-viewport]]:max-h-60 [&_[data-slot=scroll-area-viewport]>div]:block!">
+				<ScrollArea className="border-border min-w-0 rounded-md border [&_[data-slot=scroll-area-viewport]]:max-h-60">
 					<ul aria-label="Skills">
 						{items.map((value) => (
 							<li

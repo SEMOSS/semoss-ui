@@ -30,7 +30,6 @@ import { formatLocalDateTime } from "@semoss/utility/date";
 import { getJobRunColumnClasses } from "./job-run-columns";
 import { getJobRunKeys } from "./job-run-keys";
 import { getRunJobName, getUsualDurationsByJob } from "./job-run-metrics";
-import { formatRunOutput } from "./job-run-output";
 import { JobRunOutputDialog } from "./job-run-output-dialog";
 import { JobRunRow } from "./job-run-row";
 import type { UseJobRunsResult } from "./use-job-runs";
@@ -96,10 +95,6 @@ export const JobRunsTable = ({
 	const [outputRun, setOutputRun] = useState<ScheduledJobRun | null>(null);
 	const usualByJob = useMemo(() => getUsualDurationsByJob(runs), [runs]);
 	const runKeys = useMemo(() => getJobRunKeys(runs), [runs]);
-	const outputText = useMemo(
-		() => (outputRun ? formatRunOutput(outputRun.output) : null),
-		[outputRun],
-	);
 
 	const columns = getJobRunColumnClasses(showJob);
 
@@ -293,7 +288,7 @@ export const JobRunsTable = ({
 					formatLocalDateTime(outputRun?.startedAt) ??
 					"at a time not recorded"
 				}`}
-				text={outputRun ? (outputText ?? "") : null}
+				output={outputRun?.output ?? null}
 				onClose={() => setOutputRun(null)}
 			/>
 		</div>

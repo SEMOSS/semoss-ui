@@ -1,18 +1,26 @@
-import { formatJson } from "@semoss/utility/json";
+import { tryParseJson } from "@semoss/utility/json";
+
+/** What a run returned, read for showing. */
+export interface JobRunOutput {
+	/** The output as text, JSON indented, or null when the run returned nothing. */
+	text: string | null;
+	/** The output as data when it is a JSON object or array, otherwise null. */
+	json: object | null;
+}
 
 /**
- * Write what a run returned for reading: JSON indented, anything else as it
- * is.
+ * Read what a run returned for showing: a JSON object or array as data and as
+ * indented text, anything else as the text it is.
  * @param output - What the run returned
- * @returns The text to show, or null when the run returned nothing
+ * @returns The output to show
  */
-export const formatRunOutput = (output: string): string | null => {
+export const readRunOutput = (output: string): JobRunOutput => {
 	const trimmed = output.trim();
 	if (!trimmed) {
-		return null;
+		return { text: null, json: null };
 	}
-	const looksLikeJson =
-		(trimmed.startsWith("{") && trimmed.endsWith("}")) ||
-		(trimmed.startsWith("[") && trimmed.endsWith("]"));
-	return looksLikeJson ? formatJson(trimmed, output) : output;
+	const parsed = tryParseJson(trimmed);
+	return parsed !== null && typeof parsed === "object"
+		? { text: JSON.stringify(parsed, null, 2), json: parsed }
+		: { text: output, json: null };
 };

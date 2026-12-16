@@ -6,7 +6,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@semoss/ui/dialog";
-import { CopyableTextBlock } from "@/components/ui/copyable-text-block/copyable-text-block";
+import { JobRunOutputBlock } from "./job-run-output-block";
 
 /** Props for {@link JobRunOutputDialog}. */
 export interface JobRunOutputDialogProps {
@@ -14,8 +14,8 @@ export interface JobRunOutputDialogProps {
 	title: string;
 	/** Which run the output came from, such as when it started. */
 	description: string;
-	/** The run's output, or null to close the dialog. */
-	text: string | null;
+	/** What the run returned, or null to close the dialog. */
+	output: string | null;
 	/** Closes the dialog. */
 	onClose: () => void;
 }
@@ -28,10 +28,10 @@ export interface JobRunOutputDialogProps {
 export const JobRunOutputDialog = ({
 	title,
 	description,
-	text,
+	output,
 	onClose,
 }: JobRunOutputDialogProps): ReactElement => (
-	<Dialog open={text !== null} onOpenChange={(open) => !open && onClose()}>
+	<Dialog open={output !== null} onOpenChange={(open) => !open && onClose()}>
 		<DialogContent className="flex h-5/6 w-11/12 max-w-7xl flex-col gap-3 p-6 sm:max-w-7xl">
 			<DialogHeader className="shrink-0 pr-8">
 				<DialogTitle className="truncate text-base leading-6 font-medium">
@@ -39,13 +39,7 @@ export const JobRunOutputDialog = ({
 				</DialogTitle>
 				<DialogDescription>{description}</DialogDescription>
 			</DialogHeader>
-			<CopyableTextBlock
-				title="Output"
-				text={text}
-				emptyText="This run returned nothing."
-				copiedMessage="Output copied."
-				isFill
-			/>
+			<JobRunOutputBlock output={output ?? ""} isFill />
 		</DialogContent>
 	</Dialog>
 );

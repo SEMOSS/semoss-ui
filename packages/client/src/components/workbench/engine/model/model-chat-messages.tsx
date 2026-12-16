@@ -136,7 +136,7 @@ export const ModelChatMessages = () => {
 					) ?? null,
 				)
 			}
-			className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!"
+			className="min-h-0 flex-1"
 			data-testid="model-chat-messages-scroller"
 		>
 			<div

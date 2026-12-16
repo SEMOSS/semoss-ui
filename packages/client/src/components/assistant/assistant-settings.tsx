@@ -136,8 +136,8 @@ export const AssistantSettings = () => {
 			: null;
 
 	return (
-		<ScrollArea className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!">
-			<div className="flex min-w-0 flex-col gap-4 p-3">
+		<ScrollArea className="min-h-0 flex-1">
+			<div className="flex min-w-0 flex-col gap-6 p-3">
 				<Field>
 					<div className="flex min-h-7 items-center justify-between gap-2">
 						<FieldLabel htmlFor={agentId}>Agent</FieldLabel>

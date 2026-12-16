@@ -15,6 +15,11 @@ export interface CopyableTextBlockProps {
 	emptyText: string;
 	/** What the toast says once the text is copied. */
 	copiedMessage: string;
+	/**
+	 * The text drawn another way, such as a JSON tree, shown in place of it. Copy
+	 * still copies the text.
+	 */
+	children?: ReactNode;
 	/** More buttons for the text, shown before Copy. */
 	actions?: ReactNode;
 	/**
@@ -35,6 +40,7 @@ export const CopyableTextBlock = ({
 	text,
 	emptyText,
 	copiedMessage,
+	children,
 	actions,
 	isFill = false,
 }: CopyableTextBlockProps): ReactElement => (
@@ -44,10 +50,10 @@ export const CopyableTextBlock = ({
 			isFill && "min-h-0 flex-1",
 		)}
 	>
-		<div className="bg-muted flex min-h-10 shrink-0 items-center justify-between gap-2 border-b py-1 ps-3 pe-1">
+		<div className="bg-muted flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b py-1 ps-3 pe-1">
 			<span className="text-sm font-medium">{title}</span>
 			{text !== null ? (
-				<div className="flex items-center gap-1">
+				<div className="flex flex-wrap items-center gap-1">
 					{actions}
 					<Button
 						type="button"
@@ -84,9 +90,11 @@ export const CopyableTextBlock = ({
 					isFill ? "min-h-0 flex-1" : "max-h-72",
 				)}
 			>
-				<pre className="font-mono text-xs break-all whitespace-pre-wrap">
-					{text}
-				</pre>
+				{children ?? (
+					<pre className="font-mono text-xs break-all whitespace-pre-wrap">
+						{text}
+					</pre>
+				)}
 			</section>
 		) : (
 			<p className="text-muted-foreground p-3 text-sm">{emptyText}</p>
