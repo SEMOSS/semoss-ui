@@ -476,7 +476,6 @@ export const RouterConfigField = ({
 						disabled={disabled}
 					>
 						<SelectTrigger
-							className="bg-background text-foreground"
 							id={`${baseId}-mode`}
 							aria-describedby={`${baseId}-mode-help`}
 						>

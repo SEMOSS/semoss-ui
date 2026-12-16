@@ -143,7 +143,7 @@ The material each component uses. Follow it when swapping or adding a component.
 | `popover` over `scrim` | Dialog, Alert Dialog, Sheet, Drawer, Command Dialog |
 | `popover` | Popover, Hover Card, menus, Select and Combobox popups, Toast, Color Picker panel, Date Picker and Date Range Picker calendars |
 | `card` | Card, Item, Empty, Alert, Code Block, Calendar (flattened inside a popover), Attachment and File Dropzone chips, flow canvas and nodes, the Navigation Menu bar |
-| `control` | Input, Input Group, Textarea, Select trigger, Color Picker, Date, Date Range, Time and Date Time Pickers, Password Input, Search Input, File Dropzone and Image Picker wells, Field, Button Group, Pagination |
+| `control` | Input, Input Group, Textarea, Select and Combobox triggers, the Combobox chips field, Combobox Search (flat, inside the popup), Color Picker, Date, Date Range, Time and Date Time Pickers, Password Input, Search Input, File Dropzone and Image Picker wells, Field, Button Group, Pagination |
 | `secondary` (flat, no edge or blur) | secondary Button (an `edge` border on hover and open), secondary Badge, Combobox chips, the file input's button, the app shell's menu button |
 | `sidebar` | Sidebar (`sidebar-border` edge), the app shell's drawer, Menubar (no lift) |
 | `panel` (`sidebar`, unblurred) | Workbench rails, open panel bodies, and tabsets |
@@ -330,7 +330,8 @@ the page. Routed apps draw it on `/login`; the terminal, which has no router, dr
 - Prose uses `max-w-prose`; tables, editors, charts, and work areas use the full width.
 - Popups have board widths, set by the components: dialog `sm:max-w-md`, sheet `sm:max-w-sm`,
   popover `w-72`, hover card and color picker `w-64`; menus and selects size to their trigger
-  (`--anchor-width`).
+  (`--anchor-width`). Select and Combobox popups open just below their trigger (`sideOffset`
+  4), never over it, so the trigger's open ring stays in view.
 
 ### Shape and Density
 
@@ -356,6 +357,13 @@ Which kit part draws a recurring board element:
   variants.
 - **A picker in a toolbar** (the composer's model picker) is `EngineSelect triggerVariant="ghost"`,
   a compact ghost `sm` button; the default `field` trigger is for forms.
+- **A searchable picker** (engine, project, model) is `EngineSelect` or `ProjectSelect`: a
+  `ComboboxSelectTrigger` in the Select shell that keeps its ring while open, and `ComboboxSearch`
+  first in the popup, a flat `control` field whose border turns `ring` on focus. One ring at a
+  time, and never a `muted` search field, since `muted` is the highlighted row. An empty picker
+  shows its `placeholder` in `muted-foreground`; callers never restyle the trigger.
+- **Tags typed or picked** are `ComboboxChips` with a `ComboboxChip` per tag (`removeLabel` names
+  its remove button) and `ComboboxItem` suggestions.
 - **An entity's detail header** is `LayoutEntityHeader`: a `size-18` icon, the title, and the ID as plain
   `text-xs` mono `muted-foreground` text, not `InlineCode`.
 - **Icon tiles** for a flow step or category are `bg-chart-N/15` (`dark:bg-chart-N/20`) behind the tone's colour, as

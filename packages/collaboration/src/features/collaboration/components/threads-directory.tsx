@@ -110,10 +110,7 @@ export function ThreadsDirectory() {
 							setParams(value === "all" ? {} : { filter: value })
 						}
 					>
-						<SelectTrigger
-							id={`${fieldId}-thread-filter`}
-							className="h-9"
-						>
+						<SelectTrigger id={`${fieldId}-thread-filter`}>
 							<SelectValue />
 						</SelectTrigger>
 						<SelectContent>

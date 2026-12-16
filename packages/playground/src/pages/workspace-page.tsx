@@ -216,7 +216,7 @@ export const WorkspacePage = observer(() => {
 						>
 							<SelectTrigger
 								aria-label={t("workspace:catalog.sort.label")}
-								className="bg-background w-full @md:w-48"
+								className="w-full @md:w-48"
 							>
 								<SelectValue />
 							</SelectTrigger>

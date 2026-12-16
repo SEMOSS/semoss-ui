@@ -370,11 +370,7 @@ export const MCPParameterCard = ({
 										}}
 										disabled={readOnly}
 									>
-										<SelectTrigger
-											id={defaultId}
-											size="sm"
-											className="h-9"
-										>
+										<SelectTrigger id={defaultId} size="sm">
 											<SelectValue />
 										</SelectTrigger>
 										<SelectContent>
@@ -420,11 +416,7 @@ export const MCPParameterCard = ({
 									}}
 									disabled={readOnly}
 								>
-									<SelectTrigger
-										id={defaultId}
-										size="sm"
-										className="h-9"
-									>
+									<SelectTrigger id={defaultId} size="sm">
 										<SelectValue />
 									</SelectTrigger>
 									<SelectContent>

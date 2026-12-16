@@ -271,7 +271,7 @@ const TextToSqlCell: CellComponent<TextToSqlCellDef> = observer((props) => {
 						}
 					>
 						<SelectTrigger
-							className="h-9 w-[200px] px-3"
+							className="w-[200px]"
 							data-testid={`user-databaseid-${cell.id}`}
 						>
 							<SelectValue placeholder="Select Database" />
@@ -366,7 +366,7 @@ const TextToSqlCell: CellComponent<TextToSqlCellDef> = observer((props) => {
 						}
 					>
 						<SelectTrigger
-							className="h-9 max-w-[300px] min-w-[200px] px-3"
+							className="max-w-[300px] min-w-[200px]"
 							data-testid={`model-user-${cell.id}`}
 						>
 							<Maximize2 className="mr-1 size-4 shrink-0" />

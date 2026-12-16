@@ -279,7 +279,7 @@ export const DataImportCell: CellComponent<DataImportCellDef> = observer(
 									disabled
 									value={cell.parameters.databaseId}
 								>
-									<SelectTrigger className="h-auto min-h-9 w-full max-w-md py-1.5">
+									<SelectTrigger className="h-auto min-h-8 w-full max-w-md py-1">
 										<SelectValue>
 											<div className="flex items-center gap-2">
 												<EngineSubtypeIcon
@@ -404,7 +404,7 @@ export const DataImportCell: CellComponent<DataImportCellDef> = observer(
 									dispatch("parameters.frameType", val)
 								}
 							>
-								<SelectTrigger className="h-9 w-full">
+								<SelectTrigger className="w-full">
 									<SelectValue placeholder="Frame type" />
 								</SelectTrigger>
 								<SelectContent>

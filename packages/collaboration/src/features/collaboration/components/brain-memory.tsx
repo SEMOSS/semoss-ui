@@ -286,10 +286,7 @@ function NewMemoryForm() {
 						setKind(value === "fact" ? "fact" : "preference")
 					}
 				>
-					<SelectTrigger
-						id={`${fieldId}-kind`}
-						className="h-9 w-auto"
-					>
+					<SelectTrigger id={`${fieldId}-kind`} className="w-auto">
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>

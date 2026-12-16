@@ -1335,7 +1335,7 @@ export const DataImportFormModal = observer(
 												id={databaseSelectId}
 												size="sm"
 												aria-describedby={`${databaseSelectId}-status`}
-												className="w-full min-w-0 shadow-none sm:max-w-sm"
+												className="w-full min-w-0 sm:max-w-sm"
 											>
 												<SelectValue placeholder="Select a database">
 													{selectedDatabase && (
@@ -1932,7 +1932,7 @@ export const DataImportFormModal = observer(
 													<SelectTrigger
 														size="sm"
 														aria-label={`Join type for ${join.leftTable} and ${join.rightTable}`}
-														className="w-full gap-2 shadow-none sm:w-36"
+														className="w-full gap-2 sm:w-36"
 													>
 														<SelectValue />
 													</SelectTrigger>

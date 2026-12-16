@@ -77,7 +77,9 @@ Every file is its own entry; there is no root `@semoss/ui` entry and no barrel.
   Keyboard focus is `focusRing` (`ring-2 ring-ring ring-offset-2 ring-offset-background`); a hand-rolled ring spells the same
   classes. A control that cancels the ring so its parent can draw it instead (`InputGroupInput`,
   `InputGroupTextarea`) resets both `ring-0` and `ring-offset-0`: dropping only the ring width
-  leaves the 2px offset width in place, so the ring color still paints there. `statusTint` is
+  leaves the 2px offset width in place, so the ring color still paints there. One ring at a time:
+  a trigger whose popup takes focus (`SelectTrigger`, `ComboboxSelectTrigger`) keeps its ring while
+  open, so a field inside that popup (`ComboboxSearch`) shows focus only as `border-ring`. `statusTint` is
   static (badges, alerts); add `statusTintHover` only on interactive parts. `menuItem` targets
   Base UI's `data-highlighted`/`data-disabled`; cmdk items spell out
   `data-[selected=true]`/`data-[disabled=true]` themselves.
@@ -132,6 +134,9 @@ Left as is because each needs a structure change or a product decision:
   settings in `packages/client`), several image pickers (catalog images, the digital twin, the
   theme editor, the new-app modal), about six copied zip-import dropzones, and about 75 search
   inputs. Moving them to the components above is a follow-up in each app.
+- About 25 app pickers still hand-build a `Popover` trigger with a chevron over a `Command` or
+  `Input` list instead of `ComboboxSelectTrigger` and `ComboboxSearch`. The file-by-file list
+  is in [TASKS.md](../../TASKS.md).
 - Not installed from upstream `base-vega`: `carousel`, `input-otp`, `message-scroller`, and
   `questionnaire`. Add one from its upstream item, styled like its nearest board sibling, when a
   consumer needs it; `input-otp` also needs a new dependency.

@@ -233,11 +233,7 @@ export const MCPMetadataEditor = ({
 								}}
 								disabled={disabled}
 							>
-								<SelectTrigger
-									id={executionId}
-									size="sm"
-									className="h-9"
-								>
+								<SelectTrigger id={executionId} size="sm">
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>
@@ -297,11 +293,7 @@ export const MCPMetadataEditor = ({
 								}}
 								disabled={disabled}
 							>
-								<SelectTrigger
-									id={displayId}
-									size="sm"
-									className="h-9"
-								>
+								<SelectTrigger id={displayId} size="sm">
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>

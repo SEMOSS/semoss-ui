@@ -797,7 +797,6 @@ export const KnowledgeDetailPage = observer(() => {
 															}
 														>
 															<SelectTrigger
-																className="min-h-9 text-sm"
 																aria-label={`${t("knowledge:studio.role")}: ${m.name}`}
 															>
 																<SelectValue />

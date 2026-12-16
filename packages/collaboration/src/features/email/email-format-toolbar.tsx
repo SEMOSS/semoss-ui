@@ -486,7 +486,7 @@ export function EmailFormatToolbar({
 							"Paragraph style",
 							<SelectTrigger
 								size="sm"
-								className="bg-background min-h-8 w-32 pointer-coarse:min-h-11"
+								className="w-32 pointer-coarse:min-h-11"
 								aria-label="Paragraph style"
 							>
 								<SelectValue />
@@ -514,7 +514,7 @@ export function EmailFormatToolbar({
 							"Font size",
 							<SelectTrigger
 								size="sm"
-								className="bg-background min-h-8 w-20 pointer-coarse:min-h-11"
+								className="w-20 pointer-coarse:min-h-11"
 								aria-label="Font size"
 							>
 								<SelectValue placeholder="Size">

@@ -644,7 +644,7 @@ export const MailboxView = (props: MailboxViewProps) => {
 								<SelectTrigger
 									size="sm"
 									aria-label={t("mail.received")}
-									className="bg-background text-xs shadow-none"
+									className="text-xs"
 								>
 									<SelectValue />
 								</SelectTrigger>

@@ -236,7 +236,7 @@ export const NotebookImportCell: CellComponent<NotebookImportCellDef> =
 										dispatch("parameters.databaseId", val)
 									}
 								>
-									<SelectTrigger className="h-auto min-h-9 w-full max-w-md py-1.5">
+									<SelectTrigger className="h-auto min-h-8 w-full max-w-md py-1">
 										<SelectValue placeholder="Select database">
 											{selectedDatabase ? (
 												<div className="flex items-center gap-2">
@@ -386,7 +386,7 @@ export const NotebookImportCell: CellComponent<NotebookImportCellDef> =
 									dispatch("parameters.frameType", val)
 								}
 							>
-								<SelectTrigger className="h-9 w-full">
+								<SelectTrigger className="w-full">
 									<SelectValue placeholder="Frame type" />
 								</SelectTrigger>
 								<SelectContent>

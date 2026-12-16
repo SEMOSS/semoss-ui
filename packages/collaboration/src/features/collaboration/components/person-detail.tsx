@@ -342,7 +342,7 @@ export function PersonDetail() {
 							>
 								<SelectTrigger
 									id={`${fieldId}-person-add-topic`}
-									className="h-9 w-full sm:w-auto"
+									className="w-full sm:w-auto"
 								>
 									<SelectValue placeholder="Choose a topic" />
 								</SelectTrigger>

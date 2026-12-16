@@ -66,7 +66,7 @@ export const TransformationMultiCellInput: TransformationCellInputComponent = (
 						});
 					}}
 				>
-					<SelectTrigger className="h-9 w-[200px] min-w-0">
+					<SelectTrigger className="w-[200px] min-w-0">
 						<div className="flex min-w-0 flex-1 items-center gap-1">
 							<Network className="size-4 shrink-0" />
 							<SelectValue placeholder="From frame" />
@@ -107,7 +107,7 @@ export const TransformationMultiCellInput: TransformationCellInputComponent = (
 						});
 					}}
 				>
-					<SelectTrigger className="h-9 w-[200px] min-w-0">
+					<SelectTrigger className="w-[200px] min-w-0">
 						<div className="flex min-w-0 flex-1 items-center gap-1">
 							<Network className="size-4 shrink-0" />
 							<SelectValue placeholder="To frame" />

@@ -229,10 +229,7 @@ export function PeopleDirectory() {
 						value={account}
 						onValueChange={setAccount}
 					>
-						<SelectTrigger
-							id={`${fieldId}-people-account`}
-							className="h-9"
-						>
+						<SelectTrigger id={`${fieldId}-people-account`}>
 							<SelectValue />
 						</SelectTrigger>
 						<SelectContent>

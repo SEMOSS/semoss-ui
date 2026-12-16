@@ -209,7 +209,7 @@ export const ConnectorCalendar = <T,>({
 							<SelectTrigger
 								size="sm"
 								aria-label={t("calendar.view")}
-								className="bg-background h-8 w-auto min-w-24 gap-2 text-xs shadow-none"
+								className="w-auto min-w-24 gap-2 text-xs"
 							>
 								<SelectValue />
 							</SelectTrigger>

@@ -363,7 +363,7 @@ export const MCPToolDetail = ({
 								>
 									<SelectTrigger
 										size="sm"
-										className="h-9 w-[120px]"
+										className="w-[120px]"
 									>
 										<SelectValue />
 									</SelectTrigger>
