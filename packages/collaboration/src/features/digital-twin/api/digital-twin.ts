@@ -960,6 +960,92 @@ export function readTwinHoldings(
 	});
 }
 
+/** Which part of a twin's knowledge a shared document belongs to, by its folder. */
+export type SharedTwinFolder = "emails" | "meetings" | "teams-chats" | "files";
+
+/** A document a twin shares, as someone it is shared with sees it. */
+export interface SharedTwinDocument {
+	name: string;
+	/** Where a chat with the twin reads it, such as agent:/emails/Thread.md. */
+	agentPath: string;
+	folder: SharedTwinFolder;
+	/** When it last changed; undefined when the server gave no usable date. */
+	modified?: Date;
+}
+
+/**
+ * The documents a twin shares, for someone it is shared with. Reads only the
+ * twin's public folder, which a view-only user may read, so unlike
+ * {@link readTwinHoldings} it never touches the owner's records.
+ *
+ * @returns Newest first, without the bookkeeping the runtime leaves out of a chat's list.
+ */
+export async function listSharedTwinDocuments(
+	actions: InsightActions,
+	twinId: string,
+): Promise<SharedTwinDocument[]> {
+	const found = await callPixel(
+		actions,
+		pixel("SearchAppAssets", {
+			project: twinId,
+			filePath: TWIN_FILES_PATH,
+			search: ".",
+			options: ["regex"],
+		}),
+		z.array(
+			z.object({
+				path: z.string(),
+				type: z.string().optional(),
+				lastModified: z.string().nullish(),
+			}),
+		),
+	);
+	const documents: SharedTwinDocument[] = [];
+	for (const item of found) {
+		const fullPath = `/${item.path.replace(/^\/+/, "")}`;
+		if (
+			item.type === "directory" ||
+			!fullPath.startsWith(`${TWIN_FILES_PATH}/`)
+		)
+			continue;
+		const path = fullPath.slice(TWIN_FILES_PATH.length);
+		const name = path.slice(path.lastIndexOf("/") + 1);
+		// the names the runtime's AgentFilesIndex leaves out of a chat's list
+		if (
+			!name ||
+			path.includes("/.") ||
+			name === "placeholder.txt" ||
+			path === "/agent-files-index.json"
+		)
+			continue;
+		const root = path.slice(1).split("/")[0];
+		const folder: SharedTwinFolder =
+			root === "emails" || root === "meetings" || root === "teams-chats"
+				? root
+				: "files";
+		// SearchAppAssets sends wall time in the insight's timezone, without a UTC offset.
+		const time = item.lastModified
+			? Date.parse(
+					item.lastModified.replace(
+						/^(\d{2})\/(\d{2})\/(\d{4}) /,
+						"$3-$1-$2T",
+					),
+				)
+			: Number.NaN;
+		documents.push({
+			name,
+			agentPath: `agent:${path}`,
+			folder,
+			modified: Number.isFinite(time) ? new Date(time) : undefined,
+		});
+	}
+	return documents.sort(
+		(a, b) =>
+			(b.modified?.getTime() ?? 0) - (a.modified?.getTime() ?? 0) ||
+			a.agentPath.localeCompare(b.agentPath),
+	);
+}
+
 const twinIndexSchema = z.object({
 	described: z.number(),
 	remaining: z.number(),

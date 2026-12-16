@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, Button, Spinner } from "@semoss/ui/next";
 import { useChatAgent } from "@/features/digital-twin/use-main-twin";
 import { optimizePrompt } from "@/features/rooms/api/optimize-prompt";
@@ -38,6 +39,8 @@ interface DraftChatComposerProps {
 	isFocused?: boolean;
 	/** Suggested first messages for the empty composer. */
 	starterPrompts?: readonly ComposerPrompt[];
+	/** Text to put in the empty or typed-in message box; a new id puts it in once. */
+	textRequest?: { id: number; text: string };
 	panelActions: readonly ComposerPanelAction[];
 }
 
@@ -56,6 +59,7 @@ export function DraftChatComposer({
 	isAgentLocked = false,
 	isFocused = false,
 	starterPrompts,
+	textRequest,
 	panelActions,
 }: DraftChatComposerProps) {
 	const chat = useChatAgent({
@@ -64,12 +68,32 @@ export function DraftChatComposer({
 		options: snapshot.options,
 		isOwnPage: isAgentLocked,
 	});
+	// A request puts its text in the draft and opens the composer again on it: the composer reads its draft once, when it opens.
+	const [seeded, setSeeded] = useState<{
+		count: number;
+		draft?: RoomSessionSnapshot["composerDraft"];
+	}>({ count: 0 });
+	const lastRequest = useRef(0);
+	useEffect(() => {
+		if (!textRequest || textRequest.id === lastRequest.current) return;
+		lastRequest.current = textRequest.id;
+		const current = snapshot.composerDraft;
+		const draft = {
+			document: null,
+			files: current.files,
+			text: current.text.trim()
+				? `${current.text.trimEnd()}\n${textRequest.text}`
+				: textRequest.text,
+		};
+		session.setComposerDraft(draft);
+		setSeeded((before) => ({ count: before.count + 1, draft }));
+	}, [textRequest, snapshot.composerDraft, session]);
 	const actionsTriggerId = `new-chat-${draftId}-composer-actions`;
 	const isBusy = snapshot.isPreparing || snapshot.turn.isSubmitting;
 	return (
 		<>
 			{snapshot.isLoading && (
-				<output className="flex items-center gap-2 text-muted-foreground">
+				<output className="text-muted-foreground flex items-center gap-2">
 					<Spinner aria-hidden="true" /> Opening chat...
 				</output>
 			)}
@@ -101,8 +125,8 @@ export function DraftChatComposer({
 				</Alert>
 			)}
 			<RoomComposer
-				key={`${draftId}:${snapshot.composerResetKey}`}
-				autoFocus={!isCompact || isFocused}
+				key={`${draftId}:${snapshot.composerResetKey}:${seeded.count}`}
+				autoFocus={!isCompact || isFocused || seeded.count > 0}
 				className={
 					isHero || starterPrompts?.length
 						? "bg-transparent"
@@ -123,7 +147,7 @@ export function DraftChatComposer({
 							? "Ask anything…"
 							: undefined
 				}
-				initialDraft={snapshot.composerDraft}
+				initialDraft={seeded.draft ?? snapshot.composerDraft}
 				onDraftChange={session.setComposerDraft}
 				retainUntilSent
 				clearOnSent={false}
@@ -194,7 +218,7 @@ export function DraftChatComposer({
 						isAgentLocked={isAgentLocked}
 					/>
 				) : (
-					<div className="@md/composer:w-36 w-28 min-w-0 shrink-0">
+					<div className="w-28 min-w-0 shrink-0 @md/composer:w-36">
 						<ThreadAgentSelect
 							compact
 							value={snapshot.settings.agentId}

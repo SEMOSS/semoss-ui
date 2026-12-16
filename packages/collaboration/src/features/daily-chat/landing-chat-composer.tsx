@@ -18,6 +18,8 @@ interface LandingChatComposerProps {
 	isAgentLocked?: boolean;
 	/** Suggested first messages the user can edit before sending. */
 	starterPrompts?: readonly ComposerPrompt[];
+	/** Text to put in the empty or typed-in message box; a new id puts it in once. */
+	textRequest?: { id: number; text: string };
 }
 
 /** Start a conversation in place without opening a room yet. */
@@ -27,6 +29,7 @@ export function LandingChatComposer({
 	isHero,
 	isAgentLocked,
 	starterPrompts,
+	textRequest,
 }: LandingChatComposerProps) {
 	const location = useLocation();
 	const controller = useNewChatController(location.state, topicId, taskId);
@@ -51,6 +54,7 @@ export function LandingChatComposer({
 				isAgentLocked={isAgentLocked}
 				isFocused={isFocused}
 				starterPrompts={starterPrompts}
+				textRequest={textRequest}
 			/>
 		</NewChatWorkbenchProvider>
 	);

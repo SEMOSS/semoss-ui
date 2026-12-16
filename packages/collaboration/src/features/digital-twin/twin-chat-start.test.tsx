@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
@@ -16,11 +17,16 @@ vi.mock("@/features/daily-chat/landing-chat-composer", () => ({
 	LandingChatComposer: ({
 		isAgentLocked,
 		starterPrompts,
+		textRequest,
 	}: {
 		isAgentLocked?: boolean;
 		starterPrompts?: readonly ComposerPrompt[];
+		textRequest?: { id: number; text: string };
 	}) => (
 		<>
+			{textRequest && (
+				<p>{`request ${textRequest.id}: ${textRequest.text}`}</p>
+			)}
 			<p>{isAgentLocked ? "The ask box" : "An ask box for any agent"}</p>
 			{starterPrompts?.map((prompt) => (
 				<span key={prompt.id}>{prompt.title}</span>
@@ -48,9 +54,15 @@ const row = (owner: string | null) => [
 	},
 ];
 /** Answers the twin's own read with `workspace` and every read of the list with `rows`. */
-const serve = (workspace: unknown, rows: unknown) =>
+const serve = (workspace: unknown, rows: unknown, assets: unknown = []) =>
 	insight.actions.run.mockImplementation(async (pixel: string) =>
-		answer(pixel.startsWith("GetWorkspace(") ? workspace : rows),
+		answer(
+			pixel.startsWith("GetWorkspace(")
+				? workspace
+				: pixel.startsWith("SearchAppAssets(")
+					? assets
+					: rows,
+		),
 	);
 
 beforeEach(() => {
@@ -94,6 +106,9 @@ it("shows who the twin is and whose, its greeting as written, and the ask box", 
 		],
 		[
 			'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[true], project=["twin-2"], limit=[1]);',
+		],
+		[
+			'SearchAppAssets(project=["twin-2"], filePath=["/public"], search=["."], options=["regex"]);',
 		],
 	]);
 	// a twin's name is its owner's to choose, so the page says whose it is
@@ -209,4 +224,83 @@ it("asks the server nothing for a link that names no twin", async () => {
 	);
 	expect(insight.actions.run).not.toHaveBeenCalled();
 	expect(screen.queryByText("The ask box")).toBeNull();
+});
+
+const SHARED = [
+	{
+		path: "public/emails/Access policy.md",
+		type: "file",
+		lastModified: "12/10/2026 10:00:00",
+	},
+	{ path: "public/teams-chats/VPN chat.md", type: "file" },
+	{ path: "public/files/Laptop guide.pdf", type: "file" },
+	{ path: "public/files", type: "directory" },
+	{ path: "public/files/placeholder.txt", type: "file" },
+	{ path: "public/agent-files-index.json", type: "file" },
+];
+
+it("opens and closes what a shared twin shares below the chat from one What it knows button", async () => {
+	serve(twin({}), row("Dana Ortiz"), SHARED);
+	renderStart("twin-2");
+	const button = await screen.findByRole("button", { name: "What it knows" });
+	expect(screen.queryByRole("heading", { name: "What it knows" })).toBeNull();
+	await userEvent.click(button);
+	expect(
+		screen.getByRole("heading", { name: "What it knows" }),
+	).toBeVisible();
+	// bookkeeping is not a document
+	expect(screen.getByRole("button", { name: /^All\s*3/ })).toBeVisible();
+	expect(screen.getByText("Access policy.md")).toBeVisible();
+	expect(screen.getByText("VPN chat.md")).toBeVisible();
+	await userEvent.click(button);
+	expect(screen.queryByRole("heading", { name: "What it knows" })).toBeNull();
+});
+
+it("asks the message box about the document of a row", async () => {
+	serve(twin({}), row("Dana Ortiz"), SHARED);
+	renderStart("twin-2");
+	await userEvent.click(
+		await screen.findByRole("button", { name: "What it knows" }),
+	);
+	await userEvent.click(
+		screen.getByRole("button", { name: "Ask about Laptop guide.pdf" }),
+	);
+	expect(
+		screen.getByText(
+			/^request 1: Tell me what the shared file "Laptop guide\.pdf" \(agent:\/files\/Laptop guide\.pdf\) covers/,
+		),
+	).toBeVisible();
+	await userEvent.click(
+		screen.getByRole("button", { name: "Ask about VPN chat.md" }),
+	);
+	expect(screen.getByText(/^request 2: .*shared Teams chat/)).toBeVisible();
+});
+
+it("shows a shared twin with nothing shared no What it knows button", async () => {
+	serve(twin({}), row("Dana Ortiz"), []);
+	renderStart("twin-2");
+	await screen.findByText("The ask box");
+	expect(screen.queryByRole("button", { name: "What it knows" })).toBeNull();
+});
+
+it("gives the owner no What it knows button and no read of the shared documents", async () => {
+	serve(
+		{
+			...twin({}),
+			permission: "OWNER",
+			digital_twin_file_access: "manage",
+		},
+		row("Robin Hale"),
+		SHARED,
+	);
+	renderStart("twin-2");
+	await screen.findByRole("heading", {
+		name: "Choose What This Persona Shares",
+	});
+	expect(screen.queryByRole("button", { name: "What it knows" })).toBeNull();
+	expect(
+		insight.actions.run.mock.calls.some(([pixel]) =>
+			String(pixel).startsWith("SearchAppAssets("),
+		),
+	).toBe(false);
 });
