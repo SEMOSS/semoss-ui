@@ -28,6 +28,8 @@ interface CapabilityPickerBaseProps {
 	values: MCPConfig[];
 	/** Active resources inherited from the agent or derived from the room. */
 	lockedValues?: MCPConfig[];
+	/** Resources managed by a separate control in the parent form. */
+	excludedIds?: readonly string[];
 	onChange: (values: MCPConfig[]) => void;
 	disabled?: boolean;
 	/** Skills use the existing catalog query, with display names already resolved. */
@@ -83,6 +85,7 @@ export function CapabilityPicker({
 	kind,
 	values,
 	lockedValues = [],
+	excludedIds = [],
 	onChange,
 	disabled,
 	skills,
@@ -116,7 +119,9 @@ export function CapabilityPicker({
 						type: "PROJECT" as const,
 						description: option.detail,
 					}))
-			: query.resources;
+			: query.resources.filter(
+					(resource) => !excludedIds.includes(resource.id),
+				);
 	const hasMore = kind !== "SKILL" && query.hasMore;
 	const refresh = kind === "SKILL" ? skills?.refresh : query.refresh;
 	const lockedById = new Map(lockedValues.map((value) => [value.id, value]));
@@ -217,7 +222,7 @@ export function CapabilityPicker({
 							key={option.id}
 							htmlFor={`${pickerId}-${option.id}`}
 							className={cn(
-								"flex min-h-16 cursor-pointer items-center gap-3 rounded-md px-3 py-3 hover:bg-muted/60 has-focus-visible:ring-2 has-focus-visible:ring-ring",
+								"hover:bg-muted/60 has-focus-visible:ring-ring flex min-h-16 cursor-pointer items-center gap-3 rounded-md px-3 py-3 has-focus-visible:ring-2",
 								isSelected && "bg-primary/5",
 								(isLocked || disabled) && "cursor-default",
 								disabled && "opacity-50",
@@ -251,15 +256,15 @@ export function CapabilityPicker({
 								}}
 							/>
 							<Icon
-								className="size-4 shrink-0 text-muted-foreground"
+								className="text-muted-foreground size-4 shrink-0"
 								aria-hidden="true"
 							/>
 							<span className="min-w-0 flex-1">
-								<span className="wrap-anywhere block font-medium text-sm">
+								<span className="block text-sm font-medium wrap-anywhere">
 									{option.name}
 								</span>
 								{option.description && (
-									<span className="wrap-anywhere mt-1 block text-muted-foreground text-xs">
+									<span className="text-muted-foreground mt-1 block text-xs wrap-anywhere">
 										{option.description}
 									</span>
 								)}
@@ -275,7 +280,7 @@ export function CapabilityPicker({
 					);
 				})}
 				{isLoading && (
-					<output className="flex items-center justify-center gap-2 py-6 text-muted-foreground text-sm">
+					<output className="text-muted-foreground flex items-center justify-center gap-2 py-6 text-sm">
 						<Spinner aria-hidden="true" /> Loading…
 					</output>
 				)}

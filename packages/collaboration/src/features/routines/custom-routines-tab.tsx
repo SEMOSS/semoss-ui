@@ -112,8 +112,8 @@ export function CustomRoutinesTab({ request, onNew }: CustomRoutinesTabProps) {
 	if (list.length === 0) {
 		return (
 			<div className="flex flex-col items-start gap-3 rounded-xl border border-dashed p-6">
-				<H2 className="font-medium text-xl">No routines yet</H2>
-				<P className="max-w-prose text-muted-foreground text-sm">
+				<H2 className="text-xl font-medium">No routines yet</H2>
+				<P className="text-muted-foreground max-w-prose text-sm">
 					Make one from scratch or start from an idea, such as a
 					morning digest of what your clients asked for. Results go
 					only to you.
@@ -134,7 +134,12 @@ export function CustomRoutinesTab({ request, onNew }: CustomRoutinesTabProps) {
 				entries={list.map((routine) => ({
 					id: routine.id,
 					name: routine.name,
-					avatar: <RoutineAgentAvatar routineId={routine.id} />,
+					avatar: (
+						<RoutineAgentAvatar
+							name={routine.name}
+							routineId={routine.id}
+						/>
+					),
 					enabled: routine.enabled,
 					lastStatus: routine.lastRun?.status ?? null,
 				}))}
