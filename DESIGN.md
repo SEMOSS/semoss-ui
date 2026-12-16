@@ -171,7 +171,7 @@ Category tints are `bg-chart-N/15` (`dark:bg-chart-N/20`).
 
 Icon buttons are squares of the same heights (`icon-xs`, `icon-sm`, `icon`, `icon-lg`). Inputs
 and selects are 32 (`sm` 28); tab tracks are 32 with 28 triggers; menu items are 28. Switch is
-36×20 (`sm` 28×16), Checkbox 16, Badge 20, Avatar 24, 32, and 40.
+36×20 (`sm` 28×16), Checkbox 16, Badge 20 (`sm` 16, for a count on an icon button's corner), Avatar 24, 32, and 40.
 
 - **Focus:** `focusRing` in recipes.ts: `ring-2 ring-ring ring-offset-2 ring-offset-background`,
   and the border turns `border-ring`. **Invalid:** `aria-invalid` turns the border

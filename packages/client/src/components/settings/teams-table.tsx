@@ -32,6 +32,7 @@ import {
 	Table,
 	TableBody,
 	TableCell,
+	TableEmpty,
 	TableFooter,
 	TableHead,
 	TableHeader,
@@ -640,22 +641,17 @@ export const TeamsTable = ({
 									</TableRow>
 								))
 							) : (
-								<TableRow>
-									<TableCell
-										colSpan={columnCount}
-										className="text-center"
-									>
-										{/* after a failed read, the error above says why there are none */}
-										{isLoading ? (
-											<span className="text-muted-foreground flex items-center justify-center gap-2">
-												<Spinner />
-												Loading teams...
-											</span>
-										) : loadError ? null : (
-											"No teams have access yet"
-										)}
-									</TableCell>
-								</TableRow>
+								<TableEmpty colSpan={columnCount}>
+									{/* after a failed read, the error above says why there are none */}
+									{isLoading ? (
+										<>
+											<Spinner />
+											Loading teams...
+										</>
+									) : loadError ? null : (
+										"No teams have access yet"
+									)}
+								</TableEmpty>
 							)}
 						</TableBody>
 						<TableFooter>

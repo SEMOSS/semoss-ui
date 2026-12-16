@@ -100,8 +100,8 @@ export const Navbar: React.FC = () => {
 									<Bell />
 									{unreadCount > 0 && (
 										<Badge
-											variant="destructive"
-											className="absolute top-0 right-0"
+											size="sm"
+											className="absolute end-0 top-0"
 										>
 											{unreadCount > 9
 												? "9+"

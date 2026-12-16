@@ -8,8 +8,9 @@ import { cn } from "@/lib/utils";
  * The board's badge: an h-5 (20px) medium-weight pill, px-2, 12px icons. `secondary` is the flat grey-tint
  * chip with no border; the status variants (`destructive`, `success`, `warning`, `info`) are the 10% status
  * tints with no border. Running and editor states use `info`. `tag` is the `muted` square-cornered
- * (`rounded-md`) label for topics and categories, with room for a leading swatch. Exported so a link or other element
- * can look like a badge.
+ * (`rounded-md`) label for topics and categories, with room for a leading swatch. `size="sm"` is the h-4
+ * (16px) count pill for an icon button's corner: `min-w-4` with no border keeps one digit a circle.
+ * Exported so a link or other element can look like a badge.
  */
 const badgeVariants = cva(
 	[
@@ -31,9 +32,14 @@ const badgeVariants = cva(
 				info: [statusTint.info, "border-transparent"],
 				tag: "bg-muted text-foreground [a]:hover:bg-accent gap-1.5 rounded-md",
 			},
+			size: {
+				default: "",
+				sm: "h-4 min-w-4 border-0 px-1 tabular-nums",
+			},
 		},
 		defaultVariants: {
 			variant: "default",
+			size: "default",
 		},
 	},
 );
@@ -42,6 +48,7 @@ const badgeVariants = cva(
 function Badge({
 	className,
 	variant = "default",
+	size = "default",
 	render,
 	...props
 }: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
@@ -49,7 +56,7 @@ function Badge({
 		defaultTagName: "span",
 		props: mergeProps<"span">(
 			{
-				className: cn(badgeVariants({ variant }), className),
+				className: cn(badgeVariants({ variant, size }), className),
 			},
 			props,
 		),
@@ -57,6 +64,7 @@ function Badge({
 		state: {
 			slot: "badge",
 			variant,
+			size,
 		},
 	});
 }
