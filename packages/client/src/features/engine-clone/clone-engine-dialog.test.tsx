@@ -38,16 +38,17 @@ vi.mock("@semoss/ui/next", async (importOriginal) => {
 	};
 });
 
+const NAME_INPUT = "cloneEngineDialog-name-input";
 const MODEL_ID_INPUT = "cloneEngineDialog-model-id-input";
 const NO_MESSAGES = { success: [], warnings: [] };
 
-const renderDialog = (modelId?: string) => {
+const renderDialog = (modelId?: string, engineName = "GPT 5") => {
 	const onSubmit = vi.fn();
 	render(
 		<CloneEngineDialog
 			open
 			engineId="e1"
-			engineName="GPT 5"
+			engineName={engineName}
 			engineLabel="Model"
 			modelId={modelId}
 			onSubmit={onSubmit}
@@ -162,6 +163,29 @@ test("a clone still opens when its model id cannot be changed", async () => {
 	expect(toast.warning).toHaveBeenCalledWith(
 		expect.stringContaining("Refused"),
 	);
+});
+
+test("starts the clone's name from the engine's, without the characters a name cannot hold", () => {
+	renderDialog(undefined, "2024/Sales (EU).v2");
+
+	expect(screen.getByTestId(NAME_INPUT)).toHaveValue("Sales EU v2 Copy");
+});
+
+test("refuses a name a new engine cannot have", async () => {
+	const onSubmit = renderDialog();
+
+	fireEvent.change(screen.getByTestId(NAME_INPUT), {
+		target: { value: "GPT 5.1" },
+	});
+	clone();
+
+	expect(
+		await screen.findByText(
+			"Start with a letter, then use only letters, numbers, spaces, hyphens and underscores.",
+		),
+	).toBeInTheDocument();
+	expect(cloneEngine).not.toHaveBeenCalled();
+	expect(onSubmit).not.toHaveBeenCalled();
 });
 
 test("refuses a model id with characters providers do not use", async () => {

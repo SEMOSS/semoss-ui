@@ -434,10 +434,10 @@ paramValues=[${JSON.stringify({
 	 * Download the response as a Word or PDF document
 	 */
 	downloadResponse = async (format: "word" | "pdf") => {
-		// Extract text from all TEXT parts
+		// Extract the display text from all TEXT parts
 		const text = this.parts
 			.filter((part) => part.type === "TEXT")
-			.map((part) => part.text)
+			.map((part) => part.uiText || part.text)
 			.join("");
 
 		if (!text) throw new Error("No content to download");

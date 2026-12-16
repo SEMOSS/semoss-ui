@@ -24,6 +24,7 @@ import {
 	Mail,
 	MailPlus,
 	Mic,
+	Minimize2,
 	Paperclip,
 	Plus,
 	Send,
@@ -42,7 +43,13 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { type Engine, EngineSelect, type MCPConfig } from "@semoss/shared";
+import type { AgentQueueStore, AgentRunDelivery } from "@semoss/sdk";
+import {
+	ChatWaitingMessages,
+	type Engine,
+	EngineSelect,
+	type MCPConfig,
+} from "@semoss/shared";
 import {
 	Button,
 	cn,
@@ -71,6 +78,7 @@ import {
 import { EmailEditorPlugin } from "@/features/email/email-editor-plugin";
 import { EmailFormatToolbar } from "@/features/email/email-format-toolbar";
 import { emailLink } from "@/features/email/email-html";
+import type { RoomContextUsage } from "../api/room-context";
 import type { ComposerSubmission, RoomSettings } from "../types/room";
 import {
 	$hasChatTable,
@@ -100,6 +108,7 @@ import {
 	RoomComposerSlashPlugin,
 	type RoomSlashCommand,
 } from "./room-composer-slash-plugin";
+import { RoomContextIndicator } from "./room-context-indicator";
 import { RoomPromptPicker } from "./room-prompt-picker";
 import { RoomSettingsDialog } from "./room-settings-dialog";
 import { isSubmittedComposerContent } from "./submitted-composer-draft";
@@ -129,6 +138,10 @@ interface RoomComposerProps {
 	attachmentSummary?: ReactNode;
 	/** Optional host shortcuts, retaining the built-in upload and optimize commands. */
 	extraCommands?: readonly RoomSlashCommand[];
+	/** How full the model's context window is; with onCompact, adds the usage ring and /compact. */
+	contextUsage?: RoomContextUsage | null;
+	isCompacting?: boolean;
+	onCompact?: () => void;
 	/** Saved prompts already available to this conversation. */
 	prompts?: readonly ComposerPrompt[];
 	/** Starting points fill an empty editor for review; they never submit. */
@@ -166,6 +179,16 @@ interface RoomComposerProps {
 	isSubmitting: boolean;
 	/** Whether the agent is currently producing a response. */
 	isRunning: boolean;
+	/** The messages that wait for the room's agent, listed above the box. */
+	queue?: AgentQueueStore;
+	/**
+	 * Whether the room's agent works, or messages wait for it: a message sent
+	 * now waits too instead of starting a turn. Send and Enter hand it to the
+	 * working agent, Send After and Alt+Enter hold it until the agent
+	 * finishes, and Stop has a button of its own. An email is never sent
+	 * this way.
+	 */
+	isAgentBusy?: boolean;
 	/** Whether cancellation is in progress. */
 	isCancelling: boolean;
 	/** Selected model identifier; an empty value disables sending. */
@@ -215,8 +238,8 @@ const EMPTY_COMMANDS: readonly RoomSlashCommand[] = [];
 const EMPTY_PROMPTS: readonly ComposerPrompt[] = [];
 
 const MAX_CHARACTERS = COMPOSER_MAX_CHARACTERS;
-const MAX_FILES = 5;
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
+// total size of one message's attachments; there is no file-count limit
+const MAX_TOTAL_FILE_SIZE = 30 * 1024 * 1024;
 
 const CHAT_THEME = {
 	...EMAIL_THEME,
@@ -298,6 +321,9 @@ export function RoomComposer({
 	attachmentContent,
 	attachmentSummary,
 	extraCommands = EMPTY_COMMANDS,
+	contextUsage,
+	isCompacting = false,
+	onCompact,
 	prompts = EMPTY_PROMPTS,
 	starterPrompts = EMPTY_PROMPTS,
 	actionsTriggerId,
@@ -316,6 +342,8 @@ export function RoomComposer({
 	agent,
 	isSubmitting,
 	isRunning,
+	queue,
+	isAgentBusy = false,
 	isCancelling,
 	modelId,
 	modelName,
@@ -341,6 +369,8 @@ export function RoomComposer({
 }: RoomComposerProps) {
 	const ContentPlugin = RichTextPlugin;
 	const isEmail = Boolean(emailMode && emailMode !== "assistant");
+	// a message sent now waits for the working agent
+	const queues = isAgentBusy && !isEmail;
 	const editorRef = useRef<LexicalEditor | null>(null);
 	const scrollViewportRef = useRef<HTMLDivElement | null>(null);
 	const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -401,12 +431,12 @@ export function RoomComposer({
 						`${file.name}-${file.size}-${file.lastModified}`,
 					),
 			);
-			if (unique.some((file) => file.size > MAX_FILE_SIZE)) {
-				setFileError("Each attachment must be 10 MiB or smaller.");
-				return current;
-			}
-			if (current.length + unique.length > MAX_FILES) {
-				setFileError("You can attach up to five files.");
+			const totalSize = [...current, ...unique].reduce(
+				(sum, file) => sum + file.size,
+				0,
+			);
+			if (totalSize > MAX_TOTAL_FILE_SIZE) {
+				setFileError("Attachments must total 30 MiB or less.");
 				return current;
 			}
 			setFileError("");
@@ -419,6 +449,8 @@ export function RoomComposer({
 			text = draftRef.current,
 			submittedFiles = files,
 			clearDraft = true,
+			// how the working agent takes the message, while it works
+			delivery: AgentRunDelivery = "steer",
 		) => {
 			const trimmed = text.trim();
 			if (
@@ -426,8 +458,9 @@ export function RoomComposer({
 				trimmed.length > MAX_CHARACTERS ||
 				(requiresModel && !modelId) ||
 				isModelSaving ||
-				isRunning ||
+				(isRunning && !queues) ||
 				isSubmitting ||
+				isCompacting ||
 				isSendDisabled ||
 				submittingRef.current
 			) {
@@ -489,6 +522,7 @@ export function RoomComposer({
 								userContentFormat: CHAT_HTML_FORMAT,
 							}
 						: {}),
+					...(queues ? { delivery } : {}),
 				});
 				if (
 					clearDraft &&
@@ -546,7 +580,9 @@ export function RoomComposer({
 			files,
 			focusEditor,
 			isRunning,
+			queues,
 			isSendDisabled,
+			isCompacting,
 			isSubmitting,
 			isModelSaving,
 			modelId,
@@ -697,6 +733,8 @@ export function RoomComposer({
 		setIsSettingsOpen(true);
 	}, []);
 
+	// A queued turn can start before the composer sees the next run.
+	const hasPendingReply = isRunning || isAgentBusy;
 	const slashCommands = useMemo<RoomSlashCommand[]>(
 		() => [
 			...extraCommands,
@@ -715,8 +753,28 @@ export function RoomComposer({
 				disabled: hasTable || !draft.trim() || !modelId || isOptimizing,
 				onSelect: (text) => void optimize(text),
 			},
+			...(onCompact
+				? [
+						{
+							id: "compact",
+							label: "/compact",
+							description:
+								"Summarize older turns to free up context",
+							icon: Minimize2,
+							disabled:
+								hasPendingReply ||
+								isCompacting ||
+								!contextUsage?.canCompact,
+							onSelect: onCompact,
+						},
+					]
+				: []),
 		],
 		[
+			hasPendingReply,
+			isCompacting,
+			contextUsage,
+			onCompact,
 			hasTable,
 			draft,
 			modelId,
@@ -737,16 +795,26 @@ export function RoomComposer({
 		(requiresModel && !modelId) ||
 		isSubmitting ||
 		isModelSaving ||
+		isCompacting ||
 		isSendDisabled;
 
 	return (
 		<div
 			data-slot="room-composer"
 			className={cn(
-				"@container/composer shrink-0 bg-background",
+				"bg-background @container/composer shrink-0",
 				className,
 			)}
 		>
+			{queue && (
+				<ChatWaitingMessages
+					queue={queue}
+					agentName={agentName}
+					// the button that had focus is gone with its message
+					onRemoved={focusEditor}
+					className="pb-2"
+				/>
+			)}
 			{!isEmail && !draft.trim() && starterPrompts.length > 0 && (
 				<fieldset
 					aria-label="Choose a starting point"
@@ -779,11 +847,12 @@ export function RoomComposer({
 			)}
 			<fieldset
 				aria-label="Message composer drop area"
-				disabled={retainUntilSent && isSubmitting}
+				// Stop stays reachable while a message for the working agent is sent
+				disabled={retainUntilSent && isSubmitting && !queues}
 				className={cn(
-					"relative m-0 min-w-0 overflow-hidden rounded-2xl border border-border bg-card p-0 shadow-sm transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 motion-reduce:transition-none",
+					"border-border bg-card focus-within:border-primary focus-within:ring-primary/20 relative m-0 min-w-0 overflow-hidden rounded-2xl border p-0 shadow-sm transition-colors focus-within:ring-2 motion-reduce:transition-none",
 					surfaceClassName,
-					isDragging && "border-primary ring-2 ring-primary/20",
+					isDragging && "border-primary ring-primary/20 ring-2",
 				)}
 				onDragEnter={(event) => {
 					event.preventDefault();
@@ -911,14 +980,14 @@ export function RoomComposer({
 								/>
 							}
 							placeholder={
-								<P className="pointer-events-none absolute top-3 right-4 left-4 text-muted-foreground leading-relaxed">
+								<P className="text-muted-foreground pointer-events-none absolute top-3 right-4 left-4 leading-relaxed">
 									{placeholder ?? `Message ${agentName}…`}
 								</P>
 							}
 							ErrorBoundary={LexicalErrorBoundary}
 						/>
 					</div>
-					<div className="flex min-w-0 flex-wrap items-center gap-2 bg-card p-2">
+					<div className="bg-card flex min-w-0 flex-wrap items-center gap-2 p-2">
 						{renderActions ? (
 							renderActions({
 								onAttachFiles: openFilePicker,
@@ -940,7 +1009,7 @@ export function RoomComposer({
 												type="button"
 												variant="ghost"
 												size="icon"
-												className="pointer-coarse:size-11 rounded-full text-muted-foreground"
+												className="text-muted-foreground rounded-full pointer-coarse:size-11"
 												aria-label="Open composer actions"
 											>
 												<Plus aria-hidden="true" />
@@ -1058,11 +1127,19 @@ export function RoomComposer({
 						)}
 						<div className="flex min-w-0 flex-1 items-center gap-2">
 							{children}
-							<div className="ms-auto flex min-w-0 flex-1 flex-wrap @md/composer:flex-nowrap items-center justify-end gap-2">
+							<div className="ms-auto flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 @md/composer:flex-nowrap">
+								{contextUsage && onCompact && (
+									<RoomContextIndicator
+										usage={contextUsage}
+										isRunning={hasPendingReply}
+										isCompacting={isCompacting}
+										onCompact={onCompact}
+									/>
+								)}
 								{showModelSelector && (
 									<div className="min-w-24 flex-1 sm:max-w-52">
 										<EngineSelect
-											className="h-8 pointer-coarse:min-h-11 w-full gap-1 rounded-full border-none bg-transparent px-3 py-1 text-xs shadow-none hover:bg-primary/5 dark:hover:bg-primary/10"
+											className="hover:bg-primary/5 dark:hover:bg-primary/10 h-8 w-full gap-1 rounded-full border-none bg-transparent px-3 py-1 text-xs shadow-none pointer-coarse:min-h-11"
 											name={modelName}
 											value={modelId}
 											disabled={
@@ -1093,7 +1170,7 @@ export function RoomComposer({
 										type="button"
 										variant="ghost"
 										size="icon-sm"
-										className="pointer-coarse:size-11 rounded-full text-muted-foreground"
+										className="text-muted-foreground rounded-full pointer-coarse:size-11"
 										aria-label={
 											isListening
 												? "Stop dictation"
@@ -1106,7 +1183,7 @@ export function RoomComposer({
 											aria-hidden="true"
 											className={cn(
 												isListening &&
-													"animate-pulse text-destructive",
+													"text-destructive animate-pulse",
 											)}
 										/>
 									</Button>,
@@ -1126,7 +1203,7 @@ export function RoomComposer({
 													type="button"
 													variant="ghost"
 													size="icon-sm"
-													className="pointer-coarse:size-11 rounded-full text-muted-foreground"
+													className="text-muted-foreground rounded-full pointer-coarse:size-11"
 													aria-label="Revert optimized prompt"
 													disabled={
 														hasTable ||
@@ -1144,7 +1221,7 @@ export function RoomComposer({
 													type="button"
 													variant="ghost"
 													size="icon-sm"
-													className="pointer-coarse:size-11 rounded-full text-muted-foreground"
+													className="text-muted-foreground rounded-full pointer-coarse:size-11"
 													aria-label="Optimize prompt"
 													disabled={
 														hasTable ||
@@ -1168,12 +1245,64 @@ export function RoomComposer({
 											))}
 							</div>
 						</div>
+						{queues &&
+							tooltipButton(
+								`Send when ${agentName} finishes (Alt+Enter)`,
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									className="ms-auto rounded-full pointer-coarse:min-h-11"
+									aria-keyshortcuts="Alt+Enter"
+									disabled={sendDisabled}
+									onClick={() =>
+										void submit(
+											draftRef.current,
+											files,
+											true,
+											"after",
+										)
+									}
+								>
+									Send After
+								</Button>,
+							)}
+						{queues &&
+							isRunning &&
+							tooltipButton(
+								isCancelling ? "Cancelling" : "Stop",
+								<Button
+									type="button"
+									variant="outline"
+									size="icon-sm"
+									className="rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+									aria-label={
+										isCancelling
+											? "Cancelling turn"
+											: "Stop response"
+									}
+									disabled={isCancelling}
+									onClick={() => void onStop()}
+								>
+									{isCancelling ? (
+										<Spinner />
+									) : (
+										<Square
+											aria-hidden="true"
+											className="size-3"
+											fill="currentColor"
+										/>
+									)}
+								</Button>,
+							)}
 						{tooltipButton(
-							isRunning
-								? isCancelling
-									? "Cancelling"
-									: "Stop"
-								: (submitLabel ?? "Send"),
+							queues
+								? `Send now. ${agentName} reads it at its next step.`
+								: isRunning
+									? isCancelling
+										? "Cancelling"
+										: "Stop"
+									: (submitLabel ?? "Send"),
 							<Button
 								type="button"
 								size={
@@ -1182,11 +1311,12 @@ export function RoomComposer({
 										: "icon-sm"
 								}
 								className={cn(
-									"ms-auto pointer-coarse:min-h-11 pointer-coarse:min-w-11 rounded-full",
+									"rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+									!queues && "ms-auto",
 									isEmail && "size-11 sm:size-8",
 								)}
 								aria-label={
-									isRunning
+									isRunning && !queues
 										? isCancelling
 											? "Cancelling turn"
 											: "Stop response"
@@ -1194,16 +1324,18 @@ export function RoomComposer({
 											`Send message to ${agentName}`)
 								}
 								disabled={
-									isRunning ? isCancelling : sendDisabled
+									isRunning && !queues
+										? isCancelling
+										: sendDisabled
 								}
 								onClick={() => {
-									if (isRunning) void onStop();
+									if (isRunning && !queues) void onStop();
 									else void submit();
 								}}
 							>
-								{isCancelling || isSubmitting ? (
+								{(isCancelling && !queues) || isSubmitting ? (
 									<Spinner />
-								) : isRunning ? (
+								) : isRunning && !queues ? (
 									<Square
 										aria-hidden="true"
 										className="size-3"
@@ -1264,7 +1396,7 @@ export function RoomComposer({
 							renderer={({ remainingCharacters }) => (
 								<output
 									className={cn(
-										"absolute right-3 bottom-12 text-muted-foreground text-xs",
+										"text-muted-foreground absolute right-3 bottom-12 text-xs",
 										remainingCharacters > 500 && "sr-only",
 										remainingCharacters < 0 &&
 											"text-destructive",
@@ -1278,7 +1410,14 @@ export function RoomComposer({
 					<RoomComposerEnterPlugin
 						submitOnEnter={submitOnEnter}
 						isKeyboardSubmitDisabled={emailMode === "send"}
-						onSubmit={() => void submit()}
+						onSubmit={(event) =>
+							void submit(
+								draftRef.current,
+								files,
+								true,
+								event.altKey ? "after" : "steer",
+							)
+						}
 					/>
 					<RoomComposerPasteScrollPlugin
 						scrollRef={scrollViewportRef}
@@ -1343,19 +1482,19 @@ export function RoomComposer({
 				onSave={onSaveRoomSettings}
 			/>
 			{hasTable && draft.length > MAX_CHARACTERS && (
-				<output className="mt-1.5 block text-destructive text-xs">
+				<output className="text-destructive mt-1.5 block text-xs">
 					This table exceeds the message limit. Reduce it or attach
 					the source document.
 				</output>
 			)}
 			{pasteNotice && (
-				<output className="mt-1.5 block text-muted-foreground text-xs">
+				<output className="text-muted-foreground mt-1.5 block text-xs">
 					{pasteNotice}
 				</output>
 			)}
 			{alert && alert !== dismissedAlert && (
 				<div className="mt-1.5 flex items-start gap-1" role="alert">
-					<P className="min-w-0 flex-1 text-destructive text-xs">
+					<P className="text-destructive min-w-0 flex-1 text-xs">
 						{alert}
 					</P>
 					<Button

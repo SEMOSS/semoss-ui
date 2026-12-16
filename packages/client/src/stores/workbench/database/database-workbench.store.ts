@@ -179,9 +179,10 @@ export interface DatabaseWorkbenchState {
 	addQueryPanel: (initialQuery: string, name?: string) => void;
 
 	/**
-	 * Runs a query and opens/reuses its paired results panel. In SQL mode a
-	 * script can run in one transaction that commits once, with a timeout for
-	 * the whole script; other modes ignore both.
+	 * Runs a query and opens/reuses its paired results panel. In SQL and admin
+	 * SQL modes a script can run in one transaction that commits once, with a
+	 * timeout for the whole script; SPARQL ignores both. Each statement returns
+	 * at most `limit` rows, or the reactor's own default when none is given.
 	 */
 	onQuery: (params: {
 		panelId: string;
@@ -189,6 +190,7 @@ export interface DatabaseWorkbenchState {
 		raw?: boolean;
 		transaction?: boolean;
 		timeout?: number;
+		limit?: number;
 	}) => Promise<void>;
 
 	/**
@@ -426,15 +428,18 @@ interface DatabaseQueryRequest {
 	query: string;
 	/** SPARQL only: whether the rows come back raw. */
 	raw: boolean;
-	/** SQL only: whether every statement runs in one transaction that commits once. */
+	/** SQL and admin SQL only: whether every statement runs in one transaction that commits once. */
 	transaction: boolean;
-	/** SQL in one transaction only: the seconds the whole script may run. */
+	/** In one transaction only: the seconds the whole script may run. */
 	timeout?: number;
+	/** The most rows each statement returns, or kept from each one in one transaction. The reactor's own default when not given. */
+	limit?: number;
 }
 
 /**
- * The pixel for one run. Only SQL mode runs a script in one transaction, since
- * AdminSqlQuery and SparqlQuery take no transaction.
+ * The pixel for one run. SqlQuery and AdminSqlQuery take the same keys, so
+ * both SQL modes can run a script in one transaction; SparqlQuery takes no
+ * transaction.
  */
 export const buildQueryPixel = ({
 	mode,
@@ -443,19 +448,19 @@ export const buildQueryPixel = ({
 	raw,
 	transaction,
 	timeout,
+	limit,
 }: DatabaseQueryRequest): string => {
 	const target = `database=["${engineId}"], query=["<encode>${query}</encode>"]`;
-	if (mode === "ADMIN_SQL") {
-		return `AdminSqlQuery(${target}, commit=[true]);`;
-	}
+	const limitKey = limit === undefined ? "" : `, limit=[${limit}]`;
 	if (mode === "SPARQL") {
-		return `SparqlQuery(${target}, raw=[${raw}], commit=[true]);`;
+		return `SparqlQuery(${target}, raw=[${raw}], commit=[true]${limitKey});`;
 	}
+	const reactor = mode === "ADMIN_SQL" ? "AdminSqlQuery" : "SqlQuery";
 	if (!transaction) {
-		return `SqlQuery(${target}, commit=[true]);`;
+		return `${reactor}(${target}, commit=[true]${limitKey});`;
 	}
-	const limit = timeout === undefined ? "" : `, timeout=[${timeout}]`;
-	return `SqlQuery(${target}, commit=[true], transaction=[true]${limit});`;
+	const timeoutKey = timeout === undefined ? "" : `, timeout=[${timeout}]`;
+	return `${reactor}(${target}, commit=[true]${limitKey}, transaction=[true]${timeoutKey});`;
 };
 
 /** The next query number, derived from the records so it survives a reload. */
@@ -706,6 +711,7 @@ export const createDatabaseWorkbenchStore = (
 			raw = true,
 			transaction = false,
 			timeout,
+			limit,
 		}) => {
 			const engineId = get().engineId;
 			if (!engineId) {
@@ -754,7 +760,7 @@ export const createDatabaseWorkbenchStore = (
 
 			try {
 				const mode = get().mode;
-				const isOneTransaction = transaction && mode === "SQL";
+				const isOneTransaction = transaction && mode !== "SPARQL";
 				const pixel = buildQueryPixel({
 					mode,
 					engineId,
@@ -762,6 +768,7 @@ export const createDatabaseWorkbenchStore = (
 					raw,
 					transaction: isOneTransaction,
 					timeout,
+					limit,
 				});
 
 				const response = await runPixel(pixel);

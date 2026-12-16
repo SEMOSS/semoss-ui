@@ -182,6 +182,7 @@ function mapSettings(row: Row): Settings {
 		avatarGeneration: row.avatarGeneration === true,
 		// older servers send none and offer no transcripts
 		meetingTranscripts: row.meetingTranscripts === true,
+		webSearchEnabled: row.webSearchEnabled === true,
 		newTopicsEveryHours: Number(row.newTopicsEveryHours ?? 24),
 		closeAcrossThreads: row.closeAcrossThreads !== false,
 		// older servers send none and check no twins

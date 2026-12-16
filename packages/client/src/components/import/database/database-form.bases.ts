@@ -1,11 +1,8 @@
-import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
+import {
+	CATALOG_NAME_KEY,
+	CATALOG_NAME_PATTERN_RULE,
+} from "@/components/import/shared/import-form.constants";
 import type { FormField } from "../shared/import-form.types";
-
-const NAME_PATTERN_RULE = {
-	value: /^[\w\-\s]+$/,
-	message:
-		"Catalog names can only contain alphanumeric characters and dashes.",
-};
 
 const CHECK_ENGINE_NAME_PIXEL = 'META | CheckEngineName ( "[VALUE]") ;';
 
@@ -40,7 +37,7 @@ export const COMMON_FILE_GENERAL_FIELDS: FormField[] = [
 		disabled: false,
 		required: true,
 		rules: {
-			pattern: NAME_PATTERN_RULE,
+			pattern: CATALOG_NAME_PATTERN_RULE,
 			custom: {
 				value: CHECK_ENGINE_NAME_PIXEL,
 				message: CHECK_ENGINE_NAME_MESSAGE,
@@ -83,7 +80,7 @@ export const COMMON_JDBC_GENERAL_FIELDS: FormField[] = [
 		required: true,
 		category: "General",
 		rules: {
-			pattern: NAME_PATTERN_RULE,
+			pattern: CATALOG_NAME_PATTERN_RULE,
 			custom: {
 				value: CHECK_ENGINE_NAME_PIXEL,
 				message: CHECK_ENGINE_NAME_MESSAGE,

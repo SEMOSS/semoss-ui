@@ -1,5 +1,13 @@
 import { DatabaseIcon } from "lucide-react";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import {
+	type FormEvent,
+	Suspense,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
+import { useTranslation } from "@semoss/i18n";
 import {
 	MonacoEditor,
 	type monaco,
@@ -8,14 +16,7 @@ import {
 	SPARQL_THEME_DARK,
 	SPARQL_THEME_LIGHT,
 } from "@semoss/shared";
-import {
-	Button,
-	Form,
-	Spinner,
-	useForm,
-	useTheme,
-	zodResolver,
-} from "@semoss/ui/next";
+import { Badge, Button, Spinner, useTheme } from "@semoss/ui/next";
 import type {
 	WorkbenchComponent,
 	WorkbenchPanelConfig,
@@ -25,12 +26,11 @@ import { useDatabaseWorkbench } from "@/hooks/use-database-workbench";
 import { useEngine } from "@/hooks/useEngine";
 import { DatabaseNewQueryControl } from "./database-new-query-control";
 import {
-	DATABASE_RUN_OPTIONS_DEFAULTS,
-	DATABASE_RUN_OPTIONS_SCHEMA,
 	type DatabaseRunOptions,
-	type DatabaseRunOptionsInput,
+	type DatabaseRunOptionsOffered,
+	DEFAULT_DATABASE_RUN_OPTIONS,
 } from "./database-run-options";
-import { DatabaseTransactionOptions } from "./database-transaction-options";
+import { DatabaseRunOptionsControl } from "./database-run-options-control";
 
 const SQL_KEYWORDS = [
 	"SELECT",
@@ -74,11 +74,14 @@ interface DatabaseQueryConfig {
 
 /**
  * A self-contained query editor bound to a single workbench panel. Each panel
- * owns its own query text, seeded from its config, and its run options: the
- * SPARQL raw toggle, or, on a relational database, whether the script runs in
- * one transaction. So multiple panels can coexist without sharing editor state.
+ * owns its own query text, seeded from its config, and its run options, set
+ * under the gear beside Run: the most rows each statement returns, and on a
+ * relational database whether the script runs in one transaction, or for
+ * SPARQL whether values come back raw. So multiple panels can coexist without
+ * sharing editor state.
  */
 const DatabaseQueryPanel: WorkbenchComponent = ({ id }) => {
+	const { t } = useTranslation("databaseWorkbench");
 	const { config } = useWorkbenchPanel<DatabaseQueryConfig>(id);
 	const { permission } = useEngine();
 
@@ -91,20 +94,25 @@ const DatabaseQueryPanel: WorkbenchComponent = ({ id }) => {
 	);
 
 	// only a relational database runs a script in one transaction, offered to
-	// anyone who can query it; each statement still needs the access it needs
+	// anyone who can query it; each statement still needs the access it needs.
+	// Admin mode runs on system databases, which are all relational.
 	const offersTransaction =
-		mode === "SQL" &&
-		category === "SQL" &&
-		(permission === "OWNER" ||
-			permission === "EDIT" ||
-			permission === "READ_ONLY");
+		mode === "ADMIN_SQL" ||
+		(mode === "SQL" &&
+			category === "SQL" &&
+			(permission === "OWNER" ||
+				permission === "EDIT" ||
+				permission === "READ_ONLY"));
 
-	const form = useForm<DatabaseRunOptionsInput, unknown, DatabaseRunOptions>({
-		resolver: zodResolver(DATABASE_RUN_OPTIONS_SCHEMA),
-		defaultValues: DATABASE_RUN_OPTIONS_DEFAULTS,
-		// a hidden option takes its default, so it never blocks a run
-		shouldUnregister: true,
-	});
+	const offeredOptions: DatabaseRunOptionsOffered = {
+		transaction: offersTransaction,
+		raw: mode === "SPARQL",
+	};
+	// the options the gear's popover last applied, already checked
+	const [runOptions, setRunOptions] = useState<DatabaseRunOptions>(
+		DEFAULT_DATABASE_RUN_OPTIONS,
+	);
+	const isOneTransaction = offersTransaction && runOptions.isOneTransaction;
 	const formRef = useRef<HTMLFormElement | null>(null);
 
 	useWorkbenchControl(id, DatabaseNewQueryControl);
@@ -122,26 +130,23 @@ const DatabaseQueryPanel: WorkbenchComponent = ({ id }) => {
 				: "vs-light";
 
 	const [query, setQuery] = useState(initialQuery);
-	const [sparqlRaw, setSparqlRaw] = useState(true);
 	const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
 	const monacoRef = useRef<typeof monaco | null>(null);
 	const completionProviderRef = useRef<monaco.IDisposable | null>(null);
 
-	/** Runs the editor's query with the checked run options. */
-	const handleSubmit = ({
-		isOneTransaction,
-		timeoutSeconds,
-	}: DatabaseRunOptions) => {
+	/** Runs the editor's query with the panel's run options. */
+	const handleRun = (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
 		if (isRunning) {
 			return;
 		}
-		const isTransaction = offersTransaction && isOneTransaction;
 		onQuery({
 			panelId,
 			query: editorRef.current?.getValue() ?? query,
-			raw: mode === "SPARQL" ? sparqlRaw : undefined,
-			transaction: isTransaction,
-			timeout: isTransaction ? timeoutSeconds : undefined,
+			raw: offeredOptions.raw ? runOptions.raw : undefined,
+			transaction: isOneTransaction,
+			timeout: isOneTransaction ? runOptions.timeoutSeconds : undefined,
+			limit: runOptions.rowLimit,
 		});
 	};
 
@@ -263,8 +268,8 @@ const DatabaseQueryPanel: WorkbenchComponent = ({ id }) => {
 				id: `run-query-${panelId}`,
 				label: "Run Query",
 				keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter],
-				// submits the run options form, which reads the options when the
-				// shortcut is pressed
+				// submits the run form, whose handler reads the query and options
+				// when the shortcut is pressed
 				run: () => {
 					formRef.current?.requestSubmit();
 				},
@@ -350,37 +355,34 @@ const DatabaseQueryPanel: WorkbenchComponent = ({ id }) => {
 				</Suspense>
 			</div>
 
-			<Form
-				ref={formRef}
-				form={form}
-				onSubmit={handleSubmit}
-				className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-border border-t p-2"
-			>
-				{mode === "SPARQL" ? (
-					<Button
-						type="button"
-						variant={sparqlRaw ? "default" : "outline"}
-						size="sm"
-						onClick={() => setSparqlRaw((current) => !current)}
-						data-testid="sparql-raw-toggle-btn"
+			<div className="border-border flex shrink-0 items-center justify-end gap-2 border-t p-2">
+				{isOneTransaction && (
+					<Badge
+						variant="secondary"
+						data-testid="query-one-transaction-badge"
 					>
-						{sparqlRaw ? "Raw: On" : "Raw: Off"}
-					</Button>
-				) : offersTransaction ? (
-					<DatabaseTransactionOptions disabled={isRunning} />
-				) : (
-					<div />
+						{t("query.options.oneTransactionBadge")}
+					</Badge>
 				)}
-				<Button
-					type="submit"
-					variant="default"
-					size="sm"
-					disabled={isRunning || !query.trim()}
-					data-testid="query-run-btn"
-				>
-					{isRunning ? <Spinner /> : "Run"}
-				</Button>
-			</Form>
+				{/* outside the run form, so applying its options never submits a run */}
+				<DatabaseRunOptionsControl
+					options={runOptions}
+					offered={offeredOptions}
+					onApply={setRunOptions}
+					disabled={isRunning}
+				/>
+				<form ref={formRef} onSubmit={handleRun}>
+					<Button
+						type="submit"
+						variant="default"
+						size="sm"
+						disabled={isRunning || !query.trim()}
+						data-testid="query-run-btn"
+					>
+						{isRunning ? <Spinner /> : "Run"}
+					</Button>
+				</form>
+			</div>
 		</div>
 	);
 };

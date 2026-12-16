@@ -24,7 +24,10 @@ import {
 import { getErrorMessage } from "@semoss/utility/error";
 import { createGuardrailEngine } from "@/api/guardrails";
 import { EngineFormHeader } from "@/components/import/shared/engine-form-header";
-import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
+import {
+	CATALOG_NAME_KEY,
+	CATALOG_NAME_PATTERN_RULE,
+} from "@/components/import/shared/import-form.constants";
 import { SqlPolicyRulesField } from "./sql-policy-rules-field";
 import {
 	type BuiltInRules,
@@ -85,8 +88,8 @@ const sqlQueryGuardrailSchema = z.object({
 		.trim()
 		.min(1, "Catalog name is required")
 		.regex(
-			/^[\w\-\s]+$/,
-			"Use only letters, numbers, spaces, underscores, and dashes",
+			CATALOG_NAME_PATTERN_RULE.value,
+			CATALOG_NAME_PATTERN_RULE.message,
 		),
 	SQL_DIALECT: z.enum([
 		"GENERIC",
@@ -314,7 +317,7 @@ export const SqlQueryGuardrailForm = ({
 				<div className="flex flex-col gap-4">
 					<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
 						<div className="flex flex-1 flex-col gap-1">
-							<H4 className="font-semibold text-base tracking-tight">
+							<H4 className="text-base font-semibold tracking-tight">
 								General
 							</H4>
 							<Muted className="text-muted-foreground text-sm leading-6">
@@ -338,7 +341,7 @@ export const SqlQueryGuardrailForm = ({
 
 					<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
 						<div className="flex flex-1 flex-col gap-1">
-							<H4 className="font-semibold text-base tracking-tight">
+							<H4 className="text-base font-semibold tracking-tight">
 								Settings
 							</H4>
 							<Muted className="text-muted-foreground text-sm leading-6">
@@ -456,7 +459,7 @@ export const SqlQueryGuardrailForm = ({
 									ones.
 								</Muted>
 								{/* always there, so the loading message is announced */}
-								<output className="block text-muted-foreground text-sm empty:hidden">
+								<output className="text-muted-foreground block text-sm empty:hidden">
 									{areBuiltInsLoading
 										? "Loading the built-in rules for this dialect..."
 										: ""}

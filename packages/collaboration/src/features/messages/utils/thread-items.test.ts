@@ -18,9 +18,62 @@ describe("optimisticUserMessage", () => {
 			{ type: "media", fileName: "brief.txt", mimeType: "text/plain" },
 		]);
 	});
+
+	it("carries an image file itself, so it shows before it is saved", () => {
+		const logo = new File(["png"], "logo.png", { type: "image/png" });
+		expect(optimisticUserMessage("Look", [logo]).parts[1]).toEqual({
+			type: "media",
+			fileName: "logo.png",
+			mimeType: "image/png",
+			image: logo,
+		});
+	});
 });
 
 describe("threadFromMessages", () => {
+	it("keeps a saved image's bytes as an address, and no other file's", () => {
+		const [message] = threadFromMessages([
+			roomMessageSchema.parse({
+				messageId: "user-1",
+				io: "INPUT",
+				parts: [
+					{
+						type: "MEDIA",
+						mediaInfo: {
+							fileName: "logo.png",
+							fileLocation: "logo.png",
+							mimeType: "image/png",
+							base64Data: "AAAA",
+						},
+					},
+					{
+						type: "MEDIA",
+						mediaInfo: {
+							fileName: "brief.pdf",
+							mimeType: "application/pdf",
+							base64Data: "BBBB",
+						},
+					},
+				],
+			}),
+		]);
+		expect(message.parts).toEqual([
+			{
+				type: "media",
+				fileName: "logo.png",
+				fileLocation: "logo.png",
+				mimeType: "image/png",
+				image: "data:image/png;base64,AAAA",
+			},
+			{
+				type: "media",
+				fileName: "brief.pdf",
+				fileLocation: undefined,
+				mimeType: "application/pdf",
+			},
+		]);
+	});
+
 	it("preserves parents and joins persisted tool results", () => {
 		const messages = [
 			roomMessageSchema.parse({
@@ -99,6 +152,79 @@ describe("threadFromMessages", () => {
 		expect(saved?.createdAt).toBe("2026-10-02T13:05:00.000Z");
 		expect(zoned?.createdAt).toBe("2026-10-02T17:05:00.000Z");
 		expect(malformed?.createdAt).toBeUndefined();
+	});
+
+	it("shows a message the agent read while it worked, where it read it", () => {
+		const thread = threadFromMessages([
+			roomMessageSchema.parse({
+				messageId: "assistant-1",
+				io: "OUTPUT",
+				parts: [{ type: "TEXT", text: "Looking it up" }],
+			}),
+			// the tool results the agent read the messages with stay hidden
+			roomMessageSchema.parse({
+				messageId: "tool-result-1",
+				io: "INPUT",
+				visible: false,
+				dateCreated: "2026-12-11 10:00:04",
+				agentRun: { runId: "run-1", role: "tool" },
+				parts: [
+					{
+						type: "TOOL_RESULT",
+						toolResult: {
+							toolCallId: "tool-1",
+							toolName: "search_docs",
+							output: "Found 3 documents",
+							toolStatus: "success",
+						},
+					},
+					{ type: "TEXT", text: "Use the 2026 numbers" },
+				],
+				ornaments: {
+					agentSteers: [
+						{
+							runId: "steer-1",
+							text: "Use the 2026 numbers",
+							dateCreated: "2026-12-11 10:00:02",
+							readAt: "2026-12-11 10:00:03.5",
+						},
+						{
+							runId: "steer-2",
+							text: "<p>And <b>round</b> them</p>",
+							userContentFormat: "html-v1",
+							readAt: "2026-12-11 10:00:03.5",
+						},
+					],
+				},
+			}),
+			roomMessageSchema.parse({
+				messageId: "assistant-2",
+				io: "OUTPUT",
+				parts: [{ type: "TEXT", text: "Using the 2026 numbers." }],
+			}),
+		]);
+
+		expect(thread.map((message) => message.id)).toEqual([
+			"assistant-1",
+			"steer:steer-1",
+			"steer:steer-2",
+			"assistant-2",
+		]);
+		expect(thread[1]).toEqual({
+			id: "steer:steer-1",
+			role: "user",
+			parts: [{ type: "text", text: "Use the 2026 numbers" }],
+			createdAt: "2026-12-11T10:00:03.500Z",
+			runId: "run-1",
+			sentWhileWorking: true,
+		});
+		expect(thread[2]?.parts).toEqual([
+			{
+				type: "text",
+				text: "<p>And <b>round</b> them</p>",
+				contentFormat: "html-v1",
+			},
+		]);
 	});
 
 	it("maps an approval and controller state over a durable tool", () => {

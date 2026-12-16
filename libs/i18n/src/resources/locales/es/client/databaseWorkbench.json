@@ -1,0 +1,125 @@
+{
+	"columns": {
+		"newTable": "Nueva tabla desde archivo",
+		"upload": "Subir archivo",
+		"uploadDescription": "Añade filas a esta tabla o reemplázala desde un archivo csv, tsv, txt o excel.",
+		"empty": "Esta base de datos aún no tiene tablas.",
+		"noResults": "No se encontraron resultados"
+	},
+	"query": {
+		"options": {
+			"title": "Opciones de ejecución",
+			"button": "Opciones de ejecución",
+			"buttonChanged": "Opciones de ejecución (cambiadas)",
+			"apply": "Aplicar",
+			"oneTransactionBadge": "Una transacción",
+			"commit": {
+				"label": "Confirmación",
+				"each": "Cada instrucción",
+				"eachDescription": "Cada instrucción se confirma por sí sola al ejecutarse.",
+				"one": "Una transacción",
+				"oneDescription": "Todas las instrucciones se confirman juntas, o ninguna."
+			},
+			"timeout": {
+				"label": "Tiempo de espera (segundos)",
+				"placeholder": "Sin límite",
+				"problems": {
+					"invalid": "Usa 1 o más segundos enteros, o déjalo en blanco."
+				}
+			},
+			"rowLimit": {
+				"label": "Límite de filas",
+				"description": "El máximo de filas que devuelve cada instrucción.",
+				"problems": {
+					"invalid": "Usa un número entero de filas, 1 o más.",
+					"tooHigh": "Ese límite de filas es demasiado alto. Usa uno menor."
+				}
+			},
+			"raw": {
+				"label": "Valores sin procesar",
+				"description": "Muestra cada valor tal como lo guarda la base de datos, como URI completos, en lugar de su nombre corto."
+			}
+		}
+	},
+	"upload": {
+		"titles": {
+			"upload": "Subir archivo",
+			"sheet": "Elección de hoja y rango",
+			"preview": "Vista previa y elección de tabla",
+			"create": "Crear tabla",
+			"append": "Añadir filas",
+			"replace": "Reemplazar tabla"
+		},
+		"descriptions": {
+			"upload": "Elige un archivo csv, tsv, txt o excel para ver sus primeras filas.",
+			"sheet": "Elige la hoja y, después, la tabla que contiene o el rango de celdas que se leerá.",
+			"preview": "Revisa las primeras filas y elige la tabla en la que cargarlas.",
+			"loading": "Esta ventana podrá cerrarse cuando terminen de cargarse las filas.",
+			"loadFailed": "Vuelve atrás para elegir otra tabla o cierra esta ventana."
+		},
+		"fields": {
+			"file": "Archivo",
+			"delimiter": "Delimitador",
+			"delimiters": {
+				"comma": "Coma",
+				"tab": "Tabulación",
+				"semicolon": "Punto y coma",
+				"pipe": "Barra vertical",
+				"other": "Otro"
+			},
+			"otherDelimiter": "Otro delimitador",
+			"workbookNext": "La hoja y el rango que se leerán se eligen en el siguiente paso.",
+			"sheet": "Hoja",
+			"sheetPlaceholder": "Selecciona una hoja",
+			"range": "Rango",
+			"noTables": "No se encontró ninguna tabla en esta hoja. Introduce el rango que se leerá.",
+			"customRange": "Rango personalizado",
+			"customRangeDescription": "Introduce las celdas que se leerán, con la fila de encabezados primero, por ejemplo A1:F100.",
+			"customRangeInput": "Celdas que se leerán",
+			"customRangePlaceholder": "A1:F100",
+			"preview": "Vista previa",
+			"targetTable": "Tabla de destino",
+			"targetPlaceholder": "Selecciona una tabla o crea una nueva",
+			"newTableOption": "Nueva tabla",
+			"newTableName": "Nombre de la nueva tabla",
+			"newTableNamePlaceholder": "Introduce un nombre de tabla",
+			"savedAs": "La tabla se llamará {{table}}.",
+			"mode": "Modo",
+			"append": "Añadir filas",
+			"replace": "Reemplazar tabla",
+			"replaceDescription": "Elimina la tabla y la vuelve a crear con las columnas de este archivo."
+		},
+		"problems": {
+			"fileMissing": "Elige un archivo para subir.",
+			"delimiterMissing": "Introduce el carácter que separa los valores.",
+			"sheetMissing": "Elige la hoja que se leerá.",
+			"rangeMissing": "Elige una tabla o introduce el rango que se leerá.",
+			"rangeInvalid": "Introduce un rango de una celda a otra, por ejemplo A1:F100.",
+			"nameMissing": "Introduce un nombre para la nueva tabla con letras, números o guiones bajos.",
+			"nameTaken": "Ya existe una tabla llamada {{table}}.",
+			"tableMissing": "Elige una tabla o crea una nueva."
+		},
+		"progress": {
+			"create": "Creando {{table}}",
+			"append": "Añadiendo filas a {{table}}",
+			"replace": "Reemplazando {{table}}",
+			"log": "Registro de carga",
+			"waiting": "Esperando la primera línea del registro...",
+			"noLines": "No se escribió ninguna línea en el registro.",
+			"failed": "Error en la carga",
+			"failedDescription": "No se pudieron cargar las filas."
+		},
+		"buttons": {
+			"next": "Siguiente"
+		},
+		"toasts": {
+			"create": "Se creó la tabla {{table}}.",
+			"append": "Se añadieron filas a {{table}}.",
+			"replace": "Se reemplazó la tabla {{table}}.",
+			"uploadFailed": "No se pudo subir el archivo.",
+			"previewFailed": "No se pudo obtener la vista previa del archivo.",
+			"workbookFailed": "No se pudieron leer las hojas del libro."
+		},
+		"noData": "Sin datos"
+	}
+}

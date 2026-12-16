@@ -52,7 +52,7 @@ it.each(["UNAUTHENTICATED", "ERROR"] as const)(
 
 		// the logo is a drawing, so the page's name reaches a screen reader through this heading
 		expect(
-			screen.getByRole("heading", { level: 1, name: "D.Work" }),
+			screen.getByRole("heading", { level: 1, name: "Collaboration" }),
 		).toBeInTheDocument();
 		expect(screen.getByText("Login form")).toBeInTheDocument();
 	},

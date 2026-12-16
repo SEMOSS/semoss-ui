@@ -1,5 +1,6 @@
 import type { AgentRunStatusValue } from "@semoss/sdk";
 
+/** Canonical catalog metadata for a Playground engine. */
 export interface Engine {
 	engine_id: string;
 	engine_name: string;
@@ -21,19 +22,6 @@ export interface Engine {
 	engine_cost?: string;
 	low_engine_name?: string;
 	description?: string;
-
-	/** @deprecated legacy keys from MyEngines */
-	app_id?: string;
-	/** @deprecated legacy keys from MyEngines */
-	app_name?: string;
-	/** @deprecated legacy keys from MyEngines */
-	app_type?:
-		| "MODEL"
-		| "STORAGE"
-		| "DATABASE"
-		| "FUNCTION"
-		| "VECTOR"
-		| "GUARDRAIL";
 }
 
 export interface App {
@@ -181,6 +169,16 @@ export interface AbstractPixelMessage {
 		/** Legacy agent-run attribution; read-only fallback for existing rooms. */
 		agentRunId?: string;
 		agentRunRole?: string;
+		/** How the agent run ended, on the reply that closes a stopped or failed run's turn. */
+		agentRunStatus?: "CANCELLED" | "FAILED";
+		/** Whether that reply holds text the run wrote before it stopped. */
+		agentRunPartialText?: boolean;
+		/**
+		 * On a tool-results message: what the person sent while the agent
+		 * worked and the agent read with those results. Read with the SDK's
+		 * `readAgentSteers`.
+		 */
+		agentSteers?: unknown;
 	};
 	pruneToolsAbove: boolean;
 }
@@ -212,6 +210,10 @@ export interface ResponsePixelMessage extends AbstractPixelMessage {
 		/** Legacy agent-run attribution; read-only fallback for existing rooms. */
 		agentRunId?: string;
 		agentRunRole?: string;
+		/** How the agent run ended, on the reply that closes a stopped or failed run's turn. */
+		agentRunStatus?: "CANCELLED" | "FAILED";
+		/** Whether that reply holds text the run wrote before it stopped. */
+		agentRunPartialText?: boolean;
 	};
 	feedback?: {
 		rating: boolean;

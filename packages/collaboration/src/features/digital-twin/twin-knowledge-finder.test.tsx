@@ -7,8 +7,9 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type { ConnectorSavedFile, MicrosoftItemRef } from "@semoss/connectors";
+import { I18nBuilder, playgroundResources } from "@semoss/i18n";
 import { toast } from "@semoss/ui/next";
 import { connectMicrosoft } from "@/features/connectors/api/microsoft";
 import { TwinKnowledgeFinder } from "./twin-knowledge-finder";
@@ -114,7 +115,9 @@ async function find(prompt = "Everything about Apollo") {
 }
 const group = (kind: "email" | "chat" | "file", count: number) => {
 	const region = screen.getByTestId(`twin-knowledge-finder-group-${kind}`);
-	const label = { email: "Emails", chat: "Teams chats", file: "Files" }[kind];
+	const label = { email: "Emails", chat: "Teams Chats", file: "OneDrive" }[
+		kind
+	];
 	expect(region).toHaveRole("region");
 	expect(region).toHaveAccessibleName(new RegExp(`^${label}\\s*${count}$`));
 	return region;
@@ -125,6 +128,9 @@ const foundAll = () =>
 		"4 suggestions. Add the ones this persona should answer from.",
 	);
 
+beforeAll(async () => {
+	await new I18nBuilder(playgroundResources, { lockToEnglish: true }).ready;
+});
 beforeEach(() => {
 	answer = FOUND;
 	insight.actions.run.mockReset();
@@ -142,7 +148,9 @@ beforeEach(() => {
 			service: "onedrive",
 			itemKey:
 				item.kind === "email"
-					? `conversation:${item.conversationId}`
+					? "conversationId" in item
+						? `conversation:${item.conversationId}`
+						: `message:${item.messageId}`
 					: item.kind === "chat"
 						? item.chatId
 						: item.itemId,
@@ -175,9 +183,17 @@ it("keeps a search to the places and the stretch of time the owner chose", async
 	const user = userEvent.setup();
 	render(<Host />);
 	// everything is searched until the owner says otherwise
-	for (const name of ["Emails", "Teams chats", "Files"])
+	for (const name of [
+		"Emails",
+		"Teams Chats",
+		"OneDrive",
+		"Teams Channel Files",
+	])
 		expect(screen.getByRole("checkbox", { name })).toBeChecked();
-	await user.click(screen.getByRole("checkbox", { name: "Teams chats" }));
+	await user.click(screen.getByRole("checkbox", { name: "Teams Chats" }));
+	await user.click(
+		screen.getByRole("checkbox", { name: "Teams Channel Files" }),
+	);
 	// by keyboard: the list's pointer handling is not in the test's DOM
 	const when = screen.getByRole("combobox", { name: "When" });
 	expect(when).toHaveTextContent("Any time");
@@ -196,10 +212,45 @@ it("keeps a search to the places and the stretch of time the owner chose", async
 	]);
 });
 
+it("requires a source for Find new material and honors Teams files even without a prompt", async () => {
+	answer = { suggestions: [], notes: [] };
+	const user = userEvent.setup();
+	render(
+		<TwinKnowledgeFinder
+			twinId="twin-1"
+			savedItems={{ isSaved: () => false, label: "In This Persona" }}
+			onSaved={vi.fn()}
+		/>,
+	);
+	for (const checkbox of screen.getAllByRole("checkbox")) {
+		await user.click(checkbox);
+	}
+	const button = screen.getByRole("button", { name: "Find new material" });
+	await user.click(button);
+	expect(
+		await screen.findByText("Choose at least one place to look in."),
+	).toBeVisible();
+	expect(insight.actions.run).not.toHaveBeenCalled();
+	await user.click(
+		screen.getByRole("checkbox", { name: "Teams Channel Files" }),
+	);
+	await user.click(button);
+	await waitFor(() =>
+		expect(ran()).toEqual([
+			'WorkSuggestTwinKnowledge(kinds=["teams-files"], twinId=["twin-1"], excludeExisting=[true]);',
+		]),
+	);
+});
+
 it("asks for at least one place to look in before it searches", async () => {
 	const user = userEvent.setup();
 	render(<Host />);
-	for (const name of ["Emails", "Teams chats", "Files"])
+	for (const name of [
+		"Emails",
+		"Teams Chats",
+		"OneDrive",
+		"Teams Channel Files",
+	])
 		await user.click(screen.getByRole("checkbox", { name }));
 	await find();
 	expect(
@@ -310,7 +361,9 @@ it("adds all that are left one after another, and says which one could not be ad
 				service: "onedrive",
 				itemKey:
 					item.kind === "email"
-						? `conversation:${item.conversationId}`
+						? "conversationId" in item
+							? `conversation:${item.conversationId}`
+							: `message:${item.messageId}`
 						: item.itemId,
 			};
 		},
@@ -386,7 +439,7 @@ it("offers the Microsoft sign-in when that is what is missing, then searches aga
 	render(<Host />);
 	const user = await find();
 	expect(await screen.findByRole("alert")).toHaveTextContent(
-		"Sign in to Microsoft 365 to search your Outlook, Teams chats and OneDrive.",
+		"Sign in to Microsoft 365 to search your selected sources.",
 	);
 
 	await user.click(

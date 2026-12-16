@@ -1,6 +1,7 @@
 import { ChevronRight, UploadIcon, X } from "lucide-react";
 import { useId, useState } from "react";
 import { Link } from "react-router";
+import { getResourceNameError } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
 import {
 	Badge,
@@ -12,6 +13,7 @@ import {
 	BreadcrumbSeparator,
 	Button,
 	Field,
+	FieldError,
 	FieldLabel,
 	H4,
 	Input,
@@ -45,6 +47,7 @@ export const CreateSkillPage = () => {
 	const { run: runPixel } = useSessionInsight();
 	const [isUploadOpen, setIsUploadOpen] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
+	const [hasTriedCreate, setHasTriedCreate] = useState(false);
 	const [tagInput, setTagInput] = useState("");
 	const [form, setForm] = useState<CreateSkillForm>({
 		name: "",
@@ -64,6 +67,7 @@ export const CreateSkillPage = () => {
 		form.name.trim().length > 0 &&
 		form.agentDescription.trim().length > 0 &&
 		form.skillContent.trim().length > 0;
+	const nameError = hasTriedCreate ? getResourceNameError(form.name) : null;
 
 	const navigateSkill = (appId: string) => {
 		if (!appId) return;
@@ -142,7 +146,7 @@ export const CreateSkillPage = () => {
 						Upload
 					</Button>
 				</div>
-				<P className="mb-3 text-muted-foreground">
+				<P className="text-muted-foreground mb-3">
 					In a platform where intelligent automation drives results,
 					skills are the building blocks that power your agents.
 					Whether you&apos;re a developer, data engineer, or product
@@ -156,6 +160,8 @@ export const CreateSkillPage = () => {
 					onSubmit={(e) => {
 						e.preventDefault();
 						if (!isValid || isLoading) return;
+						setHasTriedCreate(true);
+						if (getResourceNameError(form.name)) return;
 						onSubmit();
 					}}
 					autoComplete="off"
@@ -163,7 +169,7 @@ export const CreateSkillPage = () => {
 					<div className="mb-4 flex flex-col gap-4">
 						<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
 							<div className="flex flex-1 flex-col gap-1">
-								<H4 className="font-semibold text-base tracking-tight">
+								<H4 className="text-base font-semibold tracking-tight">
 									Details
 								</H4>
 								<Muted className="text-muted-foreground text-sm leading-6">
@@ -171,7 +177,7 @@ export const CreateSkillPage = () => {
 								</Muted>
 							</div>
 							<div className="flex flex-2 flex-col gap-3">
-								<Field>
+								<Field data-invalid={!!nameError || undefined}>
 									<FieldLabel htmlFor={nameId}>
 										Name{" "}
 										<span className="text-destructive">
@@ -182,6 +188,12 @@ export const CreateSkillPage = () => {
 										id={nameId}
 										placeholder="My Skill"
 										value={form.name}
+										aria-invalid={!!nameError || undefined}
+										aria-describedby={
+											nameError
+												? `${nameId}-error`
+												: undefined
+										}
 										onChange={(e) =>
 											setForm((prev) => ({
 												...prev,
@@ -189,6 +201,11 @@ export const CreateSkillPage = () => {
 											}))
 										}
 									/>
+									{nameError ? (
+										<FieldError id={`${nameId}-error`}>
+											{nameError}
+										</FieldError>
+									) : null}
 								</Field>
 								<Field>
 									<FieldLabel htmlFor={descId}>
@@ -276,7 +293,7 @@ export const CreateSkillPage = () => {
 					<div className="mb-4 flex flex-col gap-4">
 						<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
 							<div className="flex flex-1 flex-col gap-1">
-								<H4 className="font-semibold text-base tracking-tight">
+								<H4 className="text-base font-semibold tracking-tight">
 									Skill Definition
 								</H4>
 								<Muted className="text-muted-foreground text-sm leading-6">

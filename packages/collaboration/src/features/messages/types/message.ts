@@ -81,6 +81,8 @@ export type ConversationMessagePart = {
 			fileName: string;
 			fileLocation?: string;
 			mimeType?: string;
+			/** An image, shown in place of its file card: its saved bytes as a `data:` address, or the file itself while its message is still being sent. */
+			image?: string | File;
 	  }
 );
 
@@ -119,6 +121,11 @@ export interface ConversationMessage {
 	taskOutcome?: AgentRun["taskOutcome"];
 	parentMessageId?: string;
 	visible?: boolean;
+	/**
+	 * The person sent it while the agent worked on an earlier message, and the
+	 * agent read it mid-run: it shows where it was read, and says so.
+	 */
+	sentWhileWorking?: boolean;
 	delegationReply?: DelegationReply;
 	delegationRequest?: DelegationRequest;
 	live?: {

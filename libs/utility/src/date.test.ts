@@ -10,6 +10,7 @@ import {
 	formatLocalWallClock,
 	formatRoundedDurationMs,
 	getDateBucket,
+	getLocalTimeZone,
 	isSameLocalDay,
 	parseLocalWallClock,
 	parseTimestamp,
@@ -171,5 +172,29 @@ describe("parseTimestamp", () => {
 		expect(parseTimestamp()).toBeNull();
 		expect(parseTimestamp("")).toBeNull();
 		expect(parseTimestamp("not-a-date")).toBeNull();
+	});
+});
+
+describe("getLocalTimeZone", () => {
+	afterEach(() => vi.restoreAllMocks());
+
+	it("gives the time zone the browser names", () => {
+		vi.spyOn(
+			Intl.DateTimeFormat.prototype,
+			"resolvedOptions",
+		).mockReturnValue({
+			timeZone: "America/New_York",
+		} as Intl.ResolvedDateTimeFormatOptions);
+		expect(getLocalTimeZone()).toBe("America/New_York");
+	});
+
+	it("gives UTC when the browser names none", () => {
+		vi.spyOn(
+			Intl.DateTimeFormat.prototype,
+			"resolvedOptions",
+		).mockReturnValue({
+			timeZone: "",
+		} as Intl.ResolvedDateTimeFormatOptions);
+		expect(getLocalTimeZone()).toBe("UTC");
 	});
 });

@@ -1,9 +1,10 @@
 /** biome-ignore-all lint/a11y/noNoninteractiveTabindex: TODO */
 /** biome-ignore-all lint/a11y/noStaticElementInteractions: TODO */
-/** biome-ignore-all lint/nursery/useSortedClasses: TODO */
+/** biome-ignore-all lint/nursery/useTailwindSortedClasses: TODO */
 
 import { ExternalLinkIcon, TrashIcon } from "lucide-react";
 import type React from "react";
+import { useIsCurrentLogin } from "@semoss/shared";
 import { Badge, Button, cn } from "@semoss/ui/next";
 import { formatDateTimeWithRelativeDay } from "@semoss/utility/date";
 import { getNotificationMessage } from "./notification-templates";
@@ -18,7 +19,6 @@ interface NotificationItemProps {
 	onLoadMore?: () => void;
 	hasMore?: boolean;
 	loading?: boolean;
-	loggedInUser?: string;
 }
 
 export const NotificationItem: React.FC<NotificationItemProps> = ({
@@ -30,8 +30,9 @@ export const NotificationItem: React.FC<NotificationItemProps> = ({
 	onLoadMore,
 	hasMore,
 	loading,
-	loggedInUser,
 }) => {
+	const isCurrentLogin = useIsCurrentLogin();
+
 	// Empty state
 	if (!notifications || notifications.length === 0) {
 		return (
@@ -98,7 +99,7 @@ export const NotificationItem: React.FC<NotificationItemProps> = ({
 								</div>
 
 								<div className="text-sm">
-									{getNotificationMessage(n, loggedInUser)}
+									{getNotificationMessage(n, isCurrentLogin)}
 								</div>
 
 								{n.notification_createddate && (

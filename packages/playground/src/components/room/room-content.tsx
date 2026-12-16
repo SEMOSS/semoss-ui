@@ -16,10 +16,12 @@ import {
 	TooltipTrigger,
 	toast,
 } from "@semoss/ui/next";
+import { useStoreSelector } from "@semoss/utility/react/use-store-selector";
 import { InputMessage } from "@/components/message/input-message";
 import { ResponseMessage } from "@/components/message/response-message";
 import { RoomInput, type SendButtonState } from "@/components/room/room-input";
 import { useFileDrag } from "@/contexts/file-drag-context";
+import { AgentQueueSteerMessage } from "@/features/agent-queue/agent-queue-steer-message";
 import { ConversationScrollContext } from "@/features/conversation/conversation-scroll.context";
 import { ModelRouterAttribution } from "@/features/conversation/model-router-attribution";
 import { useChat } from "@/hooks/use-chat";
@@ -55,6 +57,18 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 	const [showScrollup, setShowScrollup] = useState(false);
 	const [showScrolldown, setShowScrolldown] = useState(false);
 	const [isScrollLocked, setIsScrollLocked] = useState(false);
+
+	// While the room's agent works, or messages wait for it, a message sent
+	// now waits too instead of starting a turn
+	const hasQueued = useStoreSelector(
+		room.agentQueue,
+		(queue) =>
+			queue.activeRun !== null ||
+			queue.waiting.length > 0 ||
+			queue.started.length > 0,
+	);
+	const isAgentBusy =
+		room.mode === "agent" && (room.hasActiveAgentRun || hasQueued);
 
 	/**
 	 * Functions
@@ -393,15 +407,17 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 		return false;
 	})();
 
-	// Agent-run turns can't actually be interrupted server-side yet, so show a
-	// plain spinner instead of a Stop button that would look actionable but do
-	// nothing.
+	// An agent run can be stopped once it has started; until then (the short
+	// wait for RunAgent to answer) a plain spinner stands in for a Stop button
+	// that would have nothing to stop.
 	const sendState: SendButtonState = room.isCancelling
 		? "loading"
-		: room.mode === "agent" && showLoadingState
-			? "loading"
-			: room.canCancel || showLoadingState
-				? "stop"
+		: room.canCancel
+			? "stop"
+			: showLoadingState
+				? room.mode === "agent"
+					? "loading"
+					: "stop"
 				: "send";
 
 	// A response that's actively generating with nothing to show yet — no
@@ -429,6 +445,14 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 		let anchor: Entry | null = null;
 
 		return room.history.reduce<Entry[]>((entries, m) => {
+			// What the person sent while the agent worked shows where the
+			// agent read it, though the tool results that hold it stay hidden
+			if (m.type === "INPUT" && m.steers.length > 0) {
+				entries.push({ message: m, subsequentTools: [] });
+				anchor = null;
+				return entries;
+			}
+
 			if (!m.visible) {
 				return entries;
 			}
@@ -447,6 +471,9 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 				m.type === "OUTPUT" &&
 				!m.hasVisibleContent &&
 				!m.isThinking &&
+				// the reply that ends a stopped or failed run says so, also
+				// when the run wrote nothing after a message it read
+				!m.ornaments?.agentRunStatus &&
 				m.findAncestor((a) => a.visible)?.type === "OUTPUT"
 			) {
 				return entries;
@@ -467,14 +494,14 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 	return (
 		<div
 			className={cn(
-				"@container flex h-full w-full min-w-0 flex-col border-2 border-transparent bg-background",
+				"bg-background @container flex h-full w-full min-w-0 flex-col border-2 border-transparent",
 				isDragging && "border-primary",
 			)}
 		>
 			<div className="relative w-full flex-1 overflow-hidden">
 				<ScrollArea
 					// Force Radix's table-display viewport wrapper to block so wide content can't push the column past the viewport width
-					className="[&_[data-slot=scroll-area-viewport]>div]:block! h-full w-full overflow-hidden"
+					className="h-full w-full overflow-hidden [&_[data-slot=scroll-area-viewport]>div]:block!"
 					viewportRef={(ele) => {
 						setScrollEle(ele);
 					}}
@@ -484,7 +511,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 							setContentEle(ele);
 						}}
 					>
-						<div className="mx-auto box-content flex max-w-3xl flex-col gap-4 @md:px-6 px-4 pt-20 pb-6 md:pt-17">
+						<div className="mx-auto box-content flex max-w-3xl flex-col gap-4 px-4 pt-20 pb-6 md:pt-17 @md:px-6">
 							{room.agentGreeting && (
 								<RoomGreeting
 									room={room}
@@ -493,7 +520,12 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 							)}
 							{roomHistoryEntries.map(
 								({ message: m, subsequentTools }) => {
+									// a message the agent read mid-run
+									const steers =
+										m.type === "INPUT" ? m.steers : [];
 									const showModelName = (() => {
+										// the tool results that hold it are not a turn
+										if (steers.length > 0) return false;
 										// find the most recent ancestor that actually has a model
 										const ancestor = m.findAncestor(
 											(a) => !!a.modelId,
@@ -508,18 +540,25 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 										<React.Fragment key={m.key}>
 											{showModelName && (
 												<div className="relative mb-4 flex flex-col items-center justify-center">
-													<Muted className="z-10 bg-background px-2 text-xs leading-normal">
+													<Muted className="bg-background z-10 px-2 text-xs leading-normal">
 														{m.ornaments.modelName}
 													</Muted>
 													<Separator className="absolute top-1/2" />
 												</div>
 											)}
-											{m.type === "INPUT" && (
-												<InputMessage
-													room={room}
-													message={m}
+											{steers.map((steer) => (
+												<AgentQueueSteerMessage
+													key={steer.runId}
+													steer={steer}
 												/>
-											)}
+											))}
+											{m.type === "INPUT" &&
+												steers.length === 0 && (
+													<InputMessage
+														room={room}
+														message={m}
+													/>
+												)}
 											{m.type === "OUTPUT" && (
 												<ResponseMessage
 													room={room}
@@ -583,7 +622,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 							)}
 						</div>
 						{room.error ? (
-							<div className="mx-auto flex w-full max-w-3xl items-center gap-3 rounded-lg border border-destructive/50 bg-destructive/5 p-3 text-destructive text-sm shadow-sm">
+							<div className="border-destructive/50 bg-destructive/5 text-destructive mx-auto flex w-full max-w-3xl items-center gap-3 rounded-lg border p-3 text-sm shadow-sm">
 								<div className="flex h-10 w-10 items-center justify-center rounded-full">
 									<TriangleAlertIcon
 										aria-hidden="true"
@@ -640,7 +679,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 					</Tooltip>
 				)}
 			</div>
-			<div className="flex w-full shrink-0 flex-col @md:px-6 px-4 py-4">
+			<div className="flex w-full shrink-0 flex-col px-4 py-4 @md:px-6">
 				<div className="mx-auto flex w-full max-w-3xl flex-col">
 					<RoomInput
 						predefinedPrompts={room.options.predefinedPrompts}
@@ -660,6 +699,10 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 							})
 						}
 						onPrompt={handlePrompt}
+						queue={
+							room.mode === "agent" ? room.agentQueue : undefined
+						}
+						onQueue={isAgentBusy ? room.queueMessage : undefined}
 						hasOutstandingTools={
 							room.latestResponseMessage.hasUnfinishedTools
 						}

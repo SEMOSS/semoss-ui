@@ -1,11 +1,14 @@
-import { draftText, plainTextEmail } from "@/features/email/email-html";
+import {
+	draftText,
+	plainTextEmail,
+	sanitizeDraftHtml,
+} from "@/features/email/email-html";
 import type { InsightActions } from "@/lib/pixel";
 import type { EmailDraftInput, SavedEmailDraft } from "../types";
 import type { AgentEmailAttachment } from "./agent-email-attachments";
 import { EmailDraftSession } from "./email-draft-session";
 import { type EmailDraftValues, emailDraftSchema } from "./email-draft-values";
 import {
-	MAIL_SENT_EVENT,
 	saveEmailDraft,
 	sendEmailDraft,
 	UncertainDraftError,
@@ -23,23 +26,13 @@ export interface EmailDraftSeed {
 	mode: EmailDraftInput["mode"];
 	sourceUid?: string;
 	body?: string;
+	/** html when the assistant wrote the body as HTML (a table, a list); text is escaped as typed. */
+	bodyFormat?: "text" | "html";
 	subject?: string;
 	to?: string;
 	cc?: string;
 	bcc?: string;
 }
-
-/** A paused SendEmail call waiting on this email; pressing Send approves it with the saved draft. */
-interface EmailSendApproval {
-	toolId: string;
-	approve: (draftId: string) => Promise<void>;
-	reject: () => Promise<void>;
-}
-
-/** How an approved send ended; a turned-down or cancelled one sent nothing. */
-type EmailSendOutcome =
-	| { sent: true }
-	| { sent: false; error: string; isNotSent: boolean };
 
 export type EmailDraftFieldErrors = Partial<
 	Record<keyof EmailDraftValues, string>
@@ -66,10 +59,6 @@ interface EmailDraftSnapshot {
 	attachmentError: string;
 	undoBody: string | null;
 	requiresAcceptance: boolean;
-	/** The SendEmail call waiting on this email, if any. */
-	sendApprovalToolId: string | null;
-	/** Send was pressed outside the editor (the chat card); the form runs it once. */
-	isSubmitRequested: boolean;
 	error: string;
 }
 
@@ -97,10 +86,8 @@ export class EmailDraftEditor {
 	private listeners = new Set<() => void>();
 	private uploads: EmailDraftSession | null = null;
 	private savedValues: EmailDraftValues | null = null;
-	private sendApproval: EmailSendApproval | null = null;
 	private attachmentOperations = new Set<string>();
 	private disposed = false;
-	private settleSend: ((outcome: EmailSendOutcome) => void) | null = null;
 
 	constructor(readonly seed: EmailDraftSeed) {
 		this.snapshot = {
@@ -110,7 +97,10 @@ export class EmailDraftEditor {
 				cc: seed.cc ?? "",
 				bcc: seed.bcc ?? "",
 				subject: seed.subject ?? "",
-				body: plainTextEmail(seed.body ?? ""),
+				body:
+					seed.bodyFormat === "html"
+						? sanitizeDraftHtml(seed.body ?? "")
+						: plainTextEmail(seed.body ?? ""),
 				replyAll: false,
 				files: [],
 			},
@@ -132,34 +122,9 @@ export class EmailDraftEditor {
 			requiresAcceptance: Boolean(
 				seed.assistantMessageId || seed.requiresAcceptance,
 			),
-			sendApprovalToolId: null,
-			isSubmitRequested: false,
 			error: "",
 		};
 	}
-
-	/** Bind or clear the SendEmail call waiting on this email. */
-	setSendApproval = (approval: EmailSendApproval | null): void => {
-		if ((approval?.toolId ?? null) === this.snapshot.sendApprovalToolId)
-			return;
-		this.sendApproval = approval;
-		this.update({ sendApprovalToolId: approval?.toolId ?? null });
-	};
-	/** Report how the approved send ended. */
-	settleApprovedSend = (outcome: EmailSendOutcome): void => {
-		const settle = this.settleSend;
-		this.settleSend = null;
-		settle?.(outcome);
-	};
-	requestSubmit = (): void => {
-		if (!this.snapshot.isSent) this.update({ isSubmitRequested: true });
-	};
-	/** True once per request, so a remounted form never sends twice. */
-	takeSubmitRequest = (): boolean => {
-		if (!this.snapshot.isSubmitRequested) return false;
-		this.update({ isSubmitRequested: false });
-		return true;
-	};
 
 	/** Apply native defaults once; subsequent empty lists are intentional edits. */
 	initializeReplyRecipients = (recipients: ReplyRecipients): void => {
@@ -499,21 +464,7 @@ export class EmailDraftEditor {
 			}
 			if (!receipt) return false;
 			this.update({ hasPendingSend: true });
-			const approval = this.sendApproval;
-			if (approval) {
-				// the paused SendEmail call sends this exact saved draft
-				const outcome = new Promise<EmailSendOutcome>((resolve) => {
-					this.settleSend = resolve;
-				});
-				await approval.approve(receipt.savedDraftId);
-				const result = await outcome;
-				if (result.sent === false) {
-					if (result.isNotSent)
-						this.update({ hasPendingSend: false });
-					throw new Error(result.error);
-				}
-				window.dispatchEvent(new Event(MAIL_SENT_EVENT));
-			} else await sendEmailDraft(actions, receipt.savedDraftId);
+			await sendEmailDraft(actions, receipt.savedDraftId);
 			this.update({
 				isSent: true,
 				hasPendingSend: false,

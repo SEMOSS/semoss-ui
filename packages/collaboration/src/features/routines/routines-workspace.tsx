@@ -2,22 +2,25 @@ import { Plus } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { useInsight, usePixel } from "@semoss/sdk/react";
-import { Tabs, TabsContent, TabsList, TabsTrigger, z } from "@semoss/ui/next";
+import {
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+	toast,
+	z,
+} from "@semoss/ui/next";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
 import { CollaborationPageHeader } from "@/features/collaboration/components/collaboration-page-header";
-import { runAgendaRoutineNow, saveAgendaRoutine } from "./agenda-routine-api";
-import { AgendaRoutineForm } from "./agenda-routine-form";
-import { agendaRoutineSchema } from "./agenda-routine-schema";
-import { CustomRoutinesTab } from "./custom-routines-tab";
+import { useRoutineShares } from "@/features/dashboard/dashboard.context";
 import {
-	runEventPlanningNow,
-	saveEventPlanningRoutine,
-} from "./event-planning-api";
-import { EventPlanningForm } from "./event-planning-form";
-import { eventPlanningRoutineSchema } from "./event-planning-schema";
-import { saveExpenseRoutine } from "./expense-routine-api";
-import { ExpenseRoutineForm } from "./expense-routine-form";
-import { expenseRoutineSchema } from "./expense-routine-schema";
+	EXECUTIVE_EMAIL_ROUTINE_PIXEL,
+	runExecutiveEmailRoutineNow,
+	saveExecutiveEmailRoutine,
+} from "./api/executive-email-routine";
+import { CustomRoutinesTab } from "./custom-routines-tab";
+import { ExecutiveEmailRoutineForm } from "./executive-email-routine-form";
+import { executiveEmailRoutineSchema } from "./executive-email-routine-schema";
 import { runInboxRoutineNow, saveInboxRoutine } from "./inbox-routine-api";
 import { InboxRoutineForm } from "./inbox-routine-form";
 import { inboxRoutineSchema } from "./inbox-routine-schema";
@@ -26,14 +29,13 @@ import { RoutineAgentAvatar } from "./routine-agent-avatar";
 import { RoutineDetail } from "./routine-detail";
 import { RoutineLoader } from "./routine-loader";
 import { RoutineNav, type RoutineNavEntry } from "./routine-nav";
+import { SharedRoutinesTab } from "./shared-routines-tab";
 import {
 	findSystemRoutine,
 	SYSTEM_ROUTINES,
 	type SystemRoutineId,
 } from "./system-routines";
-import { runWikiRoutineNow, saveWikiRoutine } from "./wiki-routine-api";
-import { WikiRoutineForm } from "./wiki-routine-form";
-import { wikiRoutineSchema } from "./wiki-routine-schema";
+import { useRoutineName } from "./use-routine-name";
 
 type RoutineSummary = Pick<RoutineNavEntry, "enabled" | "lastStatus">;
 
@@ -82,13 +84,16 @@ function SummaryProbe({
 
 /**
  * System routines and the owner's own, each as a list beside the chosen routine; a routine loads when opened.
- * A link with `?routine=<id>`, such as a sidebar run, opens that routine.
+ * A link with `?routine=<id>`, such as a sidebar run, opens that routine. Shared with me lists the routines other
+ * people shared, each to add as one of the owner's own.
  */
 export function RoutinesWorkspace() {
 	const { actions } = useInsight();
+	const routineName = useRoutineName();
 	const { key: locationKey } = useLocation();
 	const [searchParams] = useSearchParams();
 	const requested = searchParams.get("routine");
+	const requestedRoutine = findSystemRoutine(requested);
 	const [tab, setTab] = useState("system");
 	const [selected, setSelected] =
 		useState<SystemRoutineId>("inbox-daily-brief");
@@ -103,6 +108,9 @@ export function RoutinesWorkspace() {
 	// each new routine rereads My routines, so the list has it, and starts the New routine tab over
 	const [createdCount, setCreatedCount] = useState(0);
 	const navigate = useNavigate();
+	const newShares =
+		useRoutineShares().data?.filter((routine) => routine.addedAt === null)
+			.length ?? 0;
 	const [shownLocation, setShownLocation] = useState<string | null>(null);
 	// stable, so the reporters' effects only rerun when a summary changes
 	const [report] = useState(
@@ -118,9 +126,8 @@ export function RoutinesWorkspace() {
 	// every navigation here, even to the routine already in the address, opens what it names
 	if (shownLocation !== locationKey) {
 		setShownLocation(locationKey);
-		const system = findSystemRoutine(requested);
-		if (system) {
-			select(system.id);
+		if (requestedRoutine) {
+			select(requestedRoutine.id);
 			setTab("system");
 		} else if (requested) {
 			setTab("mine");
@@ -166,11 +173,11 @@ export function RoutinesWorkspace() {
 						)}
 					</RoutineLoader>
 				);
-			case "weekly-meeting-agendas":
+			case "executive-email-assistant":
 				return (
 					<RoutineLoader
-						pixel="WorkGetAgendaRoutine();"
-						schema={agendaRoutineSchema}
+						pixel={EXECUTIVE_EMAIL_ROUTINE_PIXEL}
+						schema={executiveEmailRoutineSchema}
 					>
 						{(routine, update, runNow) => (
 							<RoutineDetail
@@ -182,47 +189,11 @@ export function RoutinesWorkspace() {
 									value={routine}
 									onReport={report}
 								/>
-								<AgendaRoutineForm
-									routine={routine}
-									onSave={async (values) => {
-										const saved = await saveAgendaRoutine(
-											actions,
-											values,
-										);
-										update(saved);
-										return saved;
-									}}
-									onRunNow={() =>
-										runNow(() =>
-											runAgendaRoutineNow(actions),
-										)
-									}
-								/>
-							</RoutineDetail>
-						)}
-					</RoutineLoader>
-				);
-			case "event-planning":
-				return (
-					<RoutineLoader
-						pixel="WorkGetEventPlanningRoutine();"
-						schema={eventPlanningRoutineSchema}
-					>
-						{(routine, update, runNow) => (
-							<RoutineDetail
-								routineId={id}
-								timezone={routine.timezone}
-							>
-								<ReportSummary
-									id={id}
-									value={routine}
-									onReport={report}
-								/>
-								<EventPlanningForm
+								<ExecutiveEmailRoutineForm
 									routine={routine}
 									onSave={async (values) => {
 										const saved =
-											await saveEventPlanningRoutine(
+											await saveExecutiveEmailRoutine(
 												actions,
 												values,
 											);
@@ -231,73 +202,10 @@ export function RoutinesWorkspace() {
 									}}
 									onRunNow={() =>
 										runNow(() =>
-											runEventPlanningNow(actions),
+											runExecutiveEmailRoutineNow(
+												actions,
+											),
 										)
-									}
-								/>
-							</RoutineDetail>
-						)}
-					</RoutineLoader>
-				);
-			case "expense-review":
-				return (
-					<RoutineLoader
-						pixel="WorkGetExpenseRoutine();"
-						schema={expenseRoutineSchema}
-					>
-						{(routine, update) => (
-							<RoutineDetail
-								routineId={id}
-								timezone={routine.timezone}
-							>
-								<ReportSummary
-									id={id}
-									value={routine}
-									onReport={report}
-								/>
-								<ExpenseRoutineForm
-									routine={routine}
-									onSave={async (values) => {
-										const saved = await saveExpenseRoutine(
-											actions,
-											values,
-										);
-										update(saved);
-										return saved;
-									}}
-								/>
-							</RoutineDetail>
-						)}
-					</RoutineLoader>
-				);
-			case "wiki-maintenance":
-				return (
-					<RoutineLoader
-						pixel="WorkGetWikiRoutine();"
-						schema={wikiRoutineSchema}
-					>
-						{(routine, update, runNow) => (
-							<RoutineDetail
-								routineId={id}
-								timezone={routine.timezone}
-							>
-								<ReportSummary
-									id={id}
-									value={routine}
-									onReport={report}
-								/>
-								<WikiRoutineForm
-									routine={routine}
-									onSave={async (values) => {
-										const saved = await saveWikiRoutine(
-											actions,
-											values,
-										);
-										update(saved);
-										return saved;
-									}}
-									onRunNow={() =>
-										runNow(() => runWikiRoutineNow(actions))
 									}
 								/>
 							</RoutineDetail>
@@ -325,11 +233,16 @@ export function RoutinesWorkspace() {
 							description="Your Digital Twin runs these agents for you. Your briefs appear here."
 							className="mb-0"
 						/>
-						<TabsList className="w-full sm:w-fit">
+						{/* four tabs are wider than a phone, so there they sit two by two, each tall enough for a finger */}
+						<TabsList className="grid h-auto w-full grid-cols-2 sm:inline-flex sm:h-9 sm:w-fit max-sm:*:pointer-coarse:min-h-11">
 							<TabsTrigger value="system">
 								System routines
 							</TabsTrigger>
 							<TabsTrigger value="mine">My routines</TabsTrigger>
+							<TabsTrigger value="shared">
+								{/* the ones not added yet, as the menu counts them */}
+								{`Shared with me${newShares > 0 ? ` (${newShares})` : ""}`}
+							</TabsTrigger>
 							<TabsTrigger value="new">
 								<Plus aria-hidden="true" />
 								New routine
@@ -356,7 +269,7 @@ export function RoutinesWorkspace() {
 								label="System routines"
 								entries={SYSTEM_ROUTINES.map((routine) => ({
 									id: routine.id,
-									name: routine.name,
+									name: routineName(routine.id),
 									avatar: (
 										<RoutineAgentAvatar
 											routineId={routine.id}
@@ -390,7 +303,7 @@ export function RoutinesWorkspace() {
 							<CustomRoutinesTab
 								key={createdCount}
 								request={
-									requested && !findSystemRoutine(requested)
+									requested && !requestedRoutine
 										? { id: requested, key: locationKey }
 										: undefined
 								}
@@ -400,6 +313,34 @@ export function RoutinesWorkspace() {
 								}}
 							/>
 						)}
+					</TabsContent>
+					<TabsContent value="shared">
+						<SharedRoutinesTab
+							onAdded={(added) => {
+								const copied = added.documents.length;
+								toast.success(
+									`${added.routine.name} is in My routines`,
+									{
+										description: [
+											"It is turned off until you turn it on.",
+											added.documentsError
+												? "Its reference documents could not be copied."
+												: copied > 0 &&
+													`${copied} reference ${copied === 1 ? "document" : "documents"} came with it.`,
+											added.leftOut > 0 &&
+												`${added.leftOut} ${added.leftOut === 1 ? "skill, tool or agent was" : "skills, tools or agents were"} left out.`,
+										]
+											.filter(Boolean)
+											.join(" "),
+									},
+								);
+								// My routines rereads, and the address names the new one, so it opens there
+								setCreatedCount((count) => count + 1);
+								void navigate(
+									`/routines?${new URLSearchParams({ routine: added.routine.id })}`,
+								);
+							}}
+						/>
 					</TabsContent>
 					{/* mounted while hidden, so a half-written routine survives a look at another tab */}
 					<TabsContent

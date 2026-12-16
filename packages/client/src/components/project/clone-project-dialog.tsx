@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { getResourceNameError } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
 import type { Project } from "@semoss/shared";
 import {
@@ -22,7 +23,14 @@ import {
 } from "@semoss/ui/next";
 
 const schema = z.object({
-	name: z.string().min(1, "Name is required"),
+	name: z
+		.string()
+		.trim()
+		// a clone's name follows the rule for a new project's name
+		.superRefine((name, ctx) => {
+			const message = getResourceNameError(name);
+			if (message) ctx.addIssue({ code: "custom", message });
+		}),
 	description: z.string().default(""),
 	isGlobal: z.boolean().default(false),
 });
@@ -144,7 +152,7 @@ export const CloneProjectDialog = (props: CloneProjectDialogProps) => {
 		>
 			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Clone {label}
 					</DialogTitle>
 					<DialogDescription>

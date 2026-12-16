@@ -92,9 +92,10 @@ session over, config included.
 |---|---|
 | `login({ type: "native" \| "ldap", username, password })` | Resolves to whether a user is signed in; throws when refused. Reads the new session, config included |
 | `login({ type: "oauth", provider })` | Opens a popup, so call it straight from a click |
+| `login({ type: "saml", returnUrl? })` | Leaves the page for the login server and resolves false. The browser comes back signed in, to `returnUrl` or to the page it left |
 | `requestOTP(username, pin)` then `login({ type: "linotp", otp })` | `requestOTP` resolves false when the password must change first |
 | `register({ name, username, email, password, phone, phoneextension, countrycode })` | Creates a native account; does not sign in |
-| `logout()` | Forgets the user, their logins and permissions; throws when refused |
+| `logout()` | Forgets the user, their logins and permissions; throws when refused. When the server names a page to end on, such as the SAML login server's, the page leaves for it |
 | `setMetadata(meta)` | Sets the user's metadata, such as `{ "text-generation-model": engineId }`. Only the keys given change; an empty value or list removes a key. Shows the change at once, reverts when the backend refuses it, then reads the user again, since the backend does not report every failed write. Each key must be one of the server's user meta keys, which admins manage |
 | `canPerform(resource, operation)` | True for an admin, or when the config does not keep the operation for admins |
 
@@ -148,6 +149,10 @@ errors, unlike `useInsight().actions.run`. Check `errors` before reading
 `pixelReturn`, and throw `new Error(errors.join(""))` where the caller expects a throw.
 Session pixels should start with `META |` so they stay out of the insight's recipe.
 
+`runAsync` returns `{ jobId }`. `watchPixelConsole(jobId, { onLines, signal })` sends the
+lines the job's reactors log to `onLines` while it runs, then returns its
+`{ errors, insightId, results }`, with pixel failures in `errors`.
+
 ## Config
 
 `useConfig((state) => ...)` returns `{ status, config, theme, error }`, with `status`
@@ -158,6 +163,11 @@ Session pixels should start with `META |` so they stay out of the insight's reci
 after each sign in and sign out, including when the backend ends the session. If the read
 after a sign out fails, the config is reset to `IDLE` rather than kept naming the old
 user's logins.
+
+`useConfig((state) => state.isExternalMcpAdminOnly())` says whether only admins may point a
+project, of any type, at an external MCP server. Select the boolean, not the action, so the
+view updates when the config loads. Like the flags `canPerform` reads, it counts as
+admin-only until the config is read.
 
 ## Permissions
 

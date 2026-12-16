@@ -12,7 +12,10 @@ import MS_TEAMS from "@/assets/img/MS_TEAMS.svg";
 import NETWORK_FILE_SYSTEM from "@/assets/img/NETWORK_FILE_SYSTEM.png";
 import ONEDRIVE from "@/assets/img/ONEDRIVE.png";
 import SFTP from "@/assets/img/SFTP.png";
-import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
+import {
+	CATALOG_NAME_KEY,
+	CATALOG_NAME_PATTERN_RULE,
+} from "@/components/import/shared/import-form.constants";
 
 export interface Storage {
 	fields: [];
@@ -59,11 +62,7 @@ export const STORAGE_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -149,11 +148,7 @@ export const STORAGE_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -245,11 +240,7 @@ export const STORAGE_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -321,11 +312,7 @@ export const STORAGE_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -397,11 +384,7 @@ export const STORAGE_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -490,11 +473,7 @@ export const STORAGE_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -539,11 +518,7 @@ export const STORAGE_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -629,11 +604,7 @@ export const STORAGE_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -705,11 +676,7 @@ export const STORAGE_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -831,11 +798,7 @@ export const STORAGE_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -946,11 +909,7 @@ export const STORAGE_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -1042,11 +1001,7 @@ export const STORAGE_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -1118,11 +1073,7 @@ export const STORAGE_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:

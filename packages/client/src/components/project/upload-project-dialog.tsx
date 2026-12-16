@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { useId, useState } from "react";
+import { getResourceNameError } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
 import {
 	Badge,
@@ -12,6 +13,7 @@ import {
 	Field,
 	FieldContent,
 	FieldDescription,
+	FieldError,
 	FieldGroup,
 	FieldLabel,
 	FileDropzone,
@@ -94,6 +96,7 @@ export const UploadProjectDialog = ({
 
 	// --- Dialog state ---
 	const [isLoading, setIsLoading] = useState(false);
+	const [hasTriedUpload, setHasTriedUpload] = useState(false);
 
 	// Stable IDs for accessible label–input associations
 	const nameId = useId();
@@ -101,6 +104,10 @@ export const UploadProjectDialog = ({
 	const tagId = useId();
 
 	const isAppZip = folderType === "App Zip";
+
+	// an Assets Copy makes a new project, so its name follows the rule for one
+	const nameError =
+		!isAppZip && hasTriedUpload ? getResourceNameError(name) : null;
 
 	/**
 	 *  Prevent closing while an upload is in progress.
@@ -115,6 +122,9 @@ export const UploadProjectDialog = ({
 	 * Upload the zip and run the appropriate pixel flow.
 	 **/
 	const handleSubmit = async () => {
+		setHasTriedUpload(true);
+		if (!isAppZip && getResourceNameError(name)) return;
+
 		setIsLoading(true);
 		try {
 			if (!upload) {
@@ -217,7 +227,7 @@ export const UploadProjectDialog = ({
 				className="sm:max-w-2xl"
 			>
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Upload {config.name.toLowerCase()}
 					</DialogTitle>
 				</DialogHeader>
@@ -283,17 +293,28 @@ export const UploadProjectDialog = ({
 									</Select>
 								</Field>
 
-								<Field>
+								<Field data-invalid={!!nameError || undefined}>
 									<FieldLabel htmlFor={nameId}>
 										Name
 									</FieldLabel>
 									<Input
 										id={nameId}
 										value={name}
+										aria-invalid={!!nameError || undefined}
+										aria-describedby={
+											nameError
+												? `${nameId}-error`
+												: undefined
+										}
 										onChange={(e) =>
 											setName(e.target.value)
 										}
 									/>
+									{nameError ? (
+										<FieldError id={`${nameId}-error`}>
+											{nameError}
+										</FieldError>
+									) : null}
 								</Field>
 
 								<Field>

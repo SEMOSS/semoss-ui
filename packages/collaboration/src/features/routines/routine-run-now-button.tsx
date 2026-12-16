@@ -6,6 +6,7 @@ import type { RoutineStatus } from "./routine-schema";
 interface RoutineRunNowButtonProps {
 	/** Whether the routine is on, and its latest run. */
 	routine: Pick<RoutineStatus, "enabled" | "lastRun">;
+	isAvailable: boolean;
 	/** Starts a run on the scheduler; a rejection shows under the button. */
 	onRunNow: () => Promise<unknown>;
 }
@@ -13,6 +14,7 @@ interface RoutineRunNowButtonProps {
 /** Runs a system routine now, off its schedule; it needs the routine on and no run already going. */
 export function RoutineRunNowButton({
 	routine,
+	isAvailable,
 	onRunNow,
 }: RoutineRunNowButtonProps) {
 	const [isStarting, setIsStarting] = useState(false);
@@ -42,6 +44,7 @@ export function RoutineRunNowButton({
 					className="w-fit"
 					disabled={
 						isStarting ||
+						!isAvailable ||
 						!routine.enabled ||
 						routine.lastRun?.status === "running"
 					}
@@ -50,7 +53,7 @@ export function RoutineRunNowButton({
 					<Play aria-hidden="true" data-icon="inline-start" />
 					Run now
 				</Button>
-				{!routine.enabled && (
+				{isAvailable && !routine.enabled && (
 					<span className="text-muted-foreground text-xs">
 						Enable this routine to run it now.
 					</span>

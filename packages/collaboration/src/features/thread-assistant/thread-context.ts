@@ -13,8 +13,7 @@ const contextSchema = z.object({
 	openEmail: z
 		.object({
 			id: z.string().min(1),
-			/** waiting: a SendEmail call is waiting for the owner to press Send */
-			status: z.enum(["editing", "saved", "waiting", "sent"]).optional(),
+			status: z.enum(["editing", "saved", "sent"]).optional(),
 			replyTo: z.string().min(1).optional(),
 			forward: z.string().min(1).optional(),
 			to: z.string(),

@@ -4,5 +4,36 @@
 		"running": "En ejecución",
 		"completed": "Completado",
 		"failed": "Fallido"
+	},
+	"queue": {
+		"title": "Mensajes en espera",
+		"remove": "Quitar",
+		"removeLabel": "Quitar mensaje en espera",
+		"loadError": "No se pudieron cargar los mensajes en espera.",
+		"agent": "el agente",
+		"sendNow": "Enviar ahora. {{Agent}} lo lee en su siguiente paso.",
+		"sendAfter": "Enviar Después",
+		"sendAfterHint": "Enviar cuando {{agent}} termine (Alt+Enter)",
+		"readCaption": "Enviado mientras {{agent}} trabajaba",
+		"state": {
+			"STEER": "Esperando a que {{agent}} dé su siguiente paso",
+			"STEER_PAUSED": "{{Agent}} lo lee cuando respondas la pregunta de arriba.",
+			"STEER_ATTACHMENTS": "Tiene archivos adjuntos, así que se ejecuta cuando {{agent}} termine.",
+			"STEER_UNSTEERABLE": "{{Agent}} no puede recibir mensajes nuevos mientras trabaja, así que este se ejecuta cuando termine.",
+			"AFTER": "Se ejecuta cuando {{agent}} termine",
+			"AFTER_PAUSED": "Se ejecuta cuando {{agent}} termine. Está esperando tu respuesta arriba.",
+			"STARTING": "Iniciando...",
+			"REMOVING": "Quitando...",
+			"STALLED": "No se inició. Quítalo y envíalo de nuevo."
+		},
+		"notice": {
+			"SENT_STEER": "Mensaje enviado. {{Agent}} lo lee en su siguiente paso.",
+			"SENT_AFTER": "Mensaje añadido. Se ejecuta cuando {{agent}} termine.",
+			"READ": "{{Agent}} leyó tu mensaje.",
+			"REMOVED": "Mensaje quitado.",
+			"NOT_REMOVED_READ": "No se pudo quitar. {{Agent}} ya leyó ese mensaje.",
+			"NOT_REMOVED_STARTED": "No se pudo quitar. Ese mensaje ya se inició.",
+			"NOT_REMOVED": "No se pudo quitar el mensaje. Inténtalo de nuevo."
+		}
 	}
 }

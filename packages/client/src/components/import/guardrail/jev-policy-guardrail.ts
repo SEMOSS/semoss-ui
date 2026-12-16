@@ -1,5 +1,8 @@
 import { z } from "@semoss/ui/next";
-import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
+import {
+	CATALOG_NAME_KEY,
+	CATALOG_NAME_PATTERN_RULE,
+} from "@/components/import/shared/import-form.constants";
 
 /** The guardrail type the Jev policy guardrail is created with. */
 const JEV_POLICY_GUARDRAIL_TYPE = "EMBEDDED_JEV_POLICY";
@@ -66,8 +69,8 @@ export const jevPolicyGuardrailSchema = z
 			.trim()
 			.min(1, "Catalog name is required")
 			.regex(
-				/^[\w\-\s]+$/,
-				"Use only letters, numbers, spaces, underscores, and dashes",
+				CATALOG_NAME_PATTERN_RULE.value,
+				CATALOG_NAME_PATTERN_RULE.message,
 			),
 		MODEL_ENGINE_ID: z
 			.string()
