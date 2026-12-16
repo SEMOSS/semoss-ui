@@ -1,6 +1,8 @@
 import { SlidersHorizontal } from "lucide-react";
 import { Link } from "react-router";
+import { surfaceVariants } from "@semoss/ui/surface";
 import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 
 interface BulkAccessManagementCardProps {
 	/** Where Bulk Access Management is, relative to the page the card is on */
@@ -20,7 +22,13 @@ export const BulkAccessManagementCard = ({
 	noun,
 	description = "make many changes at once, copy access from another app or engine, and review everything before it is saved",
 }: BulkAccessManagementCardProps) => (
-	<div className="bg-secondary border-edge flex w-full items-start gap-3 rounded-2xl border p-4">
+	<div
+		className={cn(
+			// the same frosted card surface as the access page's other cards
+			surfaceVariants({ material: "card" }),
+			"flex w-full items-start gap-3 rounded-3xl p-4",
+		)}
+	>
 		<SlidersHorizontal
 			className="text-muted-foreground mt-0.5 size-4 shrink-0"
 			aria-hidden

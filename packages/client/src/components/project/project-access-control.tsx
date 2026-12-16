@@ -129,7 +129,7 @@ export const ProjectAccessControl = ({
 							headingLevel={3}
 						/>
 					) : (
-						<div className="flex flex-col gap-4">
+						<div className="flex flex-col gap-6">
 							{canOpenViews ? (
 								<BulkAccessManagementCard
 									to={`${accessControlPath}/bulk-access-management`}
@@ -146,16 +146,14 @@ export const ProjectAccessControl = ({
 								onChange={() => refresh()}
 								isDirectoryAvailable={isDirectoryAvailable}
 							/>
-							<div className="mt-6">
-								<TeamsTable
-									type="PROJECT"
-									id={project.project_id}
-									canManage={permission === "OWNER"}
-									canViewPeople={canEditAccess}
-								/>
-							</div>
+							<TeamsTable
+								type="PROJECT"
+								id={project.project_id}
+								canManage={permission === "OWNER"}
+								canViewPeople={canEditAccess}
+							/>
 							{canEditAccess ? (
-								<div className="mt-6 flex flex-col gap-6">
+								<>
 									<GrantedAppsTable
 										key={project.project_id}
 										target={target}
@@ -167,7 +165,7 @@ export const ProjectAccessControl = ({
 										id={project.project_id}
 										type={type}
 									/>
-								</div>
+								</>
 							) : null}
 						</div>
 					)}

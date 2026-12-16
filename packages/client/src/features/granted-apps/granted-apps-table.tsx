@@ -11,6 +11,7 @@ import {
 	Table,
 	TableBody,
 	TableCell,
+	TableEmpty,
 	TableHead,
 	TableHeader,
 	TableRow,
@@ -186,18 +187,49 @@ export const GrantedAppsTable = ({
 						</Button>
 					) : null}
 				</div>
-				<Table aria-labelledby={headingId}>
+				{/* column fractions line this table up with the others on the access control page and the last column takes the rest; below min-w-4xl the grid scrolls instead of squashing */}
+				<Table
+					aria-labelledby={headingId}
+					className="min-w-4xl table-fixed [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6"
+				>
 					<TableHeader>
 						<TableRow>
-							<TableHead>App or Agent</TableHead>
-							<TableHead>Permission</TableHead>
+							<TableHead className="w-17/40">
+								App or Agent
+							</TableHead>
+							<TableHead
+								className={
+									hasLimits || hasEndDates || canChangeEngines
+										? "w-1/7"
+										: undefined
+								}
+							>
+								Permission
+							</TableHead>
 							{hasLimits ? (
-								<TableHead>Usage Limit</TableHead>
+								<TableHead
+									className={
+										hasEndDates || canChangeEngines
+											? "w-1/7"
+											: undefined
+									}
+								>
+									Usage Limit
+								</TableHead>
 							) : null}
-							{hasEndDates ? <TableHead>Ends</TableHead> : null}
+							{hasEndDates ? (
+								<TableHead
+									className={
+										canChangeEngines ? "w-1/7" : undefined
+									}
+								>
+									Ends
+								</TableHead>
+							) : null}
 							{canChangeEngines ? (
-								<TableHead className="w-px text-center">
-									Actions
+								<TableHead className="text-end">
+									{/* the column has no visible label; screen readers still name it */}
+									<span className="sr-only">Actions</span>
 								</TableHead>
 							) : null}
 						</TableRow>
@@ -267,7 +299,7 @@ export const GrantedAppsTable = ({
 											</TableCell>
 										) : null}
 										{canChangeEngines ? (
-											<TableCell className="text-center">
+											<TableCell className="text-end">
 												<Tooltip>
 													<TooltipTrigger
 														render={
@@ -302,21 +334,16 @@ export const GrantedAppsTable = ({
 								);
 							})
 						) : (
-							<TableRow>
-								<TableCell
-									colSpan={columnCount}
-									className="text-center"
-								>
-									{grants.isLoading ? (
-										<span className="text-muted-foreground flex items-center justify-center gap-2">
-											<Spinner />
-											Loading apps and agents...
-										</span>
-									) : grants.error ? null : (
-										"No apps or agents have access yet"
-									)}
-								</TableCell>
-							</TableRow>
+							<TableEmpty colSpan={columnCount}>
+								{grants.isLoading ? (
+									<>
+										<Spinner />
+										Loading apps and agents...
+									</>
+								) : grants.error ? null : (
+									"No apps or agents have access yet"
+								)}
+							</TableEmpty>
 						)}
 					</TableBody>
 				</Table>

@@ -7,6 +7,7 @@ import {
 	Table,
 	TableBody,
 	TableCell,
+	TableEmpty,
 	TableHead,
 	TableHeader,
 	TableRow,
@@ -117,13 +118,33 @@ export const AccessToEnginesTable = ({
 						Control tab.
 					</Muted>
 				</div>
-				<Table aria-labelledby={headingId}>
+				{/* column fractions line this table up with the others on the access control page and the last column takes the rest; below min-w-4xl the grid scrolls instead of squashing */}
+				<Table
+					aria-labelledby={headingId}
+					className="min-w-4xl table-fixed [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6"
+				>
 					<TableHeader>
 						<TableRow>
-							<TableHead>Engine or Project</TableHead>
-							<TableHead>Permission</TableHead>
+							<TableHead className="w-17/40">
+								Engine or Project
+							</TableHead>
+							<TableHead
+								className={
+									hasLimits || hasEndDates
+										? "w-1/7"
+										: undefined
+								}
+							>
+								Permission
+							</TableHead>
 							{hasLimits ? (
-								<TableHead>Usage Limit</TableHead>
+								<TableHead
+									className={
+										hasEndDates ? "w-1/7" : undefined
+									}
+								>
+									Usage Limit
+								</TableHead>
 							) : null}
 							{hasEndDates ? <TableHead>Ends</TableHead> : null}
 						</TableRow>
@@ -172,21 +193,16 @@ export const AccessToEnginesTable = ({
 								</TableRow>
 							))
 						) : (
-							<TableRow>
-								<TableCell
-									colSpan={columnCount}
-									className="text-center"
-								>
-									{isLoading ? (
-										<span className="text-muted-foreground flex items-center justify-center gap-2">
-											<Spinner />
-											Loading...
-										</span>
-									) : error ? null : (
-										`No engine or project gives this ${noun} a permission yet`
-									)}
-								</TableCell>
-							</TableRow>
+							<TableEmpty colSpan={columnCount}>
+								{isLoading ? (
+									<>
+										<Spinner />
+										Loading...
+									</>
+								) : error ? null : (
+									`No engine or project gives this ${noun} a permission yet`
+								)}
+							</TableEmpty>
 						)}
 					</TableBody>
 				</Table>

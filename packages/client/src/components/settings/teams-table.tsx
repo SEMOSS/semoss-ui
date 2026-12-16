@@ -448,27 +448,31 @@ export const TeamsTable = ({
 					) : null}
 				</div>
 				<div className="overflow-x-auto">
-					<Table>
+					{/* column fractions line this table up with the others on the access control page and the last column takes the rest; below min-w-4xl the grid scrolls instead of squashing */}
+					<Table className="min-w-4xl table-fixed [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6">
 						<TableHeader>
 							<TableRow>
-								<TableHead className="p-0">
-									<div className="py-3 pr-4 pl-6 text-left">
-										Name
-									</div>
+								<TableHead className="w-3/10">Name</TableHead>
+								<TableHead className="w-1/8">
+									Members From
 								</TableHead>
-								<TableHead>Members From</TableHead>
-								<TableHead className="p-0">
-									<div className="px-4 py-3 text-left">
-										Permission
-									</div>
+								<TableHead className="w-1/7">
+									Permission
 								</TableHead>
 								{hasLimits ? (
-									<TableHead>Usage Limit</TableHead>
+									<TableHead className="w-1/7">
+										Usage Limit
+									</TableHead>
 								) : null}
-								<TableHead>Permission Date</TableHead>
+								<TableHead
+									className={hasActions ? "w-1/7" : undefined}
+								>
+									Permission Date
+								</TableHead>
 								{hasActions ? (
-									<TableHead className="w-px text-center">
-										Actions
+									<TableHead>
+										{/* the column has no visible label; screen readers still name it */}
+										<span className="sr-only">Actions</span>
 									</TableHead>
 								) : null}
 							</TableRow>
@@ -477,7 +481,12 @@ export const TeamsTable = ({
 							{visibleTeams.length > 0 ? (
 								visibleTeams.map((team) => (
 									<TableRow key={team.key}>
-										<TableCell>{team.id}</TableCell>
+										<TableCell
+											className="truncate"
+											title={team.id}
+										>
+											{team.id}
+										</TableCell>
 										<TableCell>
 											<TeamTypeBadge type={team.type} />
 										</TableCell>
@@ -525,7 +534,7 @@ export const TeamsTable = ({
 											)}
 										</TableCell>
 										{hasLimits ? (
-											<TableCell>
+											<TableCell className="whitespace-normal">
 												<TeamUsageLimitCell
 													teamName={team.id}
 													grant={getTeamGrant(team)}
@@ -550,7 +559,7 @@ export const TeamsTable = ({
 										<TableCell>{team.dateAdded}</TableCell>
 										{hasActions ? (
 											<TableCell>
-												<div className="flex items-center justify-center gap-1">
+												<div className="flex items-center justify-end gap-1">
 													{canViewPeople &&
 													team.type ===
 														CUSTOM_TEAM_TYPE ? (

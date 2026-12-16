@@ -126,7 +126,7 @@ export const EngineSettingsPage = ({
 							isModel={type === "MODEL"}
 						/>
 					) : (
-						<div className="flex flex-col gap-4">
+						<div className="flex flex-col gap-6">
 							{canOpenViews ? (
 								<BulkAccessManagementCard
 									to={`${accessControlPath}/bulk-access-management`}
@@ -149,17 +149,15 @@ export const EngineSettingsPage = ({
 								id={engine.engine_id}
 								isDirectoryAvailable={isDirectoryAvailable}
 							/>
-							<div className="mt-6">
-								<TeamsTable
-									type="ENGINE"
-									id={engine.engine_id}
-									canManage={permission === "OWNER"}
-									canViewPeople={canEditAccess}
-									model={model}
-								/>
-							</div>
+							<TeamsTable
+								type="ENGINE"
+								id={engine.engine_id}
+								canManage={permission === "OWNER"}
+								canViewPeople={canEditAccess}
+								model={model}
+							/>
 							{canEditAccess ? (
-								<div className="mt-6 flex flex-col gap-6">
+								<>
 									<GrantedAppsTable
 										key={engine.engine_id}
 										target={{
@@ -179,7 +177,7 @@ export const EngineSettingsPage = ({
 										id={engine.engine_id}
 										type={type}
 									/>
-								</div>
+								</>
 							) : null}
 						</div>
 					)}

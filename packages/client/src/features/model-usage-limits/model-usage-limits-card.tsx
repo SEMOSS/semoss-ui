@@ -2,13 +2,16 @@ import { Gauge } from "lucide-react";
 import { useState } from "react";
 import { type ModelUsageLimit, savePermissionBatches } from "@semoss/sdk";
 import {
+	ModelUsageLimitRules,
 	OWNERS_ONLY_LIMIT_REASON,
 	UsageLimitGuideButton,
 } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
+import { surfaceVariants } from "@semoss/ui/surface";
 import { toast } from "@semoss/ui/toast";
 import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { ModelLimitCategory } from "@/features/bulk-access-management/permission-batch";
 import { UsageLimitDialog } from "@/features/bulk-access-management/usage-limit-dialog";
 import { UsageLimitEditButton } from "@/features/bulk-access-management/usage-limit-edit-button";
@@ -78,7 +81,13 @@ export const ModelUsageLimitsCard = ({
 	const isRead = limits.modelTotal !== null && limits.publicUse !== null;
 
 	return (
-		<div className="border-border flex w-full items-start gap-3 rounded-md border p-4">
+		<div
+			className={cn(
+				// the same frosted card surface as the page's other cards
+				surfaceVariants({ material: "card" }),
+				"flex w-full items-start gap-3 rounded-3xl p-4",
+			)}
+		>
 			<Gauge
 				className="text-muted-foreground mt-0.5 size-4 shrink-0"
 				aria-hidden
@@ -160,13 +169,19 @@ export const ModelUsageLimitsCard = ({
 												context={
 													MODEL_LIMIT_NAMES[category]
 												}
-												// the summary lines up with the names above and below it
-												className="-ms-2 max-w-none"
+												// framed, so the limit reads as something to change rather than a value
+												variant="outline"
+												className="max-w-none"
 												onClick={() =>
 													handleOpen(category)
 												}
 											>
-												{summary}
+												{/* full-strength text in the button, where the plain summary is muted */}
+												<ModelUsageLimitRules
+													limit={limit}
+													source={source}
+													className="text-foreground"
+												/>
 											</UsageLimitEditButton>
 										) : (
 											summary

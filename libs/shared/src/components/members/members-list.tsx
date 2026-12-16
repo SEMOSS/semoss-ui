@@ -27,16 +27,18 @@ import {
 	DropdownMenuRadioGroup,
 	DropdownMenuTrigger,
 } from "@semoss/ui/dropdown-menu";
+import { Spinner } from "@semoss/ui/spinner";
 import {
 	Table,
 	TableBody,
+	TableCaption,
 	TableCell,
+	TableEmpty,
 	TableHead,
 	TableHeader,
 	TableRow,
 } from "@semoss/ui/table";
 import { toast } from "@semoss/ui/toast";
-import { Muted } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { LoginTypeLabel } from "../../features/login/login-type-label";
 import { useIsCurrentLogin } from "../../hooks/use-is-current-login";
@@ -425,7 +427,7 @@ export const MembersList = ({
 	const colCount =
 		(type === "MODEL" ? 4 : 3) -
 		(hasPermissions ? 0 : 1) +
-		(showSelectionAndActions ? 2 : 0) +
+		(showSelectionAndActions ? 1 : 0) +
 		1;
 
 	function toggleSelectAll() {
@@ -472,37 +474,56 @@ export const MembersList = ({
 					</div>
 				)}
 				<div className="max-h-[400px] w-full overflow-y-auto">
-					<Table>
+					{/* column fractions line this table up with the others on the access control page and the last column takes the rest; below min-w-4xl the grid scrolls instead of squashing */}
+					<Table className="min-w-4xl table-fixed [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6">
 						<TableHeader className="bg-card sticky top-0 z-10">
 							<TableRow>
-								{showSelectionAndActions && (
-									<TableHead className="w-10">
-										<Checkbox
-											checked={allSelected}
-											indeterminate={
-												someSelected && !allSelected
-											}
-											onCheckedChange={toggleSelectAll}
-											aria-label="Select all"
-										/>
+								<TableHead className="w-3/10">
+									{/* the select box sits in the name column so the columns line up with the other tables' */}
+									<div className="flex items-center gap-3">
+										{showSelectionAndActions ? (
+											<Checkbox
+												checked={allSelected}
+												indeterminate={
+													someSelected && !allSelected
+												}
+												onCheckedChange={
+													toggleSelectAll
+												}
+												aria-label="Select all"
+											/>
+										) : null}
+										Name
+									</div>
+								</TableHead>
+								<TableHead className="w-1/8">
+									Login Type
+								</TableHead>
+								{hasPermissions && (
+									<TableHead className="w-1/7">
+										Permission
 									</TableHead>
 								)}
-								<TableHead>Name</TableHead>
-								<TableHead>Login Type</TableHead>
-								{hasPermissions && (
-									<TableHead>Permission</TableHead>
-								)}
 								{type === "MODEL" && (
-									<TableHead>Usage Limit</TableHead>
+									<TableHead className="w-1/7">
+										Usage Limit
+									</TableHead>
 								)}
-								<TableHead>
+								<TableHead
+									className={
+										showSelectionAndActions
+											? "w-1/7"
+											: undefined
+									}
+								>
 									{hasPermissions
 										? "Permission Date"
 										: "Date Added"}
 								</TableHead>
 								{showSelectionAndActions && (
-									<TableHead className="w-px">
-										Actions
+									<TableHead>
+										{/* the column has no visible label; screen readers still name it */}
+										<span className="sr-only">Actions</span>
 									</TableHead>
 								)}
 							</TableRow>
@@ -525,38 +546,42 @@ export const MembersList = ({
 												: undefined
 										}
 									>
-										{showSelectionAndActions && (
-											<TableCell className="w-10">
-												<Checkbox
-													checked={selectedKeys.has(
-														memberKey(user),
-													)}
-													disabled={!canRemove(user)}
-													onCheckedChange={() =>
-														toggleSelectUser(user)
-													}
-													aria-label={`Select ${user.name}`}
-												/>
-											</TableCell>
-										)}
 										<TableCell>
-											{/* the login the session is signed in with, or the
-											host's user id when the login type is not known */}
-											<PersonIdentity
-												name={user.name}
-												type={user.type}
-												id={user.id}
-												email={user.email}
-												isCurrentLogin={
-													user.type
-														? isCurrentLogin(
-																user.type,
-																user.id,
+											<div className="flex min-w-0 items-center gap-3">
+												{showSelectionAndActions ? (
+													<Checkbox
+														checked={selectedKeys.has(
+															memberKey(user),
+														)}
+														disabled={
+															!canRemove(user)
+														}
+														onCheckedChange={() =>
+															toggleSelectUser(
+																user,
 															)
-														: user.id ===
-															currentUserId
-												}
-											/>
+														}
+														aria-label={`Select ${user.name}`}
+													/>
+												) : null}
+												{/* the login the session is signed in with, or the
+												host's user id when the login type is not known */}
+												<PersonIdentity
+													name={user.name}
+													type={user.type}
+													id={user.id}
+													email={user.email}
+													isCurrentLogin={
+														user.type
+															? isCurrentLogin(
+																	user.type,
+																	user.id,
+																)
+															: user.id ===
+																currentUserId
+													}
+												/>
+											</div>
 										</TableCell>
 										<TableCell>
 											{user.type ? (
@@ -687,7 +712,7 @@ export const MembersList = ({
 										</TableCell>
 										{showSelectionAndActions && (
 											<TableCell>
-												<div className="flex items-center gap-1">
+												<div className="flex items-center justify-end gap-1">
 													{hasPermissions && (
 														<Button
 															type="button"
@@ -734,63 +759,53 @@ export const MembersList = ({
 									</TableRow>
 								))
 							) : userDataLoading ? (
-								<TableRow>
-									<TableCell
-										colSpan={colCount}
-										className="text-center"
-									>
-										Loading...
-									</TableCell>
-								</TableRow>
+								<TableEmpty colSpan={colCount}>
+									<Spinner />
+									Loading...
+								</TableEmpty>
 							) : loadError ? (
-								<TableRow>
-									<TableCell colSpan={colCount}>
-										<div className="flex flex-col items-center gap-2 py-2 text-center">
-											<span className="text-destructive text-sm">
-												{loadError}
-											</span>
-											<Button
-												type="button"
-												variant="outline"
-												size="sm"
-												onClick={() =>
-													setRefreshData(
-														(prev) => prev + 1,
-													)
-												}
-											>
-												Try Again
-											</Button>
-										</div>
-									</TableCell>
-								</TableRow>
+								<TableEmpty colSpan={colCount}>
+									<div className="flex flex-col items-center gap-2">
+										<span className="text-destructive">
+											{loadError}
+										</span>
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											onClick={() =>
+												setRefreshData(
+													(prev) => prev + 1,
+												)
+											}
+										>
+											Try Again
+										</Button>
+									</div>
+								</TableEmpty>
 							) : (
-								<TableRow>
-									<TableCell
-										colSpan={colCount}
-										className="text-center"
-									>
-										<Muted>
-											No {memberLabel.toLowerCase()}s
-											found
-										</Muted>
-									</TableCell>
-								</TableRow>
+								<TableEmpty colSpan={colCount}>
+									No {memberLabel.toLowerCase()}s found
+								</TableEmpty>
 							)}
 							<tr id={apiCallTriggerId} />
 						</TableBody>
+						<TableCaption>
+							<div className="flex flex-wrap items-center justify-between gap-2">
+								<span>
+									{hasLimitedMembersToKeep
+										? `${OWNERS_END_LIMITED_ACCESS_REASON}.`
+										: null}
+								</span>
+								<span>
+									{userData.length} of {totalMembers}{" "}
+									{memberLabel.toLowerCase()}
+									{totalMembers === 1 ? "" : "s"}
+								</span>
+							</div>
+						</TableCaption>
 					</Table>
 				</div>
-				{hasLimitedMembersToKeep ? (
-					<p className="text-muted-foreground mt-2 text-xs">
-						{OWNERS_END_LIMITED_ACCESS_REASON}.
-					</p>
-				) : null}
-				<p className="text-muted-foreground mt-2 text-end text-sm">
-					{userData.length} of {totalMembers}{" "}
-					{memberLabel.toLowerCase()}
-					{totalMembers === 1 ? "" : "s"}
-				</p>
 			</div>
 			<Dialog
 				open={usersToDelete.length > 0}

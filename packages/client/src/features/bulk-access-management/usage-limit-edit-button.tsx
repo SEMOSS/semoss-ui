@@ -17,6 +17,11 @@ interface UsageLimitEditButtonProps {
 	disabled?: boolean;
 	/** Classes for the button, such as a wider limit than a table cell's */
 	className?: string;
+	/**
+	 * `ghost` (the default) keeps it quiet in a table row; `outline` frames it
+	 * as a button where it stands alone, as on the Model Usage Limits card
+	 */
+	variant?: "ghost" | "outline";
 	/** Called to open the limit */
 	onClick: () => void;
 }
@@ -33,11 +38,12 @@ export const UsageLimitEditButton = ({
 	children,
 	disabled = false,
 	className,
+	variant = "ghost",
 	onClick,
 }: UsageLimitEditButtonProps) => (
 	<Button
 		type="button"
-		variant="ghost"
+		variant={variant}
 		size="sm"
 		className={cn(
 			"group h-auto max-w-64 justify-start gap-2 px-2 py-1 whitespace-normal",

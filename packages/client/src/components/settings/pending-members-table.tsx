@@ -1,11 +1,4 @@
-import {
-	AlertCircle,
-	Check,
-	ChevronDown,
-	ChevronUp,
-	Search,
-	X,
-} from "lucide-react";
+import { Check, ChevronDown, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
 	approveProjectUserAccessRequest,
@@ -15,18 +8,22 @@ import { usePixel } from "@semoss/sdk/react";
 import { Button } from "@semoss/ui/button";
 import { Checkbox } from "@semoss/ui/checkbox";
 import { Collapsible, CollapsibleContent } from "@semoss/ui/collapsible";
+import { Label } from "@semoss/ui/label";
 import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
 import { Spinner } from "@semoss/ui/spinner";
 import {
 	Table,
 	TableBody,
 	TableCell,
+	TableEmpty,
 	TableHead,
 	TableHeader,
 	TableRow,
 } from "@semoss/ui/table";
 import { toast } from "@semoss/ui/toast";
-import { H4, P } from "@semoss/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H4 } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import {
 	approveEngineUserAccessRequest,
 	denyEngineUserAccessRequest,
@@ -47,6 +44,13 @@ const permissionMapper = {
 	READ_ONLY: "Read-Only", // BE: 'DISPLAY'
 	"Read-Only": "READ_ONLY", // DISPLAY: BE
 };
+
+/** The roles a pending request can be granted, in the order the radio group shows them */
+const PENDING_ROLES = [
+	{ value: "Author", testId: "author-radio" },
+	{ value: "Editor", testId: "editor-radio" },
+	{ value: "Read-Only", testId: "read-only-radio" },
+] as const;
 
 interface PendingMemberTableProps {
 	/**
@@ -76,7 +80,8 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 	const [selectedMembers, setSelectedMembers] = useState<
 		Record<string, true>
 	>({});
-	const [openTable, setOpenTable] = useState(false);
+	// null until the user toggles: then their choice wins over the default
+	const [openOverride, setOpenOverride] = useState<boolean | null>(null);
 
 	const pendingUserAccessPixel =
 		type === "DATABASE" ||
@@ -316,355 +321,273 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 		setRenderedMembers(updatedRenderedMembers);
 	};
 
-	const pendingCountLabel = `${renderedMembers.length} pending request${
-		renderedMembers.length === 1 ? "" : "s"
-	}`;
+	const pendingCount = renderedMembers.length;
+	const hasPending = !isLoading && pendingCount > 0;
+	// empty or loading opens to show why; with requests it starts collapsed
+	const openTable = openOverride ?? !hasPending;
+	const selectedCount = Object.keys(selectedMembers).length;
+	const selectedPending = renderedMembers.filter(
+		(m) => selectedMembers[m.ID],
+	);
+
+	/** Selects every pending request, or clears the selection when all are selected */
+	const toggleAll = () => {
+		if (selectedCount === pendingCount) {
+			setSelectedMembers({});
+			return;
+		}
+		setSelectedMembers(
+			Object.fromEntries(
+				renderedMembers.map((m) => [m.ID, true as const]),
+			),
+		);
+	};
+
+	/** Adds or removes one request from the selection */
+	const toggleOne = (memberId: string) => {
+		setSelectedMembers((prev) => {
+			const next = { ...prev };
+			if (next[memberId]) delete next[memberId];
+			else next[memberId] = true;
+			return next;
+		});
+	};
 
 	return (
-		<div className="flex w-full shrink-0 flex-col items-start gap-[25px]">
-			<div className="flex flex-col items-start gap-5 self-stretch">
-				<div className="bg-card border-edge w-full overflow-hidden rounded-3xl border shadow-xs">
-					<div className="flex flex-wrap items-center gap-x-2 gap-y-1 self-stretch">
-						<div className="flex items-center gap-2.5 px-3 py-3 sm:px-6">
-							<H4 data-testid={"pendingMembers-section-title"}>
-								Pending Requests
-							</H4>
-						</div>
-
-						<div className="flex min-w-0 flex-1 items-center px-2 py-2 sm:px-4">
-							<P
-								className="text-muted-foreground truncate text-sm font-medium"
-								data-testid="pending-requests-count"
-							>
-								{pendingCountLabel}
-							</P>
-							{renderedMembers.length > 0 && (
-								<AlertCircle className="text-warning ml-2 size-5 shrink-0" />
-							)}
-						</div>
-
-						<div className="flex items-center">
+		<div className="bg-card border-edge w-full overflow-hidden rounded-3xl border shadow-xs">
+			<div className="flex flex-wrap items-center justify-between gap-2 px-6 py-3">
+				<div className="flex min-w-0 items-center gap-3">
+					<H4 data-testid="pendingMembers-section-title">
+						Pending Requests
+					</H4>
+					{hasPending ? (
+						<span
+							className="text-muted-foreground truncate text-sm"
+							data-testid="pending-requests-count"
+						>
+							{`${pendingCount} pending request${pendingCount === 1 ? "" : "s"}`}
+						</span>
+					) : null}
+				</div>
+				<div className="flex items-center gap-2">
+					{hasPending && selectedCount > 0 ? (
+						<>
 							<Button
-								variant="ghost"
-								size="icon"
-								data-testid="pending-members-search-btn"
+								variant="outline"
+								size="sm"
+								onClick={() =>
+									denyPendingMembers(selectedPending)
+								}
+								data-testid="deny-selected-btn"
 							>
-								<Search className="size-4" />
+								Deny Selected
 							</Button>
-						</div>
-
-						{Object.keys(selectedMembers).length > 0 && (
-							<>
-								<div className="flex flex-col items-center justify-center gap-2.5 px-2 px-4 py-2.5 py-2.5">
-									<Button
-										variant="outline"
-										onClick={() => {
-											const members =
-												renderedMembers.filter(
-													(m) =>
-														selectedMembers[m.ID],
-												);
-
-											denyPendingMembers(members);
-										}}
-										data-testid="deny-selected-btn"
-									>
-										Deny Selected
-									</Button>
-								</div>
-								<div className="flex flex-col items-center justify-center gap-2.5 px-2 px-6 py-2.5 py-2.5">
-									<Button
-										onClick={() => {
-											const members =
-												renderedMembers.filter(
-													(m) =>
-														selectedMembers[m.ID],
-												);
-
-											approvePendingMembers(
-												Object.values(members),
-											);
-										}}
-										data-testid="approve-selected-btn"
-									>
-										Approve Selected
-									</Button>
-								</div>
-							</>
-						)}
-						<div className="flex items-center gap-2.5 p-2 px-2 py-[5px]">
 							<Button
-								variant="ghost"
-								size="icon"
-								onClick={() => setOpenTable(!openTable)}
-								disabled={renderedMembers.length === 0}
-								data-testid="pending-members-expand-collapse-btn"
+								size="sm"
+								onClick={() =>
+									approvePendingMembers(selectedPending)
+								}
+								data-testid="approve-selected-btn"
 							>
-								{openTable ? (
-									<ChevronUp className="size-4" />
-								) : (
-									<ChevronDown className="size-4" />
+								Approve Selected
+							</Button>
+						</>
+					) : null}
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									aria-expanded={openTable}
+									aria-label={
+										openTable
+											? "Hide Requests"
+											: "Show Requests"
+									}
+									onClick={() => setOpenOverride(!openTable)}
+									data-testid="pending-members-expand-collapse-btn"
+								/>
+							}
+						>
+							<ChevronDown
+								className={cn(
+									"size-4 transition-transform",
+									openTable && "rotate-180",
 								)}
-							</Button>
-						</div>
-					</div>
-					<Collapsible open={openTable}>
-						<CollapsibleContent>
-							{isLoading ? (
-								<div className="relative flex h-40 items-center justify-center">
-									<Spinner className="size-8" />
-									<span className="sr-only">
-										Getting members
-									</span>
-								</div>
-							) : (
-								<div>
-									{renderedMembers.length ? (
-										<div className="overflow-x-auto">
-											<Table className="mb-2">
-												<TableHeader>
-													<TableRow>
-														<TableHead
-															className="w-12"
-															data-testid="pending-members-permission"
-														>
-															<Checkbox
-																checked={
-																	Object.keys(
-																		selectedMembers,
-																	).length ===
-																		renderedMembers.length &&
-																	renderedMembers.length >
-																		0
-																}
-																onCheckedChange={() => {
-																	if (
-																		Object.keys(
-																			selectedMembers,
-																		)
-																			.length !==
-																		renderedMembers.length
-																	) {
-																		const updatedMembers =
-																			renderedMembers.reduce(
-																				(
-																					acc,
-																					val,
-																				) => {
-																					acc[
-																						val.ID
-																					] =
-																						val;
-
-																					return acc;
-																				},
-																				{},
-																			);
-
-																		setSelectedMembers(
-																			updatedMembers,
-																		);
-																	} else {
-																		setSelectedMembers(
-																			{},
-																		);
-																	}
-																}}
-																data-testid="select-all-pending-members-checkbox"
-															/>
-														</TableHead>
-														<TableHead>
-															ID
-														</TableHead>
-														<TableHead>
-															Name
-														</TableHead>
-														<TableHead>
-															Request Date
-														</TableHead>
-														<TableHead>
-															Permission
-														</TableHead>
-														<TableHead>
-															Actions
-														</TableHead>
-													</TableRow>
-												</TableHeader>
-												<TableBody>
-													{renderedMembers.map(
-														(member) => {
-															const isSelected =
-																!!selectedMembers[
-																	member.ID
-																];
-
-															return (
-																<TableRow
-																	key={
-																		member.ID
-																	}
-																>
-																	<TableCell>
-																		<Checkbox
-																			checked={
-																				isSelected
-																			}
-																			onCheckedChange={() => {
-																				// update selected members
-																				const updatedMembers =
-																					{
-																						...selectedMembers,
-																					} as Record<
-																						string,
-																						true
-																					>;
-
-																				if (
-																					isSelected
-																				) {
-																					delete updatedMembers[
-																						member
-																							.ID
-																					];
-																				} else {
-																					updatedMembers[
-																						member.ID
-																					] =
-																						true;
-																				}
-
-																				setSelectedMembers(
-																					updatedMembers,
-																				);
-																			}}
-																		/>
-																	</TableCell>
-																	<TableCell>
-																		{
-																			member.REQUEST_USERID
-																		}
-																	</TableCell>
-																	<TableCell>
-																		{
-																			member.NAME
-																		}
-																	</TableCell>
-																	<TableCell>
-																		{
-																			member.REQUEST_TIMESTAMP
-																		}
-																	</TableCell>
-																	<TableCell>
-																		<RadioGroup
-																			value={
-																				member.PERMISSION
-																			}
-																			onValueChange={(
-																				val,
-																			) => {
-																				if (
-																					val
-																				) {
-																					updatePendingMemberPermission(
-																						member,
-																						val as SETTINGS_ROLE,
-																					);
-																				}
-																			}}
-																			className="flex flex-row gap-2"
-																		>
-																			<div className="flex items-center gap-2">
-																				<RadioGroupItem
-																					value="Author"
-																					id={`${member.ID}-author`}
-																					data-testid="author-radio"
-																				/>
-																				<label
-																					htmlFor={`${member.ID}-author`}
-																					className="text-sm"
-																				>
-																					Author
-																				</label>
-																			</div>
-																			<div className="flex items-center gap-2">
-																				<RadioGroupItem
-																					value="Editor"
-																					id={`${member.ID}-editor`}
-																					data-testid="editor-radio"
-																				/>
-																				<label
-																					htmlFor={`${member.ID}-editor`}
-																					className="text-sm"
-																				>
-																					Editor
-																				</label>
-																			</div>
-																			<div className="flex items-center gap-2">
-																				<RadioGroupItem
-																					value="Read-Only"
-																					id={`${member.ID}-readonly`}
-																					data-testid="read-only-radio"
-																				/>
-																				<label
-																					htmlFor={`${member.ID}-readonly`}
-																					className="text-sm"
-																				>
-																					Read-Only
-																				</label>
-																			</div>
-																		</RadioGroup>
-																	</TableCell>
-
-																	<TableCell>
-																		<div className="flex gap-1">
-																			<Button
-																				variant="ghost"
-																				size="icon"
-																				onClick={() => {
-																					approvePendingMembers(
-																						[
-																							member,
-																						],
-																					);
-																				}}
-																				data-testid="approve-pending-member-btn"
-																			>
-																				<Check className="text-success size-4" />
-																			</Button>
-																			<Button
-																				variant="ghost"
-																				size="icon"
-																				onClick={() => {
-																					denyPendingMembers(
-																						[
-																							member,
-																						],
-																					);
-																				}}
-																				data-testid="deny-pending-member-btn"
-																			>
-																				<X className="size-4" />
-																			</Button>
-																		</div>
-																	</TableCell>
-																</TableRow>
-															);
-														},
-													)}
-												</TableBody>
-											</Table>
-										</div>
-									) : (
-										<div className="flex w-full flex-col items-center justify-center gap-2 px-2 px-6 py-2.5 py-2.5">
-											<P>No requests pending</P>
-										</div>
-									)}
-								</div>
-							)}
-						</CollapsibleContent>
-					</Collapsible>
+								aria-hidden
+							/>
+						</TooltipTrigger>
+						<TooltipContent>
+							{openTable ? "Hide Requests" : "Show Requests"}
+						</TooltipContent>
+					</Tooltip>
 				</div>
 			</div>
+			<Collapsible open={openTable}>
+				<CollapsibleContent>
+					{/* below min-w-4xl the grid scrolls instead of squashing */}
+					<Table className="border-edge min-w-4xl border-t [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6">
+						<TableHeader>
+							<TableRow>
+								<TableHead className="w-10">
+									<Checkbox
+										aria-label="Select All Requests"
+										checked={
+											hasPending &&
+											selectedCount === pendingCount
+										}
+										disabled={!hasPending}
+										onCheckedChange={toggleAll}
+										data-testid="select-all-pending-members-checkbox"
+									/>
+								</TableHead>
+								<TableHead>ID</TableHead>
+								<TableHead>Name</TableHead>
+								<TableHead>Request Date</TableHead>
+								<TableHead>Permission</TableHead>
+								<TableHead>
+									{/* the column has no visible label; screen readers still name it */}
+									<span className="sr-only">Actions</span>
+								</TableHead>
+							</TableRow>
+						</TableHeader>
+						<TableBody>
+							{isLoading ? (
+								<TableEmpty colSpan={6}>
+									<Spinner />
+									Loading requests...
+								</TableEmpty>
+							) : null}
+							{!isLoading && pendingCount === 0 ? (
+								<TableEmpty colSpan={6}>
+									No pending requests
+								</TableEmpty>
+							) : null}
+							{hasPending &&
+								renderedMembers.map((member) => (
+									<TableRow
+										key={member.ID}
+										data-state={
+											selectedMembers[member.ID]
+												? "selected"
+												: undefined
+										}
+									>
+										<TableCell>
+											<Checkbox
+												aria-label={`Select ${member.NAME}`}
+												checked={
+													!!selectedMembers[member.ID]
+												}
+												onCheckedChange={() =>
+													toggleOne(member.ID)
+												}
+											/>
+										</TableCell>
+										<TableCell>
+											{member.REQUEST_USERID}
+										</TableCell>
+										<TableCell>{member.NAME}</TableCell>
+										<TableCell>
+											{member.REQUEST_TIMESTAMP}
+										</TableCell>
+										<TableCell>
+											<RadioGroup
+												value={member.PERMISSION}
+												onValueChange={(val) => {
+													if (val) {
+														updatePendingMemberPermission(
+															member,
+															val as SETTINGS_ROLE,
+														);
+													}
+												}}
+												className="flex flex-row gap-3"
+											>
+												{PENDING_ROLES.map((role) => (
+													<Label
+														key={role.value}
+														className="font-normal"
+													>
+														<RadioGroupItem
+															value={role.value}
+															data-testid={
+																role.testId
+															}
+														/>
+														{role.value}
+													</Label>
+												))}
+											</RadioGroup>
+										</TableCell>
+										<TableCell>
+											<div className="flex items-center justify-end gap-1">
+												<Tooltip>
+													<TooltipTrigger
+														render={
+															<Button
+																type="button"
+																variant="ghost"
+																size="icon-sm"
+																aria-label={`Approve ${member.NAME}`}
+																onClick={() =>
+																	approvePendingMembers(
+																		[
+																			member,
+																		],
+																	)
+																}
+																data-testid="approve-pending-member-btn"
+															/>
+														}
+													>
+														<Check
+															className="text-success size-4"
+															aria-hidden
+														/>
+													</TooltipTrigger>
+													<TooltipContent>
+														Approve
+													</TooltipContent>
+												</Tooltip>
+												<Tooltip>
+													<TooltipTrigger
+														render={
+															<Button
+																type="button"
+																variant="ghost"
+																size="icon-sm"
+																aria-label={`Deny ${member.NAME}`}
+																onClick={() =>
+																	denyPendingMembers(
+																		[
+																			member,
+																		],
+																	)
+																}
+																data-testid="deny-pending-member-btn"
+															/>
+														}
+													>
+														<X
+															className="size-4"
+															aria-hidden
+														/>
+													</TooltipTrigger>
+													<TooltipContent>
+														Deny
+													</TooltipContent>
+												</Tooltip>
+											</div>
+										</TableCell>
+									</TableRow>
+								))}
+						</TableBody>
+					</Table>
+				</CollapsibleContent>
+			</Collapsible>
 		</div>
 	);
 };

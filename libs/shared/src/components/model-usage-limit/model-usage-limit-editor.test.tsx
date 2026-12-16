@@ -138,7 +138,7 @@ describe("ModelUsageLimitEditor problems", () => {
 
 	it("does not mark a rule just added until the host shows the problems, then follows the edits", () => {
 		const { showProblems } = renderEditor();
-		fireEvent.click(screen.getByRole("button", { name: "Rules" }));
+		fireEvent.click(screen.getByRole("radio", { name: "Rules" }));
 
 		const amount = getAmount();
 		expect(amount.getAttribute("aria-invalid")).toBe("false");
@@ -215,7 +215,7 @@ describe("ModelUsageLimitEditor problems", () => {
 
 	it("with no rules, says to add one and moves focus to Add Rule once the host shows the problems", () => {
 		const { showProblems } = renderEditor();
-		fireEvent.click(screen.getByRole("button", { name: "Rules" }));
+		fireEvent.click(screen.getByRole("radio", { name: "Rules" }));
 		fireEvent.click(screen.getByRole("button", { name: "Remove rule 1" }));
 
 		const hint = screen.getByText(NO_RULES);
@@ -232,7 +232,7 @@ describe("ModelUsageLimitEditor problems", () => {
 
 	it("names the chosen window in its select, as units after a length", async () => {
 		renderEditor();
-		fireEvent.click(screen.getByRole("button", { name: "Rules" }));
+		fireEvent.click(screen.getByRole("radio", { name: "Rules" }));
 
 		const windowSelect = screen.getByRole("combobox", {
 			name: "How often rule 1 starts again",
@@ -370,8 +370,9 @@ describe("ModelUsageLimitEditor problems", () => {
 		expect(container.querySelector("fieldset")?.disabled).toBe(true);
 		expect(
 			screen
-				.getByRole("button", { name: "Rules" })
-				.hasAttribute("disabled"),
+				.getByRole("radio", { name: "Rules" })
+				// a Base UI radio marks itself disabled with data-disabled, not the attribute
+				.hasAttribute("data-disabled"),
 		).toBe(true);
 	});
 });
