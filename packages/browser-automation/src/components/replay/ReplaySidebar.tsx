@@ -1,3 +1,11 @@
+import { X } from "lucide-react";
+import {
+	Button,
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+} from "@semoss/ui/next";
 import type { PlaybackController } from "../../hooks/usePlaybackController";
 import type {
 	RemoteBrowserRecordedStep,
@@ -8,54 +16,111 @@ import { LoadedRecordingPanel } from "./LoadedRecordingPanel";
 import { RecordedStepsPanel } from "./RecordedStepsPanel";
 import { ReplayControlsPanel } from "./ReplayControlsPanel";
 
+export type BrowserPanel = "steps" | "replay" | "context";
 interface ReplaySidebarProps {
+	panel: BrowserPanel;
+	onPanelChange: (panel: BrowserPanel | null) => void;
 	playback: PlaybackController;
-	recordedStepsOpen: boolean;
 	recordedSteps: RemoteBrowserRecordedStep[];
 	isRecording: boolean;
-	onToggleRecordedSteps: () => void;
+	isSaving: boolean;
 	onSaveRecording: () => void;
-	selectedTextContextsOpen: boolean;
+	onStop: () => void;
 	selectedTextContexts: SelectedTextContext[];
-	onToggleSelectedTextContexts: () => void;
 	onCopySelectedContext: (context: SelectedTextContext) => void;
 	onDeleteSelectedContext: (contextId: string) => void;
 	onSaveSelectedContext: (contextId: string, content: string) => void;
 }
 
+/** Shared contents for the docked panel and compact drawer. */
 export function ReplaySidebar(props: ReplaySidebarProps) {
-	const isOpen =
-		props.playback.controlsOpen ||
-		props.playback.loadedRecordingOpen ||
-		props.recordedStepsOpen ||
-		props.selectedTextContextsOpen;
 	return (
-		<aside
-			className={`absolute inset-y-0 right-0 z-20 flex max-w-full flex-col overflow-hidden border-line border-l bg-surface shadow-xl transition-[width] duration-150 ${isOpen ? "w-[340px]" : "w-0 border-l-0"}`}
-		>
-			<div className="min-h-0 overflow-auto">
-				<ReplayControlsPanel playback={props.playback} />
-				{props.selectedTextContexts.length > 0 && (
+		<aside className="bg-card flex h-full min-h-0 flex-col">
+			<div className="flex items-center justify-between px-4 py-2">
+				<h2 className="text-sm font-semibold">Automation</h2>
+				<Button
+					aria-label="Close automation panel"
+					variant="ghost"
+					size="icon-sm"
+					onClick={() => props.onPanelChange(null)}
+				>
+					<X />
+				</Button>
+			</div>
+			<Tabs
+				value={props.panel}
+				onValueChange={(value) => {
+					if (
+						value === "steps" ||
+						value === "replay" ||
+						value === "context"
+					)
+						props.onPanelChange(value);
+				}}
+				className="min-h-0 flex-1"
+			>
+				<TabsList
+					className="mx-3 flex w-auto shrink-0"
+					aria-label="Automation"
+				>
+					<TabsTrigger value="steps">
+						Steps {props.recordedSteps.length || ""}
+					</TabsTrigger>
+					<TabsTrigger value="replay">Replay</TabsTrigger>
+					<TabsTrigger value="context">
+						Context {props.selectedTextContexts.length || ""}
+					</TabsTrigger>
+				</TabsList>
+				<TabsContent
+					value="steps"
+					className="flex min-h-0 flex-col data-[state=inactive]:hidden"
+				>
+					<div className="min-h-0 flex-1 overflow-auto">
+						<RecordedStepsPanel
+							steps={props.recordedSteps}
+							isRecording={props.isRecording}
+						/>
+					</div>
+					{props.isRecording && (
+						<div className="flex justify-end gap-2 border-t p-3">
+							<Button variant="outline" onClick={props.onStop}>
+								Stop
+							</Button>
+							<Button
+								disabled={props.isSaving}
+								onClick={props.onSaveRecording}
+							>
+								Save recording
+							</Button>
+						</div>
+					)}
+				</TabsContent>
+				<TabsContent
+					value="replay"
+					className="flex min-h-0 flex-col overflow-auto data-[state=inactive]:hidden"
+				>
+					<div className="bg-card shrink-0">
+						<ReplayControlsPanel playback={props.playback} />
+					</div>
+					{props.playback.loadedRecording && (
+						<div className="min-h-32 overflow-auto">
+							<LoadedRecordingPanel playback={props.playback} />
+						</div>
+					)}
+				</TabsContent>
+				<TabsContent
+					value="context"
+					forceMount
+					className="min-h-0 overflow-auto data-[state=inactive]:hidden"
+				>
 					<SelectedTextContextsPanel
-						open={props.selectedTextContextsOpen}
 						contexts={props.selectedTextContexts}
-						onToggle={props.onToggleSelectedTextContexts}
 						onCopy={props.onCopySelectedContext}
 						onDelete={props.onDeleteSelectedContext}
 						onSave={props.onSaveSelectedContext}
 					/>
-				)}
-				<LoadedRecordingPanel playback={props.playback} />
-				{props.recordedSteps.length > 0 && (
-					<RecordedStepsPanel
-						open={props.recordedStepsOpen}
-						isRecording={props.isRecording}
-						steps={props.recordedSteps}
-						onToggle={props.onToggleRecordedSteps}
-						onSave={props.onSaveRecording}
-					/>
-				)}
-			</div>
+				</TabsContent>
+			</Tabs>
 		</aside>
 	);
 }

@@ -1,3 +1,4 @@
+import { PanelsTopLeft } from "lucide-react";
 import type React from "react";
 import {
 	useCallback,
@@ -412,29 +413,30 @@ export const BrowserViewer: React.FC<BrowserViewerProps> = ({
 	return (
 		<div
 			ref={containerRef}
-			className="relative flex min-w-0 flex-1 items-center justify-center overflow-hidden bg-canvas p-4"
+			className="bg-muted/40 relative flex min-w-0 flex-1 items-center justify-center overflow-hidden p-4"
 			style={{ cursor: "default" }}
 		>
-			<div className="pointer-events-none absolute inset-0 opacity-20 [background-image:linear-gradient(rgba(54,199,176,0.08)_1px,transparent_1px),linear-gradient(90deg,rgba(54,199,176,0.08)_1px,transparent_1px)] [background-size:24px_24px]" />
-			{connectionState === "idle" && (
-				<div className="relative max-w-sm text-center">
-					<div className="mb-3 font-semibold text-ink text-sm">
-						Remote Browser
+			{(connectionState === "idle" || connectionState === "closed") &&
+				!latestFrame && (
+					<div className="browser-start absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center">
+						<PanelsTopLeft className="text-primary mb-2 size-9" />
+						<h1 className="text-xl font-semibold tracking-tight">
+							Browser Automation
+						</h1>
+						<p className="text-muted-foreground text-sm">
+							Enter a URL above or open Replay to load a
+							recording.
+						</p>
 					</div>
-					<p className="text-ink-muted text-sm leading-6">
-						Enter a URL above to start a secure remote browser
-						session.
-					</p>
-				</div>
-			)}
+				)}
 			{connectionState === "connecting" && (
-				<div className="relative flex items-center gap-3 text-ink-muted text-sm">
-					<span className="h-5 w-5 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+				<div className="text-muted-foreground relative flex items-center gap-3 text-sm">
+					<span className="border-primary h-5 w-5 animate-spin rounded-full border-2 border-t-transparent" />
 					Connecting to browser
 				</div>
 			)}
 			{connectionState === "error" && (
-				<div className="relative rounded-md border border-danger/40 bg-danger/10 px-4 py-3 text-danger text-sm">
+				<div className="border-destructive/40 bg-destructive/10 text-destructive relative rounded-md border px-4 py-3 text-sm">
 					Connection failed. Restart the browser session.
 				</div>
 			)}
@@ -450,7 +452,7 @@ export const BrowserViewer: React.FC<BrowserViewerProps> = ({
 					id={canvasId}
 					ref={canvasRef}
 					tabIndex={0}
-					className="relative block h-full w-full rounded-sm bg-black shadow-2xl shadow-black/50 outline-none ring-1 ring-white/10"
+					className="bg-background ring-border relative block h-full w-full rounded-lg shadow-md ring-1 outline-none"
 					style={{
 						objectFit: "contain",
 						cursor:
@@ -479,7 +481,7 @@ export const BrowserViewer: React.FC<BrowserViewerProps> = ({
 						aria-valuemax={remoteScrollableHeight}
 						aria-valuenow={Math.round(scrollMetrics.scrollTop)}
 						aria-label="Remote page scrollbar"
-						className="group absolute inset-y-0 right-0 z-20 h-full w-4 cursor-default touch-none select-none bg-slate-500/10 transition-colors hover:bg-slate-500/15 active:bg-slate-500/15"
+						className="group absolute inset-y-0 right-0 z-20 h-full w-4 cursor-default touch-none bg-slate-500/10 transition-colors select-none hover:bg-slate-500/15 active:bg-slate-500/15"
 						onPointerDown={(event) => {
 							event.preventDefault();
 							event.stopPropagation();

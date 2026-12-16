@@ -1,21 +1,14 @@
-import { ChevronDown, ChevronRight } from "lucide-react";
-import { Badge, Button } from "@semoss/ui/next";
+import { useEffect, useRef } from "react";
 import { SCROLL_SCREEN_PERCENT } from "../../domain/scroll";
 import type { RemoteBrowserRecordedStep } from "../../types/browserEvents";
-
-function recordedStepType(step: RemoteBrowserRecordedStep): string {
-	return step.type?.toUpperCase() === "WHEEL"
-		? "SCROLL"
-		: step.type?.toUpperCase() === "SELECTED-TEXT-CONTEXT"
-			? "CONTEXT"
-			: step.type?.toUpperCase() || "STEP";
-}
+import { stepPresentation } from "./step-presentation";
 
 function recordedStepValue(step: RemoteBrowserRecordedStep): string | null {
 	const type = step.type?.toUpperCase();
-	if (type === "TYPE" && step.text) return `“${step.text}”`;
+	if (type === "TYPE") return "••••••";
 	if (type === "NAVIGATE" && step.url) return step.url;
 	if (type === "KEY" && step.key) return step.key;
+	if (type === "CLICK") return step.role || null;
 	if (type === "SELECTED-TEXT-CONTEXT" || type === "CONTEXT") {
 		return "Extract selected website text (optional)";
 	}
@@ -30,83 +23,58 @@ function recordedStepValue(step: RemoteBrowserRecordedStep): string | null {
 	return null;
 }
 
-interface RecordedStepsPanelProps {
-	open: boolean;
-	isRecording: boolean;
-	steps: RemoteBrowserRecordedStep[];
-	onToggle: () => void;
-	onSave: () => void;
-}
-
+/** Follows incoming events in the recording timeline. */
 export function RecordedStepsPanel({
-	open,
-	isRecording,
 	steps,
-	onToggle,
-	onSave,
-}: RecordedStepsPanelProps) {
+	isRecording,
+}: {
+	steps: RemoteBrowserRecordedStep[];
+	isRecording: boolean;
+}) {
+	const last = useRef<HTMLLIElement>(null);
+	useEffect(() => {
+		if (steps.length) last.current?.scrollIntoView({ block: "nearest" });
+	}, [steps.length]);
+	if (!steps.length)
+		return (
+			<p className="text-muted-foreground p-6 text-center text-sm">
+				{isRecording
+					? "Interact with the browser to see recorded steps."
+					: "Start recording to preview captured steps."}
+			</p>
+		);
+	const occurrences = new Map<string, number>();
 	return (
-		<section className="border-line border-b bg-surface-raised/20">
-			<div className="flex items-center gap-2 px-2 py-1.5">
-				<Button
-					size="icon-sm"
-					variant="ghost"
-					disabled={!isRecording && steps.length === 0}
-					onClick={onToggle}
-				>
-					{open ? <ChevronDown /> : <ChevronRight />}
-				</Button>
-				<div className="min-w-0 flex-1">
-					<div className="font-semibold text-sm">Recorded steps</div>
-					<div className="text-muted-foreground text-xs">
-						Current unsaved recording window
-					</div>
-				</div>
-				<Badge variant="secondary">{steps.length}</Badge>
-				<Button
-					size="sm"
-					variant="ghost"
-					disabled={!isRecording}
-					onClick={onSave}
-				>
-					Save
-				</Button>
-			</div>
-			{open && (
-				<div className="space-y-1.5 border-line border-t bg-canvas/40 p-2">
-					{steps.length === 0 ? (
-						<p className="p-4 text-muted-foreground text-sm">
-							{isRecording
-								? "Interact with the browser to see recorded steps."
-								: "Start recording to preview captured steps."}
-						</p>
-					) : (
-						steps.map((step, index) => {
-							const value = recordedStepValue(step);
-							return (
-								<div
-									key={`${step.timestamp ?? index}-${index}`}
-									className="flex items-start gap-2 rounded-md border border-line bg-surface px-2.5 py-2 shadow-sm"
-								>
-									<span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent/10 font-semibold text-accent text-xs">
-										{index + 1}
-									</span>
-									<div className="min-w-0 flex-1">
-										<div className="font-semibold text-sm">
-											{recordedStepType(step)}
-										</div>
-										{value && (
-											<div className="mt-0.5 break-words text-muted-foreground text-xs">
-												{value}
-											</div>
-										)}
-									</div>
+		<ol className="px-4 py-2">
+			{steps.map((step, index) => {
+				const { Icon, label } = stepPresentation(step.type);
+				const value = recordedStepValue(step);
+				const key = `${step.timestamp}-${step.type}`;
+				const occurrence = (occurrences.get(key) ?? 0) + 1;
+				occurrences.set(key, occurrence);
+				return (
+					<li
+						key={`${key}-${occurrence}`}
+						ref={index === steps.length - 1 ? last : null}
+						className="motion-safe:animate-in motion-safe:fade-in before:border-border relative flex items-start gap-3 pb-5 before:absolute before:top-8 before:bottom-0 before:left-4 before:border-l last:before:hidden"
+					>
+						<span className="bg-primary/10 text-primary grid size-8 shrink-0 place-items-center rounded-full">
+							<Icon className="size-4" />
+						</span>
+						<div className="min-w-0 flex-1 pt-1">
+							<div className="text-sm font-medium">{label}</div>
+							{value && (
+								<div className="text-muted-foreground mt-1 text-xs wrap-anywhere">
+									{value}
 								</div>
-							);
-						})
-					)}
-				</div>
-			)}
-		</section>
+							)}
+						</div>
+						<span className="text-muted-foreground pt-1 text-xs tabular-nums">
+							{index + 1}
+						</span>
+					</li>
+				);
+			})}
+		</ol>
 	);
 }

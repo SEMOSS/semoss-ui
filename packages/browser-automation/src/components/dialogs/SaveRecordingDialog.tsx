@@ -80,7 +80,7 @@ export function SaveRecordingDialog(props: SaveRecordingDialogProps) {
 			onOpenChange={(next) => !next && !props.isSaving && props.onClose()}
 		>
 			<DialogContent
-				className="sm:max-w-xl"
+				className="max-h-[90dvh] overflow-y-auto sm:max-w-xl"
 				showCloseButton={!props.isSaving}
 			>
 				<DialogHeader>
@@ -99,7 +99,7 @@ export function SaveRecordingDialog(props: SaveRecordingDialogProps) {
 								}
 								className="gap-2"
 							>
-								<Label className="flex cursor-pointer items-start gap-3 rounded-md border border-border p-3">
+								<Label className="border-border hover:bg-muted has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5 flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors">
 									<RadioGroupItem
 										value="playground"
 										className="mt-0.5"
@@ -114,7 +114,7 @@ export function SaveRecordingDialog(props: SaveRecordingDialogProps) {
 										</p>
 									</div>
 								</Label>
-								<Label className="flex cursor-pointer items-start gap-3 rounded-md border border-border p-3">
+								<Label className="border-border hover:bg-muted has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5 flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors">
 									<RadioGroupItem
 										value="playground-and-app"
 										className="mt-0.5"
@@ -267,7 +267,7 @@ export function SaveRecordingDialog(props: SaveRecordingDialogProps) {
 							/>
 						</div>
 						{props.isGeneratingMetadata && (
-							<div className="absolute inset-0 z-10 flex items-center justify-center bg-background/75">
+							<div className="bg-background/75 absolute inset-0 z-10 flex items-center justify-center">
 								<Progress
 									value={60}
 									className="absolute top-0"

@@ -1,10 +1,11 @@
 import {
-	Check,
-	ChevronDown,
-	ChevronRight,
-	Circle,
+	ArrowLeft,
 	Copy,
+	Moon,
+	MoreHorizontal,
+	PanelRight,
 	ScanLine,
+	Sun,
 	X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -14,8 +15,19 @@ import {
 	AlertDescription,
 	Badge,
 	Button,
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+	ResizableHandle,
+	ResizablePanel,
+	ResizablePanelGroup,
+	Sheet,
+	SheetContent,
+	SheetTitle,
 	Spinner,
 	toast,
+	useTheme,
 } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { isRecord } from "@semoss/utility/object";
@@ -31,7 +43,11 @@ import {
 } from "./components/dialogs/SaveRecordingDialog";
 import { StopRecordingDialog } from "./components/dialogs/StopRecordingDialog";
 import { PlaygroundStartPrompt } from "./components/PlaygroundStartPrompt";
-import { ReplaySidebar } from "./components/replay/ReplaySidebar";
+import { RecordingStatus } from "./components/RecordingStatus";
+import {
+	type BrowserPanel,
+	ReplaySidebar,
+} from "./components/replay/ReplaySidebar";
 import { normalizeBrowserUrl } from "./domain/browser-url";
 import {
 	applyGeneratedRecordingMetadata,
@@ -115,7 +131,7 @@ type PendingTextSelection = {
 	clientY: number;
 };
 
-export default function App() {
+export function App() {
 	const { insightId } = useInsight();
 	const {
 		session,
@@ -186,13 +202,22 @@ export default function App() {
 	const [selectedTextContexts, setSelectedTextContexts] = useState<
 		SelectedTextContext[]
 	>([]);
-	const [selectedTextContextsOpen, setSelectedTextContextsOpen] =
-		useState(false);
+	const [panel, setPanel] = useState<BrowserPanel | null>(null);
+	const panelButton = useRef<HTMLButtonElement>(null);
+	const showReplay = useCallback(() => setPanel("replay"), []);
+	const { resolvedTheme, setTheme } = useTheme();
+	const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
+	const compact = viewportWidth < 960;
+	useEffect(() => {
+		const update = () => setViewportWidth(window.innerWidth);
+		window.addEventListener("resize", update);
+		return () => window.removeEventListener("resize", update);
+	}, []);
 	const [pendingTextSelection, setPendingTextSelection] =
 		useState<PendingTextSelection | null>(null);
 	const [pendingNavigationCount, setPendingNavigationCount] = useState(0);
 	const [isRemoteNavigating, setIsRemoteNavigating] = useState(false);
-	const [recordedStepsOpen, setRecordedStepsOpen] = useState(false);
+
 	const [playbackCloseCountdown, setPlaybackCloseCountdown] = useState<
 		number | null
 	>(null);
@@ -323,7 +348,7 @@ export default function App() {
 	}, []);
 
 	useEffect(() => {
-		setBrowserCursor("default");
+		if (session?.sessionId) setBrowserCursor("default");
 	}, [session?.sessionId]);
 
 	const {
@@ -369,7 +394,7 @@ export default function App() {
 			setSelectedTextContexts((current) =>
 				appendBoundedSelectedContext(current, stored),
 			);
-			setSelectedTextContextsOpen(true);
+			setPanel("context");
 			setSnackMessage(
 				`Captured ${boundedContent.length} characters of website text`,
 			);
@@ -450,6 +475,7 @@ export default function App() {
 		sendTabControlEvent,
 		replayContextStep,
 		onError: setSnackError,
+		onShowReplay: showReplay,
 		onMessage: setSnackMessage,
 	});
 
@@ -510,6 +536,7 @@ export default function App() {
 		returningToPlaygroundRef.current = false;
 		setIsReturningToPlayground(false);
 		setSaveDialogOpen(false);
+		setPanel(null);
 		setSelectedTextContexts([]);
 		setRecordedSteps([]);
 		setAutomationGoal("");
@@ -653,7 +680,6 @@ export default function App() {
 		autoRecordingStartedRef.current = true;
 		sendEvent({ type: "recording-control", recording: true });
 		setIsRecording(true);
-		setSnackMessage("Recording started");
 	}, [
 		connectionState,
 		isMcpPlaybackMode,
@@ -705,6 +731,7 @@ export default function App() {
 		// list would strand playback whenever no project happens to be tagged MCP.
 		if (
 			!isMcpPlaybackMode ||
+			!toolExecutionKey ||
 			autoPlaybackRecordingSelectedRef.current ||
 			!isInsightReady
 		) {
@@ -1064,7 +1091,8 @@ export default function App() {
 				(context) => context.id !== contextId,
 			);
 			setSelectedTextContexts(next);
-			if (!next.length) setSelectedTextContextsOpen(false);
+			if (!next.length)
+				setPanel((current) => (current === "context" ? null : current));
 		},
 		[selectedTextContexts],
 	);
@@ -1106,7 +1134,7 @@ export default function App() {
 			const info = await createSession(normalizedUrl);
 			if (info) {
 				setSelectedTextContexts([]);
-				setSelectedTextContextsOpen(false);
+				setPanel((current) => (current === "context" ? null : current));
 				selectedContextSequenceRef.current = 0;
 				setCurrentUrl(info.currentUrl || normalizedUrl);
 				setLatestFrame(null);
@@ -1139,7 +1167,7 @@ export default function App() {
 
 		setCurrentUrl(info.currentUrl || targetUrl);
 		setSelectedTextContexts([]);
-		setSelectedTextContextsOpen(false);
+		setPanel((current) => (current === "context" ? null : current));
 		selectedContextSequenceRef.current = 0;
 		setLatestFrame(null);
 		setBrowserTabs([]);
@@ -1292,7 +1320,7 @@ export default function App() {
 			setSaveDescription("");
 			setSaveIntent("");
 			setIsRecording(true);
-			setSnackMessage("Recording started");
+
 			return;
 		}
 		setStopRecordingDialogOpen(true);
@@ -1727,6 +1755,7 @@ export default function App() {
 		}
 
 		autoPlaybackRunStartedRef.current = true;
+		setPanel("replay");
 		playback.setControlsOpen(true);
 		playback.setLoadedRecordingOpen(true);
 
@@ -1782,8 +1811,6 @@ export default function App() {
 	const remoteHeight = session?.viewport.height ?? 768;
 	const isBrowserLoading =
 		isCreating || pendingNavigationCount > 0 || isRemoteNavigating;
-	const replayMenuOpen =
-		playback.controlsOpen || playback.loadedRecordingOpen;
 
 	const generateAutomationGoal = useCallback(
 		async (replaceExisting: boolean) => {
@@ -2324,163 +2351,228 @@ export default function App() {
 	]);
 	const pendingSelectionContext = pendingTextSelection?.context ?? null;
 
+	const showStart =
+		isPlaygroundMode && !isMcpPlaybackMode && !session && !mcpStartUrl;
+	const sidebar = panel && (
+		<ReplaySidebar
+			panel={panel}
+			onPanelChange={setPanel}
+			playback={playback}
+			recordedSteps={recordedSteps}
+			isRecording={isRecording}
+			onSaveRecording={handleOpenSaveRecording}
+			onStop={handleToggleRecording}
+			isSaving={isSaving || isSavingRecording}
+			selectedTextContexts={selectedTextContexts}
+			onCopySelectedContext={handleCopySelectedContext}
+			onDeleteSelectedContext={handleDeleteSelectedContext}
+			onSaveSelectedContext={handleSaveSelectedContext}
+		/>
+	);
 	return (
-		<div className="flex h-screen flex-col overflow-hidden bg-canvas text-ink">
-			{/* Toolbar row */}
-			<div className="flex min-h-[38px] flex-wrap items-center gap-1 border-line border-b bg-surface px-1 py-0.5">
-				<BrowserToolbar
-					currentUrl={currentUrl}
-					connectionState={connectionState}
-					isCreating={isCreating}
-					isLoading={isBrowserLoading}
-					onStart={handleStart}
-					onNavigate={handleNavigate}
-					onBack={handleBack}
-					onForward={handleForward}
-					onReload={handleReload}
-					isRecording={isRecording}
-					isSaving={isSaving || isSavingRecording}
-					canSaveRecording={!!session && isRecording}
-					onToggleRecording={handleToggleRecording}
-					onOpenSaveRecording={handleOpenSaveRecording}
-				/>
-				<div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1">
-					{isPlaygroundMode && session && (
-						<AutomationControls
-							insightId={effectiveInsightId}
-							isActive={
-								automationMode ||
-								isAutomationGenerating ||
-								isGoalAutomationRunning
-							}
-							isGoalRunning={isGoalAutomationRunning}
-							modelId={automationModelId}
-							subMode={automationSubMode}
-							goal={automationGoal}
-							maxIterations={automationMaxIterations}
-							isGoalGenerating={isAutomationGoalGenerating}
-							goalGenerationError={
-								automationGoalGenerationError || undefined
-							}
-							progressLabel={
-								automationProgress
-									? `Step ${automationProgress.iteration}/${automationProgress.maxIterations}`
-									: undefined
-							}
-							onToggle={() => {
-								if (isGoalAutomationRunning) {
-									cancelGoalAutomation();
-								} else if (automationSubMode === "run-goal") {
-									void runGoalAutomation();
-								} else if (automationSubMode === "fill-page") {
-									void fillVisibleFieldsFromContext();
-								} else {
-									setAutomationMode((on) => !on);
+		<div className="bg-background text-foreground flex h-dvh flex-col overflow-hidden">
+			<header className="bg-card border-b">
+				<div className="bg-muted/50 flex min-h-11 items-center gap-2 px-2 py-1">
+					<BrowserTabStrip
+						tabs={browserTabs}
+						activeTabId={activeBrowserTabId}
+						connectionState={connectionState}
+						isRecording={isRecording}
+						onSwitch={handleSwitchBrowserTab}
+						onClose={handleCloseBrowserTab}
+						onNew={() => void handleNewBrowserTab()}
+					/>
+
+					<div className="ml-auto flex shrink-0 items-center gap-1">
+						{isRecording && (
+							<RecordingStatus
+								count={recordedSteps.length}
+								onOpen={() => setPanel("steps")}
+							/>
+						)}
+						{playback.isPaused ? (
+							<Badge variant="outline" className="text-warning">
+								Paused
+							</Badge>
+						) : playback.isRunning ? (
+							<Badge>Step {playback.runningStepId}</Badge>
+						) : null}
+						<span
+							className="text-muted-foreground flex items-center gap-2 px-2 text-xs capitalize"
+							title={connectionState}
+						>
+							<span
+								className={`size-2 rounded-full ${connectionState === "connected" ? "bg-success" : connectionState === "connecting" ? "bg-warning motion-safe:animate-pulse" : connectionState === "error" ? "bg-destructive" : "bg-muted-foreground"}`}
+							/>
+							<span className="hidden md:inline">
+								{connectionState}
+							</span>
+						</span>
+						{!showStart && (
+							<Button
+								size="sm"
+								variant={panel ? "secondary" : "ghost"}
+								aria-label="Automation panel"
+								ref={panelButton}
+								aria-expanded={!!panel}
+								onClick={() =>
+									setPanel(
+										panel
+											? null
+											: isRecording
+												? "steps"
+												: "replay",
+									)
 								}
-							}}
-							onSubModeChange={setAutomationSubMode}
-							onModelChange={setAutomationModelId}
-							onGoalChange={(goal) => {
-								setAutomationGoal(goal);
-								setAutomationGoalGenerationError("");
-							}}
-							onRegenerateGoal={() =>
-								void generateAutomationGoal(true)
-							}
-							onMaxIterationsChange={setAutomationMaxIterations}
+							>
+								<PanelRight />
+								<span className="hidden sm:inline">
+									{isRecording ? "Steps" : "Replay"}
+								</span>
+							</Button>
+						)}
+						<DropdownMenu>
+							<DropdownMenuTrigger asChild>
+								<Button
+									size="icon-sm"
+									variant="ghost"
+									aria-label="Browser options"
+								>
+									<MoreHorizontal />
+								</Button>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="end">
+								<DropdownMenuItem
+									onSelect={() =>
+										setTheme(
+											resolvedTheme === "dark"
+												? "light"
+												: "dark",
+										)
+									}
+								>
+									{resolvedTheme === "dark" ? (
+										<Sun />
+									) : (
+										<Moon />
+									)}
+									Use{" "}
+									{resolvedTheme === "dark"
+										? "light"
+										: "dark"}{" "}
+									theme
+								</DropdownMenuItem>
+								{!showStart && (
+									<>
+										<DropdownMenuItem onSelect={showReplay}>
+											Replay recording
+										</DropdownMenuItem>
+										<DropdownMenuItem
+											onSelect={() => setPanel("context")}
+										>
+											Context (
+											{selectedTextContexts.length})
+										</DropdownMenuItem>
+									</>
+								)}
+							</DropdownMenuContent>
+						</DropdownMenu>
+						{isPlaygroundMode && session && (
+							<Button
+								size="sm"
+								variant="outline"
+								aria-label="Return to Playground"
+								disabled={
+									isReturningToPlayground ||
+									isSaving ||
+									isSavingRecording
+								}
+								onClick={() => void handleReturnToPlayground()}
+							>
+								{isReturningToPlayground ? (
+									<Spinner />
+								) : (
+									<ArrowLeft />
+								)}
+								<span className="hidden lg:inline">
+									Return to Playground
+								</span>
+							</Button>
+						)}
+					</div>
+				</div>
+				{!showStart && (
+					<div className="flex items-center gap-2 px-2 py-2 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)]">
+						<BrowserToolbar
+							currentUrl={currentUrl}
+							connectionState={connectionState}
+							isCreating={isCreating}
+							isLoading={isBrowserLoading}
+							onStart={handleStart}
+							onNavigate={handleNavigate}
+							onBack={handleBack}
+							onForward={handleForward}
+							onReload={handleReload}
+							isRecording={isRecording}
+							isSaving={isSaving || isSavingRecording}
+							canSaveRecording={!!session && isRecording}
+							onToggleRecording={handleToggleRecording}
+							onOpenSaveRecording={handleOpenSaveRecording}
 						/>
-					)}
-					{selectedTextContexts.length > 0 && (
-						<Button
-							size="sm"
-							variant={
-								selectedTextContextsOpen ? "default" : "outline"
-							}
-							onClick={() =>
-								setSelectedTextContextsOpen((open) => !open)
-							}
-						>
-							<ScanLine />
-							Contexts ({selectedTextContexts.length})
-						</Button>
-					)}
-					{isPlaygroundMode && session && (
-						<Button
-							size="sm"
-							disabled={
-								isReturningToPlayground ||
-								isSaving ||
-								isSavingRecording
-							}
-							onClick={() => void handleReturnToPlayground()}
-						>
-							{isReturningToPlayground ||
-							isSaving ||
-							isSavingRecording ? (
-								<Spinner />
-							) : (
-								<Check />
-							)}
-							{isReturningToPlayground ||
-							isSaving ||
-							isSavingRecording
-								? "Returning"
-								: "Return to Playground"}
-						</Button>
-					)}
-					<Button
-						size="sm"
-						variant={replayMenuOpen ? "default" : "outline"}
-						onClick={() => {
-							playback.setControlsOpen(!replayMenuOpen);
-							playback.setLoadedRecordingOpen(
-								!replayMenuOpen && !!playback.loadedRecording,
-							);
-						}}
-					>
-						{replayMenuOpen ? <ChevronDown /> : <ChevronRight />}
-						Replay
-					</Button>
-					{recordedSteps.length > 0 && (
-						<Button
-							size="sm"
-							variant={recordedStepsOpen ? "default" : "outline"}
-							onClick={() =>
-								setRecordedStepsOpen((open) => !open)
-							}
-						>
-							<Circle
-								className={
-									isRecording ? "fill-danger text-danger" : ""
+						{isPlaygroundMode && session && (
+							<AutomationControls
+								insightId={effectiveInsightId}
+								isActive={
+									automationMode ||
+									isAutomationGenerating ||
+									isGoalAutomationRunning
+								}
+								isGoalRunning={isGoalAutomationRunning}
+								modelId={automationModelId}
+								subMode={automationSubMode}
+								goal={automationGoal}
+								maxIterations={automationMaxIterations}
+								isGoalGenerating={isAutomationGoalGenerating}
+								goalGenerationError={
+									automationGoalGenerationError || undefined
+								}
+								progressLabel={
+									automationProgress
+										? `Step ${automationProgress.iteration}/${automationProgress.maxIterations}`
+										: undefined
+								}
+								onToggle={() => {
+									if (isGoalAutomationRunning) {
+										cancelGoalAutomation();
+									} else if (
+										automationSubMode === "run-goal"
+									) {
+										void runGoalAutomation();
+									} else if (
+										automationSubMode === "fill-page"
+									) {
+										void fillVisibleFieldsFromContext();
+									} else {
+										setAutomationMode((on) => !on);
+									}
+								}}
+								onSubModeChange={setAutomationSubMode}
+								onModelChange={setAutomationModelId}
+								onGoalChange={(goal) => {
+									setAutomationGoal(goal);
+									setAutomationGoalGenerationError("");
+								}}
+								onRegenerateGoal={() =>
+									void generateAutomationGoal(true)
+								}
+								onMaxIterationsChange={
+									setAutomationMaxIterations
 								}
 							/>
-							Recorded ({recordedSteps.length})
-						</Button>
-					)}
-					{playback.isPaused && (
-						<Badge
-							variant="outline"
-							className="border-warning text-warning"
-						>
-							Paused
-						</Badge>
-					)}
-					{playback.isRunning && (
-						<Badge>Step {playback.runningStepId ?? ""}</Badge>
-					)}
-				</div>
-			</div>
-
-			<BrowserTabStrip
-				tabs={browserTabs}
-				activeTabId={activeBrowserTabId}
-				connectionState={connectionState}
-				isRecording={isRecording}
-				onSwitch={handleSwitchBrowserTab}
-				onClose={handleCloseBrowserTab}
-				onNew={() => void handleNewBrowserTab()}
-			/>
-
+						)}
+					</div>
+				)}
+			</header>
 			{/* Session creation error banner */}
 			{sessionError && (
 				<Alert variant="destructive" className="mx-1 mt-1 w-auto py-2">
@@ -2488,146 +2580,180 @@ export default function App() {
 				</Alert>
 			)}
 
-			{isPlaygroundMode &&
-				!isMcpPlaybackMode &&
-				!session &&
-				!mcpStartUrl && (
-					<PlaygroundStartPrompt
-						value={mcpStartUrlInput}
-						isCreating={isCreating}
-						onChange={setMcpStartUrlInput}
-						onOpen={handleStartMcpSession}
-					/>
-				)}
-
-			<div className="relative flex min-h-0 flex-1 overflow-hidden">
-				{/* Click-to-fill loading indicator */}
-				{isAutomationGenerating && automationClickPos && (
-					<AutomationActionIndicator
-						localX={automationClickPos.localX}
-						localY={automationClickPos.localY}
-					/>
-				)}
-				{pendingTextSelection && (
-					<div
-						className="fixed z-50 w-72 rounded-lg border border-line bg-surface p-3 text-ink shadow-xl"
-						style={{
-							left: Math.max(
-								8,
-								Math.min(
-									pendingTextSelection.clientX + 10,
-									window.innerWidth - 296,
-								),
-							),
-							top: Math.max(
-								8,
-								Math.min(
-									pendingTextSelection.clientY + 10,
-									window.innerHeight - 180,
-								),
-							),
-						}}
-					>
-						<div className="mb-2 flex items-center justify-between gap-2">
-							<p className="font-medium text-sm">
-								Selected website text
-							</p>
-							<Button
-								size="icon-sm"
-								variant="ghost"
-								aria-label="Dismiss selected text"
-								onClick={dismissPendingTextSelection}
-							>
-								<X />
-							</Button>
-						</div>
-						{pendingSelectionContext ? (
-							<>
-								<p className="mb-3 line-clamp-3 text-ink-muted text-xs leading-5">
-									{pendingSelectionContext.content}
-								</p>
-								<div className="flex justify-end gap-2">
-									<Button
-										size="sm"
-										variant="outline"
-										onClick={() => {
-											void (async () => {
-												await handleCopySelectedContext(
-													pendingSelectionContext,
-												);
-												dismissPendingTextSelection();
-											})();
-										}}
-									>
-										<Copy />
-										Copy
-									</Button>
-									<Button
-										size="sm"
-										onClick={() => {
-											void handleAddSelectedContext(
-												pendingSelectionContext,
-											);
-										}}
-									>
-										<ScanLine />
-										Add as context
-									</Button>
+			<ResizablePanelGroup
+				direction="horizontal"
+				className="min-h-0 flex-1"
+			>
+				<ResizablePanel
+					id="browser"
+					order={1}
+					minSize={50}
+					className="flex"
+				>
+					{showStart ? (
+						<PlaygroundStartPrompt
+							value={mcpStartUrlInput}
+							isCreating={isCreating}
+							onChange={setMcpStartUrlInput}
+							onOpen={handleStartMcpSession}
+						/>
+					) : (
+						<div className="relative flex min-h-0 flex-1 overflow-hidden">
+							{/* Click-to-fill loading indicator */}
+							{isAutomationGenerating && automationClickPos && (
+								<AutomationActionIndicator
+									localX={automationClickPos.localX}
+									localY={automationClickPos.localY}
+								/>
+							)}
+							{pendingTextSelection && (
+								<div
+									className="border-border bg-card text-foreground fixed z-50 w-72 rounded-lg border p-3 shadow-xl"
+									style={{
+										left: Math.max(
+											8,
+											Math.min(
+												pendingTextSelection.clientX +
+													10,
+												window.innerWidth - 296,
+											),
+										),
+										top: Math.max(
+											8,
+											Math.min(
+												pendingTextSelection.clientY +
+													10,
+												window.innerHeight - 180,
+											),
+										),
+									}}
+								>
+									<div className="mb-2 flex items-center justify-between gap-2">
+										<p className="text-sm font-medium">
+											Selected website text
+										</p>
+										<Button
+											size="icon-sm"
+											variant="ghost"
+											aria-label="Dismiss selected text"
+											onClick={
+												dismissPendingTextSelection
+											}
+										>
+											<X />
+										</Button>
+									</div>
+									{pendingSelectionContext ? (
+										<>
+											<p className="text-muted-foreground mb-3 line-clamp-3 text-xs leading-5">
+												{
+													pendingSelectionContext.content
+												}
+											</p>
+											<div className="flex justify-end gap-2">
+												<Button
+													size="sm"
+													variant="outline"
+													onClick={() => {
+														void (async () => {
+															await handleCopySelectedContext(
+																pendingSelectionContext,
+															);
+															dismissPendingTextSelection();
+														})();
+													}}
+												>
+													<Copy />
+													Copy
+												</Button>
+												<Button
+													size="sm"
+													onClick={() => {
+														void handleAddSelectedContext(
+															pendingSelectionContext,
+														);
+													}}
+												>
+													<ScanLine />
+													Add as context
+												</Button>
+											</div>
+										</>
+									) : (
+										<div className="text-muted-foreground flex items-center gap-2 text-sm">
+											<Spinner />
+											Reading selected text…
+										</div>
+									)}
 								</div>
-							</>
-						) : (
-							<div className="flex items-center gap-2 text-ink-muted text-sm">
-								<Spinner />
-								Reading selected text…
-							</div>
-						)}
-					</div>
+							)}
+							{/* Browser canvas */}
+							<BrowserViewer
+								connectionState={connectionState}
+								remoteWidth={remoteWidth}
+								remoteHeight={remoteHeight}
+								latestFrame={latestFrame}
+								scrollMetrics={browserScrollMetrics}
+								browserCursor={browserCursor}
+								sendEvent={sendViewerEvent}
+								onTextDragComplete={handleTextDragComplete}
+								onUserInput={() => {
+									playback.requestPause(
+										"Playback will pause after your interaction",
+									);
+									if (pendingTextSelection) {
+										dismissPendingTextSelection();
+									}
+									if (isGoalAutomationRunning)
+										cancelGoalAutomation();
+								}}
+								automationMode={
+									automationMode &&
+									automationSubMode === "click"
+								}
+								onAutomationClick={handleFieldAutomationTarget}
+							/>
+						</div>
+					)}
+				</ResizablePanel>
+				{!compact && panel && (
+					<>
+						<ResizableHandle withHandle />
+						<ResizablePanel
+							id="automation"
+							order={2}
+							defaultSize={Math.max(
+								15,
+								Math.min(36, 36000 / viewportWidth),
+							)}
+							minSize={Math.max(15, 30000 / viewportWidth)}
+							maxSize={50}
+						>
+							{sidebar}
+						</ResizablePanel>
+					</>
 				)}
-				{/* Browser canvas */}
-				<BrowserViewer
-					connectionState={connectionState}
-					remoteWidth={remoteWidth}
-					remoteHeight={remoteHeight}
-					latestFrame={latestFrame}
-					scrollMetrics={browserScrollMetrics}
-					browserCursor={browserCursor}
-					sendEvent={sendViewerEvent}
-					onTextDragComplete={handleTextDragComplete}
-					onUserInput={() => {
-						playback.requestPause(
-							"Playback will pause after your interaction",
-						);
-						if (pendingTextSelection) {
-							dismissPendingTextSelection();
-						}
-						if (isGoalAutomationRunning) cancelGoalAutomation();
+			</ResizablePanelGroup>
+			{compact && (
+				<Sheet
+					open={!!panel}
+					onOpenChange={(open) => {
+						if (!open) setPanel(null);
 					}}
-					automationMode={
-						automationMode && automationSubMode === "click"
-					}
-					onAutomationClick={handleFieldAutomationTarget}
-				/>
-
-				<ReplaySidebar
-					playback={playback}
-					recordedStepsOpen={recordedStepsOpen}
-					recordedSteps={recordedSteps}
-					isRecording={isRecording}
-					onToggleRecordedSteps={() =>
-						setRecordedStepsOpen((open) => !open)
-					}
-					onSaveRecording={handleOpenSaveRecording}
-					selectedTextContextsOpen={selectedTextContextsOpen}
-					selectedTextContexts={selectedTextContexts}
-					onToggleSelectedTextContexts={() =>
-						setSelectedTextContextsOpen((open) => !open)
-					}
-					onCopySelectedContext={handleCopySelectedContext}
-					onDeleteSelectedContext={handleDeleteSelectedContext}
-					onSaveSelectedContext={handleSaveSelectedContext}
-				/>
-			</div>
-
+				>
+					<SheetContent
+						className="w-full max-w-sm gap-0"
+						onCloseAutoFocus={(event) => {
+							event.preventDefault();
+							panelButton.current?.focus();
+						}}
+						showCloseButton={false}
+					>
+						<SheetTitle className="sr-only">Automation</SheetTitle>
+						{sidebar}
+					</SheetContent>
+				</Sheet>
+			)}
 			<StopRecordingDialog
 				open={stopRecordingDialogOpen}
 				onClose={() => setStopRecordingDialogOpen(false)}

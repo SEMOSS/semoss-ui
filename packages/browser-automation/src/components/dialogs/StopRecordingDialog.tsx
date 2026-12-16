@@ -23,15 +23,17 @@ export function StopRecordingDialog({
 }: StopRecordingDialogProps) {
 	return (
 		<Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-			<DialogContent className="sm:max-w-sm">
+			<DialogContent className="sm:max-w-md">
 				<DialogHeader>
 					<DialogTitle>Stop recording?</DialogTitle>
 					<DialogDescription>
-						Do you want to save the steps recorded in this recording
-						window, or discard them?
+						Save your steps for replay or discard this recording.
 					</DialogDescription>
 				</DialogHeader>
 				<DialogFooter>
+					<Button variant="ghost" onClick={onClose}>
+						Keep recording
+					</Button>
 					<Button variant="destructive" onClick={onDiscard}>
 						Discard
 					</Button>

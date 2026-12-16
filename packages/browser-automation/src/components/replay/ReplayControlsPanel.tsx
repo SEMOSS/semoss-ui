@@ -23,7 +23,7 @@ export function ReplayControlsPanel({
 	playback: PlaybackController;
 }) {
 	return (
-		<section className="border-line border-b">
+		<section className="border-border border-b">
 			<div className="flex items-center gap-2 px-2 py-1.5">
 				<Button
 					size="icon-sm"
@@ -35,7 +35,7 @@ export function ReplayControlsPanel({
 				>
 					{playback.controlsOpen ? <ChevronDown /> : <ChevronRight />}
 				</Button>
-				<span className="flex-1 font-semibold text-sm">
+				<span className="flex-1 text-sm font-semibold">
 					Replay controls
 				</span>
 				{playback.isPaused && (
@@ -49,7 +49,7 @@ export function ReplayControlsPanel({
 				{playback.isRunning && <Badge>Running</Badge>}
 			</div>
 			{playback.controlsOpen && (
-				<div className="flex flex-col gap-2 border-line border-t p-2">
+				<div className="flex flex-col gap-3 p-4 pt-1">
 					<Select
 						value={playback.project?.value ?? ""}
 						onValueChange={(value) =>
@@ -61,7 +61,7 @@ export function ReplayControlsPanel({
 						}
 						disabled={playback.isLoadingProjects}
 					>
-						<SelectTrigger className="w-full">
+						<SelectTrigger aria-label="Project" className="w-full">
 							<SelectValue
 								placeholder={
 									playback.isLoadingProjects
@@ -83,7 +83,10 @@ export function ReplayControlsPanel({
 						onValueChange={playback.selectRecording}
 						disabled={!playback.project || playback.isLoadingFiles}
 					>
-						<SelectTrigger className="w-full">
+						<SelectTrigger
+							aria-label="Recording"
+							className="w-full"
+						>
 							<SelectValue
 								placeholder={
 									playback.isLoadingFiles
