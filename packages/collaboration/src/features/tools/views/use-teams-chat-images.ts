@@ -18,7 +18,10 @@ export function hostedImageIds(html: string | undefined): string[] {
 
 /** A message's html without its pictures, which are shown from their own files. */
 export function withoutImages(html: string): string {
-	return html.replace(/<img\b[^>]*>/gi, "");
+	// attachment tags only mark file cards, which show as chips
+	return html
+		.replace(/<img\b[^>]*>/gi, "")
+		.replace(/<attachment\b[^>]*>(<\/attachment>)?/gi, "");
 }
 
 async function fetchImage(

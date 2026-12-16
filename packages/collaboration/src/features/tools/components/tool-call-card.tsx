@@ -328,6 +328,7 @@ function GenericToolCallCard({
 		(isDraftUnavailable ? "Draft unavailable" : undefined) ??
 		(isDraftPreparing ? "Preparing draft..." : undefined) ??
 		(sendDraft ? SEND_STATUS[tool.status] : undefined) ??
+		(editorEmail?.isSent ? "Sent" : undefined) ??
 		(isEmailCompose && draftPreview
 			? COMPOSE_STATUS[tool.status]
 			: undefined) ??
@@ -350,7 +351,7 @@ function GenericToolCallCard({
 			}
 			data-tool-id={tool.id}
 			className={cn(
-				"group/tool min-w-0 rounded-xl border border-border/60 transition-colors duration-150 motion-reduce:transition-none",
+				"group/tool border-border/60 min-w-0 rounded-xl border transition-colors duration-150 motion-reduce:transition-none",
 				roomEmail ? "bg-background" : "bg-muted/20",
 				isActive && "border-primary/50 bg-background",
 			)}
@@ -362,7 +363,7 @@ function GenericToolCallCard({
 						data-preserve-reading-position
 						type="button"
 						variant="ghost"
-						className="h-auto min-h-10 min-w-0 flex-1 justify-start gap-2 whitespace-normal rounded-xl px-3 py-2 text-start"
+						className="h-auto min-h-10 min-w-0 flex-1 justify-start gap-2 rounded-xl px-3 py-2 text-start whitespace-normal"
 						onClick={() => {
 							if (sendDraft && roomEmail) {
 								roomEmail.openDraft(sendDraft.seed.id);
@@ -408,7 +409,7 @@ function GenericToolCallCard({
 							className={cn(
 								"flex size-4 shrink-0 items-center justify-center",
 								details.iconClassName,
-								roomEmail && "size-8 rounded-lg bg-muted",
+								roomEmail && "bg-muted size-8 rounded-lg",
 								roomEmail &&
 									tool.status === "COMPLETED" &&
 									!isDraftUnavailable &&
@@ -432,7 +433,7 @@ function GenericToolCallCard({
 							)}
 						</span>
 						<span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1">
-							<Muted className="wrap-anywhere font-medium text-foreground text-sm">
+							<Muted className="text-foreground text-sm font-medium wrap-anywhere">
 								{heading}
 							</Muted>
 							{draftPreview && draftTo && (
@@ -444,7 +445,7 @@ function GenericToolCallCard({
 								id={statusId}
 								role={isRoomCompose ? "status" : undefined}
 								className={cn(
-									"wrap-anywhere text-xs",
+									"text-xs wrap-anywhere",
 									roomEmail &&
 										tool.status === "COMPLETED" &&
 										!isDraftUnavailable &&
@@ -461,7 +462,7 @@ function GenericToolCallCard({
 						{isEditorDraft ? (
 							<ArrowUpRight
 								aria-hidden="true"
-								className="size-4 shrink-0 text-muted-foreground"
+								className="text-muted-foreground size-4 shrink-0"
 							/>
 						) : shown ? (
 							<Muted className="shrink-0 text-xs">Open</Muted>
@@ -469,7 +470,7 @@ function GenericToolCallCard({
 							<ChevronDown
 								aria-hidden="true"
 								className={cn(
-									"size-4 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none",
+									"text-muted-foreground size-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none",
 									isInline && "rotate-180",
 								)}
 							/>
@@ -511,7 +512,7 @@ function GenericToolCallCard({
 			)}
 			<CollapsibleContent
 				id={detailId}
-				className="overflow-hidden duration-200 ease-out data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:animate-none"
+				className="data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down overflow-hidden duration-200 ease-out motion-reduce:animate-none"
 			>
 				{approval && isRequest ? (
 					<DelegationRequestApproval tool={tool} action={approval} />
