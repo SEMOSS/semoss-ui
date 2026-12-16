@@ -16,7 +16,6 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@semoss/ui/select";
-import { Muted } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	defaultUsageFilters,
@@ -69,14 +68,17 @@ export function UsageFilters({ filters, onApply }: UsageFiltersProps) {
 	const hasChanges = (["from", "to", "user", "app", "engine"] as const).some(
 		(key) => draft[key] !== filters[key],
 	);
+	// Custom already shows its dates in the date fields
+	const hasNewPresetDates =
+		draft.range !== "custom" &&
+		(draft.from !== filters.from || draft.to !== filters.to);
 	return (
 		<Form
 			form={form}
 			onSubmit={({ range: _range, ...next }) => onApply(next)}
-			className="space-y-2"
 			noValidate
 		>
-			<div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+			<div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
 				<FormField
 					control={form.control}
 					name="range"
@@ -138,8 +140,8 @@ export function UsageFilters({ filters, onApply }: UsageFiltersProps) {
 				<UsageEntityPicker dimension="app" />
 				<UsageEntityPicker dimension="engine" />
 			</div>
-			{draft.range === "custom" ? (
-				<div className="grid gap-2 sm:grid-cols-2">
+			{draft.range === "custom" && (
+				<div className="grid gap-4 sm:grid-cols-2">
 					<FormInput
 						name="from"
 						label="Start Date"
@@ -153,10 +155,6 @@ export function UsageFilters({ filters, onApply }: UsageFiltersProps) {
 						required
 					/>
 				</div>
-			) : (
-				<Muted className="block text-xs">
-					Selected Dates: {draft.from} - {draft.to}
-				</Muted>
 			)}
 			<div className="flex flex-wrap items-center gap-2">
 				<Button
@@ -177,8 +175,13 @@ export function UsageFilters({ filters, onApply }: UsageFiltersProps) {
 				>
 					Reset Filters
 				</Button>
-				<output className="text-muted-foreground text-xs">
-					{hasChanges ? "Unapplied Changes" : ""}
+				<output className="text-muted-foreground flex flex-wrap gap-x-2 text-xs">
+					{hasChanges && <span>Unapplied Changes</span>}
+					{hasNewPresetDates && (
+						<span>
+							Selected dates: {draft.from} - {draft.to}
+						</span>
+					)}
 				</output>
 			</div>
 		</Form>

@@ -50,7 +50,13 @@ export function MailSearchForm({
 		...folders.filter(
 			(folder) => !["inbox", "sentitems", "drafts"].includes(folder.id),
 		),
-	];
+	].map((folder) => ({
+		value: folder.id,
+		label:
+			("path" in folder && folder.path) ||
+			folder.name ||
+			"Unnamed folder",
+	}));
 	function handleSubmit(values: SearchValues): Promise<void> {
 		return onSearch({
 			...values,
@@ -66,12 +72,15 @@ export function MailSearchForm({
 			aria-busy={isLoading}
 		>
 			<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-				<FormSelect name="folder" label="Folder" disabled={isLoading}>
+				<FormSelect
+					name="folder"
+					label="Folder"
+					disabled={isLoading}
+					items={choices}
+				>
 					{choices.map((folder) => (
-						<SelectItem key={folder.id} value={folder.id}>
-							{("path" in folder && folder.path) ||
-								folder.name ||
-								"Unnamed folder"}
+						<SelectItem key={folder.value} value={folder.value}>
+							{folder.label}
 						</SelectItem>
 					))}
 				</FormSelect>

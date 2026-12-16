@@ -11,6 +11,8 @@ import { type DependencyFlowNode, DependencyNode } from "./dependency-node";
 
 const nodeTypes = { dependency: DependencyNode };
 const edgeTypes = { dependency: DependencyEdge };
+// the group DependencyEdge reads to colour a link that is hovered or focused
+const defaultEdgeOptions = { className: "group/dependency-edge" };
 
 /** What a right-click on a graph landed on. */
 export type GraphMenuTarget =
@@ -50,6 +52,11 @@ interface DependencyFlowCanvasProps
 	 * browser's own menu
 	 */
 	renderMenu: (target: GraphMenuTarget) => ReactNode;
+	/**
+	 * Whether the canvas has yet to be fitted to its items. Only its card shows
+	 * until it is, so they never show at React Flow's starting place first
+	 */
+	isPlacing?: boolean;
 	/** Overlays drawn on the canvas, each in a React Flow `Panel` */
 	children?: ReactNode;
 }
@@ -75,6 +82,7 @@ export const DependencyFlowCanvas = ({
 	onClearSelection,
 	onInit,
 	renderMenu,
+	isPlacing = false,
 	children,
 	...flowProps
 }: DependencyFlowCanvasProps) => {
@@ -123,10 +131,14 @@ export const DependencyFlowCanvas = ({
 			>
 				<FlowCanvas<DependencyFlowNode, DependencyFlowEdge>
 					{...flowProps}
+					// the items set their own visibility, which a hidden parent
+					// does not override, so this is opacity; the card stays
+					flowClassName={isPlacing ? "opacity-0" : undefined}
 					nodes={nodes}
 					edges={edges}
 					nodeTypes={nodeTypes}
 					edgeTypes={edgeTypes}
+					defaultEdgeOptions={defaultEdgeOptions}
 					onNodeClick={(_, node) => onSelectNode(node.id)}
 					onEdgeClick={(_, edge) => onSelectEdge?.(edge)}
 					onPaneClick={onClearSelection}

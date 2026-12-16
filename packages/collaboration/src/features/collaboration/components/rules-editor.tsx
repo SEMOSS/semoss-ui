@@ -21,6 +21,18 @@ const ruleSchema = z.object({
 	]),
 	value: z.string().trim().min(1, "Enter a rule value."),
 });
+
+/** What a rule can keep out, as the Rule type choices. */
+const RULE_KINDS: {
+	value: z.infer<typeof ruleSchema>["kind"];
+	label: string;
+}[] = [
+	{ value: "never_sender", label: "Sender" },
+	{ value: "never_domain", label: "Domain" },
+	{ value: "never_folder", label: "Folder" },
+	{ value: "never_keyword", label: "Keyword" },
+];
+
 const settingsSchema = z
 	.object({
 		fileAt: z
@@ -109,11 +121,16 @@ export function RulesEditor() {
 						ruleForm.reset({ kind: values.kind, value: "" });
 					}}
 				>
-					<FormSelect name="kind" label="Rule type">
-						<SelectItem value="never_sender">Sender</SelectItem>
-						<SelectItem value="never_domain">Domain</SelectItem>
-						<SelectItem value="never_folder">Folder</SelectItem>
-						<SelectItem value="never_keyword">Keyword</SelectItem>
+					<FormSelect
+						name="kind"
+						label="Rule type"
+						items={RULE_KINDS}
+					>
+						{RULE_KINDS.map((kind) => (
+							<SelectItem key={kind.value} value={kind.value}>
+								{kind.label}
+							</SelectItem>
+						))}
 					</FormSelect>
 					<FormInput name="value" label="Value (required)" required />
 					<Button type="submit" variant="outline">

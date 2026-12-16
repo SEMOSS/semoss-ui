@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { H3, Muted } from "@semoss/ui/typography";
 import { rankingQuery, summaryQuery } from "@/api/enterprise-usage-requests";
 import type { UsageDimension, UsageFilters, UsageRow } from "./usage.types";
+import { UsageConsumer } from "./usage-consumer";
 import { formatCost, formatMetric, numeric } from "./usage-metrics";
 import { UsageNotes } from "./usage-notes";
 import { UsageShareBar } from "./usage-share-bar";
@@ -93,7 +94,7 @@ export function UsageRankings({ filters, onDrill }: UsageRankingsProps) {
 		"Cost",
 	);
 	return (
-		<section className="min-w-0 space-y-2">
+		<section className="flex min-w-0 flex-col gap-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex items-center gap-1">
 					<H3>Top Consumers</H3>
@@ -194,34 +195,18 @@ export function UsageRankings({ filters, onDrill }: UsageRankingsProps) {
 												)}
 											>
 												<TableCell className="max-w-64 break-words whitespace-normal">
-													{row.ENTITY_ID ? (
-														<>
-															<Button
-																variant="link"
-																className="h-auto max-w-full p-0 text-left break-words whitespace-normal"
-																onClick={() =>
-																	onDrill(
-																		dimension,
-																		String(
-																			row.ENTITY_ID,
-																		),
-																	)
-																}
-															>
-																{String(
-																	row.ENTITY_NAME ||
-																		row.ENTITY_ID,
-																)}
-															</Button>
-															<div className="text-muted-foreground text-xs">
-																{String(
+													<UsageConsumer
+														dimension={dimension}
+														row={row}
+														onOpen={() =>
+															onDrill(
+																dimension,
+																String(
 																	row.ENTITY_ID,
-																)}
-															</div>
-														</>
-													) : (
-														"Unattributed"
-													)}
+																),
+															)
+														}
+													/>
 												</TableCell>
 												<TableCell>
 													{formatMetric(

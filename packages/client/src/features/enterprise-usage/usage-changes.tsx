@@ -2,7 +2,6 @@ import { PanelRightOpen } from "lucide-react";
 import { useRef, useState } from "react";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
-import { Card, CardContent } from "@semoss/ui/card";
 import {
 	Table,
 	TableBody,
@@ -12,7 +11,7 @@ import {
 	TableRow,
 } from "@semoss/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { H3, Muted, P } from "@semoss/ui/typography";
+import { H3, Muted } from "@semoss/ui/typography";
 import { formatAuditTime } from "@/api/audit-trail";
 import {
 	logQuery,
@@ -26,6 +25,7 @@ import { AuditStatusBadge } from "@/features/audit-trail/audit-status-badge";
 import { AuditTarget } from "@/features/audit-trail/audit-target";
 import type { UsageFilters, UsageSelection } from "./usage.types";
 import { UsageDetail } from "./usage-detail";
+import { UsageKpiCard } from "./usage-kpi-card";
 import { formatMetric, numeric } from "./usage-metrics";
 import { UsageNotes } from "./usage-notes";
 import { UsageState } from "./usage-state";
@@ -104,7 +104,7 @@ export function UsageChanges({ filters }: UsageChangesProps) {
 	const handleExport = (): Promise<void> =>
 		exportReport({ view: "logs", format: "csv", source: "audit", filters });
 	return (
-		<div className="min-w-0 space-y-2">
+		<div className="flex min-w-0 flex-col gap-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex items-center gap-1">
 					<H3>Access, Settings And Usage Limits</H3>
@@ -128,7 +128,11 @@ export function UsageChanges({ filters }: UsageChangesProps) {
 						: "Export CSV (Up To 5,000 Rows)"}
 				</Button>
 			</div>
-			<output className="text-muted-foreground text-sm">
+			<output
+				className={
+					exportStatus ? "text-muted-foreground text-sm" : "sr-only"
+				}
+			>
 				{exportStatus}
 			</output>
 			{exportError && (
@@ -140,19 +144,14 @@ export function UsageChanges({ filters }: UsageChangesProps) {
 				result={summary}
 				label="Access, Setting And Limit Summary"
 			>
-				<div className="grid grid-cols-2 gap-2 lg:grid-cols-4 xl:grid-cols-7">
+				<div className="grid grid-cols-2 gap-4 lg:grid-cols-4 2xl:grid-cols-7">
 					{SUMMARY_KPIS.map((kpi) => (
-						<Card key={kpi.key} className="gap-0 py-0 shadow-none">
-							<CardContent className="space-y-1 p-3">
-								<Muted className="text-xs">{kpi.label}</Muted>
-								<P className="text-xl font-semibold tabular-nums">
-									{formatMetric(numeric(summaryRow, kpi.key))}
-								</P>
-								<Muted className="text-xs">
-									{kpi.description}
-								</Muted>
-							</CardContent>
-						</Card>
+						<UsageKpiCard
+							key={kpi.key}
+							label={kpi.label}
+							value={formatMetric(numeric(summaryRow, kpi.key))}
+							description={kpi.description}
+						/>
 					))}
 				</div>
 			</UsageState>

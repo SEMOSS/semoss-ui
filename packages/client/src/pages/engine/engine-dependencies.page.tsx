@@ -15,6 +15,7 @@ export const EngineDependenciesPage = () => {
 			key={engine.engine_id}
 			catalogId={engine.engine_id}
 			catalogName={engine.engine_display_name || engine.engine_name}
+			catalogType={engine.engine_type}
 			canEdit={permission === "OWNER" || permission === "EDIT"}
 			// a save, a sync or an access request reads the engine again; the
 			// page stays mounted under the loading overlay

@@ -140,6 +140,7 @@ export const JobFilterBar = <Status extends string>({
 	): ReactNode => (
 		<Select
 			value={value}
+			items={options}
 			onValueChange={(next) => {
 				const choice = options.find((option) => option.value === next);
 				if (choice) {

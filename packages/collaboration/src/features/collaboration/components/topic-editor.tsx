@@ -30,6 +30,17 @@ const schema = z.object({
 	accountId: z.string(),
 });
 
+/** What a topic can be about, as the Kind choices. */
+const TOPIC_KINDS: {
+	value: z.infer<typeof schema>["kind"];
+	label: string;
+}[] = [
+	{ value: "internal", label: "Internal" },
+	{ value: "client", label: "Client" },
+	{ value: "event", label: "Event" },
+	{ value: "personal", label: "Personal" },
+];
+
 /** Creates or edits a topic in the current session. */
 export function TopicEditor({
 	topic,
@@ -55,6 +66,13 @@ export function TopicEditor({
 		},
 	});
 	const errorId = useId();
+	const accountOptions = [
+		{ value: "none", label: "No account" },
+		...state.accounts.map((account) => ({
+			value: account.id,
+			label: account.name,
+		})),
+	];
 	return (
 		<Dialog
 			open
@@ -131,17 +149,21 @@ export function TopicEditor({
 						{form.formState.errors.short?.message}
 					</span>
 					<FormTextarea name="description" label="Description" />
-					<FormSelect name="kind" label="Kind">
-						<SelectItem value="internal">Internal</SelectItem>
-						<SelectItem value="client">Client</SelectItem>
-						<SelectItem value="event">Event</SelectItem>
-						<SelectItem value="personal">Personal</SelectItem>
+					<FormSelect name="kind" label="Kind" items={TOPIC_KINDS}>
+						{TOPIC_KINDS.map((kind) => (
+							<SelectItem key={kind.value} value={kind.value}>
+								{kind.label}
+							</SelectItem>
+						))}
 					</FormSelect>
-					<FormSelect name="accountId" label="Account">
-						<SelectItem value="none">No account</SelectItem>
-						{state.accounts.map((account) => (
-							<SelectItem key={account.id} value={account.id}>
-								{account.name}
+					<FormSelect
+						name="accountId"
+						label="Account"
+						items={accountOptions}
+					>
+						{accountOptions.map((option) => (
+							<SelectItem key={option.value} value={option.value}>
+								{option.label}
 							</SelectItem>
 						))}
 					</FormSelect>

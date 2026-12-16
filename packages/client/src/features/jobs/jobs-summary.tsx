@@ -358,6 +358,7 @@ export const JobsSummary = ({
 						"Runs",
 						<Select
 							value={statsWindow}
+							items={JOB_RUN_WINDOW_LABELS}
 							onValueChange={(value) => {
 								if (isJobRunWindow(value)) {
 									onStatsWindowChange(value);

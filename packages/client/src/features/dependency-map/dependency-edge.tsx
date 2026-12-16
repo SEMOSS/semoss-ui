@@ -92,10 +92,10 @@ const getEdgeStatus = (
  * the dependency. Automatic links are solid and manual ones dashed; a link in
  * a cycle is drawn as a warning, an access gap as a failure, and a link the
  * picked user follows through delegated access as a success. Clicking it
- * opens its details in the drawer; a hovered, highlighted, or selected link
- * is drawn in the primary colour. A link can carry a mark at its midpoint
- * ({@link DependencyEdgeMarker}), and while links are edited carry a control
- * there ({@link DependencyEdgeAction}).
+ * opens its details in the drawer; a hovered, focused, highlighted, or selected
+ * link is drawn in the primary colour with its arrow. A link can carry a mark
+ * at its midpoint ({@link DependencyEdgeMarker}), and while links are edited
+ * carry a control there ({@link DependencyEdgeAction}).
  */
 export const DependencyEdge = memo(
 	({ id, source, target, data, selected }: EdgeProps<DependencyFlowEdge>) => {
@@ -158,13 +158,19 @@ export const DependencyEdge = memo(
 				onPath={emphasis === "highlight"}
 				// manual links are dashed, so automatic and manual differ without colour
 				dashed={!edge.isAutomatic}
+				// the canvas names each link's group, which is hovered over the
+				// link's wide hit area; an access gap keeps its own colour
 				className={cn(
 					"transition-opacity",
-					// the edge's group is hovered over its wide hit area
 					emphasis !== "gap" &&
-						"[.react-flow__edge:hover_&]:stroke-primary!",
+						"group-hover/dependency-edge:stroke-primary! group-focus-visible/dependency-edge:stroke-primary! group-hover/dependency-edge:stroke-2! group-focus-visible/dependency-edge:stroke-2!",
 					emphasis === "dimmed" && "opacity-15",
 				)}
+				arrowClassName={
+					emphasis === "gap"
+						? undefined
+						: "group-hover/dependency-edge:fill-primary group-focus-visible/dependency-edge:fill-primary"
+				}
 			>
 				{hasMidpoint ? (
 					<span className="flex items-center gap-1">

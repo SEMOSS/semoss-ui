@@ -104,6 +104,29 @@ export const TeamFormDialog = ({
 	// an edited team keeps its type even when this server no longer lists the provider
 	const showCurrentType =
 		isEdit && type !== CUSTOM_TEAM_TYPE && selectedProvider === undefined;
+	// where members can come from, each shown with its icon in the list and once picked
+	const typeOptions = [
+		{
+			value: CUSTOM_TEAM_TYPE,
+			name: "Custom",
+			text: "Custom (defined in this platform)",
+		},
+		...groupProviders.map((provider) => ({
+			...provider,
+			text: provider.name,
+		})),
+		...(showCurrentType
+			? [{ value: type, name: currentTypeName, text: currentTypeName }]
+			: []),
+	].map(({ value, name, text }) => ({
+		value,
+		label: (
+			<span className="flex items-center gap-2">
+				<TeamTypeIcon type={value} name={name} />
+				{text}
+			</span>
+		),
+	}));
 
 	const handleSubmit = async (values: TeamFormValues): Promise<void> => {
 		const savedType = team ? team.type : values.type;
@@ -187,42 +210,17 @@ export const TeamFormDialog = ({
 									: `Members are the people in this ${selectedProvider?.name ?? type} group.`
 							}
 							disabled={isEdit || isSubmitting}
+							items={typeOptions}
 							triggerClassName="w-full"
 						>
-							<FormSelectItem value={CUSTOM_TEAM_TYPE}>
-								<span className="flex items-center gap-2">
-									<TeamTypeIcon
-										type={CUSTOM_TEAM_TYPE}
-										name="Custom"
-									/>
-									Custom (defined in this platform)
-								</span>
-							</FormSelectItem>
-							{groupProviders.map((provider) => (
+							{typeOptions.map((option) => (
 								<FormSelectItem
-									key={provider.value}
-									value={provider.value}
+									key={option.value}
+									value={option.value}
 								>
-									<span className="flex items-center gap-2">
-										<TeamTypeIcon
-											type={provider.value}
-											name={provider.name}
-										/>
-										{provider.name}
-									</span>
+									{option.label}
 								</FormSelectItem>
 							))}
-							{showCurrentType ? (
-								<FormSelectItem value={type}>
-									<span className="flex items-center gap-2">
-										<TeamTypeIcon
-											type={type}
-											name={currentTypeName}
-										/>
-										{currentTypeName}
-									</span>
-								</FormSelectItem>
-							) : null}
 						</FormSelect>
 						<FormInput
 							name="name"

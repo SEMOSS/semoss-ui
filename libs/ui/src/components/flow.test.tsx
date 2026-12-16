@@ -386,6 +386,23 @@ describe("FlowEdge", () => {
 		expect(path?.getAttribute("marker-end")).toBe(`url(#${marker?.id})`);
 	});
 
+	it("gives the path and the arrowhead their own classes", () => {
+		const { container } = renderEdge(
+			<FlowEdge
+				{...edge}
+				className="opacity-15"
+				arrowClassName="fill-primary"
+			/>,
+		);
+		expectClasses(
+			container.querySelector('[data-slot="flow-edge"]'),
+			"opacity-15",
+		);
+		const arrowhead = container.querySelector("marker path");
+		expectClasses(arrowhead, "fill-primary");
+		expect(attr(arrowhead, "class")).not.toContain("opacity-15");
+	});
+
 	it("reads status and dashes from data, and draws the path in primary", () => {
 		const { container, rerender } = renderEdge(
 			<FlowEdge {...edge} data={{ status: "failed", dashed: true }} />,

@@ -906,6 +906,8 @@ type FlowEdgeProps = Omit<EdgeProps<Edge<FlowEdgeData>>, "pathOptions"> &
 		arrow?: boolean;
 		/** Classes for the path. */
 		className?: string;
+		/** Classes for the arrowhead, which is filled apart from the path's stroke. */
+		arrowClassName?: string;
 		/** Content at the edge's midpoint, such as a `FlowButton`. */
 		children?: ReactNode;
 	};
@@ -962,6 +964,7 @@ function FlowEdge({
 	labelBgPadding,
 	labelBgBorderRadius,
 	className,
+	arrowClassName,
 	children,
 }: FlowEdgeProps) {
 	const markerId = `flow-edge-arrow-${useId().replace(/[^\w-]/g, "")}`;
@@ -1001,7 +1004,10 @@ function FlowEdge({
 					>
 						<path
 							d="M-8,-4.5 L0,0 L-8,4.5 Z"
-							className={EDGE_ARROW_FILL[tone]}
+							className={cn(
+								EDGE_ARROW_FILL[tone],
+								arrowClassName,
+							)}
 						/>
 					</marker>
 				</defs>

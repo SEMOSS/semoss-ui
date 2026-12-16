@@ -20,6 +20,7 @@ import { JobLastRun } from "@/features/job-status/job-last-run";
 import { JobNextRun } from "@/features/job-status/job-next-run";
 import { JobProjectAvatar } from "@/features/job-status/job-project-avatar";
 import {
+	getJobLastRunStatus,
 	getJobProjectName,
 	type JobAction,
 	NO_PROJECT_LABEL,
@@ -61,11 +62,11 @@ export interface JobListTableProps {
  * job's name opens its details. The tags of every row start at the same
  * place, and a narrow cell puts them under the name. The project shows with
  * its picture, and a job that runs for no project shows a schedule icon and No
- * Project. The cells line up on the row's first line, and the actions center
- * on the whole row. The table follows its own width, not the window's: the
- * name and the actions always show, each other column shows once there is
- * width for it, and below that the project and the last run move under the
- * name.
+ * Project. The cells line up on the row's first line; the actions, and a cell
+ * with only one line, such as No Project or Paused, center on the whole row.
+ * The table follows its own width, not the window's: the name and the actions
+ * always show, each other column shows once there is width for it, and below
+ * that the project and the last run move under the name.
  */
 export const JobListTable = ({
 	jobs,
@@ -184,6 +185,8 @@ export const JobListTable = ({
 			projectName !== null && projectName !== job.group
 				? job.group
 				: null;
+		const hasRun = getJobLastRunStatus(job) !== "NEVER";
+		const hasNextRun = job.state === "ACTIVE" && job.nextRunAt !== null;
 		return (
 			<TableRow
 				key={`${job.group}:${job.id}`}
@@ -267,7 +270,13 @@ export const JobListTable = ({
 						) : null}
 					</div>
 				</TableCell>
-				<TableCell className="hidden w-56 align-top @4xl:table-cell">
+				{/* a cell with one line, such as No Project, Never or Paused, centers on the whole row */}
+				<TableCell
+					className={cn(
+						"hidden w-56 @4xl:table-cell",
+						projectId ? "align-top" : "align-middle",
+					)}
+				>
 					{/* a set width, so a long name or id is cut short and the column stays its size */}
 					<div className="flex w-52 flex-col gap-1">
 						{projectLabel(job, false)}
@@ -289,10 +298,20 @@ export const JobListTable = ({
 						{job.timeZone.replaceAll("_", " ")}
 					</span>
 				</TableCell>
-				<TableCell className="hidden w-44 align-top @2xl:table-cell">
+				<TableCell
+					className={cn(
+						"hidden w-44 @2xl:table-cell",
+						hasRun ? "align-top" : "align-middle",
+					)}
+				>
 					<JobLastRun job={job} />
 				</TableCell>
-				<TableCell className="hidden w-44 align-top @md:table-cell">
+				<TableCell
+					className={cn(
+						"hidden w-44 @md:table-cell",
+						hasNextRun ? "align-top" : "align-middle",
+					)}
+				>
 					<JobNextRun job={job} />
 				</TableCell>
 				{/* the actions center on the whole row */}

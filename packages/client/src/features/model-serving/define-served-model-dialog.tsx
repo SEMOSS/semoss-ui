@@ -201,6 +201,12 @@ export function DefineServedModelDialog({
 		[existingNames],
 	);
 	const entries = catalog?.models ?? [];
+	const entryOptions = entries.map((candidate) => ({
+		value: candidate.id,
+		label: candidate.displayName
+			? `${candidate.displayName} (${candidate.id})`
+			: candidate.id,
+	}));
 	const form = useForm<DefineValues>({
 		resolver: zodResolver(schema),
 		defaultValues: {
@@ -326,16 +332,15 @@ export function DefineServedModelDialog({
 									: "Loading the catalog..."
 							}
 							disabled={isSubmitting || entries.length === 0}
+							items={entryOptions}
 							triggerClassName="w-full"
 						>
-							{entries.map((candidate) => (
+							{entryOptions.map((option) => (
 								<FormSelectItem
-									key={candidate.id}
-									value={candidate.id}
+									key={option.value}
+									value={option.value}
 								>
-									{candidate.displayName
-										? `${candidate.displayName} (${candidate.id})`
-										: candidate.id}
+									{option.label}
 								</FormSelectItem>
 							))}
 						</FormSelect>

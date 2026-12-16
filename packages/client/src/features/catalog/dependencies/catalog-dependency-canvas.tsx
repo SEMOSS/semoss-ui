@@ -1,6 +1,6 @@
 import type { ReactFlowInstance } from "@xyflow/react";
 import { KeyRound, Plus, Trash2 } from "lucide-react";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
 import type {
 	DependencyEdgeAction,
 	DependencyEdgeMarker,
@@ -251,6 +251,8 @@ export const CatalogDependencyCanvas = ({
 
 	// the area the items shown cover: when it changes, the view fits it again
 	const bounds = getGraphBounds(view);
+	const [isPlaced, setIsPlaced] = useState(false);
+	const handleFirstFit = useCallback((): void => setIsPlaced(true), []);
 
 	return (
 		<DependencyFlowCanvas
@@ -275,8 +277,9 @@ export const CatalogDependencyCanvas = ({
 			minZoom={MIN_ZOOM}
 			fitView={true}
 			fitViewOptions={FIT_VIEW_OPTIONS}
+			isPlacing={!isPlaced}
 		>
-			<FitViewOnChange bounds={bounds} />
+			<FitViewOnChange bounds={bounds} onFirstFit={handleFirstFit} />
 			{children}
 		</DependencyFlowCanvas>
 	);

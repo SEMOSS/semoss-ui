@@ -126,6 +126,13 @@ export const AutomationImportExportCard = ({
 	const accessibleDatabaseEngineIds = new Set(
 		databaseEngines.data.map((engine) => engine.engine_id),
 	);
+	const databaseEngineOptions = [
+		{ value: LEAVE_DATABASE_UNASSIGNED, label: "Leave unassigned" },
+		...databaseEngines.data.map((engine) => ({
+			value: engine.engine_id,
+			label: engine.engine_display_name || engine.engine_name,
+		})),
+	];
 	const unresolvedDatabaseEngineIds =
 		databaseEngines.status === "SUCCESS"
 			? importedDatabaseEngineIds.filter(
@@ -478,6 +485,7 @@ export const AutomationImportExportCard = ({
 							</P>
 							<Select
 								value={databaseEngineMappings[engineId] ?? ""}
+								items={databaseEngineOptions}
 								onValueChange={(value) =>
 									setDatabaseEngineMappings((previous) => ({
 										...previous,
@@ -492,18 +500,12 @@ export const AutomationImportExportCard = ({
 									<SelectValue placeholder="Select a database engine" />
 								</SelectTrigger>
 								<SelectContent>
-									<SelectItem
-										value={LEAVE_DATABASE_UNASSIGNED}
-									>
-										Leave unassigned
-									</SelectItem>
-									{databaseEngines.data.map((engine) => (
+									{databaseEngineOptions.map((option) => (
 										<SelectItem
-											key={engine.engine_id}
-											value={engine.engine_id}
+											key={option.value}
+											value={option.value}
 										>
-											{engine.engine_display_name ||
-												engine.engine_name}
+											{option.label}
 										</SelectItem>
 									))}
 								</SelectContent>

@@ -12,7 +12,6 @@ import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
 import { ButtonGroup } from "@semoss/ui/button-group";
 import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
-import { Skeleton } from "@semoss/ui/skeleton";
 import { Spinner } from "@semoss/ui/spinner";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
@@ -33,6 +32,7 @@ import { ExpandedCanvasDialog } from "@/features/dependency-map/expanded-canvas-
 import { focusCanvasItem } from "@/features/dependency-map/focus-canvas-item";
 import { MapTooltip } from "@/features/dependency-map/map-tooltip";
 import { useExpandableCanvas } from "@/features/dependency-map/use-expandable-canvas";
+import { CatalogDependenciesPlaceholder } from "./catalog-dependencies-placeholder";
 import { getDependencyTypeConfig } from "./catalog-dependency";
 import { CatalogDependencyCanvas } from "./catalog-dependency-canvas";
 import {
@@ -71,6 +71,8 @@ interface CatalogDependenciesViewProps {
 	catalogId: string;
 	/** The owner's name */
 	catalogName: string;
+	/** The owner's engine or project type, such as `VECTOR`, which the copy names */
+	catalogType: string;
 	/** Whether the user can edit the owner's dependencies here */
 	canEdit: boolean;
 	/**
@@ -100,9 +102,8 @@ const DEFAULT_EDIT_HINT = "Add or remove dependencies using the edit button";
  * An engine's or a project's Ontology tab, laid out as the admin Ontology is:
  * a toolbar with the search and Expand, then the graph with its drawer beside
  * it (on a phone, in its place). It reads the graph around the owner itself,
- * in one read, and shows a placeholder while the first read runs. The owner's
- * own node in that read says what kind of item it is, which the copy names.
- * It opens
+ * in one read, and shows an empty canvas under its heading while the first
+ * read runs. It opens
  * showing everything that read holds: every level of what the owner uses and
  * of what uses it. The graph has the owner in the middle, what
  * uses it on the left and what it uses on the right, each
@@ -128,6 +129,7 @@ const DEFAULT_EDIT_HINT = "Add or remove dependencies using the edit button";
 export const CatalogDependenciesView = ({
 	catalogId,
 	catalogName,
+	catalogType,
 	canEdit,
 	canSync = canEdit,
 	editHint,
@@ -190,9 +192,7 @@ export const CatalogDependenciesView = ({
 	// leaving the page with changes asks first: the browser for a close or
 	// reload, the discard dialog for a move within the app
 	const leaveBlocker = useUnsavedChangesGuard(draft.changeCount > 0);
-	const ownerType =
-		read.nodes.find((node) => node.id === read.root)?.type ?? "";
-	const ownerLabel = getDependencyTypeConfig(ownerType).label.toLowerCase();
+	const ownerLabel = getDependencyTypeConfig(catalogType).label.toLowerCase();
 	const hint = editHint ?? (canEdit ? DEFAULT_EDIT_HINT : undefined);
 
 	// while editing, the owner's manual links are the draft's
@@ -660,31 +660,6 @@ export const CatalogDependenciesView = ({
 		</div>
 	);
 
-	if (!graphRead.read) {
-		return graphRead.error ? (
-			<Alert variant="destructive">
-				<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-					{`Failed to load dependencies: ${graphRead.error}`}
-					<Button
-						variant="outline"
-						size="sm"
-						onClick={graphRead.refresh}
-					>
-						Retry
-					</Button>
-				</AlertDescription>
-			</Alert>
-		) : (
-			<output
-				aria-label="Loading dependencies"
-				className="flex w-full flex-col gap-4"
-			>
-				<Skeleton className="h-14 w-full max-w-prose" />
-				<Skeleton className="h-120 w-full md:h-160" />
-			</output>
-		);
-	}
-
 	return (
 		<>
 			<div className="flex w-full flex-col gap-4">
@@ -717,7 +692,24 @@ export const CatalogDependenciesView = ({
 					</P>
 				</div>
 
-				{isEmpty ? (
+				{!graphRead.read ? (
+					graphRead.error ? (
+						<Alert variant="destructive">
+							<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+								{`Failed to load dependencies: ${graphRead.error}`}
+								<Button
+									variant="outline"
+									size="sm"
+									onClick={graphRead.refresh}
+								>
+									Retry
+								</Button>
+							</AlertDescription>
+						</Alert>
+					) : (
+						<CatalogDependenciesPlaceholder />
+					)
+				) : isEmpty ? (
 					<div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-4 py-12 text-center">
 						<Network
 							className="text-muted-foreground size-8"

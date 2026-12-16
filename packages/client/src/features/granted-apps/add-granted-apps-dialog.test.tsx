@@ -230,8 +230,11 @@ describe("AddGrantedAppsDialog", () => {
 
 		pick(INTAKE);
 		pick(REPORTS);
-		fireEvent.click(screen.getByRole("combobox", { name: "Permission" }));
+		const permission = screen.getByRole("combobox", { name: "Permission" });
+		expect(permission).toHaveTextContent("Read-Only");
+		fireEvent.click(permission);
 		pickOption(await screen.findByRole("option", { name: "Editor" }));
+		await waitFor(() => expect(permission).toHaveTextContent("Editor"));
 		fireEvent.click(getAuthorize());
 
 		await waitFor(() => expect(onClose).toHaveBeenCalled());

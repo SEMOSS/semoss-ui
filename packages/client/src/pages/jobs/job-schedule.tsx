@@ -38,6 +38,10 @@ const isWildcard = (val: string) => val === "*" || val === "?";
 const MINUTES = Array.from({ length: 60 }, (_, i) => `${i}`);
 const HOURS = Array.from({ length: 24 }, (_, i) => `${i}`);
 const DAYS_OF_MONTH = Array.from({ length: 31 }, (_, i) => `${i + 1}`);
+const TIME_ZONE_OPTIONS = timezones.map((timeZone) => ({
+	value: timeZone,
+	label: timeZone.replaceAll("_", " "),
+}));
 
 type ScheduleType = "Standard" | "Custom";
 type CustomMode = "dropdown" | "expression";
@@ -126,7 +130,12 @@ export const JobSchedule = ({ disabled }: JobScheduleProps) => {
 	) => (
 		<Field className="w-full">
 			<FieldLabel htmlFor={id}>{label}</FieldLabel>
-			<Select value={value} onValueChange={onChange} disabled={disabled}>
+			<Select
+				value={value}
+				items={options}
+				onValueChange={onChange}
+				disabled={disabled}
+			>
 				<SelectTrigger id={id} className="w-full">
 					<SelectValue placeholder="Select" />
 				</SelectTrigger>
@@ -166,10 +175,11 @@ export const JobSchedule = ({ disabled }: JobScheduleProps) => {
 			className="w-full"
 			triggerClassName="w-full"
 			disabled={disabled}
+			items={TIME_ZONE_OPTIONS}
 		>
-			{timezones.map((tz) => (
-				<FormSelectItem key={tz} value={tz}>
-					{tz.replaceAll("_", " ")}
+			{TIME_ZONE_OPTIONS.map((option) => (
+				<FormSelectItem key={option.value} value={option.value}>
+					{option.label}
 				</FormSelectItem>
 			))}
 		</FormSelect>
