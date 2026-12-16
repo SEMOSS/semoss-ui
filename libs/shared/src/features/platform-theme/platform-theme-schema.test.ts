@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
 	DEFAULT_PLATFORM_THEME,
+	isPlatformTheme,
+	PLATFORM_THEME_VERSION,
 	parsePlatformAppTheme,
 	parsePlatformTheme,
 } from "./platform-theme-schema";
 
 describe("parsePlatformTheme", () => {
-	it("resets anything that is not a version 1 theme to the defaults", () => {
+	it("resets anything that is not a current-version theme to the defaults", () => {
 		const old = {
 			playground: { name: "Old", featureFlags: { enableAgent: false } },
 		};
@@ -21,9 +23,25 @@ describe("parsePlatformTheme", () => {
 		});
 	});
 
+	it("resets a theme saved with an older version, background image included", () => {
+		for (const version of [1, 2]) {
+			const old = {
+				version,
+				client: {
+					brand: { name: "Acme" },
+					background: { image: "/assets/old-wallpaper.png" },
+				},
+			};
+			expect(parsePlatformTheme(old)).toBe(DEFAULT_PLATFORM_THEME);
+			expect(isPlatformTheme(old)).toBe(false);
+		}
+		expect(DEFAULT_PLATFORM_THEME.client.background.image).toBe("");
+		expect(DEFAULT_PLATFORM_THEME.version).toBe(PLATFORM_THEME_VERSION);
+	});
+
 	it("keeps each app's theme isolated", () => {
 		const theme = parsePlatformTheme({
-			version: 1,
+			version: 3,
 			client: { brand: { name: "Acme" } },
 			playground: { featureFlags: { enableAgent: false } },
 		});
@@ -34,7 +52,7 @@ describe("parsePlatformTheme", () => {
 	});
 
 	it("returns the same object for the same input", () => {
-		const raw = { version: 1, client: {} };
+		const raw = { version: 3, client: {} };
 		expect(parsePlatformTheme(raw)).toBe(parsePlatformTheme(raw));
 	});
 
@@ -56,7 +74,7 @@ describe("parsePlatformTheme", () => {
 		const unsafe =
 			'<p>Hi</p><img src="x" onerror="steal()"><script>steal()</script>';
 		const theme = parsePlatformTheme({
-			version: 1,
+			version: 3,
 			client: {
 				html: { banner: unsafe, terms: unsafe },
 				login: { message: unsafe },

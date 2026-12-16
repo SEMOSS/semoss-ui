@@ -676,15 +676,23 @@ export const parsePlatformAppTheme = <A extends PlatformThemeApp>(
 	value: unknown,
 ): PlatformThemeMap[A] => READERS[app](value) as PlatformThemeMap[A];
 
+/**
+ * The version every saved theme is stamped with. A theme with any other version reads as the
+ * defaults, so raise it when a design change makes saved themes look wrong (themes saved before
+ * the glass redesign kept background images that no longer load). 2 was used by an earlier draft
+ * of the current shape, so it is skipped.
+ */
+export const PLATFORM_THEME_VERSION = 3;
+
 /** Parsed themes, so one saved theme always reads as the same object. */
 const parsed = new WeakMap<object, PlatformThemeMap>();
 
-/** Stands in for every input that is not a version 1 theme, so they share one parse. */
+/** Stands in for every input that is not a current-version theme, so they share one parse. */
 const NO_THEME: Record<string, unknown> = {};
 
 /**
- * Read a saved theme. Anything that is not a version 1 platform theme gives the defaults, which is
- * how themes from before the current design are reset. Every value is checked: a colour or image
+ * Read a saved theme. Anything not stamped {@link PLATFORM_THEME_VERSION} gives the defaults, which
+ * is how themes from before the current design are reset. Every value is checked: a colour or image
  * that could carry anything but itself is dropped, HTML loses anything that could run script, and
  * unknown keys are left out.
  *
@@ -692,11 +700,14 @@ const NO_THEME: Record<string, unknown> = {};
  * @returns The theme, with defaults for each app; the same object for the same input.
  */
 export const parsePlatformTheme = (value: unknown): PlatformThemeMap => {
-	const raw = isRecord(value) && value.version === 1 ? value : NO_THEME;
+	const raw =
+		isRecord(value) && value.version === PLATFORM_THEME_VERSION
+			? value
+			: NO_THEME;
 	const cached = parsed.get(raw);
 	if (cached) return cached;
 	const theme: PlatformThemeMap = {
-		version: 1,
+		version: PLATFORM_THEME_VERSION,
 		client: readClient(raw.client),
 		playground: readPlayground(raw.playground),
 		collaboration: readCollaboration(raw.collaboration),
@@ -709,11 +720,11 @@ export const parsePlatformTheme = (value: unknown): PlatformThemeMap => {
  * Whether a saved theme is in the current shape. Older themes still load, as the defaults.
  *
  * @param value - The parsed `THEME_MAP`, or anything else.
- * @returns True for a version 1 theme.
+ * @returns True for a theme stamped with the current version.
  */
 export const isPlatformTheme = (value: unknown): boolean =>
-	isRecord(value) && value.version === 1;
+	isRecord(value) && value.version === PLATFORM_THEME_VERSION;
 
-/** The defaults for every app: what a server without a version 1 theme shows. */
+/** The defaults for every app: what a server without a current-version theme shows. */
 export const DEFAULT_PLATFORM_THEME: PlatformThemeMap =
 	parsePlatformTheme(null);

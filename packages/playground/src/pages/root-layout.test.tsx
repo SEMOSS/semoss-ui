@@ -41,7 +41,7 @@ describe("Playground initialization", () => {
 			screen.getByRole("heading", { name: "Playground" }),
 		).toBeVisible();
 	});
-	it("resets a theme from before version 1 to the defaults", () => {
+	it("resets a theme without a version to the defaults", () => {
 		sdk.theme = { playground: { name: "Team Playground" } };
 		render(
 			<RootLayout>
@@ -53,7 +53,7 @@ describe("Playground initialization", () => {
 		).toBeVisible();
 	});
 	it("uses defaults when the server theme has no playground entry", () => {
-		sdk.theme = { version: 1, client: { brand: { name: "Client" } } };
+		sdk.theme = { version: 3, client: { brand: { name: "Client" } } };
 		render(
 			<RootLayout>
 				<RootConsumer />
@@ -65,7 +65,7 @@ describe("Playground initialization", () => {
 	});
 	it("continues to apply the configured Playground theme", () => {
 		sdk.theme = {
-			version: 1,
+			version: 3,
 			playground: { brand: { name: "Team Playground" } },
 		};
 		render(

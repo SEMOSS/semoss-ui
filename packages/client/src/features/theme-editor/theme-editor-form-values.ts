@@ -2,6 +2,7 @@ import {
 	type ClientTheme,
 	type CollaborationTheme,
 	DEFAULT_PLATFORM_THEME,
+	PLATFORM_THEME_VERSION,
 	type PlatformThemeMap,
 	type PlaygroundTheme,
 	parsePlatformTheme,
@@ -215,7 +216,7 @@ export const fromThemeEditorFormValues = (
 	const number = (text: string) =>
 		text.trim() && Number.isFinite(Number(text)) ? Number(text) : undefined;
 	return parsePlatformTheme({
-		version: 1,
+		version: PLATFORM_THEME_VERSION,
 		client: values.client,
 		collaboration: values.collaboration,
 		playground: {

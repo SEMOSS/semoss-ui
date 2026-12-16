@@ -269,5 +269,6 @@ export interface PlatformAppThemes {
 
 /** A saved platform theme (`THEME_MAP`): one isolated theme per app. */
 export interface PlatformThemeMap extends PlatformAppThemes {
-	version: 1;
+	/** Always `PLATFORM_THEME_VERSION`; a theme saved with another reads as the defaults. */
+	version: 3;
 }

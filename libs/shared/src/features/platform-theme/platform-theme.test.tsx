@@ -58,9 +58,9 @@ const mount = () => {
 	};
 };
 
-/** A version 1 platform theme with only the collaboration app's theme given. */
+/** A current-version platform theme with only the collaboration app's theme given. */
 const theme = (collaboration: Record<string, unknown>) => ({
-	version: 1,
+	version: 3,
 	collaboration,
 });
 

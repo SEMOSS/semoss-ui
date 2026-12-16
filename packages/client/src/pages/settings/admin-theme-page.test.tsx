@@ -156,7 +156,7 @@ test("edits show on the mock alone, and saving applies the theme", async () => {
 		"theme-1",
 		"Theme",
 		expect.objectContaining({
-			version: 1,
+			version: 3,
 			client: expect.objectContaining({
 				brand: expect.objectContaining({ name: "Acme" }),
 			}),
@@ -426,7 +426,7 @@ test("New Theme saves a blank theme", async () => {
 	await waitFor(() =>
 		expect(mocks.createAdminTheme).toHaveBeenCalledWith(
 			"Untitled Theme",
-			expect.objectContaining({ version: 1 }),
+			expect.objectContaining({ version: 3 }),
 		),
 	);
 });
@@ -457,7 +457,7 @@ test("Import refuses a file that is not a theme and saves one that is", async ()
 	fireEvent.change(input, {
 		target: {
 			files: [
-				new File(['{"version":1}'], "acme.json", {
+				new File(['{"version":3}'], "acme.json", {
 					type: "application/json",
 				}),
 			],
@@ -466,7 +466,7 @@ test("Import refuses a file that is not a theme and saves one that is", async ()
 	await waitFor(() =>
 		expect(mocks.createAdminTheme).toHaveBeenCalledWith(
 			"acme",
-			expect.objectContaining({ version: 1 }),
+			expect.objectContaining({ version: 3 }),
 		),
 	);
 });
@@ -491,5 +491,76 @@ test("Delete asks first", async () => {
 	fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 	await waitFor(() =>
 		expect(mocks.deleteAdminTheme).toHaveBeenCalledWith("theme-1"),
+	);
+});
+
+test("themes from an older version are left out, and the defaults show as active", async () => {
+	const { DEFAULT_PLATFORM_THEME } = await import("@semoss/shared");
+	mocks.getAdminThemes.mockResolvedValue([
+		{
+			id: "old",
+			name: "Old",
+			isActive: true,
+			theme: DEFAULT_PLATFORM_THEME,
+			isCurrentShape: false,
+		},
+		{
+			id: "theme-2",
+			name: "Other",
+			isActive: false,
+			theme: DEFAULT_PLATFORM_THEME,
+			isCurrentShape: true,
+		},
+	]);
+	renderGallery();
+	expect(
+		await screen.findByRole("button", { name: "Other" }),
+	).toBeInTheDocument();
+	expect(screen.queryByRole("button", { name: "Old" })).toBeNull();
+	expect(screen.getByRole("button", { name: "Default" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+});
+
+test("an older theme's page goes to the gallery", async () => {
+	const { DEFAULT_PLATFORM_THEME } = await import("@semoss/shared");
+	mocks.getAdminThemes.mockResolvedValue([
+		{
+			id: "old",
+			name: "Old",
+			isActive: true,
+			theme: DEFAULT_PLATFORM_THEME,
+			isCurrentShape: false,
+		},
+	]);
+	renderAt("/settings/admin-theme/old");
+	expect(
+		await screen.findByRole("button", { name: "Default" }),
+	).toBeInTheDocument();
+	expect(screen.getByLabelText("Address")).toHaveTextContent(
+		/^\/settings\/admin-theme$/,
+	);
+});
+
+test("New Theme never reuses an older theme's name", async () => {
+	const { DEFAULT_PLATFORM_THEME } = await import("@semoss/shared");
+	mocks.getAdminThemes.mockResolvedValue([
+		{
+			id: "old",
+			name: "Untitled Theme",
+			isActive: false,
+			theme: DEFAULT_PLATFORM_THEME,
+			isCurrentShape: false,
+		},
+	]);
+	mocks.createAdminTheme.mockResolvedValue(undefined);
+	renderGallery();
+	fireEvent.click(await screen.findByRole("button", { name: "New Theme" }));
+	await waitFor(() =>
+		expect(mocks.createAdminTheme).toHaveBeenCalledWith(
+			"Untitled Theme 2",
+			expect.objectContaining({ version: 3 }),
+		),
 	);
 });

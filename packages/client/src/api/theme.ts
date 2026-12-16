@@ -11,9 +11,9 @@ export interface AdminTheme {
 	id: string;
 	name: string;
 	isActive: boolean;
-	/** The theme, parsed; an older or broken `THEME_MAP` reads as the defaults. */
+	/** The theme, parsed; a `THEME_MAP` from an older version, or a broken one, reads as the defaults. */
 	theme: PlatformThemeMap;
-	/** False when the saved `THEME_MAP` is from before the current shape and was reset. */
+	/** False when the saved `THEME_MAP` is not the current version and was reset. */
 	isCurrentShape: boolean;
 	/** The `THEME_MAP` exactly as saved, so turning the theme off never rewrites it. */
 	themeMap: string;
