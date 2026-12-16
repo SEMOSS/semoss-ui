@@ -32,6 +32,7 @@ interface RoomEmailContextValue {
 	openSource: (returnFocusId?: string) => void;
 	selectSourceMessage: (messageId: string) => void;
 	replyToSource: (messageId: string) => void;
+	forwardSource?: (messageId: string) => void;
 	openDraft: (draftId: string) => void;
 	/** Show what the assistant found (a thread, Teams chat, or room file) read-only beside the chat. */
 	openItem: (item: ShownItem) => void;
