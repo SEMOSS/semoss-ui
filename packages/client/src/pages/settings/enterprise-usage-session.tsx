@@ -1,6 +1,5 @@
 import { useInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
-import { Skeleton } from "@semoss/ui/skeleton";
+import { Alert, AlertDescription, AlertTitle, Skeleton } from "@semoss/ui/next";
 import { EnterpriseUsage } from "@/features/enterprise-usage/enterprise-usage";
 
 /**

@@ -1,31 +1,27 @@
 import { ArrowUpRight, Search } from "lucide-react";
 import { useContext, useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
-} from "@semoss/ui/command";
-import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@semoss/ui/dialog";
-import { Label } from "@semoss/ui/label";
-import {
+	Label,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 import type { MailSearchFilters } from "@/features/connectors/types";
 import { DashboardContext } from "@/features/dashboard/dashboard.context";
 import { appPortalPath } from "@/features/dashboard/dashboard-app-api";
@@ -259,30 +255,31 @@ export function CollaborationSearch({
 			}}
 		>
 			{!paletteOnly && (
-				<DialogTrigger
-					render={
-						<Button variant="ghost" aria-label="Search">
-							<Search aria-hidden="true" />
-							Search
-						</Button>
-					}
-				/>
+				<DialogTrigger asChild>
+					<Button variant="ghost" aria-label="Search">
+						<Search aria-hidden="true" />
+						Search
+					</Button>
+				</DialogTrigger>
 			)}
 			<DialogContent
 				className="gap-0 overflow-hidden p-0 sm:max-w-2xl"
-				finalFocus={() => {
-					if (!didNavigate.current && !paletteOnly) return true;
-					const trigger = [
-						...document.querySelectorAll<HTMLButtonElement>(
-							'button[aria-label="Search"], button[aria-label="Open navigation"]',
-						),
-					].find((button) => button.getClientRects().length > 0);
-					return didNavigate.current
-						? document.querySelector<HTMLElement>("main")
-						: (dashboard?.searchReturnFocus.current?.isConnected
-								? dashboard.searchReturnFocus.current
-								: trigger) ||
-								document.querySelector<HTMLElement>("main");
+				onCloseAutoFocus={(event) => {
+					if (didNavigate.current || paletteOnly) {
+						event.preventDefault();
+						const trigger = [
+							...document.querySelectorAll<HTMLButtonElement>(
+								'button[aria-label="Search"], button[aria-label="Open navigation"]',
+							),
+						].find((button) => button.getClientRects().length > 0);
+						(didNavigate.current
+							? document.querySelector<HTMLElement>("main")
+							: (dashboard?.searchReturnFocus.current?.isConnected
+									? dashboard.searchReturnFocus.current
+									: trigger) ||
+								document.querySelector<HTMLElement>("main")
+						)?.focus();
+					}
 				}}
 			>
 				<DialogHeader className="sr-only">
@@ -322,10 +319,10 @@ export function CollaborationSearch({
 											className="min-h-11 items-start gap-3 py-3"
 										>
 											<div className="min-w-0 flex-1">
-												<p className="font-medium break-words">
+												<p className="break-words font-medium">
 													{entry.label}
 												</p>
-												<p className="text-muted-foreground line-clamp-1 text-xs">
+												<p className="line-clamp-1 text-muted-foreground text-xs">
 													{entry.detail}
 												</p>
 											</div>
@@ -359,7 +356,7 @@ export function CollaborationSearch({
 					</CommandList>
 				</Command>
 				{(remote.isLoading || saved.status === "loading") && (
-					<output className="text-muted-foreground px-4 py-2 text-xs">
+					<output className="px-4 py-2 text-muted-foreground text-xs">
 						Searching connected records...
 					</output>
 				)}
@@ -384,7 +381,7 @@ export function CollaborationSearch({
 						</Button>
 					</div>
 				)}
-				<div className="bg-muted/30 text-muted-foreground flex flex-wrap items-center gap-2 border-t p-3 text-xs">
+				<div className="flex flex-wrap items-center gap-2 border-t bg-muted/30 p-3 text-muted-foreground text-xs">
 					<span className="min-w-0 flex-1">
 						{saved.status === "ready" || saved.entries.length > 0
 							? `${saved.entries.length} of ${saved.total} saved matches`
@@ -400,10 +397,6 @@ export function CollaborationSearch({
 						Email window
 					</Label>
 					<Select
-						items={[1, 7, 30, 90].map((value) => ({
-							value: String(value),
-							label: `${value} days`,
-						}))}
 						value={String(days)}
 						onValueChange={(value) => {
 							const next = Number(value);

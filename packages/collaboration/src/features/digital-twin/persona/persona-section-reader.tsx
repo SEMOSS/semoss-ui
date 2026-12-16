@@ -13,26 +13,27 @@ import {
 	Users,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Button,
+	cn,
 	Form,
 	FormActions,
 	FormTextarea,
-	useFieldArray,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/form";
-import {
+	H2,
+	H3,
+	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { H2, H3, P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+	useFieldArray,
+	useForm,
+	z,
+	zodResolver,
+} from "@semoss/ui/next";
 import {
 	PERSONA_SECTIONS,
 	type PersonaSections,
@@ -184,10 +185,6 @@ export function PersonaSectionReader({
 				<div className="border-b p-3 @2xl/reader:hidden">
 					<Select
 						value={section.key}
-						items={PERSONA_SECTIONS.map((entry) => ({
-							value: entry.key,
-							label: entry.label,
-						}))}
 						disabled={isEditing}
 						onValueChange={(key) => {
 							const next = PERSONA_SECTIONS.find(
@@ -229,7 +226,7 @@ export function PersonaSectionReader({
 								className={cn(
 									"h-auto min-h-9 w-full justify-start gap-3 px-3 py-2 text-start font-normal whitespace-normal pointer-coarse:min-h-11",
 									isActive &&
-										"bg-chart-5/10 hover:bg-chart-5/15 font-semibold",
+										"bg-assistant/10 hover:bg-assistant/15 font-semibold",
 								)}
 								onClick={() => setSection(entry)}
 							>
@@ -237,7 +234,7 @@ export function PersonaSectionReader({
 									aria-hidden="true"
 									className={cn(
 										"text-muted-foreground size-4",
-										isActive && "text-chart-5",
+										isActive && "text-assistant",
 									)}
 								/>
 								<span className="min-w-0 flex-1">
@@ -246,7 +243,7 @@ export function PersonaSectionReader({
 								{isActive && (
 									<ChevronRight
 										aria-hidden="true"
-										className="text-chart-5 size-4 rtl:rotate-180"
+										className="text-assistant size-4 rtl:rotate-180"
 									/>
 								)}
 							</Button>
@@ -261,7 +258,7 @@ export function PersonaSectionReader({
 						<div className="flex min-w-0 flex-1 items-center gap-3">
 							<span
 								aria-hidden="true"
-								className="bg-chart-5/10 text-chart-5 grid size-9 shrink-0 place-items-center rounded-lg"
+								className="bg-assistant/10 text-assistant grid size-9 shrink-0 place-items-center rounded-lg"
 							>
 								<Icon className="size-5" />
 							</span>

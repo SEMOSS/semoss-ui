@@ -1,44 +1,31 @@
-import { Sparkles, X } from "lucide-react";
-import { useTranslation } from "@semoss/i18n";
-import { Alert, AlertAction, AlertTitle } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-
 interface UndoBannerProps {
-	/** Puts back the steps the assistant replaced. */
 	onUndo: () => void;
-	/** Keeps the assistant's change and hides the banner. */
 	onDismiss: () => void;
 }
 
-/**
- * The board's undo alert above the canvas: a card alert with the warning icon that offers to
- * undo the assistant's last change.
- */
 export function UndoBanner({ onUndo, onDismiss }: UndoBannerProps) {
-	const { t } = useTranslation("agent", { keyPrefix: "automation.canvas" });
 	return (
-		<Alert variant="warning">
-			<Sparkles aria-hidden />
-			<AlertTitle>{t("aiUpdated")}</AlertTitle>
-			<AlertAction className="flex items-center gap-1">
-				<Button
+		<div className="flex items-center justify-between rounded-lg border border-amber-300/50 bg-amber-50 px-3 py-2 text-xs dark:bg-amber-900/20">
+			<span className="text-amber-700 dark:text-amber-400">
+				AI updated your automation.
+			</span>
+			<div className="flex items-center gap-3">
+				<button
 					type="button"
-					variant="ghost"
-					size="xs"
 					onClick={onUndo}
+					className="font-medium text-amber-700 underline hover:text-amber-900 dark:text-amber-400"
 				>
-					{t("undo")}
-				</Button>
-				<Button
+					Undo
+				</button>
+				<button
 					type="button"
-					variant="ghost"
-					size="icon-xs"
 					onClick={onDismiss}
-					aria-label={t("dismiss")}
+					className="text-amber-600 hover:text-amber-900 dark:text-amber-400"
+					aria-label="Dismiss"
 				>
-					<X aria-hidden />
-				</Button>
-			</AlertAction>
-		</Alert>
+					✕
+				</button>
+			</div>
+		</div>
 	);
 }

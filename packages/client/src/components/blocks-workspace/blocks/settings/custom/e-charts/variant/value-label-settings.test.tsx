@@ -100,7 +100,7 @@ test("changes the selected bar series width with the keyboard", async () => {
 		customSettings: { gantttools: {} },
 	};
 	const chartId = "chart";
-	const { container } = render(
+	render(
 		<VisualizationStyles
 			id={chartId}
 			path="option"
@@ -111,13 +111,9 @@ test("changes the selected bar series width with the keyboard", async () => {
 	);
 
 	fireEvent.click(screen.getByRole("button", { name: "Series 2" }));
-	// Base UI hides the thumb (`visibility: hidden`) until it has layout, which jsdom never
-	// provides, so the range input is not in the accessibility tree and is queried directly.
-	const slider = container.querySelector<HTMLInputElement>(
-		'input[type="range"]',
-	);
-	if (!slider) throw new Error("Bar width slider input not found");
-	fireEvent.keyDown(slider, { key: "ArrowRight" });
+	fireEvent.keyDown(screen.getByRole("slider"), {
+		key: "ArrowRight",
+	});
 
 	await waitFor(() => {
 		expect(mocks.setData).toHaveBeenCalledWith(

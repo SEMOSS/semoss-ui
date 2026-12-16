@@ -5,7 +5,7 @@ import {
 	type ScheduledJob,
 	type ScheduledJobRun,
 } from "@semoss/sdk";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { getRunJobName } from "@/features/job-runs/job-run-metrics";
 import { useJobById } from "./use-job-by-id";
@@ -89,10 +89,9 @@ export const useOpenJob = ({
 	// the address follows the scheduler: a job that no longer exists closes
 	useEffect(() => {
 		if (openId !== null && isMissing) {
-			toast.add({
-				type: "info",
-				title: `${openedName ?? "The open job"} has been deleted. Its runs stay in the history, labeled Deleted.`,
-			});
+			toast.info(
+				`${openedName ?? "The open job"} has been deleted. Its runs stay in the history, labeled Deleted.`,
+			);
 			setOpenId(null);
 		}
 	}, [openId, isMissing, openedName, setOpenId]);
@@ -119,20 +118,15 @@ export const useOpenJob = ({
 				if (job) {
 					open(job);
 				} else {
-					toast.add({
-						type: "info",
-						title: `${name} has been deleted. Its runs stay in the history, labeled Deleted.`,
-					});
+					toast.info(
+						`${name} has been deleted. Its runs stay in the history, labeled Deleted.`,
+					);
 				}
 			} catch (error: unknown) {
 				if (press === runJobPressRef.current) {
-					toast.add({
-						type: "error",
-						title: getErrorMessage(
-							error,
-							`${name} could not be read.`,
-						),
-					});
+					toast.error(
+						getErrorMessage(error, `${name} could not be read.`),
+					);
 				}
 			}
 		},

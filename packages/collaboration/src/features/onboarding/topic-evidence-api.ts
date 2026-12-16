@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/form";
+import { z } from "@semoss/ui/next";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 import { topicOrganizationGroupsSchema } from "./topic-organization-schema";
 import {

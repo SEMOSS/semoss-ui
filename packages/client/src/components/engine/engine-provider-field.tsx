@@ -1,11 +1,13 @@
-import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
 import {
+	Field,
+	FieldDescription,
+	FieldLabel,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 
 /**
  * Radix Select rejects empty item values, so the nullable columns need a
@@ -52,13 +54,6 @@ export const EngineProviderField = ({
 	<Field>
 		<FieldLabel>{label}</FieldLabel>
 		<Select
-			items={[
-				{ value: VALUE_NONE, label: "Not set" },
-				...options.map((option) => ({
-					value: option,
-					label: format(option),
-				})),
-			]}
 			value={value !== "" ? value : VALUE_NONE}
 			onValueChange={(next) => onChange(next === VALUE_NONE ? "" : next)}
 		>

@@ -5,11 +5,11 @@ import {
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
-} from "@semoss/ui/accordion";
-import { Button } from "@semoss/ui/button";
-import { Skeleton } from "@semoss/ui/skeleton";
-import { Spinner } from "@semoss/ui/spinner";
-import { Muted } from "@semoss/ui/typography";
+	Button,
+	Muted,
+	Skeleton,
+	Spinner,
+} from "@semoss/ui/next";
 import type { GitCommit } from "./git.types";
 import type { GitDataStatus } from "./git-commit-row";
 
@@ -81,7 +81,7 @@ export const GitHistory = ({
 	return (
 		<div ref={scrollRef} className="h-full min-h-0 overflow-y-auto">
 			<Accordion
-				multiple
+				type="multiple"
 				defaultValue={["history"]}
 				className="min-h-full"
 			>
@@ -92,7 +92,7 @@ export const GitHistory = ({
 								className="size-4"
 								aria-hidden="true"
 							/>
-							<span className="text-sm font-medium">
+							<span className="font-medium text-sm">
 								Commit History
 							</span>
 						</span>

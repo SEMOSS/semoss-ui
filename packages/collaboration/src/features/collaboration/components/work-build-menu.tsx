@@ -1,18 +1,17 @@
 import { Mail, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	DropdownMenu,
 	DropdownMenuContent,
-	DropdownMenuGroup,
 	DropdownMenuItem,
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
-import { toast } from "@semoss/ui/toast";
-import { Small } from "@semoss/ui/typography";
+	Small,
+	toast,
+} from "@semoss/ui/next";
 import { pixel } from "@/lib/pixel";
 import { runBatch } from "../live/live-state";
 import { useWorkChanged } from "../state/collaboration-session.context";
@@ -87,10 +86,7 @@ export function WorkBuildMenu({ onDone }: { onDone?: () => void }) {
 				onDone?.();
 			}
 			if (next.state === "error")
-				toast.add({
-					type: "error",
-					title: String(next.error ?? "Building work items failed"),
-				});
+				toast.error(String(next.error ?? "Building work items failed"));
 		} catch {
 			// a failed status check leaves the button usable
 			setStatus(null);
@@ -117,60 +113,47 @@ export function WorkBuildMenu({ onDone }: { onDone?: () => void }) {
 			setStatus({ state: "queued" });
 			timer.current = window.setTimeout(() => void poll(), 1500);
 		} catch (cause) {
-			toast.add({
-				type: "error",
-				title: cause instanceof Error ? cause.message : String(cause),
-			});
+			toast.error(cause instanceof Error ? cause.message : String(cause));
 		}
 	};
 
 	return (
 		<div className="flex items-center gap-3">
 			<DropdownMenu>
-				<DropdownMenuTrigger
-					render={
-						<Button
-							variant="secondary"
-							size="sm"
-							disabled={busy}
-							className="pointer-coarse:min-h-11"
-						>
-							{busy ? (
-								<RefreshCw
-									aria-hidden="true"
-									className="animate-spin"
-								/>
-							) : (
-								<Mail aria-hidden="true" />
-							)}
-							Build from mail
-						</Button>
-					}
-				/>
+				<DropdownMenuTrigger asChild>
+					<Button
+						variant="ghost"
+						size="sm"
+						disabled={busy}
+						className="text-foreground pointer-coarse:min-h-11"
+					>
+						{busy ? (
+							<RefreshCw
+								aria-hidden="true"
+								className="animate-spin"
+							/>
+						) : (
+							<Mail aria-hidden="true" />
+						)}
+						Build from mail
+					</Button>
+				</DropdownMenuTrigger>
 				<DropdownMenuContent align="start">
-					<DropdownMenuGroup>
-						<DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
-							Read your threads and add work items
-						</DropdownMenuLabel>
-						<DropdownMenuItem
-							onClick={() => void start({ days: 3 })}
-						>
-							Last 3 days
-						</DropdownMenuItem>
-						<DropdownMenuItem
-							onClick={() => void start({ days: 14 })}
-						>
-							Last 2 weeks
-						</DropdownMenuItem>
-						<DropdownMenuItem
-							onClick={() => void start({ days: 30 })}
-						>
-							Last 30 days
-						</DropdownMenuItem>
-					</DropdownMenuGroup>
+					<DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
+						Read your threads and add work items
+					</DropdownMenuLabel>
+					<DropdownMenuItem onSelect={() => void start({ days: 3 })}>
+						Last 3 days
+					</DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => void start({ days: 14 })}>
+						Last 2 weeks
+					</DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => void start({ days: 30 })}>
+						Last 30 days
+					</DropdownMenuItem>
 					<DropdownMenuSeparator />
 					<DropdownMenuItem
-						onClick={() => void start({ tidy: true })}
+						onSelect={() => void start({ tidy: true })}
 					>
 						Tidy duplicate steps
 					</DropdownMenuItem>

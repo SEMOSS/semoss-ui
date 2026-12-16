@@ -1,16 +1,18 @@
 import { MousePointerClick, Plus, Trash2 } from "lucide-react";
 import { useContext, useEffect, useRef, useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
-import { Input } from "@semoss/ui/input";
 import {
+	Button,
+	Field,
+	FieldDescription,
+	FieldLabel,
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { toast } from "@semoss/ui/toast";
+	toast,
+} from "@semoss/ui/next";
 import type {
 	PptxChartSeries,
 	TemplatePptxConfig,
@@ -192,7 +194,7 @@ function ChartEditor({
 				{seriesList.map((s, idx) => (
 					<div
 						key={seriesKeysRef.current[idx]}
-						className="bg-secondary border-edge flex flex-col gap-1 rounded-xl border p-2"
+						className="bg-background flex flex-col gap-1 rounded border p-2"
 					>
 						<div className="flex items-center gap-1.5">
 							<Input
@@ -261,17 +263,11 @@ export function TemplatePptxForm({
 	configRef.current = config;
 	const onChangeRef = useRef(onChange);
 	onChangeRef.current = onChange;
-	const toastIdRef = useRef<string | undefined>(undefined);
+	const toastIdRef = useRef<string | number | undefined>(undefined);
 	const seenTokenRef = useRef<number | undefined>(undefined);
 
 	// A toast's action edits this step, so it must not outlive the form.
-	useEffect(
-		() => () => {
-			// `close(undefined)` would dismiss every toast, not just ours.
-			if (toastIdRef.current) toast.close(toastIdRef.current);
-		},
-		[],
-	);
+	useEffect(() => () => void toast.dismiss(toastIdRef.current), []);
 
 	useEffect(() => {
 		// Each selection is looked at once, when it arrives. The effect also
@@ -299,22 +295,24 @@ export function TemplatePptxForm({
 				],
 			});
 		}
-		if (toastIdRef.current) toast.close(toastIdRef.current);
-		toastIdRef.current = toast.add({
-			title: alreadyAdded
+		toast.dismiss(toastIdRef.current);
+		toastIdRef.current = toast(
+			alreadyAdded
 				? `${shapeName} is already a replacement`
 				: `${shapeName} was added to Shape Replacements`,
-			actionProps: {
-				children: alreadyAdded ? "Remove" : "Undo",
-				onClick: () =>
-					onChangeRef.current({
-						...configRef.current,
-						replacements: configRef.current.replacements.filter(
-							(r) => r.shapeName !== shapeName,
-						),
-					}),
+			{
+				action: {
+					label: alreadyAdded ? "Remove" : "Undo",
+					onClick: () =>
+						onChangeRef.current({
+							...configRef.current,
+							replacements: configRef.current.replacements.filter(
+								(r) => r.shapeName !== shapeName,
+							),
+						}),
+				},
 			},
-		});
+		);
 	}, [shapeSelection, readOnly]);
 
 	const handlePickToggle = () => {
@@ -429,7 +427,7 @@ export function TemplatePptxForm({
 						{config.replacements.map((r, i) => (
 							<div
 								key={r.shapeName}
-								className="bg-secondary border-edge rounded-2xl border p-3"
+								className="bg-muted/30 rounded-lg border p-3"
 							>
 								<div className="mb-2 flex items-center justify-between">
 									<span className="text-foreground font-mono text-[11px]">
@@ -453,21 +451,7 @@ export function TemplatePptxForm({
 										</span>
 										<Select
 											value={r.type}
-											items={[
-												{
-													value: "text",
-													label: "Text",
-												},
-												{
-													value: "image",
-													label: "Image",
-												},
-												{
-													value: "chart",
-													label: "Chart",
-												},
-											]}
-											onValueChange={(v) =>
+											onValueChange={(v: string) =>
 												changeType(
 													i,
 													v as TemplatePptxReplacement["type"],

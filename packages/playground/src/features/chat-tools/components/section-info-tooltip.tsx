@@ -27,7 +27,7 @@ export const SectionInfoTooltip = ({
 			icon={
 				<InfoIcon
 					aria-hidden="true"
-					className="text-muted-foreground size-4"
+					className="size-4 text-muted-foreground"
 				/>
 			}
 		/>

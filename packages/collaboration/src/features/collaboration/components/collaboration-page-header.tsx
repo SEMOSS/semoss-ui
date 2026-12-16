@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { H1, P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { cn, H1, P } from "@semoss/ui/next";
 
 interface CollaborationPageHeaderProps {
 	/** The current page or record name. */
@@ -37,18 +36,17 @@ export function CollaborationPageHeader({
 					layoutClassName,
 				)}
 			>
-				<div className="max-w-3xl min-w-0 flex-1 space-y-2">
+				<div className="min-w-0 max-w-3xl flex-1 space-y-2">
 					<H1
 						className={cn(
-							// the board's page title (H2 role, 30/36 semibold), as the hero header draws it
-							"text-3xl leading-9 font-semibold tracking-tight break-words",
+							"break-words font-medium text-2xl leading-snug tracking-tight 2xl:text-3xl",
 							titleClassName,
 						)}
 					>
 						{title}
 					</H1>
 					{description && (
-						<P className="text-muted-foreground max-w-prose text-sm leading-relaxed">
+						<P className="max-w-prose text-muted-foreground text-sm leading-relaxed">
 							{description}
 						</P>
 					)}

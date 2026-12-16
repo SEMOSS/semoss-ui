@@ -4,10 +4,15 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import { type SerializedState, useBlocks } from "@semoss/renderer";
 import { runPixel, useSessionInsight } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
-import { Dialog, DialogContent } from "@semoss/ui/dialog";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Button,
+	Dialog,
+	DialogContent,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { isRecord } from "@semoss/utility/object";
 import { ShareAppDialog } from "@/components/ui/share/share-app-dialog";
@@ -42,7 +47,9 @@ export const BlocksWorkspaceActions = observer(() => {
 		const matchedSubstring = pages.find((sub) => url.includes(sub));
 		if (matchedSubstring) {
 			const cleanedUrl = matchedSubstring
-				? url.replace(matchedSubstring, "").replace(/\/+$/, "") // remove trailing slash if left
+				? url
+						.replace(matchedSubstring, "")
+						.replace(/\/+$/, "") // remove trailing slash if left
 				: url;
 			window.location.href = cleanedUrl;
 		}
@@ -89,7 +96,7 @@ export const BlocksWorkspaceActions = observer(() => {
 			setPreviewDialogOpen(true);
 		} catch (e) {
 			console.error(e);
-			toast.add({ title: getErrorMessage(e), type: "error" });
+			toast.error(getErrorMessage(e));
 		}
 	};
 
@@ -124,13 +131,12 @@ export const BlocksWorkspaceActions = observer(() => {
 				throw new Error(errors.join(""));
 			}
 
-			toast.add({
-				title: "Save successful! Make sure to double-check your changes for correctness",
-				type: "success",
-			});
+			toast.success(
+				"Save successful! Make sure to double-check your changes for correctness",
+			);
 		} catch (e) {
 			console.error(e);
-			toast.add({ title: getErrorMessage(e), type: "error" });
+			toast.error(getErrorMessage(e));
 		} finally {
 			// turn of loading
 			workspace.setLoading(false);
@@ -168,7 +174,7 @@ export const BlocksWorkspaceActions = observer(() => {
 			setShareOpen(true);
 		} catch (e) {
 			console.error(e);
-			toast.add({ title: getErrorMessage(e), type: "error" });
+			toast.error(getErrorMessage(e));
 		} finally {
 			// turn of loading
 			workspace.setLoading(false);
@@ -197,73 +203,65 @@ export const BlocksWorkspaceActions = observer(() => {
 
 	return (
 		<div className="flex flex-row items-center gap-1">
-			<Tooltip>
-				<TooltipTrigger
-					render={
-						<Button
-							aria-label={"Modal Selection"}
-							variant="ghost"
-							size="icon-sm"
-							onClick={() => {
-								selectModel();
-							}}
+			<Tooltip disableHoverableContent={false}>
+				<TooltipTrigger asChild>
+					<Button
+						aria-label={"Modal Selection"}
+						variant="ghost"
+						size="icon-sm"
+						onClick={() => {
+							selectModel();
+						}}
+					>
+						<Bot
+							className={`size-4 ${workspace.agentModelEngine ? "text-primary" : "text-muted-foreground"}`}
 						/>
-					}
-				>
-					<Bot
-						className={`size-4 ${workspace.agentModelEngine ? "text-primary" : "text-muted-foreground"}`}
-					/>
+					</Button>
 				</TooltipTrigger>
 				<TooltipContent>Modal Selection</TooltipContent>
 			</Tooltip>
-			<Tooltip>
-				<TooltipTrigger
-					render={
-						<Button
-							aria-label={"Preview App"}
-							variant="ghost"
-							size="icon-sm"
-							onClick={() => {
-								previewApp();
-							}}
-						/>
-					}
-				>
-					<Eye className="h-[1em] w-[1em]" />
+			<Tooltip disableHoverableContent={false}>
+				<TooltipTrigger asChild>
+					<Button
+						aria-label={"Preview App"}
+						variant="ghost"
+						size="icon-sm"
+						onClick={() => {
+							previewApp();
+						}}
+					>
+						<Eye className="h-[1em] w-[1em]" />
+					</Button>
 				</TooltipTrigger>
 				<TooltipContent>Preview App</TooltipContent>
 			</Tooltip>
-			<Tooltip>
-				<TooltipTrigger
-					render={
-						<Button
-							aria-label={"Share App"}
-							variant="ghost"
-							size="icon-sm"
-							onClick={() => {
-								shareApp();
-							}}
-						/>
-					}
-				>
-					<Share2 className="size-4" />
+			<Tooltip disableHoverableContent={false}>
+				<TooltipTrigger asChild>
+					<Button
+						aria-label={"Share App"}
+						variant="ghost"
+						size="icon-sm"
+						onClick={() => {
+							shareApp();
+						}}
+					>
+						<Share2 className="size-4" />
+					</Button>
 				</TooltipTrigger>
 				<TooltipContent>Share App</TooltipContent>
 			</Tooltip>
-			<Tooltip>
-				<TooltipTrigger
-					render={
-						<Button
-							aria-label={"Save App (ctrl/command + s)"}
-							variant="ghost"
-							size="icon-sm"
-							onClick={() => {
-								saveApp();
-							}}
-						/>
-					}
-				>
-					<Save className="size-4" />
+			<Tooltip disableHoverableContent={false}>
+				<TooltipTrigger asChild>
+					<Button
+						aria-label={"Save App (ctrl/command + s)"}
+						variant="ghost"
+						size="icon-sm"
+						onClick={() => {
+							saveApp();
+						}}
+					>
+						<Save className="size-4" />
+					</Button>
 				</TooltipTrigger>
 				<TooltipContent>Save App (ctrl/command + s)</TooltipContent>
 			</Tooltip>

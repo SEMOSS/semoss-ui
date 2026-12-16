@@ -1,7 +1,6 @@
 import { useId } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
-import { cn } from "@semoss/ui/utils";
+import { cn, ToggleGroup, ToggleGroupItem } from "@semoss/ui/next";
 
 /**
  * Where a people search looks: people who already have an account, or the
@@ -44,16 +43,17 @@ export const UserSourceToggle = ({
 
 	return (
 		<div className={cn("flex flex-col gap-2", className)}>
-			<span id={labelId} className="text-sm font-medium">
+			<span id={labelId} className="font-medium text-sm">
 				{t("source.label")}
 			</span>
 			<ToggleGroup
+				type="single"
 				variant="outline"
-				value={[value]}
-				onValueChange={([next]) => {
-					// the group empties when the active item is pressed again;
-					// keep the current choice
-					if (next && isUserSource(next)) {
+				value={value}
+				onValueChange={(next) => {
+					// a single toggle group sends "" when the active item is
+					// pressed again; keep the current choice
+					if (isUserSource(next)) {
 						onValueChange(next);
 					}
 				}}

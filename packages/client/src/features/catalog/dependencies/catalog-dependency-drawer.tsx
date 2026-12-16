@@ -14,14 +14,16 @@ import {
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
-} from "@semoss/ui/accordion";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Badge } from "@semoss/ui/badge";
-import { Button, buttonVariants } from "@semoss/ui/button";
-import { ButtonGroup } from "@semoss/ui/button-group";
-import { Separator } from "@semoss/ui/separator";
-import { Muted, P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+	Alert,
+	AlertDescription,
+	Badge,
+	Button,
+	ButtonGroup,
+	cn,
+	Muted,
+	P,
+	Separator,
+} from "@semoss/ui/next";
 import { HIDDEN_ROLE } from "@/api/catalog-dependencies";
 import { ResourceId } from "@/components/shared/resource-id";
 import {
@@ -254,32 +256,28 @@ export const CatalogDependencyDrawer = ({
 						) : null}
 						{ontologyPath ? (
 							<MapTooltip label="View Its Ontology">
-								<Link
-									to={ontologyPath}
-									aria-label="View Its Ontology"
-									className={buttonVariants({
-										size: "icon-sm",
-										variant: "ghost",
-									})}
-								>
-									<Network aria-hidden="true" />
-								</Link>
+								<Button asChild size="icon-sm" variant="ghost">
+									<Link
+										to={ontologyPath}
+										aria-label="View Its Ontology"
+									>
+										<Network aria-hidden="true" />
+									</Link>
+								</Button>
 							</MapTooltip>
 						) : null}
 						{catalogPath ? (
 							<MapTooltip label="Open in Catalog">
-								<Link
-									to={catalogPath}
-									target="_blank"
-									rel="noopener noreferrer"
-									aria-label="Open in Catalog (opens in a new tab)"
-									className={buttonVariants({
-										size: "icon-sm",
-										variant: "ghost",
-									})}
-								>
-									<ExternalLink aria-hidden="true" />
-								</Link>
+								<Button asChild size="icon-sm" variant="ghost">
+									<Link
+										to={catalogPath}
+										target="_blank"
+										rel="noopener noreferrer"
+										aria-label="Open in Catalog (opens in a new tab)"
+									>
+										<ExternalLink aria-hidden="true" />
+									</Link>
+								</Button>
 							</MapTooltip>
 						) : null}
 					</ButtonGroup>
@@ -318,7 +316,7 @@ export const CatalogDependencyDrawer = ({
 			{/* a new key per item, so each opens on its overview */}
 			<Accordion
 				key={node.id}
-				multiple
+				type="multiple"
 				defaultValue={["overview", "configuration"]}
 			>
 				<AccordionItem value="overview">
@@ -658,21 +656,19 @@ export const CatalogDependencyDrawer = ({
 															}
 														>
 															{placePath ? (
-																<Link
-																	to={
-																		placePath
-																	}
-																	className={buttonVariants(
-																		{
-																			variant:
-																				"link",
-																			className:
-																				"h-auto p-0",
-																		},
-																	)}
+																<Button
+																	asChild
+																	variant="link"
+																	className="h-auto p-0"
 																>
-																	{`${owner.name}'s ${place.label}`}
-																</Link>
+																	<Link
+																		to={
+																			placePath
+																		}
+																	>
+																		{`${owner.name}'s ${place.label}`}
+																	</Link>
+																</Button>
 															) : (
 																`${owner.name}'s ${place.label}`
 															)}

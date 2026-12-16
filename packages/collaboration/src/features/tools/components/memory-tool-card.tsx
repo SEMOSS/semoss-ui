@@ -2,9 +2,7 @@ import { Brain } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
-import { Button, buttonVariants } from "@semoss/ui/button";
-import { Muted, P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { Button, cn, Muted, P } from "@semoss/ui/next";
 import { mapMemory } from "@/features/collaboration/live/live-state";
 import {
 	deleteMemoryNow,
@@ -210,20 +208,20 @@ export function MemoryToolCard({
 	return (
 		<div
 			data-tool-id={tool.id}
-			className="border-border/60 bg-muted/20 min-w-0 space-y-2 rounded-xl border px-3 py-2"
+			className="min-w-0 space-y-2 rounded-xl border border-border/60 bg-muted/20 px-3 py-2"
 		>
 			<div className="flex items-center gap-2">
 				<Brain
 					aria-hidden="true"
-					className="text-muted-foreground size-4 shrink-0"
+					className="size-4 shrink-0 text-muted-foreground"
 				/>
-				<Muted className="text-foreground text-sm font-medium">
+				<Muted className="font-medium text-foreground text-sm">
 					{title}
 				</Muted>
 			</div>
 			<P
 				className={cn(
-					"text-sm leading-6 break-words",
+					"break-words text-sm leading-6",
 					status === "forgotten" &&
 						"text-muted-foreground line-through",
 				)}
@@ -231,12 +229,12 @@ export function MemoryToolCard({
 				{shown}
 			</P>
 			{status === "updated" && replaced && (
-				<Muted className="block text-xs break-words">
+				<Muted className="block break-words text-xs">
 					Was: {replaced.text}
 				</Muted>
 			)}
 			{status === "needs_owner" && (
-				<Muted className="block text-xs break-words">
+				<Muted className="block break-words text-xs">
 					{proposed
 						? `You wrote: ${memory.text}`
 						: "You wrote this memory, so you are asked first."}
@@ -309,15 +307,9 @@ export function MemoryToolCard({
 							Undo
 						</Button>
 					)}
-					<Link
-						to="/brain/memory"
-						className={buttonVariants({
-							variant: "ghost",
-							size: "sm",
-						})}
-					>
-						Manage
-					</Link>
+					<Button asChild variant="ghost" size="sm">
+						<Link to="/brain/memory">Manage</Link>
+					</Button>
 				</div>
 			)}
 		</div>

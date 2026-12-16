@@ -5,20 +5,24 @@ import {
 	RefreshCwIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Command,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
 	CommandSeparator,
-} from "@semoss/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { cn } from "@semoss/ui/utils";
+	cn,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+	Spinner,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+} from "@semoss/ui/next";
 import type { GitBranches, GitStatus } from "./git.types";
 import type { GitDataStatus } from "./git-commit-row";
 import { GitCreateBranchDialog } from "./git-create-branch-dialog";
@@ -91,10 +95,10 @@ export const GitBranchControl = ({
 		try {
 			await onSwitch(branch);
 			onRefresh();
-			toast.add({ type: "success", title: `Switched to ${branch}` });
+			toast.success(`Switched to ${branch}`);
 		} catch (error) {
 			console.error(error);
-			toast.add({ type: "error", title: "Failed to switch branch" });
+			toast.error("Failed to switch branch");
 		} finally {
 			setIsSwitching(false);
 		}
@@ -138,31 +142,29 @@ export const GitBranchControl = ({
 	return (
 		<>
 			<Popover open={isOpen} onOpenChange={handleOpenChange}>
-				<PopoverTrigger
-					render={
-						<Button
-							variant="ghost"
-							size="sm"
-							disabled={readOnly || isSwitching || isRefreshing}
-							className={cn(
-								"border-input max-w-56 min-w-0 justify-between rounded-md border",
-								triggerClassName,
-							)}
-							aria-label={`${label}: ${branchLabel}`}
-							aria-expanded={isOpen}
-						/>
-					}
-				>
-					<GitBranchIcon aria-hidden className="size-3.5" />
-					<span className="min-w-0 truncate">{branchLabel}</span>
-					{isSwitching ? (
-						<Spinner className="size-3.5" />
-					) : (
-						<ChevronsUpDownIcon
-							aria-hidden
-							className="size-3.5 opacity-60"
-						/>
-					)}
+				<PopoverTrigger asChild>
+					<Button
+						variant="ghost"
+						size="sm"
+						disabled={readOnly || isSwitching || isRefreshing}
+						className={cn(
+							"min-w-0 max-w-56 justify-between rounded-md border border-input",
+							triggerClassName,
+						)}
+						aria-label={`${label}: ${branchLabel}`}
+						aria-expanded={isOpen}
+					>
+						<GitBranchIcon aria-hidden className="size-3.5" />
+						<span className="min-w-0 truncate">{branchLabel}</span>
+						{isSwitching ? (
+							<Spinner className="size-3.5" />
+						) : (
+							<ChevronsUpDownIcon
+								aria-hidden
+								className="size-3.5 opacity-60"
+							/>
+						)}
+					</Button>
 				</PopoverTrigger>
 				<PopoverContent className="w-72 p-0" align="end">
 					<Command shouldFilter={false}>
@@ -215,38 +217,36 @@ export const GitBranchControl = ({
 					</Command>
 				</PopoverContent>
 			</Popover>
-			<Tooltip>
-				<TooltipTrigger
-					render={
-						<span
-							className="inline-flex"
-							tabIndex={isRefreshing ? 0 : undefined}
-						/>
-					}
-				>
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						onClick={onRefresh}
-						disabled={isRefreshing}
-						aria-label={refreshLabel}
-						className={cn(
-							"text-muted-foreground flex-none",
-							refreshClassName,
-						)}
+			<Tooltip disableHoverableContent={false}>
+				<TooltipTrigger asChild>
+					<span
+						className="inline-flex"
+						tabIndex={isRefreshing ? 0 : undefined}
 					>
-						{isRefreshing ? (
-							<Spinner
-								aria-hidden
-								className={refreshIconClassName}
-							/>
-						) : (
-							<RefreshCwIcon
-								aria-hidden
-								className={refreshIconClassName}
-							/>
-						)}
-					</Button>
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							onClick={onRefresh}
+							disabled={isRefreshing}
+							aria-label={refreshLabel}
+							className={cn(
+								"flex-none text-muted-foreground",
+								refreshClassName,
+							)}
+						>
+							{isRefreshing ? (
+								<Spinner
+									aria-hidden
+									className={refreshIconClassName}
+								/>
+							) : (
+								<RefreshCwIcon
+									aria-hidden
+									className={refreshIconClassName}
+								/>
+							)}
+						</Button>
+					</span>
 				</TooltipTrigger>
 				<TooltipContent>
 					{isRefreshing ? "Refreshing branches…" : refreshLabel}

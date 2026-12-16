@@ -7,11 +7,16 @@ import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
-import { Separator } from "@semoss/ui/separator";
-import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+	Separator,
+	Tabs,
+	TabsList,
+	TabsTrigger,
+	Tooltip,
+	TooltipContent,
+	TooltipProvider,
+	TooltipTrigger,
+	toast,
+} from "@semoss/ui/next";
 import type { DesignerMenuItem } from "../blocks-workspace/menus/menu-types";
 import { BlockCardContent, blockCardWidth } from "./BlockMenuCardContent";
 
@@ -42,30 +47,38 @@ const FormMenuBlockCard: React.FC<FormMenuCardProps> = ({
 	return (
 		<div className="flex h-full flex-col items-center justify-end gap-1">
 			<div
-				className="text-muted-foreground text-center text-sm font-medium select-none"
+				className="select-none text-center font-medium text-muted-foreground text-sm"
 				style={{ width: blockCardWidth, overflowWrap: "anywhere" }}
 			>
 				<div className="flex flex-wrap items-center justify-center gap-1">
 					{item.name}
 					{item.recentChanges && (
-						<Tooltip>
-							<TooltipTrigger render={<span />}>
-								<Info className="text-info size-4" />
-							</TooltipTrigger>
-							<TooltipContent>
-								{item.recentChanges}
-							</TooltipContent>
-						</Tooltip>
+						<TooltipProvider>
+							<Tooltip disableHoverableContent={false}>
+								<TooltipTrigger asChild>
+									<span>
+										<Info className="size-4 text-primary" />
+									</span>
+								</TooltipTrigger>
+								<TooltipContent>
+									{item.recentChanges}
+								</TooltipContent>
+							</Tooltip>
+						</TooltipProvider>
 					)}
 					{item.isBeta && (
-						<Tooltip>
-							<TooltipTrigger render={<span />}>
-								<AlertTriangle className="text-warning size-4" />
-							</TooltipTrigger>
-							<TooltipContent>
-								This block is currently in beta
-							</TooltipContent>
-						</Tooltip>
+						<TooltipProvider>
+							<Tooltip disableHoverableContent={false}>
+								<TooltipTrigger asChild>
+									<span>
+										<AlertTriangle className="size-4 text-warning" />
+									</span>
+								</TooltipTrigger>
+								<TooltipContent>
+									This block is currently in beta
+								</TooltipContent>
+							</Tooltip>
+						</TooltipProvider>
 					)}
 				</div>
 			</div>
@@ -79,17 +92,26 @@ const FormMenuBlockCard: React.FC<FormMenuCardProps> = ({
 				<div
 					className="cursor-pointer rounded-md border transition-colors"
 					style={{
-						borderColor: hovered ? "var(--ring)" : "var(--border)",
+						borderColor: hovered
+							? "var(--primary)"
+							: "var(--border)",
 					}}
 				>
-					<Tooltip>
-						<TooltipTrigger render={<div />}>
-							<BlockCardContent image={image} name={item.name} />
-						</TooltipTrigger>
-						<TooltipContent>
-							{item.helperText ?? item.name}
-						</TooltipContent>
-					</Tooltip>
+					<TooltipProvider>
+						<Tooltip disableHoverableContent={false}>
+							<TooltipTrigger asChild>
+								<div>
+									<BlockCardContent
+										image={image}
+										name={item.name}
+									/>
+								</div>
+							</TooltipTrigger>
+							<TooltipContent>
+								{item.helperText ?? item.name}
+							</TooltipContent>
+						</Tooltip>
+					</TooltipProvider>
 				</div>
 			</div>
 		</div>
@@ -121,10 +143,9 @@ export const FormMenu: React.FC<FormMenuProps> = ({
 			const { pixelReturn, errors } = res;
 
 			if (errors?.length) {
-				toast.add({
-					title: errors.join("") || "Error loading community blocks",
-					type: "error",
-				});
+				toast.error(
+					errors.join("") || "Error loading community blocks",
+				);
 				setLoadingCommunity(false);
 				return;
 			}
@@ -142,10 +163,7 @@ export const FormMenu: React.FC<FormMenuProps> = ({
 			}
 		} catch (e) {
 			console.error(e);
-			toast.add({
-				title: "Error loading community blocks",
-				type: "error",
-			});
+			toast.error("Error loading community blocks");
 		} finally {
 			setLoadingCommunity(false);
 			setHasLoadedCommunity(true);
@@ -182,35 +200,45 @@ export const FormMenu: React.FC<FormMenuProps> = ({
 			open={Boolean(anchorEl)}
 			onOpenChange={(open) => !open && onClose()}
 		>
-			<DropdownMenuTrigger
-				nativeButton={false}
-				render={
-					<span
-						style={{
-							position: "fixed",
-							top: rect?.bottom ?? 0,
-							left: rect?.left ?? 0,
-							width: 0,
-							height: 0,
-						}}
-					/>
-				}
-			/>
+			<DropdownMenuTrigger asChild>
+				<span
+					style={{
+						position: "fixed",
+						top: rect?.bottom ?? 0,
+						left: rect?.left ?? 0,
+						width: 0,
+						height: 0,
+					}}
+				/>
+			</DropdownMenuTrigger>
 			<DropdownMenuContent
-				className="w-[360px] max-w-[420px] rounded-xl p-0 shadow-lg"
+				className="w-[360px] max-w-[420px] rounded-xl p-0"
+				style={{
+					boxShadow: "0px 5px 24px 0px rgba(0, 0, 0, 0.32)",
+				}}
 				onClick={(e) => e.stopPropagation()}
 			>
 				<div className="flex flex-col gap-2 px-4 py-2">
-					<div className="bg-primary/10 mt-1 mb-2 w-fit rounded-full px-4 py-0.5">
-						<span className="text-primary text-sm">{title}</span>
+					<div
+						className="mt-1 mb-2 w-fit rounded-full px-4 py-0.5"
+						style={{
+							backgroundColor: "hsl(var(--primary) / 0.1)",
+						}}
+					>
+						<span
+							className="text-sm"
+							style={{ color: "var(--primary)" }}
+						>
+							{title}
+						</span>
 					</div>
 
 					<Separator />
 
 					<div className="relative flex w-full items-center">
-						<Search className="text-muted-foreground absolute left-3 size-4" />
+						<Search className="absolute left-3 size-4 text-muted-foreground" />
 						<input
-							className="border-input placeholder:text-muted-foreground focus:border-ring focus:ring-ring h-9 w-full rounded-md border bg-transparent pr-3 pl-9 text-sm outline-none focus:ring-1"
+							className="h-9 w-full rounded-md border border-input bg-transparent pr-3 pl-9 text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring"
 							placeholder={
 								isCommunity
 									? "Search community blocks"

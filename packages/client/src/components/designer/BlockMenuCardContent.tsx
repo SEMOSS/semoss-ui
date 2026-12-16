@@ -47,7 +47,7 @@ export const BlockCardContent = (props: BlockCardContentProps) => {
 					aria-hidden="true"
 				/>
 			) : (
-				<span className="text-muted-foreground text-center text-sm font-medium select-none">
+				<span className="select-none text-center font-medium text-muted-foreground text-sm">
 					{name}
 				</span>
 			)}

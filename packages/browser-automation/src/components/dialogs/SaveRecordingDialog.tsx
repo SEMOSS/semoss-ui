@@ -1,25 +1,24 @@
 import { useId } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Input } from "@semoss/ui/input";
-import { Label } from "@semoss/ui/label";
-import { Progress } from "@semoss/ui/progress";
-import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
-import {
+	Input,
+	Label,
+	Progress,
+	RadioGroup,
+	RadioGroupItem,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Spinner } from "@semoss/ui/spinner";
-import { Textarea } from "@semoss/ui/textarea";
+	Spinner,
+	Textarea,
+} from "@semoss/ui/next";
 import type {
 	RecordingMetadataModelOption,
 	RecordingProjectOption,
@@ -67,11 +66,11 @@ export function SaveRecordingDialog(props: SaveRecordingDialogProps) {
 	const requiresProject =
 		!props.showPlaygroundDestinations ||
 		props.destination === "playground-and-app";
-	const selectProject = (value: string | null) =>
+	const selectProject = (value: string) =>
 		props.onProjectChange(
 			props.projects.find((item) => item.value === value) ?? null,
 		);
-	const selectModel = (value: string | null) =>
+	const selectModel = (value: string) =>
 		props.onModelChange(
 			props.models.find((item) => item.value === value) ?? null,
 		);
@@ -100,7 +99,7 @@ export function SaveRecordingDialog(props: SaveRecordingDialogProps) {
 								}
 								className="gap-2"
 							>
-								<Label className="border-border flex cursor-pointer items-start gap-3 rounded-md border p-3">
+								<Label className="flex cursor-pointer items-start gap-3 rounded-md border border-border p-3">
 									<RadioGroupItem
 										value="playground"
 										className="mt-0.5"
@@ -115,7 +114,7 @@ export function SaveRecordingDialog(props: SaveRecordingDialogProps) {
 										</p>
 									</div>
 								</Label>
-								<Label className="border-border flex cursor-pointer items-start gap-3 rounded-md border p-3">
+								<Label className="flex cursor-pointer items-start gap-3 rounded-md border border-border p-3">
 									<RadioGroupItem
 										value="playground-and-app"
 										className="mt-0.5"
@@ -137,8 +136,7 @@ export function SaveRecordingDialog(props: SaveRecordingDialogProps) {
 						<div className="grid gap-2">
 							<Label>Project</Label>
 							<Select
-								value={props.project?.value ?? null}
-								items={props.projects}
+								value={props.project?.value ?? ""}
 								onValueChange={selectProject}
 								disabled={props.isLoadingProjects}
 							>
@@ -171,8 +169,7 @@ export function SaveRecordingDialog(props: SaveRecordingDialogProps) {
 					<div className="grid gap-2">
 						<Label>AI model</Label>
 						<Select
-							value={props.model?.value ?? null}
-							items={props.models}
+							value={props.model?.value ?? ""}
 							onValueChange={selectModel}
 							disabled={
 								props.isLoadingModels ||
@@ -270,7 +267,7 @@ export function SaveRecordingDialog(props: SaveRecordingDialogProps) {
 							/>
 						</div>
 						{props.isGeneratingMetadata && (
-							<div className="bg-background/75 absolute inset-0 z-10 flex items-center justify-center">
+							<div className="absolute inset-0 z-10 flex items-center justify-center bg-background/75">
 								<Progress
 									value={60}
 									className="absolute top-0"

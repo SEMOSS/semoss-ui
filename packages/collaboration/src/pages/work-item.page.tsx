@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
-import { H2, H3, Small } from "@semoss/ui/typography";
+import { Small } from "@semoss/ui/next";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
 import { RoomSelector } from "@/features/collaboration/components/room-selector";
 import {
@@ -33,7 +33,7 @@ export function WorkItemPage() {
 			<div className="mx-auto w-full max-w-3xl pt-4 pb-12 sm:pt-12">
 				<Link
 					to="/work"
-					className="text-muted-foreground hover:text-foreground focus-visible:outline-ring mb-4 inline-flex items-center gap-1.5 rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+					className="mb-4 inline-flex items-center gap-1.5 rounded-sm text-muted-foreground text-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
 				>
 					<ArrowLeft aria-hidden="true" className="size-4" />
 					Work
@@ -44,18 +44,18 @@ export function WorkItemPage() {
 					</Small>
 				) : shown ? (
 					<>
-						<H2 className="mb-6 text-2xl font-semibold">
+						<h1 className="mb-6 font-semibold text-2xl">
 							{context.task?.title || shown.title}
-						</H2>
+						</h1>
 						{context.task ? (
 							<section
 								aria-label="Where it stands"
 								className="mb-10 space-y-3"
 							>
-								<H3 className="text-base font-semibold">
+								<h2 className="font-display font-semibold text-base">
 									Where it stands
-								</H3>
-								<div className="bg-card overflow-hidden rounded-xl border">
+								</h2>
+								<div className="overflow-hidden rounded-xl border bg-card">
 									<TaskContextView
 										task={context.task}
 										steps={context.steps}
@@ -70,10 +70,10 @@ export function WorkItemPage() {
 							className="space-y-3"
 						>
 							<div className="space-y-1">
-								<H3 className="text-base font-semibold">
+								<h2 className="font-display font-semibold text-base">
 									Ask about this item
-								</H3>
-								<Small className="text-muted-foreground block">
+								</h2>
+								<Small className="block text-muted-foreground">
 									Your Digital Twin sees its steps and the
 									mail and chats it came from.
 								</Small>

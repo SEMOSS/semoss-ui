@@ -186,7 +186,7 @@ export const Pie = observer(({ id, updateJson }: PieProps) => {
 			);
 		} catch {
 			return (
-				<div className="text-destructive h-[30vh] w-[80vh]">
+				<div className="h-[30vh] w-[80vh] text-destructive">
 					There was an issue parsing your JSON.
 				</div>
 			);

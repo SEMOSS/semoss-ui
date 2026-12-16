@@ -7,7 +7,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import {
 	ColorSettings,
@@ -50,10 +50,6 @@ export const config: BlockSettingsConfig = {
 						];
 						return (
 							<Select
-								items={options.map((option) => ({
-									value: option.value,
-									label: option.display,
-								}))}
 								value={data.type}
 								onValueChange={(value) => {
 									if (

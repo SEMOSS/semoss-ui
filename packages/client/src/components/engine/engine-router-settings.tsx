@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Role } from "@semoss/sdk";
 import { usePixel, useSessionInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Button,
 	Card,
 	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-} from "@semoss/ui/card";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
+	Spinner,
+	toast,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import type { RouterConfigFormValue } from "@/components/import/model/model-import.constants";
 import {
@@ -108,10 +109,7 @@ export const EngineRouterSettings: React.FC<EngineRouterSettingsProps> = ({
 				);
 			}
 
-			toast.add({
-				type: "success",
-				title: "Routing configuration updated",
-			});
+			toast.success("Routing configuration updated");
 			getConfig.refresh();
 			onUpdated?.();
 		} catch (error) {

@@ -52,7 +52,8 @@ export class EmailDraftSession {
 						.replace(/\\/g, "/")
 						.replace(/^\/+/, "");
 					if (
-						!receipt?.fileName.startsWith(prefix) ||
+						!receipt ||
+						!receipt.fileName.startsWith(prefix) ||
 						/[\\/]/.test(receipt.fileName) ||
 						path !== receipt.fileName
 					)

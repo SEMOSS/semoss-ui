@@ -1,18 +1,23 @@
 import { type ModelIdChange, setModelId } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Form, FormInput, useForm, z, zodResolver } from "@semoss/ui/form";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
+	Form,
+	FormInput,
+	Spinner,
+	toast,
+	useForm,
+	z,
+	zodResolver,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { modelIdSchema } from "./model-id-schema";
 
@@ -20,7 +25,6 @@ const schema = z.object({ modelId: modelIdSchema });
 
 type ChangeModelIdValues = z.infer<typeof schema>;
 
-/** Props for {@link ChangeModelIdDialog}. */
 export interface ChangeModelIdDialogProps {
 	/** Whether the dialog is open */
 	open: boolean;
@@ -72,10 +76,7 @@ export const ChangeModelIdDialog = ({
 			});
 			return;
 		}
-		toast.add({
-			type: "success",
-			title: `The model now calls ${change.modelId}`,
-		});
+		toast.success(`The model now calls ${change.modelId}`);
 		onClose(change);
 	};
 
@@ -88,7 +89,19 @@ export const ChangeModelIdDialog = ({
 				}
 			}}
 		>
-			<DialogContent showCloseButton={!isSubmitting}>
+			<DialogContent
+				showCloseButton={!isSubmitting}
+				onEscapeKeyDown={(event) => {
+					if (isSubmitting) {
+						event.preventDefault();
+					}
+				}}
+				onInteractOutside={(event) => {
+					if (isSubmitting) {
+						event.preventDefault();
+					}
+				}}
+			>
 				<Form
 					form={form}
 					onSubmit={handleSubmit}

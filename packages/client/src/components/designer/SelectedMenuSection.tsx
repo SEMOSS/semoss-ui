@@ -1,14 +1,15 @@
 import { ChevronDown } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { createElement, type JSX } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-} from "@semoss/ui/collapsible";
-import { H3, H4 } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+	cn,
+	H3,
+	H4,
+} from "@semoss/ui/next";
 
 export const SelectedMenuSection = observer(
 	(props: {
@@ -27,7 +28,7 @@ export const SelectedMenuSection = observer(
 		return (
 			<div className="flex min-w-0 flex-col">
 				{props.sectionTitle !== "" && (
-					<H3 className="text-foreground px-2 py-2 text-sm font-semibold">
+					<H3 className="px-2 py-2 font-bold text-foreground text-sm">
 						{props.sectionTitle}
 					</H3>
 				)}
@@ -48,24 +49,22 @@ export const SelectedMenuSection = observer(
 							className="border-border border-b last:border-b-0"
 						>
 							<H4 className="flex text-sm">
-								<CollapsibleTrigger
-									render={
-										<Button
-											type="button"
-											variant="ghost"
-											size="sm"
-											className="text-foreground h-auto min-h-8 w-full justify-between px-2 py-1 text-left text-sm font-medium whitespace-normal"
+								<CollapsibleTrigger asChild>
+									<Button
+										type="button"
+										variant="ghost"
+										size="sm"
+										className="h-auto min-h-8 w-full justify-between whitespace-normal px-2 py-1 text-left font-bold text-foreground text-sm"
+									>
+										{s.name}
+										<ChevronDown
+											aria-hidden="true"
+											className={cn(
+												"size-4 text-muted-foreground transition-transform motion-reduce:transition-none",
+												isOpen && "rotate-180",
+											)}
 										/>
-									}
-								>
-									{s.name}
-									<ChevronDown
-										aria-hidden="true"
-										className={cn(
-											"text-muted-foreground size-4 transition-transform motion-reduce:transition-none",
-											isOpen && "rotate-180",
-										)}
-									/>
+									</Button>
 								</CollapsibleTrigger>
 							</H4>
 							<CollapsibleContent>

@@ -1,16 +1,17 @@
 import { ChevronDown, Plus } from "lucide-react";
 import { useId } from "react";
 import type { Engine } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-} from "@semoss/ui/collapsible";
-import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
-import { Input } from "@semoss/ui/input";
-import { Item, ItemContent, ItemDescription, ItemTitle } from "@semoss/ui/item";
-import { Textarea } from "@semoss/ui/textarea";
+	Field,
+	FieldDescription,
+	FieldLabel,
+	Input,
+	Textarea,
+} from "@semoss/ui/next";
 import type { JevDecisionConfig } from "../../../domain/automation.types";
 import type {
 	AutomationJevQuestion,
@@ -356,31 +357,26 @@ export function JevDecisionForm({
 						readOnly={readOnly}
 					/>
 				))}
-				<Item variant="outline" size="sm">
-					<ItemContent>
-						<ItemTitle>Fallback path</ItemTitle>
-						<ItemDescription>
-							Runs when no route rules match. Connect it on the
-							canvas to handle uncertain or unexpected answers
-							safely.
-						</ItemDescription>
-					</ItemContent>
-				</Item>
+				<div className="rounded-lg border border-dashed bg-muted/20 p-3">
+					<p className="font-medium text-sm">Fallback path</p>
+					<p className="mt-1 text-muted-foreground text-xs">
+						Runs when no route rules match. Connect it on the canvas
+						to handle uncertain or unexpected answers safely.
+					</p>
+				</div>
 			</section>
 
 			<Collapsible>
-				<CollapsibleTrigger
-					render={
-						<Button
-							type="button"
-							variant="ghost"
-							size="sm"
-							className="w-full justify-between"
-						/>
-					}
-				>
-					Advanced run settings
-					<ChevronDown className="size-4" aria-hidden="true" />
+				<CollapsibleTrigger asChild>
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						className="w-full justify-between"
+					>
+						Advanced run settings
+						<ChevronDown className="size-4" aria-hidden="true" />
+					</Button>
 				</CollapsibleTrigger>
 				<CollapsibleContent className="flex flex-col gap-3 pt-3">
 					<div className="grid gap-3">

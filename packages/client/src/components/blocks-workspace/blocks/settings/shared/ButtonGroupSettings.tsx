@@ -8,9 +8,13 @@ import {
 	type Paths,
 	type PathValue,
 } from "@semoss/renderer";
-import { Button } from "@semoss/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { cn } from "@semoss/ui/utils";
+import {
+	Button,
+	cn,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { formatToDataTestId } from "@/utility";
 import { BaseSettingSection } from "../BaseSettingSection";
@@ -117,26 +121,25 @@ export const ButtonGroupSettings = observer(
 							value === option.value ||
 							(option.isDefault ? !value : false);
 						return (
-							<Tooltip key={option.value}>
-								<TooltipTrigger
-									render={
-										<Button
-											aria-label={option.title}
-											variant="ghost"
-											size="icon-sm"
-											className={cn(
-												isActive && "text-primary",
-											)}
-											onClick={() =>
-												onChange(option.value)
-											}
-											data-testid={formatToDataTestId(
-												`buttonGroupSettings-${label}-${option.value}-btn`,
-											)}
-										/>
-									}
-								>
-									<option.icon />
+							<Tooltip
+								key={option.value}
+								disableHoverableContent={false}
+							>
+								<TooltipTrigger asChild>
+									<Button
+										aria-label={option.title}
+										variant="ghost"
+										size="icon-sm"
+										className={cn(
+											isActive && "text-primary",
+										)}
+										onClick={() => onChange(option.value)}
+										data-testid={formatToDataTestId(
+											`buttonGroupSettings-${label}-${option.value}-btn`,
+										)}
+									>
+										<option.icon />
+									</Button>
 								</TooltipTrigger>
 								<TooltipContent
 									sideOffset={4}

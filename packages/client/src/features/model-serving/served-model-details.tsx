@@ -1,8 +1,14 @@
 import { CircleAlert, TriangleAlert } from "lucide-react";
 import type { ReactElement } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
-import { Skeleton } from "@semoss/ui/skeleton";
 import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+	H3,
+	InlineCode,
+	Muted,
+	P,
+	Skeleton,
 	Table,
 	TableBody,
 	TableCaption,
@@ -10,8 +16,7 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
-import { H3, InlineCode, Muted, P } from "@semoss/ui/typography";
+} from "@semoss/ui/next";
 import type { ServedModelDetail } from "@/api/model-serving";
 import {
 	describeLastAction,
@@ -26,7 +31,6 @@ import { ServedModelProgress } from "./served-model-progress";
 import { ServedModelStateBadge } from "./served-model-state-badge";
 import { ServedModelTime } from "./served-model-time";
 
-/** Props for {@link ServedModelDetails}. */
 export interface ServedModelDetailsProps {
 	/** The model's full status; null until it is read */
 	detail: ServedModelDetail | null;

@@ -1,5 +1,5 @@
 import { useParams } from "react-router";
-import { P } from "@semoss/ui/typography";
+import { P } from "@semoss/ui/next";
 import { useEnsureThreadInsights } from "@/features/work-thread/use-thread-insights";
 import { dateLabel } from "../date-label";
 import { useCollaborationSession } from "../state/collaboration-session.context";
@@ -22,7 +22,7 @@ export function BrainThread() {
 			<CollaborationSurface
 				header={<CollaborationPageHeader title="Thread" />}
 			>
-				<P className="text-muted-foreground p-6">
+				<P className="p-6 text-muted-foreground">
 					Thread not found in this session.
 				</P>
 			</CollaborationSurface>
@@ -38,7 +38,7 @@ export function BrainThread() {
 								description={thread.summary}
 								actions={menu}
 							>
-								<div className="text-muted-foreground flex flex-wrap items-center gap-3 text-sm">
+								<div className="flex flex-wrap items-center gap-3 text-muted-foreground text-sm">
 									<span>
 										{thread.channel} · {thread.messageCount}{" "}
 										messages · {dateLabel(thread.lastAt)}

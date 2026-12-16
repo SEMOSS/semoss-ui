@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { FieldValues, UseFormReturn } from "@semoss/ui/form";
+import type { FieldValues, UseFormReturn } from "@semoss/ui/next";
 
-/** Where autosave stands: idle, saving, saved, or failed. */
 export type FormAutosaveStatus =
 	| "idle"
 	| "saving"
@@ -9,7 +8,6 @@ export type FormAutosaveStatus =
 	| "error"
 	| "invalid";
 
-/** What autosave needs: the form, how to save, and how long to wait. */
 export interface FormAutosaveOptions<T extends FieldValues> {
 	/** The form owns the draft and its validation. */
 	form: UseFormReturn<T>;
@@ -21,7 +19,6 @@ export interface FormAutosaveOptions<T extends FieldValues> {
 	describeFlushError?: (reason: string | null) => string;
 }
 
-/** What the autosave hook returns: the status and a way to save now. */
 export interface FormAutosave<T extends FieldValues> {
 	status: FormAutosaveStatus;
 	/** Revalidates the latest draft, including after a native submission's async validation. */

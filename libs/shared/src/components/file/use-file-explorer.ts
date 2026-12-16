@@ -12,8 +12,7 @@ import {
 import { useTranslation } from "@semoss/i18n";
 import { Env } from "@semoss/sdk";
 import { download, useInsight, usePixel } from "@semoss/sdk/react";
-import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
-import { toast } from "@semoss/ui/toast";
+import { toast, useDebouncedValue } from "@semoss/ui/next";
 import { downloadBlob } from "@semoss/utility/browser";
 import type { FileItem } from "./file.types";
 import {
@@ -614,20 +613,18 @@ export const useFileExplorer = (
 			setIsUploading(true);
 			await adapter.upload(insight.actions, destination, files);
 			refresh([destination]);
-			toast.add({
-				type: "success",
-				title: t("fileExplorer.toasts.uploadSuccess", {
+			toast.success(
+				t("fileExplorer.toasts.uploadSuccess", {
 					count: files.length,
 				}),
-			});
+			);
 		} catch (e) {
-			toast.add({
-				type: "error",
-				title: getFileOperationErrorMessage(
+			toast.error(
+				getFileOperationErrorMessage(
 					t("fileExplorer.toasts.uploadFailed"),
 					e,
 				),
-			});
+			);
 			console.error(e);
 		} finally {
 			setIsUploading(false);
@@ -676,24 +673,22 @@ export const useFileExplorer = (
 
 			if (movedItems.length > 0) {
 				onItemsMoved?.(movedItems);
-				toast.add({
-					type: "success",
-					title: t("fileExplorer.toasts.moveSuccess", {
+				toast.success(
+					t("fileExplorer.toasts.moveSuccess", {
 						count: movedItems.length,
 					}),
-				});
+				);
 			}
 
 			refresh(Array.from(affected));
 			return true;
 		} catch (e) {
-			toast.add({
-				type: "error",
-				title: getFileOperationErrorMessage(
+			toast.error(
+				getFileOperationErrorMessage(
 					t("fileExplorer.toasts.moveFailed"),
 					e,
 				),
-			});
+			);
 			console.error(e);
 			return false;
 		}
@@ -745,32 +740,29 @@ export const useFileExplorer = (
 			}
 
 			if (copiedCount > 0) {
-				toast.add({
-					type: "success",
-					title: t("fileExplorer.toasts.copySuccess", {
+				toast.success(
+					t("fileExplorer.toasts.copySuccess", {
 						count: copiedCount,
 					}),
-				});
+				);
 			}
 
 			if (failed.length > 0) {
-				toast.add({
-					type: "error",
-					title: t("fileExplorer.toasts.copyFailedItems", {
+				toast.error(
+					t("fileExplorer.toasts.copyFailedItems", {
 						items: failed.join(", "),
 					}),
-				});
+				);
 			}
 
 			return copiedCount > 0;
 		} catch (e) {
-			toast.add({
-				type: "error",
-				title: getFileOperationErrorMessage(
+			toast.error(
+				getFileOperationErrorMessage(
 					t("fileExplorer.toasts.copyFailed"),
 					e,
 				),
-			});
+			);
 			console.error(e);
 			return false;
 		}
@@ -846,32 +838,29 @@ export const useFileExplorer = (
 
 			if (deletedItems.length > 0) {
 				onItemsDeleted?.(deletedItems);
-				toast.add({
-					type: "success",
-					title: t("fileExplorer.toasts.deleteSuccess", {
+				toast.success(
+					t("fileExplorer.toasts.deleteSuccess", {
 						count: deletedItems.length,
 					}),
-				});
+				);
 			}
 
 			refresh(Array.from(affected));
 
 			if (failed.length > 0) {
-				toast.add({
-					type: "error",
-					title: t("fileExplorer.toasts.deleteFailedItems", {
+				toast.error(
+					t("fileExplorer.toasts.deleteFailedItems", {
 						items: failed.join(", "),
 					}),
-				});
+				);
 			}
 		} catch (e) {
-			toast.add({
-				type: "error",
-				title: getFileOperationErrorMessage(
+			toast.error(
+				getFileOperationErrorMessage(
 					t("fileExplorer.toasts.deleteFailed"),
 					e,
 				),
-			});
+			);
 			console.error(e);
 		}
 	};
@@ -898,18 +887,14 @@ export const useFileExplorer = (
 				{ item: item, oldPath: item.path, newPath: newPath },
 			]);
 			refresh([getParentPath(item.path)]);
-			toast.add({
-				type: "success",
-				title: t("fileExplorer.toasts.renameSuccess"),
-			});
+			toast.success(t("fileExplorer.toasts.renameSuccess"));
 		} catch (e) {
-			toast.add({
-				type: "error",
-				title: getFileOperationErrorMessage(
+			toast.error(
+				getFileOperationErrorMessage(
 					t("fileExplorer.toasts.renameFailed"),
 					e,
 				),
-			});
+			);
 			console.error(e);
 		}
 	};
@@ -931,13 +916,12 @@ export const useFileExplorer = (
 			// the files it overwrote.
 			onItemsWritten?.();
 		} catch (e) {
-			toast.add({
-				type: "error",
-				title: getFileOperationErrorMessage(
+			toast.error(
+				getFileOperationErrorMessage(
 					t("fileExplorer.toasts.unzipFailed"),
 					e,
 				),
-			});
+			);
 			console.error(e);
 		}
 	};
@@ -964,18 +948,14 @@ export const useFileExplorer = (
 				document.execCommand("copy");
 				document.body.removeChild(textArea);
 			}
-			toast.add({
-				type: "success",
-				title: t("fileExplorer.toasts.copyPathSuccess"),
-			});
+			toast.success(t("fileExplorer.toasts.copyPathSuccess"));
 		} catch (e) {
-			toast.add({
-				type: "error",
-				title: getFileOperationErrorMessage(
+			toast.error(
+				getFileOperationErrorMessage(
 					t("fileExplorer.toasts.copyPathFailed"),
 					e,
 				),
-			});
+			);
 			console.error(e);
 		}
 	};
@@ -1057,21 +1037,19 @@ export const useFileExplorer = (
 		}
 
 		if (downloadedCount > 0) {
-			toast.add({
-				type: "success",
-				title: t("fileExplorer.toasts.downloadSuccess", {
+			toast.success(
+				t("fileExplorer.toasts.downloadSuccess", {
 					count: downloadedCount,
 				}),
-			});
+			);
 		}
 
 		if (failed.length > 0) {
-			toast.add({
-				type: "error",
-				title: t("fileExplorer.toasts.downloadFailedItems", {
+			toast.error(
+				t("fileExplorer.toasts.downloadFailedItems", {
 					items: failed.join(", "),
 				}),
-			});
+			);
 		}
 	};
 

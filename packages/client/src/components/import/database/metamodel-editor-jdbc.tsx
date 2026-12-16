@@ -10,20 +10,21 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { ImportActions, ImportHeader } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
-import { Checkbox } from "@semoss/ui/checkbox";
 import {
+	Button,
+	Checkbox,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
-import { Input } from "@semoss/ui/input";
-import { Label } from "@semoss/ui/label";
-import { Separator } from "@semoss/ui/separator";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { P } from "@semoss/ui/typography";
+	Input,
+	Label,
+	P,
+	Separator,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { Metamodel } from "@/components/metamodel";
 import { CreateConnection } from "@/components/metamodel/create-connection";
 import { Section } from "@/components/ui";
@@ -44,10 +45,6 @@ import {
 } from "./metamodel-utils";
 import { PortalModal } from "./portal";
 
-/**
- * The Define Metamodel step for a JDBC connection: the shared import header, the editable graph
- * of the selected tables and their relationships, then Cancel or Import.
- */
 export const MetaModelConnections = observer(
 	({ parsedData, onCancel, onImportConnections }: MetaModelTypeProps) => {
 		const parsed = parsedData?.[0];
@@ -441,11 +438,13 @@ export const MetaModelConnections = observer(
 		}, [flow, nodes]);
 
 		return (
-			<div className="flex h-full w-full flex-col gap-4">
-				<ImportHeader
-					title="Define Metamodel"
-					description="Review and adjust the suggested metamodel for your database. You can rename nodes, add or remove relationships, and reorganize the graph before importing."
-				/>
+			<div className="h-full w-full">
+				<P className="mt-4 text-xl font-semibold">Define Metamodel</P>
+				<P className="text-muted-foreground mt-2 mb-4 font-normal">
+					Review and adjust the suggested metamodel for your database.
+					You can rename nodes, add or remove relationships, and
+					reorganize the graph before importing.
+				</P>
 				<div ref={portalHostRef}>
 					<div
 						className={`border-border bg-card relative flex-1 overflow-visible rounded-2xl border transition-all duration-200 ease-in ${
@@ -482,24 +481,22 @@ export const MetaModelConnections = observer(
 										open={anchorNodesMenu}
 										onOpenChange={setAnchorNodesMenu}
 									>
-										<Tooltip>
-											<TooltipTrigger
-												render={
-													<DropdownMenuTrigger
-														render={
-															<Button
-																aria-label={
-																	"Select tables"
-																}
-																variant="ghost"
-																size="icon"
-																data-testid="select-tables-dropdown"
-															/>
+										<Tooltip
+											disableHoverableContent={false}
+										>
+											<TooltipTrigger asChild>
+												<DropdownMenuTrigger asChild>
+													<Button
+														aria-label={
+															"Select tables"
 														}
-													/>
-												}
-											>
-												<TableIcon className="size-4" />
+														variant="ghost"
+														size="icon"
+														data-testid="select-tables-dropdown"
+													>
+														<TableIcon className="size-4" />
+													</Button>
+												</DropdownMenuTrigger>
 											</TooltipTrigger>
 											<TooltipContent
 												sideOffset={4}
@@ -531,7 +528,9 @@ export const MetaModelConnections = observer(
 
 											{/* Select All */}
 											<DropdownMenuItem
-												closeOnClick={false}
+												onSelect={(e) =>
+													e.preventDefault()
+												}
 												className="flex items-center gap-2"
 											>
 												<Checkbox
@@ -563,7 +562,9 @@ export const MetaModelConnections = observer(
 												{(nodes ?? []).map((n) => (
 													<DropdownMenuItem
 														key={n.id}
-														closeOnClick={false}
+														onSelect={(e) =>
+															e.preventDefault()
+														}
 														className="flex items-center gap-2"
 													>
 														<Checkbox
@@ -641,14 +642,17 @@ export const MetaModelConnections = observer(
 					contentId={portalContentId}
 				/>
 				{!showFullScreenModal && (
-					<ImportActions className="pb-6">
-						<Button variant="ghost" onClick={onCancel}>
+					<div className="border-border mt-4 flex justify-end gap-3 border-t pt-4 pb-6">
+						<Button variant="outline" onClick={onCancel}>
 							Cancel
 						</Button>
-						<Button onClick={handleImportConnections}>
+						<Button
+							variant="default"
+							onClick={handleImportConnections}
+						>
 							Import
 						</Button>
-					</ImportActions>
+					</div>
 				)}
 			</div>
 		);

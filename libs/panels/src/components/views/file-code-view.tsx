@@ -1,4 +1,4 @@
-import { CodeEditor } from "@semoss/ui/code-editor";
+import { CodeEditor } from "@semoss/ui/next";
 import { useFileBuffer } from "../../hooks/use-file-buffer";
 import { useFilePanel } from "../../hooks/use-file-panel";
 import { useFileViewControls } from "../../hooks/use-file-view-controls";
@@ -31,7 +31,6 @@ export const FileCodeView = ({ config, rename, onControls }: FileViewProps) => {
 		<div className="relative size-full">
 			<CodeEditor
 				className="size-full"
-				frameClassName="rounded-none border-none"
 				code={buffer.content}
 				disabled={panel.readOnly}
 				language={getCodeEditorLanguage(config.path)}

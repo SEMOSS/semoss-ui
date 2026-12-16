@@ -1,7 +1,6 @@
 import { useMemo } from "react";
-import { useTranslation } from "@semoss/i18n";
 import { parseUserInputRequest } from "@semoss/sdk";
-import { LocalizedAgentUserInputCard } from "@semoss/shared";
+import { AgentUserInputCard } from "@semoss/ui/next";
 import { useAssistant } from "@/hooks/use-assistant";
 import type { BuildPendingAction, BuildRun } from "@/stores/assistant";
 
@@ -27,23 +26,20 @@ export const AssistantUserInputCard = ({
 	run,
 	action,
 }: AssistantUserInputCardProps) => {
-	const { t } = useTranslation("mcp");
 	const respondUserInput = useAssistant((state) => state.respondUserInput);
 	const request = useMemo(() => parseUserInputRequest(action), [action]);
 
 	if (!request) {
 		return (
-			<div className="border-border bg-card text-destructive rounded-lg border p-3 text-xs">
-				{t("userInput.invalidRequest", {
-					defaultValue:
-						"The assistant sent an invalid input request and it cannot be displayed.",
-				})}
+			<div className="rounded-lg border border-border bg-card p-3 text-destructive text-xs">
+				The assistant sent an invalid input request and it cannot be
+				displayed.
 			</div>
 		);
 	}
 
 	return (
-		<LocalizedAgentUserInputCard
+		<AgentUserInputCard
 			request={request}
 			disabled={!action.actionId}
 			onSubmit={(answers) => {

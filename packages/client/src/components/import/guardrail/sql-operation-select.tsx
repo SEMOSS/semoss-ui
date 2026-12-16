@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 import {
+	cn,
 	Select,
 	SelectContent,
 	SelectGroup,
@@ -8,8 +9,7 @@ import {
 	SelectSeparator,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { cn } from "@semoss/ui/utils";
+} from "@semoss/ui/next";
 import { ALL_OPERATIONS, OPERATION_GROUPS } from "./sql-query-policy";
 
 /** Props for {@link SqlOperationSelect}. */
@@ -36,30 +36,7 @@ export const SqlOperationSelect = ({
 	className,
 	...triggerProps
 }: SqlOperationSelectProps) => (
-	<Select
-		items={[
-			{ value: ALL_OPERATIONS, label: "Every operation (*)" },
-			...OPERATION_GROUPS.flatMap((group) => [
-				...(group.operations.some(
-					(operation) => operation !== group.name,
-				)
-					? [
-							{
-								value: group.name,
-								label: `Every ${group.name} operation`,
-							},
-						]
-					: []),
-				...group.operations.map((operation) => ({
-					value: operation,
-					label: operation,
-				})),
-			]),
-		]}
-		value={value}
-		onValueChange={onValueChange}
-		disabled={disabled}
-	>
+	<Select value={value} onValueChange={onValueChange} disabled={disabled}>
 		<SelectTrigger {...triggerProps} className={cn("w-full", className)}>
 			<SelectValue placeholder="Choose an operation" />
 		</SelectTrigger>

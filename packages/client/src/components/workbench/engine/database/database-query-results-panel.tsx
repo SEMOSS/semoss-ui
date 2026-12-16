@@ -1,22 +1,30 @@
 import { AlertCircle, Download, Table2Icon } from "lucide-react";
 import { useState } from "react";
 import { download, useSessionInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Code, CodeContainer } from "@semoss/ui/code";
-import { Spinner } from "@semoss/ui/spinner";
 import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+	Button,
+	Code,
+	CodeContainer,
+	P,
+	Spinner,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { P } from "@semoss/ui/typography";
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+} from "@semoss/ui/next";
 import type {
 	WorkbenchComponent,
 	WorkbenchPanelConfig,
@@ -92,15 +100,9 @@ const DatabaseQueryResultsPanel: WorkbenchComponent = ({ id }) => {
 
 			await download(response.insightId, firstResult.output as string);
 
-			toast.add({
-				type: "success",
-				title: "Successfully exported results",
-			});
+			toast.success("Successfully exported results");
 		} catch (error) {
-			toast.add({
-				type: "error",
-				title: `Failed to export results: ${error}`,
-			});
+			toast.error(`Failed to export results: ${error}`);
 		} finally {
 			setExportingStatement(null);
 		}
@@ -129,44 +131,41 @@ const DatabaseQueryResultsPanel: WorkbenchComponent = ({ id }) => {
 				)}
 				{result && result.type === "TABLE" && (
 					<div className="h-full w-full overflow-hidden">
-						<div className="border-border h-full w-full overflow-auto rounded-md border">
-							<Table>
-								<TableHeader className="bg-secondary sticky top-0 z-10">
-									<TableRow>
-										{result.output.headers.map((header) => (
-											<TableHead key={header}>
-												{header}
-											</TableHead>
-										))}
-									</TableRow>
-								</TableHeader>
-								<TableBody>
-									{result.output.values.map((row, rowIdx) => (
-										// biome-ignore lint/suspicious/noArrayIndexKey: table rows have no natural unique key
-										<TableRow key={rowIdx}>
-											{(row as unknown[]).map(
-												(cell, cellIdx) => (
-													<TableCell
-														key={
-															result.output
-																.headers[
-																cellIdx
-															]
-														}
-													>
-														{String(cell ?? "")}
-													</TableCell>
-												),
-											)}
-										</TableRow>
+						<Table wrapperClassName="h-full w-full rounded-md border border-border overflow-auto">
+							<TableHeader className="sticky top-0 z-10 bg-secondary">
+								<TableRow>
+									{result.output.headers.map((header) => (
+										<TableHead key={header}>
+											{header}
+										</TableHead>
 									))}
-								</TableBody>
-							</Table>
-						</div>
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{result.output.values.map((row, rowIdx) => (
+									// biome-ignore lint/suspicious/noArrayIndexKey: table rows have no natural unique key
+									<TableRow key={rowIdx}>
+										{(row as unknown[]).map(
+											(cell, cellIdx) => (
+												<TableCell
+													key={
+														result.output.headers[
+															cellIdx
+														]
+													}
+												>
+													{String(cell ?? "")}
+												</TableCell>
+											),
+										)}
+									</TableRow>
+								))}
+							</TableBody>
+						</Table>
 					</div>
 				)}
 				{result && result.type === "MESSAGE" && (
-					<div className="flex h-full w-full flex-col items-center justify-center overflow-auto px-2 text-sm whitespace-pre-wrap">
+					<div className="flex h-full w-full flex-col items-center justify-center overflow-auto whitespace-pre-wrap px-2 text-sm">
 						{result.message}
 					</div>
 				)}
@@ -233,39 +232,35 @@ const DatabaseQueryResultsPanel: WorkbenchComponent = ({ id }) => {
 				data-testid="query-results-footer"
 			>
 				{result && result.type === "TABLE" && canExport && (
-					<Tooltip>
-						<TooltipTrigger
-							render={
-								<span
-									className="inline-flex"
-									tabIndex={
-										exportingStatement !== null
-											? 0
-											: undefined
-									}
-								/>
-							}
-						>
-							<Button
-								disabled={exportingStatement !== null}
-								variant="outline"
-								size="icon-sm"
-								onClick={() =>
-									handleExportToCsvClick(
-										result.query,
-										result.raw,
-										0,
-									)
+					<Tooltip disableHoverableContent={false}>
+						<TooltipTrigger asChild>
+							<span
+								className="inline-flex"
+								tabIndex={
+									exportingStatement !== null ? 0 : undefined
 								}
-								aria-label="Export query results"
-								data-testid="query-results-export-btn"
 							>
-								{exportingStatement === 0 ? (
-									<Spinner />
-								) : (
-									<Download aria-hidden />
-								)}
-							</Button>
+								<Button
+									disabled={exportingStatement !== null}
+									variant="outline"
+									size="icon-sm"
+									onClick={() =>
+										handleExportToCsvClick(
+											result.query,
+											result.raw,
+											0,
+										)
+									}
+									aria-label="Export query results"
+									data-testid="query-results-export-btn"
+								>
+									{exportingStatement === 0 ? (
+										<Spinner />
+									) : (
+										<Download aria-hidden />
+									)}
+								</Button>
+							</span>
 						</TooltipTrigger>
 						<TooltipContent>
 							{exportingStatement !== null
@@ -277,7 +272,7 @@ const DatabaseQueryResultsPanel: WorkbenchComponent = ({ id }) => {
 				<div className="flex flex-1">&nbsp;</div>
 				<div className="flex items-center gap-4">
 					{result && (
-						<P className="text-xs font-medium">
+						<P className="font-medium text-xs">
 							Total execution time:{" "}
 							<span className="text-foreground">
 								{result.timeToRun || 0}ms

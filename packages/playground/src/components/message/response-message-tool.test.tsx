@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { ToolStore } from "@/stores/tool/tool.store";
 import { ResponseMessageTool } from "./response-message-tool";
@@ -11,17 +10,12 @@ const mocks = vi.hoisted(() => ({
 	isSidebarActive: false,
 }));
 vi.mock("@semoss/i18n", () => ({
-	useTranslation: () => ({
-		t: (key: string) => key,
-		i18n: { dir: () => "ltr" },
-	}),
+	useTranslation: () => ({ t: (key: string) => key }),
 }));
-vi.mock("@semoss/ui/hooks/use-mobile", () => ({
+vi.mock("@semoss/ui/next", async (original) => ({
+	...(await original<typeof import("@semoss/ui/next")>()),
 	useIsMobile: () => mocks.isMobile,
-}));
-vi.mock("@semoss/ui/toast", async (original) => ({
-	...(await original<typeof import("@semoss/ui/toast")>()),
-	toast: { add: mocks.error },
+	toast: { error: mocks.error },
 }));
 vi.mock("@semoss/shared", async (original) => ({
 	...(await original<typeof import("@semoss/shared")>()),
@@ -251,10 +245,7 @@ test("keeps cancellation on its owning lifecycle and retains a failed tool for r
 	const { rerender } = render(<ResponseMessageTool tool={tool} />);
 	fireEvent.click(screen.getByRole("button", { name: "actions.cancel" }));
 	await waitFor(() =>
-		expect(mocks.error).toHaveBeenCalledWith({
-			type: "error",
-			title: "Cancel failed",
-		}),
+		expect(mocks.error).toHaveBeenCalledWith("Cancel failed"),
 	);
 	expect(tool.closeTool).not.toHaveBeenCalled();
 	expect(tool.message.saveToolExecution).toHaveBeenCalledWith(
@@ -274,8 +265,9 @@ test("keeps approval parameters visible and rejects through the existing agent d
 	fireEvent.change(screen.getByLabelText("Approval parameters"), {
 		target: { value: "Edited request" },
 	});
-	await userEvent.click(
+	fireEvent.keyDown(
 		screen.getByRole("button", { name: "activity.actions" }),
+		{ key: "Enter" },
 	);
 	fireEvent.click(
 		await screen.findByRole("menuitem", { name: "actions.cancel" }),
@@ -303,7 +295,7 @@ test("inline folder tools retain their approval card inside the compact activity
 		parameters: { path: "draft.md", content: "Draft content" },
 		room: {
 			...base.room,
-			chatTools: { approveChatTool, chatToolDefinitions: [] },
+			chatTools: { approveChatTool },
 		},
 	} as unknown as ToolStore;
 	render(<ResponseMessageTool tool={tool} />);

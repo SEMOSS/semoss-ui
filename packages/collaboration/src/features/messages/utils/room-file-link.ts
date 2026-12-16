@@ -15,7 +15,9 @@ export function parseNoteLink(url: string): { path: string } | null {
 	const link = parseRelativePath(
 		url.slice(NOTE_SCHEME.length).replace(/^\/+/, ""),
 	);
-	return link?.path.endsWith(".md") ? { path: link.path.slice(1) } : null;
+	return link && link.path.endsWith(".md")
+		? { path: link.path.slice(1) }
+		: null;
 }
 
 /** Decode one room-relative filename without introducing traversal or another scope. */

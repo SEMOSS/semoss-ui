@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Spinner } from "@semoss/ui/spinner";
+import { Alert, AlertDescription, Button, Spinner } from "@semoss/ui/next";
 
 /** Props for {@link ToolApprovalActions}. */
 interface ToolApprovalActionsProps {

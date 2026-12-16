@@ -1,11 +1,7 @@
 import { ChevronDownIcon, FolderIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button } from "@semoss/ui/button";
-import { Checkbox } from "@semoss/ui/checkbox";
-import { Spinner } from "@semoss/ui/spinner";
-import { Muted } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { Button, Checkbox, cn, Muted, Spinner } from "@semoss/ui/next";
 import { getConnectorErrorKey } from "../core/connector-pixel";
 import { getMailFolderLabel } from "./mail.folders";
 import type { MailFolder } from "./mail.types";

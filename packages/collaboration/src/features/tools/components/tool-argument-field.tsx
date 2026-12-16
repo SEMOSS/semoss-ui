@@ -1,13 +1,15 @@
 import { useId } from "react";
-import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
-import { Input } from "@semoss/ui/input";
 import {
+	Field,
+	FieldDescription,
+	FieldLabel,
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 import type { ToolProperty } from "../api/use-tool-definition";
 
 interface ToolArgumentFieldProps {
@@ -41,13 +43,6 @@ export function ToolArgumentField({
 			</FieldLabel>
 			{options ? (
 				<Select
-					items={[
-						{ value: "unset", label: "Not set" },
-						...options.map((option) => ({
-							value: `value:${option}`,
-							label: option || "Empty text",
-						})),
-					]}
 					value={
 						value === undefined ? "unset" : `value:${String(value)}`
 					}

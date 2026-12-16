@@ -1,6 +1,6 @@
 {
 	"$schema": "https://ui.shadcn.com/schema.json",
-	"style": "base-vega",
+	"style": "new-york",
 	"rsc": false,
 	"tsx": true,
 	"tailwind": {
@@ -11,11 +11,11 @@
 		"prefix": ""
 	},
 	"aliases": {
-		"components": "@/components",
+		"components": "@/next",
 		"utils": "@/lib/utils",
 		"hooks": "@/hooks",
 		"lib": "@/lib",
-		"ui": "@/components"
+		"ui": "@/next"
 	},
 	"iconLibrary": "lucide"
 }

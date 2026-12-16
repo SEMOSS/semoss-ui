@@ -2,8 +2,12 @@ import { BracesIcon, HammerIcon, PanelBottomIcon } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import type { FC } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button } from "@semoss/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Button,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import type {
 	WorkbenchPanelConfig,
 	WorkbenchPanelProps,
@@ -51,50 +55,46 @@ const RoomToolControls: FC<WorkbenchPanelProps> = observer(({ id }) => {
 		<>
 			{!tool.json.server_tool && (
 				<Tooltip>
-					<TooltipTrigger
-						render={
-							<Button
-								type="button"
-								size="icon-sm"
-								variant="ghost"
-								className={WORKBENCH_STYLES.chromeButton}
-								aria-label={t("actions.showDetails")}
-								aria-pressed={showsDetails}
-								onClick={(e) => {
-									e.stopPropagation();
-									setConfig({ showsDetails: !showsDetails });
-								}}
-							/>
-						}
-					>
-						<BracesIcon
-							aria-hidden
-							className={WORKBENCH_STYLES.chromeIcon}
-						/>
-					</TooltipTrigger>
-					<TooltipContent>{t("actions.showDetails")}</TooltipContent>
-				</Tooltip>
-			)}
-			<Tooltip>
-				<TooltipTrigger
-					render={
+					<TooltipTrigger asChild>
 						<Button
 							type="button"
 							size="icon-sm"
 							variant="ghost"
 							className={WORKBENCH_STYLES.chromeButton}
-							aria-label={t("actions.openInline")}
+							aria-label={t("actions.showDetails")}
+							aria-pressed={showsDetails}
 							onClick={(e) => {
 								e.stopPropagation();
-								tool.openTool("inline");
+								setConfig({ showsDetails: !showsDetails });
 							}}
+						>
+							<BracesIcon
+								aria-hidden
+								className={WORKBENCH_STYLES.chromeIcon}
+							/>
+						</Button>
+					</TooltipTrigger>
+					<TooltipContent>{t("actions.showDetails")}</TooltipContent>
+				</Tooltip>
+			)}
+			<Tooltip>
+				<TooltipTrigger asChild>
+					<Button
+						type="button"
+						size="icon-sm"
+						variant="ghost"
+						className={WORKBENCH_STYLES.chromeButton}
+						aria-label={t("actions.openInline")}
+						onClick={(e) => {
+							e.stopPropagation();
+							tool.openTool("inline");
+						}}
+					>
+						<PanelBottomIcon
+							aria-hidden
+							className={WORKBENCH_STYLES.chromeIcon}
 						/>
-					}
-				>
-					<PanelBottomIcon
-						aria-hidden
-						className={WORKBENCH_STYLES.chromeIcon}
-					/>
+					</Button>
 				</TooltipTrigger>
 				<TooltipContent>{t("actions.openInline")}</TooltipContent>
 			</Tooltip>

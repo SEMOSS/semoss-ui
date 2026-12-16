@@ -9,13 +9,14 @@ import {
 	useSessionInsight,
 } from "@semoss/sdk/react";
 import type { Project } from "@semoss/shared";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
-import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { Muted } from "@semoss/ui/typography";
+import {
+	Button,
+	Muted,
+	Spinner,
+	toast,
+	useDebouncedValue,
+	useInfiniteScroll,
+} from "@semoss/ui/next";
 import { setProjectFavorite, setProjectGlobal } from "@/api/projects";
 import { SystemAppGridItem } from "@/components/app/system-app-grid-item";
 import { CatalogFilterBox } from "@/components/catalog/catalog-filter-box";
@@ -328,7 +329,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 			getFavoriteProjects.refresh();
 		} catch (error) {
 			console.error(error);
-			toast.add({ type: "error", title: "Error updating global status" });
+			toast.error("Error updating global status");
 		}
 	};
 
@@ -349,10 +350,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 			getProjects.reset();
 		} catch (error) {
 			console.error(error);
-			toast.add({
-				type: "error",
-				title: "Error updating favorite status",
-			});
+			toast.error("Error updating favorite status");
 		}
 	};
 
@@ -385,22 +383,18 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 			const output = response.pixelReturn?.[0]?.output;
 
 			if (operationType.indexOf("ERROR") === -1) {
-				toast.add({
-					type: "success",
-					title: `Successfully deleted ${projectToDelete.project_display_name || projectToDelete.project_name}`,
-				});
+				toast.success(
+					`Successfully deleted ${projectToDelete.project_display_name || projectToDelete.project_name}`,
+				);
 				resetScroll();
 				getFavoriteProjects.refresh();
 				getProjects.reset();
 				setFilterKey((prev) => prev + 1);
 			} else {
-				toast.add({
-					type: "error",
-					title: String(output || "Failed to delete"),
-				});
+				toast.error(String(output || "Failed to delete"));
 			}
 		} catch (error) {
-			toast.add({ type: "error", title: String(error) });
+			toast.error(String(error));
 		} finally {
 			setIsDeletingProject(false);
 			setProjectToDelete(null);
@@ -434,7 +428,9 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 					type === "AUTOMATION" ? (
 						<span className="flex items-center gap-2">
 							{config.name} Catalog
-							<Badge variant="outline">BETA</Badge>
+							<span className="ms-1 self-center rounded border px-1 py-0.5 font-semibold text-[9px] leading-none">
+								BETA
+							</span>
 						</span>
 					) : (
 						`${config.name} Catalog`
@@ -452,12 +448,12 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 							variant="default"
 							aria-label={`Add ${config.name}`}
 							data-testid="ProjectPage-create-new-app-btn"
-							render={<Link to={config.createPath} />}
-							nativeButton={false}
-							role="link"
+							asChild
 						>
-							<Plus className="size-4" />
-							Add {config.name}
+							<Link to={config.createPath}>
+								<Plus className="size-4" />
+								Add {config.name}
+							</Link>
 						</Button>
 					) : null
 				}
@@ -554,7 +550,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 						{/* Bookmarked Section */}
 						{getFavoriteProjects.data.length > 0 && (
 							<>
-								<p className="text-sm font-medium">
+								<p className="font-medium text-sm">
 									Bookmarked
 								</p>
 								<CatalogGrid variant={gridStyle}>
@@ -589,7 +585,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 						{/* All Section Label */}
 						{Object.entries(metaFilters).length === 0 &&
 							nonBookmarked.length > 0 && (
-								<p className="text-sm font-medium">
+								<p className="font-medium text-sm">
 									All {config.name}s
 								</p>
 							)}

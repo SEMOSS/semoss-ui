@@ -5,9 +5,13 @@ import {
 	type NotebookHandle,
 	type NotebookState,
 } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
-import { CodeEditor } from "@semoss/ui/code-editor";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Button,
+	CodeEditor,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { useFileBuffer } from "../../hooks/use-file-buffer";
 import { useFilePanel } from "../../hooks/use-file-panel";
 import { useFileViewControls } from "../../hooks/use-file-view-controls";
@@ -128,7 +132,6 @@ export const FileNotebookView = ({
 	const body =
 		viewMode === "raw" ? (
 			<CodeEditor
-				frameClassName="rounded-none border-0"
 				className="size-full"
 				code={buffer.content}
 				disabled={panel.readOnly}
@@ -147,50 +150,49 @@ export const FileNotebookView = ({
 				}}
 			/>
 		) : (
-			<div className="bg-background flex size-full flex-col overflow-hidden">
-				<div className="border-border flex shrink-0 items-center justify-end gap-2 border-b px-2 py-1">
+			<div className="flex size-full flex-col overflow-hidden bg-background">
+				<div className="flex shrink-0 items-center justify-end gap-2 border-border border-b px-2 py-1">
 					{notebookState.isRunning ? (
 						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										type="button"
-										variant="ghost"
-										size="sm"
-										className="text-destructive hover:text-destructive"
-										onClick={() =>
-											void notebookRef.current?.interrupt()
-										}
-										aria-label="Stop notebook"
+							<TooltipTrigger asChild>
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									className="text-destructive hover:text-destructive"
+									onClick={() =>
+										void notebookRef.current?.interrupt()
+									}
+									aria-label="Stop notebook"
+								>
+									<SquareIcon
+										aria-hidden
+										className="size-3"
 									/>
-								}
-							>
-								<SquareIcon aria-hidden className="size-3" />
-								Stop
+									Stop
+								</Button>
 							</TooltipTrigger>
 							<TooltipContent>Stop notebook</TooltipContent>
 						</Tooltip>
 					) : (
 						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										type="button"
-										variant="ghost"
-										size="sm"
-										disabled={
-											!notebookState.hasCodeCells ||
-											panel.isBusy
-										}
-										onClick={() =>
-											void notebookRef.current?.runAll()
-										}
-										aria-label="Run all notebook cells"
-									/>
-								}
-							>
-								<PlayIcon aria-hidden className="size-3" />
-								Run
+							<TooltipTrigger asChild>
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									disabled={
+										!notebookState.hasCodeCells ||
+										panel.isBusy
+									}
+									onClick={() =>
+										void notebookRef.current?.runAll()
+									}
+									aria-label="Run all notebook cells"
+								>
+									<PlayIcon aria-hidden className="size-3" />
+									Run
+								</Button>
 							</TooltipTrigger>
 							<TooltipContent>Run all</TooltipContent>
 						</Tooltip>

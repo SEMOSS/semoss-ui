@@ -18,8 +18,7 @@ import {
 	type Paths,
 	type PathValue,
 } from "@semoss/renderer";
-import { Button } from "@semoss/ui/button";
-import { Input } from "@semoss/ui/input";
+import { Button, Input } from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { BaseSettingSection } from "../BaseSettingSection";
 

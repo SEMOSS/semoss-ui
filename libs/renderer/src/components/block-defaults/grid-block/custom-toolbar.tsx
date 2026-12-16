@@ -1,6 +1,11 @@
 import { FileDown } from "lucide-react";
-import { Button } from "@semoss/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Button,
+	Tooltip,
+	TooltipContent,
+	TooltipProvider,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 
 interface CustomToolbarProps {
 	frameName?: string;
@@ -14,21 +19,17 @@ export const CustomToolbar = ({
 	return (
 		<div className="flex items-center gap-2 border-b px-2 py-2">
 			<div style={{ flex: 1 }} />
-			<Tooltip>
-				<TooltipTrigger
-					render={
-						<Button
-							variant="ghost"
-							size="sm"
-							onClick={onExportCsv}
-						/>
-					}
-				>
-					<FileDown className="mr-1.5 size-4" />
-					Export
-				</TooltipTrigger>
-				<TooltipContent>Export CSV</TooltipContent>
-			</Tooltip>
+			<TooltipProvider>
+				<Tooltip>
+					<TooltipTrigger asChild>
+						<Button variant="ghost" size="sm" onClick={onExportCsv}>
+							<FileDown className="mr-1.5 size-4" />
+							Export
+						</Button>
+					</TooltipTrigger>
+					<TooltipContent>Export CSV</TooltipContent>
+				</Tooltip>
+			</TooltipProvider>
 		</div>
 	);
 };

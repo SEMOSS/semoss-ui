@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/form";
+import { z } from "@semoss/ui/next";
 
 const unknownRecordSchema = z.record(z.string(), z.unknown());
 
@@ -98,7 +98,6 @@ export const roomMessagePartSchema = z.discriminatedUnion("type", [
 	toolResultPartSchema,
 ]);
 
-/** One validated part of a room message. */
 export type ValidatedRoomMessagePart = z.infer<typeof roomMessagePartSchema>;
 
 /** Normalize reactor uppercase row columns before validating the message. */
@@ -171,8 +170,6 @@ export const roomMessageSchema = z.preprocess(
 		.catchall(z.unknown()),
 );
 
-/** One validated room message. */
 export type ValidatedRoomMessage = z.infer<typeof roomMessageSchema>;
 
-/** Validates the message list of a room. */
 export const playgroundMessagesSchema = z.array(roomMessageSchema);

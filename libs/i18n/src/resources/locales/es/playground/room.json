@@ -137,6 +137,7 @@
 		"chat": "Chat",
 		"workspace": "Espacio de trabajo",
 		"toolsLocked": "No se pueden cambiar las herramientas mientras se genera una respuesta.",
+		"toolsHint": "Las selecciones se aplican a tu próximo mensaje.",
 		"moreActions": "Más acciones",
 		"prompts": "Prompts",
 		"removeFile": "Eliminar {{name}}",

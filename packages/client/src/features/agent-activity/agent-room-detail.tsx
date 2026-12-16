@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import type { AgentRunRoom, AgentRunRoomClosure } from "@/api/agent-runs";
 import {
@@ -187,10 +187,7 @@ export const AgentRoomDetail = ({
 			if (read === latestRead.current) {
 				setLoadError(message);
 			}
-			toast.add({
-				type: "error",
-				title: `Error refreshing agent runs: ${message}`,
-			});
+			toast.error(`Error refreshing agent runs: ${message}`);
 			return null;
 		} finally {
 			setIsRefreshing(false);
@@ -210,13 +207,11 @@ export const AgentRoomDetail = ({
 		const inProgress = runDetails.filter((run) =>
 			isActiveStatus(run.status),
 		).length;
-		toast.add({
-			type: "success",
-			title:
-				inProgress > 0
-					? `Refreshed - ${label}, ${inProgress} still in progress`
-					: `Refreshed - ${label}`,
-		});
+		toast.success(
+			inProgress > 0
+				? `Refreshed - ${label}, ${inProgress} still in progress`
+				: `Refreshed - ${label}`,
+		);
 	};
 
 	const handleClosed = (closure: AgentRunRoomClosure) => {

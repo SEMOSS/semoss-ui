@@ -8,10 +8,7 @@ import {
 	getValueByPath,
 	type PathValue,
 } from "@semoss/renderer";
-import { Button } from "@semoss/ui/button";
-import { Input } from "@semoss/ui/input";
-import { Slider } from "@semoss/ui/slider";
-import { Switch } from "@semoss/ui/switch";
+import { Button, Input, Slider, Switch } from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 //Changing the X axis styling like title, rotate and changing the labels

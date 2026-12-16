@@ -1,7 +1,6 @@
 import { observer } from "mobx-react-lite";
 import { type CSSProperties, useEffect } from "react";
-import { Checkbox } from "@semoss/ui/checkbox";
-import { useDebouncedCallback } from "@semoss/ui/hooks/use-debounced-callback";
+import { Checkbox, useDebouncedCallback } from "@semoss/ui/next";
 import { useBlock } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 

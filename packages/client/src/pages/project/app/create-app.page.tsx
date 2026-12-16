@@ -11,9 +11,10 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-} from "@semoss/ui/breadcrumb";
-import { Button } from "@semoss/ui/button";
-import { H4, P } from "@semoss/ui/typography";
+	Button,
+	H4,
+	P,
+} from "@semoss/ui/next";
 import { NewAppModal } from "@/components/app/new-app-modal";
 import { LandingHeader } from "@/components/landing/landing-header";
 import { UploadProjectDialog } from "@/components/project/upload-project-dialog";
@@ -71,8 +72,8 @@ export const CreateAppPage = () => {
 				<Breadcrumb>
 					<BreadcrumbList>
 						<BreadcrumbItem>
-							<BreadcrumbLink render={<Link to="../" />}>
-								App Catalog
+							<BreadcrumbLink asChild>
+								<Link to="../">App Catalog</Link>
 							</BreadcrumbLink>
 						</BreadcrumbItem>
 						<BreadcrumbSeparator>
@@ -127,7 +128,7 @@ export const CreateAppPage = () => {
 						Upload
 					</Button>
 				</div>
-				<P className="text-muted-foreground mb-3">
+				<P className="mb-3 text-muted-foreground">
 					In a platform where data drives decisions, apps are how data
 					come to life. Whether you're a developer, data engineer, or
 					product owner, this page helps you build, organize, and

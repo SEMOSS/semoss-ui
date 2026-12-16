@@ -1,6 +1,5 @@
 import type { PermissionChange } from "@semoss/sdk";
-import { Badge } from "@semoss/ui/badge";
-import { cn } from "@semoss/ui/utils";
+import { Badge, cn } from "@semoss/ui/next";
 import { AccessIdentity, type AccessIdentityCategory } from "./access-identity";
 
 /** What each action is called, and the token that colors it */
@@ -69,7 +68,7 @@ export const ReviewChangeRow = ({
 					email={email}
 				>
 					{where ? (
-						<span className="text-muted-foreground truncate text-xs">
+						<span className="truncate text-muted-foreground text-xs">
 							{where}
 						</span>
 					) : null}

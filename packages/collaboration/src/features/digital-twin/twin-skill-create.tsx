@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -10,15 +11,13 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@semoss/ui/dialog";
-import {
 	Form,
 	FormInput,
 	FormTextarea,
+	Spinner,
 	useForm,
 	zodResolver,
-} from "@semoss/ui/form";
-import { Spinner } from "@semoss/ui/spinner";
+} from "@semoss/ui/next";
 import type { CatalogSkill } from "@/features/routines/custom-routine-schema";
 import {
 	createTwinSkill,
@@ -67,22 +66,26 @@ export function TwinSkillCreate({ disabled, onCreated }: TwinSkillCreateProps) {
 	};
 	return (
 		<Dialog open={isOpen} onOpenChange={handleOpenChange}>
-			<DialogTrigger
-				render={
-					<Button
-						type="button"
-						size="sm"
-						variant="outline"
-						disabled={disabled}
-						className="pointer-coarse:min-h-11"
-					/>
-				}
-			>
-				Create skill
+			<DialogTrigger asChild>
+				<Button
+					type="button"
+					size="sm"
+					variant="outline"
+					disabled={disabled}
+					className="pointer-coarse:min-h-11"
+				>
+					Create skill
+				</Button>
 			</DialogTrigger>
 			<DialogContent
 				className="max-h-dvh overflow-y-auto sm:max-w-2xl"
 				showCloseButton={!isSubmitting}
+				onEscapeKeyDown={(event) => {
+					if (isSubmitting) event.preventDefault();
+				}}
+				onInteractOutside={(event) => {
+					if (isSubmitting) event.preventDefault();
+				}}
 				// Portalled form events still bubble to the twin's form in the React tree.
 				onSubmit={(event) => event.stopPropagation()}
 			>

@@ -11,25 +11,23 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
 import type { ConnectorBrand } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
+	cn,
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
-import {
+	Muted,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { Toggle } from "@semoss/ui/toggle";
-import { Muted } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+	Spinner,
+	Toggle,
+	toast,
+} from "@semoss/ui/next";
 import { ConnectorIconButton } from "../components/connector-icon-button";
 import { ConnectorItemAvatar } from "../components/connector-item-avatar";
 import { ConnectorItemRow } from "../components/connector-item-row";
@@ -111,10 +109,10 @@ const RECEIVED_OPTIONS = [
 	{ days: 365, labelKey: "mail.receivedYear" },
 ] as const;
 
-// On a page a toggle is a chip, and one that is on wears the selection ring on its border and a muted fill: the accent
+// On a page a toggle is a chip, and one that is on wears the primary color on its border and a fill: the accent
 // fill a toggle has is about 1:1 against a pale page, so it cannot say on from off there.
 const PAGE_TOGGLE_CLASS =
-	"border border-input bg-background data-pressed:border-ring data-pressed:bg-muted data-pressed:text-foreground";
+	"border border-input bg-background data-[state=on]:border-primary data-[state=on]:bg-primary/10 data-[state=on]:text-foreground";
 
 /** The conversations offered for review, with an optional read of the same scope below the selected folders. */
 export interface MailSelectAll extends MailThreadListing {
@@ -410,10 +408,9 @@ export const MailboxView = (props: MailboxViewProps) => {
 			}
 		} catch (error) {
 			const info = classifyConnectorError(error);
-			toast.add({
-				type: "error",
-				title: t(getConnectorErrorKey(info), { message: info.message }),
-			});
+			toast.error(
+				t(getConnectorErrorKey(info), { message: info.message }),
+			);
 		} finally {
 			setIsSelectingAll(false);
 		}
@@ -458,12 +455,9 @@ export const MailboxView = (props: MailboxViewProps) => {
 		} catch (cause) {
 			if (!controller.signal.aborted) {
 				const error = classifyConnectorError(cause);
-				toast.add({
-					type: "error",
-					title: t(getConnectorErrorKey(error), {
-						message: error.message,
-					}),
-				});
+				toast.error(
+					t(getConnectorErrorKey(error), { message: error.message }),
+				);
 			}
 		} finally {
 			if (checkedFoldersRead.current === controller) {
@@ -558,16 +552,14 @@ export const MailboxView = (props: MailboxViewProps) => {
 						/>
 						{presentation === "compact" ? (
 							<DropdownMenu>
-								<DropdownMenuTrigger
-									render={
-										<Button
-											variant="outline"
-											size="sm"
-											className="h-8 text-xs shadow-none"
-										/>
-									}
-								>
-									{t("mail.filters")}
+								<DropdownMenuTrigger asChild>
+									<Button
+										variant="outline"
+										size="sm"
+										className="h-8 text-xs shadow-none"
+									>
+										{t("mail.filters")}
+									</Button>
 								</DropdownMenuTrigger>
 								<DropdownMenuContent align="end">
 									<DropdownMenuCheckboxItem
@@ -632,14 +624,9 @@ export const MailboxView = (props: MailboxViewProps) => {
 							</div>
 							<Select
 								value={String(sinceDays)}
-								items={RECEIVED_OPTIONS.map((option) => ({
-									value: String(option.days),
-									label: t(option.labelKey),
-								}))}
-								onValueChange={(value) => {
-									if (value !== null)
-										setSinceDays(Number(value));
-								}}
+								onValueChange={(value) =>
+									setSinceDays(Number(value))
+								}
 							>
 								<SelectTrigger
 									size="sm"

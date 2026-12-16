@@ -1,12 +1,13 @@
 import { Copy } from "lucide-react";
-import { Avatar, AvatarFallback } from "@semoss/ui/avatar";
-import { Button } from "@semoss/ui/button";
 import {
+	Avatar,
+	AvatarFallback,
+	Button,
 	HoverCard,
 	HoverCardContent,
 	HoverCardTrigger,
-} from "@semoss/ui/hover-card";
-import { toast } from "@semoss/ui/toast";
+	toast,
+} from "@semoss/ui/next";
 
 interface UserPopoverProps {
 	user: { id: string; name: string; email: string } | null;
@@ -16,7 +17,7 @@ interface UserPopoverProps {
 export const UserPopover = ({ user, children }: UserPopoverProps) => {
 	const handleCopy = (text: string) => {
 		navigator.clipboard.writeText(text);
-		toast.add({ type: "success", title: "Copied to clipboard" });
+		toast.success("Copied to clipboard");
 	};
 
 	if (!user) {
@@ -24,13 +25,9 @@ export const UserPopover = ({ user, children }: UserPopoverProps) => {
 	}
 
 	return (
-		<HoverCard>
-			<HoverCardTrigger
-				delay={300}
-				closeDelay={150}
-				render={<span style={{ display: "inline-flex" }} />}
-			>
-				{children}
+		<HoverCard openDelay={300} closeDelay={150}>
+			<HoverCardTrigger asChild>
+				<span style={{ display: "inline-flex" }}>{children}</span>
 			</HoverCardTrigger>
 			<HoverCardContent
 				side="right"
@@ -45,7 +42,7 @@ export const UserPopover = ({ user, children }: UserPopoverProps) => {
 						</AvatarFallback>
 					</Avatar>
 					<div className="flex flex-col gap-1">
-						<p className="text-sm font-medium">{user.name}</p>
+						<p className="font-medium text-sm">{user.name}</p>
 						<div className="flex items-center gap-1">
 							<p className="text-muted-foreground text-xs">
 								ID: {user.id}

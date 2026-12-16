@@ -1,10 +1,13 @@
 import { Check, Plus, X } from "lucide-react";
 import { useId, useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { z } from "@semoss/ui/form";
-import { Input } from "@semoss/ui/input";
-import { Label } from "@semoss/ui/label";
-import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import {
+	Button,
+	Input,
+	Label,
+	ToggleGroup,
+	ToggleGroupItem,
+	z,
+} from "@semoss/ui/next";
 import type { ChoiceStep as ChoiceStepData } from "../api/persona-interview";
 import { PRESSED_CLASS } from "./pressed";
 
@@ -53,7 +56,7 @@ export function ChoiceStep({ step, initial, onChange }: ChoiceStepProps) {
 	return (
 		<div className="flex min-w-0 flex-col gap-4">
 			<ToggleGroup
-				multiple
+				type="multiple"
 				variant="outline"
 				spacing={2}
 				aria-label={step.title}
@@ -82,7 +85,7 @@ export function ChoiceStep({ step, initial, onChange }: ChoiceStepProps) {
 								) : (
 									<Check
 										aria-hidden="true"
-										className="text-chart-5"
+										className="text-primary"
 									/>
 								))}
 							{option}
@@ -98,7 +101,7 @@ export function ChoiceStep({ step, initial, onChange }: ChoiceStepProps) {
 					{own.map((text) => (
 						<li
 							key={text}
-							className="border-ring bg-ring/10 flex min-w-0 items-center gap-1 rounded-md border py-1 ps-3 pe-1 text-sm wrap-anywhere"
+							className="border-primary bg-primary/10 flex min-w-0 items-center gap-1 rounded-md border py-1 ps-3 pe-1 text-sm wrap-anywhere"
 						>
 							{text}
 							<Button

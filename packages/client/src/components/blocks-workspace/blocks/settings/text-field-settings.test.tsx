@@ -188,15 +188,10 @@ describe("text field settings", () => {
 			fireEvent.keyDown(screen.getByRole("combobox", { name: path }), {
 				key: "ArrowDown",
 			});
-			const falseOption = await screen.findByRole("option", {
-				name: "False",
-			});
-			fireEvent.pointerDown(falseOption);
-			fireEvent.mouseDown(falseOption);
-			fireEvent.pointerUp(falseOption);
-			fireEvent.mouseUp(falseOption);
-			fireEvent.click(falseOption);
-			await waitFor(() => expect(data[path]).toBe(false));
+			fireEvent.click(
+				await screen.findByRole("option", { name: "False" }),
+			);
+			expect(data[path]).toBe(false);
 			expect(setData).toHaveBeenCalledWith(path, false);
 		},
 	);
@@ -265,7 +260,7 @@ describe("text field settings", () => {
 			/>,
 		);
 		fireEvent.click(screen.getByRole("combobox", { name: "Loading" }));
-		expect(screen.getByText("No matching references.")).toBeInTheDocument();
+		expect(screen.getByText("No matching references.")).toBeVisible();
 		expect(screen.queryByRole("option")).not.toBeInTheDocument();
 		expect(setData).not.toHaveBeenCalled();
 	});

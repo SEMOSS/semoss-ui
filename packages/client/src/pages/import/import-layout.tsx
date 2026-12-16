@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Spinner } from "@semoss/ui/spinner";
+import { Spinner } from "@semoss/ui/next";
 import { StepperContext, type StepperContextType } from "@/contexts";
 
 /**
@@ -73,7 +73,7 @@ export const ImportLayout = (props) => {
 			}}
 		>
 			{isLoading && (
-				<div className="bg-background/60 fixed inset-0 z-50 flex items-center justify-center">
+				<div className="fixed inset-0 z-50 flex items-center justify-center bg-background/60">
 					<Spinner />
 				</div>
 			)}

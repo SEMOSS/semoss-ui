@@ -9,9 +9,11 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useSearchParams } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
-import { Button, buttonVariants } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -19,11 +21,13 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@semoss/ui/dialog";
-import { Skeleton } from "@semoss/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { toast } from "@semoss/ui/toast";
-import { cn } from "@semoss/ui/utils";
+	Skeleton,
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+	toast,
+} from "@semoss/ui/next";
 import { agentImageUrl } from "@/features/agents/api/agent-image";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
@@ -146,21 +150,22 @@ export function TwinSettings() {
 			);
 			return;
 		}
-		toast.add({ type: "success", title: "Persona deleted" });
+		toast.success("Persona deleted");
 		void navigate("/twins", { replace: true });
 	};
 
 	const back = (
-		<Link
-			to="/twins"
-			className={cn(
-				buttonVariants({ variant: "ghost", size: "sm" }),
-				"-ms-2 mb-2 pointer-coarse:min-h-11",
-			)}
+		<Button
+			asChild
+			variant="ghost"
+			size="sm"
+			className="-ms-2 mb-2 pointer-coarse:min-h-11"
 		>
-			<ArrowLeft aria-hidden="true" className="rtl:rotate-180" />
-			Personas
-		</Link>
+			<Link to="/twins">
+				<ArrowLeft aria-hidden="true" className="rtl:rotate-180" />
+				Personas
+			</Link>
+		</Button>
 	);
 	if (agent === undefined || !catalog.skills) {
 		const error = twin.error || catalog.error;
@@ -232,29 +237,27 @@ export function TwinSettings() {
 				</div>
 				<TwinPageCover twinId={twinId} name={name} portrait={imageUrl}>
 					<div className="col-span-full flex flex-wrap items-center gap-2">
-						<Link
-							to={twinChatPath(twinId)}
-							className={cn(
-								buttonVariants({ size: "sm" }),
-								"pointer-coarse:min-h-11",
-							)}
+						<Button
+							asChild
+							size="sm"
+							className="pointer-coarse:min-h-11"
 						>
-							<MessageCircle aria-hidden="true" />
-							Chat
-						</Link>
-						<Link
-							to={twinContentsPath(undefined, twinId)}
-							className={cn(
-								buttonVariants({
-									variant: "outline",
-									size: "sm",
-								}),
-								"bg-card text-card-foreground pointer-coarse:min-h-11",
-							)}
+							<Link to={twinChatPath(twinId)}>
+								<MessageCircle aria-hidden="true" />
+								Chat
+							</Link>
+						</Button>
+						<Button
+							asChild
+							size="sm"
+							variant="outline"
+							className="bg-card text-card-foreground pointer-coarse:min-h-11"
 						>
-							<BookOpenText aria-hidden="true" />
-							What it knows
-						</Link>
+							<Link to={twinContentsPath(undefined, twinId)}>
+								<BookOpenText aria-hidden="true" />
+								What it knows
+							</Link>
+						</Button>
 					</div>
 				</TwinPageCover>
 				<Tabs
@@ -290,7 +293,11 @@ export function TwinSettings() {
 						</TabsTrigger>
 					</TabsList>
 					{/* mounted while hidden, so half-made changes survive a look at People */}
-					<TabsContent value="profile" keepMounted>
+					<TabsContent
+						value="profile"
+						forceMount
+						className="data-[state=inactive]:hidden"
+					>
 						<TwinProfileForm
 							twin={{
 								id: twinId,
@@ -341,19 +348,21 @@ export function TwinSettings() {
 						}}
 					>
 						<DialogContent
-							initialFocus={() => {
+							onOpenAutoFocus={(event) => {
 								const active = document.activeElement;
 								previousFocus.current =
 									active instanceof HTMLElement
 										? active
 										: null;
-								return keepEditing.current;
+								event.preventDefault();
+								keepEditing.current?.focus();
 							}}
-							finalFocus={() =>
-								previousFocus.current?.isConnected
-									? previousFocus.current
-									: true
-							}
+							onCloseAutoFocus={(event) => {
+								if (previousFocus.current?.isConnected) {
+									event.preventDefault();
+									previousFocus.current.focus();
+								}
+							}}
 						>
 							<DialogHeader>
 								<DialogTitle>
@@ -397,22 +406,26 @@ export function TwinSettings() {
 							if (isOpen) setDeleteError("");
 						}}
 					>
-						<DialogTrigger
-							render={
-								<Button
-									type="button"
-									variant="ghost"
-									size="sm"
-									className="text-muted-foreground hover:text-destructive pointer-coarse:min-h-11"
-								/>
-							}
-						>
-							<Trash2 aria-hidden="true" />
-							Delete Persona
+						<DialogTrigger asChild>
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								className="text-muted-foreground hover:text-destructive pointer-coarse:min-h-11"
+							>
+								<Trash2 aria-hidden="true" />
+								Delete Persona
+							</Button>
 						</DialogTrigger>
 						<DialogContent
 							aria-busy={isDeleting}
 							showCloseButton={!isDeleting}
+							onEscapeKeyDown={(event) => {
+								if (isDeleting) event.preventDefault();
+							}}
+							onInteractOutside={(event) => {
+								if (isDeleting) event.preventDefault();
+							}}
 						>
 							<DialogHeader>
 								<DialogTitle className="wrap-anywhere">

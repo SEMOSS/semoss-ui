@@ -1,9 +1,10 @@
 import { ChevronLeft, ChevronRight, Loader2, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { CellOutputBlock } from "@semoss/shared";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Button,
 	Table,
 	TableBody,
 	TableCaption,
@@ -11,8 +12,7 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
-import { cn } from "@semoss/ui/utils";
+} from "@semoss/ui/next";
 import {
 	type AutomationRunFramePage,
 	getAutomationResult,
@@ -106,7 +106,7 @@ export function RunNodeDataViewer({
 
 	if (viewerState === "loading") {
 		return (
-			<output className="text-muted-foreground flex min-h-32 items-center justify-center gap-2 text-xs">
+			<output className="flex min-h-32 items-center justify-center gap-2 text-muted-foreground text-xs">
 				<Loader2 className="size-4 animate-spin" aria-hidden />
 				<span>Loading data…</span>
 			</output>
@@ -150,7 +150,7 @@ export function RunNodeDataViewer({
 
 	return (
 		<div className="space-y-2">
-			<div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs">
+			<div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
 				<span>
 					{total === 0
 						? "No rows"
@@ -191,33 +191,30 @@ export function RunNodeDataViewer({
 				</div>
 			</div>
 			{viewerState === "empty" ? (
-				<output className="text-muted-foreground border-edge rounded-xl border border-dashed p-4 text-center text-xs">
+				<output className="rounded-md border border-dashed p-4 text-center text-muted-foreground text-xs">
 					No rows were retained for this node.
 				</output>
 			) : (
 				<section
-					// Table's own container scrolls horizontally, which makes it the sticky header's
-					// scroll parent; releasing it lets this bounded region scroll both axes so the
-					// header stays pinned while rows scroll.
-					className={cn(
-						RUN_RESULTS_LAYOUT_CLASSES.scrollRegion,
-						"[&_[data-slot=table-container]]:overflow-visible",
-					)}
+					className={RUN_RESULTS_LAYOUT_CLASSES.scrollRegion}
 					aria-label={RUN_NODE_VIEW_LABELS.outputData}
 					// biome-ignore lint/a11y/noNoninteractiveTabindex: the bounded data table must support keyboard scrolling.
 					tabIndex={0}
 				>
-					<Table className="text-xs">
+					<Table
+						className="text-xs"
+						wrapperClassName="overflow-visible"
+					>
 						<TableCaption className="sr-only">
 							Automation node output rows {firstRow} through{" "}
 							{lastRow}
 						</TableCaption>
-						<TableHeader>
+						<TableHeader className="sticky top-0 bg-muted">
 							<TableRow>
 								{headers.map((header) => (
 									<TableHead
 										key={header}
-										className="bg-muted sticky top-0 z-10 h-auto py-1.5"
+										className="h-auto py-1.5"
 									>
 										{header}
 									</TableHead>
@@ -233,7 +230,7 @@ export function RunNodeDataViewer({
 									{headers.map((header, columnIndex) => (
 										<TableCell
 											key={header}
-											className="max-w-80 py-1.5 align-top whitespace-normal"
+											className="max-w-80 whitespace-normal py-1.5 align-top"
 										>
 											<span className="line-clamp-4 break-words">
 												{formatCell(row[columnIndex])}

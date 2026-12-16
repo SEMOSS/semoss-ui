@@ -32,10 +32,11 @@ import {
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
-} from "@semoss/ui/accordion";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Badge } from "@semoss/ui/badge";
-import { cn } from "@semoss/ui/utils";
+	Alert,
+	AlertDescription,
+	Badge,
+	cn,
+} from "@semoss/ui/next";
 import type { ModelUsageLimitSource } from "./model-usage-limit-format";
 import {
 	CEILINGS_INTRO,
@@ -103,7 +104,7 @@ const RULE_TERM_ICONS: readonly LucideIcon[] = [
 
 /** An icon in a tinted square, beside a title */
 const ICON_TILE_CLASS =
-	"flex shrink-0 items-center justify-center rounded-md bg-info/10 text-info";
+	"flex shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary";
 
 /** A framed group inside a section */
 const GROUP_CLASS = "rounded-lg border border-border";
@@ -171,7 +172,7 @@ const renderTrigger = (value: UsageLimitGuideSection) => {
 			</span>
 			<span className="flex flex-col gap-0.5">
 				<span>{USAGE_LIMIT_GUIDE_SECTION_TITLES[value]}</span>
-				<span className="text-muted-foreground text-xs font-normal">
+				<span className="font-normal text-muted-foreground text-xs">
 					{USAGE_LIMIT_GUIDE_SECTION_SUMMARIES[value]}
 				</span>
 			</span>
@@ -193,7 +194,7 @@ const renderSource = (
 	return (
 		<div className="flex flex-col gap-1">
 			<div className="flex flex-wrap items-center gap-2">
-				<Icon className="text-info size-4 shrink-0" aria-hidden />
+				<Icon className="size-4 shrink-0 text-primary" aria-hidden />
 				<span className="font-medium">{source.label}</span>
 				<Badge variant="outline" className="font-normal">
 					{USAGE_LIMIT_SETTER_LABELS[source.setBy]}
@@ -231,7 +232,7 @@ const renderSource = (
  */
 const renderGroupHeader = (Icon: LucideIcon, title: string, intro: string) => (
 	<div className={GROUP_HEADER_CLASS}>
-		<Icon className="text-info mt-0.5 size-4 shrink-0" aria-hidden />
+		<Icon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
 		<div className="flex flex-col gap-0.5">
 			<p className="font-medium">{title}</p>
 			<p className="text-muted-foreground text-xs">{intro}</p>
@@ -249,7 +250,7 @@ const renderOrder = (viewer?: UsageLimitGuideViewer) => (
 		<p>{ORDER_INTRO}</p>
 		<section className={GROUP_CLASS}>
 			{renderGroupHeader(ShieldCheck, "Ceilings", CEILINGS_INTRO)}
-			<ul className="divide-border divide-y">
+			<ul className="divide-y divide-border">
 				{USAGE_LIMIT_CEILINGS.map((source) => (
 					<li key={source.source} className="px-3 py-3">
 						{renderSource(source, viewer)}
@@ -273,12 +274,12 @@ const renderOrder = (viewer?: UsageLimitGuideViewer) => (
 							// the line down to the next step
 							<span
 								aria-hidden
-								className="border-border absolute start-3 top-7 bottom-0 border-s"
+								className="absolute start-3 top-7 bottom-0 border-border border-s"
 							/>
 						) : null}
 						<span
 							aria-hidden
-							className="bg-primary text-primary-foreground flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium"
+							className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary font-medium text-primary-foreground text-xs"
 						>
 							{index + 1}
 						</span>
@@ -288,7 +289,7 @@ const renderOrder = (viewer?: UsageLimitGuideViewer) => (
 					</li>
 				))}
 			</ol>
-			<p className="border-border text-muted-foreground border-t px-3 py-2 text-xs">
+			<p className="border-border border-t px-3 py-2 text-muted-foreground text-xs">
 				{ORDER_NONE_DEFINED}
 			</p>
 		</section>
@@ -317,7 +318,7 @@ const renderEntries = (
 						) : null}
 						{entry.term}
 					</dt>
-					<dd className="text-muted-foreground mt-2">{entry.text}</dd>
+					<dd className="mt-2 text-muted-foreground">{entry.text}</dd>
 				</div>
 			);
 		})}
@@ -334,7 +335,7 @@ const renderPoints = (points: readonly string[]) => (
 			<li key={point} className="flex gap-2">
 				<span
 					aria-hidden
-					className="bg-foreground mt-2 size-1.5 shrink-0 rounded-full"
+					className="mt-2 size-1.5 shrink-0 rounded-full bg-primary"
 				/>
 				<span>{point}</span>
 			</li>
@@ -346,13 +347,13 @@ const renderPoints = (points: readonly string[]) => (
  * @returns Common Setups: each goal, and the limits that reach it
  */
 const renderSetups = () => (
-	<ul className={cn(GROUP_CLASS, "divide-border divide-y")}>
+	<ul className={cn(GROUP_CLASS, "divide-y divide-border")}>
 		{USAGE_LIMIT_SETUPS.map((entry) => (
 			<li key={entry.term} className="flex flex-col gap-1 px-3 py-2.5">
 				<span className="font-medium">{entry.term}</span>
-				<span className="text-muted-foreground flex items-start gap-1.5">
+				<span className="flex items-start gap-1.5 text-muted-foreground">
 					<ArrowRight
-						className="text-info mt-0.5 size-4 shrink-0"
+						className="mt-0.5 size-4 shrink-0 text-primary"
 						aria-hidden
 					/>
 					{entry.text}
@@ -396,7 +397,7 @@ export const UsageLimitGuide = ({
 				return (
 					<div className="flex flex-col gap-3">
 						{viewer ? (
-							<Alert className="border-info/30 bg-info/5">
+							<Alert className="border-primary/30 bg-primary/5">
 								<UserCheck aria-hidden />
 								<AlertDescription className="text-foreground">
 									{getViewerNote(viewer)}
@@ -421,7 +422,7 @@ export const UsageLimitGuide = ({
 
 	return (
 		<Accordion
-			multiple
+			type="multiple"
 			defaultValue={opened}
 			className={cn("max-w-prose", className)}
 		>

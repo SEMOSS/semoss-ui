@@ -1,16 +1,16 @@
 import { observer } from "mobx-react-lite";
 import { useId, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Spinner } from "@semoss/ui/spinner";
+	Spinner,
+} from "@semoss/ui/next";
 import type { MCPConfig } from "@/types";
 import { NewKnowledgeFormBody } from "./new-knowledge-form-body";
 

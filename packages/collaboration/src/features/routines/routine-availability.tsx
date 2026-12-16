@@ -1,8 +1,12 @@
 import { Link } from "react-router";
-import { usePlatformTheme } from "@semoss/shared";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
-import { buttonVariants } from "@semoss/ui/button";
-import { cn } from "@semoss/ui/utils";
+import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+	Button,
+	cn,
+} from "@semoss/ui/next";
+import { useBrand } from "@/lib/brand";
 import type { RoutineStatus } from "./routine-schema";
 
 interface RoutineAvailabilityProps {
@@ -23,7 +27,7 @@ export function RoutineAvailability({
 	className,
 	descriptionId,
 }: RoutineAvailabilityProps) {
-	const appName = usePlatformTheme<"collaboration">().brand.name;
+	const { name: appName } = useBrand();
 	return (
 		<>
 			{!isAvailable && (
@@ -31,23 +35,21 @@ export function RoutineAvailability({
 					<Alert>
 						<AlertTitle>Setup needs attention</AlertTitle>
 						<AlertDescription id={descriptionId}>
-							<span className="block">
-								{routine.availabilityMessage?.replace(
-									/\bBrain\b/g,
-									"Settings",
-								) ||
-									`Your inbox connection, scheduler, or ${appName} model is unavailable. Check your connection or contact your administrator.`}
-							</span>
+							{routine.availabilityMessage?.replace(
+								/\bBrain\b/g,
+								"Settings",
+							) ||
+								`Your inbox connection, scheduler, or ${appName} model is unavailable. Check your connection or contact your administrator.`}
 							{!routine.mailboxAvailable && (
-								<Link
-									to="/brain/sources"
-									className={cn(
-										buttonVariants({ variant: "link" }),
-										"mt-1 h-auto w-fit p-0",
-									)}
+								<Button
+									asChild
+									variant="link"
+									className="h-auto self-start p-0"
 								>
-									Manage inbox connection
-								</Link>
+									<Link to="/brain/sources">
+										Manage inbox connection
+									</Link>
+								</Button>
 							)}
 						</AlertDescription>
 					</Alert>

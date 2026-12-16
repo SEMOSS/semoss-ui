@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/form";
+import { z } from "@semoss/ui/next";
 import { pixel } from "@/lib/pixel";
 
 /** Explicit lists distinguish cleared recipients from provider-selected defaults. */
@@ -6,7 +6,6 @@ export const replyRecipientsSchema = z.object({
 	to: z.array(z.email()),
 	cc: z.array(z.email()),
 });
-/** The To and Cc lists a reply starts from. */
 export type ReplyRecipients = z.infer<typeof replyRecipientsSchema>;
 
 /** Read the original envelope independently of assistant context. */
@@ -19,7 +18,6 @@ export function replyRecipientsPixel(sourceUid: string): string {
 	});
 }
 
-/** Validates the reply recipients response. */
 export const replyRecipientsResponseSchema = z.object({
 	id: z.string().min(1),
 	replyRecipients: replyRecipientsSchema,

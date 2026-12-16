@@ -1,9 +1,13 @@
 import { Check, Copy } from "lucide-react";
 import { type ReactElement, useEffect, useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { cn } from "@semoss/ui/utils";
+import {
+	Button,
+	cn,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+} from "@semoss/ui/next";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 
 /** How long the button shows a check after a copy. */
@@ -50,9 +54,9 @@ export const CopyableId = ({
 		void copyTextToClipboard(id, {
 			onSuccess: () => {
 				setIsCopied(true);
-				toast.add({ type: "success", title: `${label} copied.` });
+				toast.success(`${label} copied.`);
 			},
-			onError: (message) => toast.add({ type: "error", title: message }),
+			onError: (message) => toast.error(message),
 		});
 
 	return (
@@ -67,23 +71,21 @@ export const CopyableId = ({
 				{id}
 			</span>
 			<Tooltip>
-				<TooltipTrigger
-					render={
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							aria-label={`Copy ${label}`}
-							className="text-muted-foreground size-5 shrink-0"
-							onClick={handleCopy}
-						/>
-					}
-				>
-					{isCopied ? (
-						<Check className="size-4" aria-hidden />
-					) : (
-						<Copy className="size-4" aria-hidden />
-					)}
+				<TooltipTrigger asChild>
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-sm"
+						aria-label={`Copy ${label}`}
+						className="text-muted-foreground size-5 shrink-0"
+						onClick={handleCopy}
+					>
+						{isCopied ? (
+							<Check className="size-4" aria-hidden />
+						) : (
+							<Copy className="size-4" aria-hidden />
+						)}
+					</Button>
 				</TooltipTrigger>
 				<TooltipContent>
 					{isCopied ? "Copied" : `Copy ${label}`}

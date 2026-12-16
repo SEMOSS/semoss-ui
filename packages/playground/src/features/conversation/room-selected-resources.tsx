@@ -1,18 +1,16 @@
-import { BookOpenIcon, PlusIcon, XIcon } from "lucide-react";
+import { PlusIcon, XIcon } from "lucide-react";
+import { useId } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { ImportEmpty, ImportSection, type MCPConfig } from "@semoss/shared";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
+import type { MCPConfig } from "@semoss/shared";
 import {
-	Item,
-	ItemActions,
-	ItemContent,
-	ItemDescription,
-	ItemGroup,
-	ItemMedia,
-	ItemTitle,
-} from "@semoss/ui/item";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+	Badge,
+	Button,
+	H4,
+	Muted,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { isRemovableToolbox } from "@/utility/mcp-utils";
 
 interface RoomSelectedResourcesProps {
@@ -23,11 +21,7 @@ interface RoomSelectedResourcesProps {
 	onRemove: (item: MCPConfig) => void;
 }
 
-/**
- * The room's selected knowledge on the same section and Empty state as the agent form's
- * attachments, with conversation-scoped removal and explicit ownership: a selection the room
- * inherits from its agent or itself is labelled and cannot be removed here.
- */
+/** The room's selected knowledge, with conversation-scoped removal and explicit ownership. */
 export function RoomSelectedResources({
 	items,
 	disabled,
@@ -35,98 +29,66 @@ export function RoomSelectedResources({
 	onRemove,
 }: RoomSelectedResourcesProps) {
 	const { t } = useTranslation(["room", "common"]);
-	const addButton = (
-		<Button
-			type="button"
-			variant="secondary"
-			size="sm"
-			disabled={disabled}
-			onClick={onAdd}
-		>
-			<PlusIcon aria-hidden="true" />
-			{t("room:menuKnowledge.addKnowledge")}
-		</Button>
-	);
+	const id = useId();
 	return (
-		<ImportSection
-			title={
-				<span className="flex items-center gap-2">
+		<section aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<H4 id={id} className="flex items-center gap-2 text-base">
 					{t("room:form.knowledgeLabel")}
 					<Badge variant="secondary">{items.length}</Badge>
-				</span>
-			}
-			action={items.length > 0 ? addButton : undefined}
-		>
+				</H4>
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					disabled={disabled}
+					onClick={onAdd}
+				>
+					<PlusIcon aria-hidden="true" />
+					{t("room:menuKnowledge.addKnowledge")}
+				</Button>
+			</div>
 			{items.length === 0 ? (
-				<ImportEmpty
-					icon={<BookOpenIcon aria-hidden="true" />}
-					title={t("room:settings.noKnowledge")}
-					action={addButton}
-				/>
+				<Muted>{t("room:settings.noKnowledge")}</Muted>
 			) : (
-				<ItemGroup>
+				<ul className="divide-y divide-border">
 					{items.map((item) => {
 						const inherited = !isRemovableToolbox(item);
 						return (
-							<Item
+							<li
 								key={item.id}
-								variant="outline"
-								size="sm"
-								className="min-w-0 flex-nowrap"
+								className="flex items-center gap-3 py-2"
 							>
-								<ItemMedia variant="icon">
-									<BookOpenIcon aria-hidden="true" />
-								</ItemMedia>
-								<ItemContent className="min-w-0 gap-0.5">
-									<ItemTitle className="w-full min-w-0 break-words">
+								<div className="min-w-0 flex-1 space-y-1">
+									<span className="block break-words text-sm">
 										{item.name || item.id}
-									</ItemTitle>
+									</span>
 									{inherited && (
-										<ItemDescription className="text-xs">
-											<Badge
-												variant="outline"
-												className="me-2"
-											>
+										<>
+											<Badge variant="outline">
 												{t(
 													item.fromWorkspace
 														? "common:badges.fromAgent"
 														: "room:settings.fromRoom",
 												)}
 											</Badge>
-											{t(
-												"room:settings.inheritedSelection",
-											)}
-										</ItemDescription>
-									)}
-								</ItemContent>
-								{!inherited && (
-									<ItemActions>
-										<Tooltip>
-											<TooltipTrigger
-												render={
-													<Button
-														type="button"
-														variant="ghost"
-														size="icon-sm"
-														disabled={disabled}
-														aria-label={t(
-															"room:settings.removeSelection",
-															{
-																name:
-																	item.name ||
-																	item.id,
-															},
-														)}
-														onClick={() =>
-															onRemove(item)
-														}
-													/>
-												}
-											>
-												<XIcon aria-hidden="true" />
-											</TooltipTrigger>
-											<TooltipContent>
+											<Muted className="text-xs">
 												{t(
+													"room:settings.inheritedSelection",
+												)}
+											</Muted>
+										</>
+									)}
+								</div>
+								{!inherited && (
+									<Tooltip disableHoverableContent={false}>
+										<TooltipTrigger asChild>
+											<Button
+												type="button"
+												variant="ghost"
+												size="icon-sm"
+												disabled={disabled}
+												aria-label={t(
 													"room:settings.removeSelection",
 													{
 														name:
@@ -134,15 +96,24 @@ export function RoomSelectedResources({
 															item.id,
 													},
 												)}
-											</TooltipContent>
-										</Tooltip>
-									</ItemActions>
+												onClick={() => onRemove(item)}
+											>
+												<XIcon aria-hidden="true" />
+											</Button>
+										</TooltipTrigger>
+										<TooltipContent>
+											{t(
+												"room:settings.removeSelection",
+												{ name: item.name || item.id },
+											)}
+										</TooltipContent>
+									</Tooltip>
 								)}
-							</Item>
+							</li>
 						);
 					})}
-				</ItemGroup>
+				</ul>
 			)}
-		</ImportSection>
+		</section>
 	);
 }

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
-import { toast } from "@semoss/ui/toast";
+import { Button, toast } from "@semoss/ui/next";
 import { useNavigate } from "@/hooks/useNavigate";
 import {
 	INPUT_TYPE_DATABASE,
@@ -107,10 +106,7 @@ export const PromptBuilder = () => {
 			try {
 				await setBlocksAndOpenUIBuilder(builder, runPixel, navigate);
 			} catch (e) {
-				toast.add({
-					type: "error",
-					title: checkForInputTypesSkipped(e.message),
-				});
+				toast.error(checkForInputTypesSkipped(e.message));
 				setCreateAppLoading(false);
 			}
 		} else if (currentBuilderStep === PROMPT_BUILDER_INPUTS_STEP) {
@@ -193,7 +189,7 @@ export const PromptBuilder = () => {
 	return (
 		<div className="flex flex-col gap-6">
 			<div className="grid grid-cols-[1fr_3fr]">
-				<div className="bg-background m-[4px_0] rounded-md p-4 shadow-sm">
+				<div className="m-[4px_0] rounded-md bg-background p-4 shadow-sm">
 					<PromptBuilderSummary
 						builder={builder}
 						currentBuilderStep={currentBuilderStep}
@@ -222,7 +218,7 @@ export const PromptBuilder = () => {
 					onClick={nextButtonAction}
 				>
 					{createAppLoading && (
-						<div className="border-primary-foreground mr-1 h-4 w-4 animate-spin rounded-full border-2 border-t-transparent" />
+						<div className="mr-1 h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
 					)}
 					{nextButtonText}
 				</Button>

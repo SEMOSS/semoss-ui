@@ -1,17 +1,18 @@
 import { useRef, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
+	Spinner,
+	toast,
+} from "@semoss/ui/next";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { trashEmail } from "../api/microsoft";
 
@@ -50,7 +51,7 @@ export function DeleteEmailDialog({
 			setIsPending(false);
 		}
 		collaboration?.dispatch({ type: "source.deleted", sourceId });
-		toast.add({ type: "success", title: "Email moved to Outlook Trash" });
+		toast.success("Email moved to Outlook Trash");
 		onDeleted?.();
 		onClose();
 	};
@@ -63,18 +64,24 @@ export function DeleteEmailDialog({
 		>
 			<DialogContent
 				showCloseButton={!isPending}
-				initialFocus={() => {
+				onOpenAutoFocus={() => {
 					returnFocus.current =
 						document.activeElement instanceof HTMLElement
 							? document.activeElement
 							: null;
-					return true;
 				}}
-				finalFocus={() =>
-					returnFocus.current?.isConnected
-						? returnFocus.current
-						: true
-				}
+				onCloseAutoFocus={(event) => {
+					if (returnFocus.current?.isConnected) {
+						event.preventDefault();
+						returnFocus.current.focus();
+					}
+				}}
+				onEscapeKeyDown={(event) => {
+					if (locked.current) event.preventDefault();
+				}}
+				onInteractOutside={(event) => {
+					if (locked.current) event.preventDefault();
+				}}
 			>
 				<DialogHeader>
 					<DialogTitle>Move email to Trash?</DialogTitle>

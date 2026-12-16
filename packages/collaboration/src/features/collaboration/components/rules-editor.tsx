@@ -1,14 +1,16 @@
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Form,
 	FormInput,
 	FormSelect,
+	H3,
+	P,
+	SelectItem,
+	Small,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/form";
-import { SelectItem } from "@semoss/ui/select";
-import { H3, P, Small } from "@semoss/ui/typography";
+} from "@semoss/ui/next";
 import { isBrainEnabled } from "../state/collaboration.types";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 

@@ -5,16 +5,16 @@ import {
 	Pause,
 	Play,
 } from "lucide-react";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
 import {
+	Badge,
+	Button,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Spinner } from "@semoss/ui/spinner";
+	Spinner,
+} from "@semoss/ui/next";
 import type { PlaybackController } from "../../hooks/usePlaybackController";
 
 export function ReplayControlsPanel({
@@ -23,7 +23,7 @@ export function ReplayControlsPanel({
 	playback: PlaybackController;
 }) {
 	return (
-		<section className="border-border border-b">
+		<section className="border-line border-b">
 			<div className="flex items-center gap-2 px-2 py-1.5">
 				<Button
 					size="icon-sm"
@@ -35,7 +35,7 @@ export function ReplayControlsPanel({
 				>
 					{playback.controlsOpen ? <ChevronDown /> : <ChevronRight />}
 				</Button>
-				<span className="flex-1 text-sm font-semibold">
+				<span className="flex-1 font-semibold text-sm">
 					Replay controls
 				</span>
 				{playback.isPaused && (
@@ -49,10 +49,9 @@ export function ReplayControlsPanel({
 				{playback.isRunning && <Badge>Running</Badge>}
 			</div>
 			{playback.controlsOpen && (
-				<div className="border-border flex flex-col gap-2 border-t p-2">
+				<div className="flex flex-col gap-2 border-line border-t p-2">
 					<Select
-						value={playback.project?.value ?? null}
-						items={playback.projects}
+						value={playback.project?.value ?? ""}
 						onValueChange={(value) =>
 							playback.selectProject(
 								playback.projects.find(
@@ -80,10 +79,8 @@ export function ReplayControlsPanel({
 						</SelectContent>
 					</Select>
 					<Select
-						value={playback.selectedRecording ?? null}
-						onValueChange={(value) =>
-							playback.selectRecording(value ?? "")
-						}
+						value={playback.selectedRecording ?? ""}
+						onValueChange={playback.selectRecording}
 						disabled={!playback.project || playback.isLoadingFiles}
 					>
 						<SelectTrigger className="w-full">

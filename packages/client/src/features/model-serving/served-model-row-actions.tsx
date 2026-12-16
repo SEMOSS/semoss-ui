@@ -12,16 +12,18 @@ import {
 	Trash2,
 } from "lucide-react";
 import type { ReactElement } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
-import { Spinner } from "@semoss/ui/spinner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+	Spinner,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import type { ServedModel } from "@/api/model-serving";
 import type { ServedModelChange } from "./use-served-model-actions";
 
@@ -37,7 +39,6 @@ export type ServedModelRowAction =
 	| "engines"
 	| "copy-endpoint";
 
-/** Props for {@link ServedModelRowActions}. */
 export interface ServedModelRowActionsProps {
 	model: ServedModel;
 	/** The change under way for this model, if any */
@@ -112,53 +113,54 @@ export function ServedModelRowActions({
 			    locking the page to them, so the page is not left unclickable */}
 			<DropdownMenu modal={false}>
 				<Tooltip>
-					<TooltipTrigger
-						render={
-							<DropdownMenuTrigger
-								render={
-									<Button
-										size="icon-sm"
-										variant="ghost"
-										aria-label={`More actions for ${servedModel}`}
-									/>
-								}
-							/>
-						}
-					>
-						<EllipsisVertical className="size-4" aria-hidden />
+					<TooltipTrigger asChild>
+						<DropdownMenuTrigger asChild>
+							<Button
+								size="icon-sm"
+								variant="ghost"
+								aria-label={`More actions for ${servedModel}`}
+							>
+								<EllipsisVertical
+									className="size-4"
+									aria-hidden
+								/>
+							</Button>
+						</DropdownMenuTrigger>
 					</TooltipTrigger>
 					<TooltipContent>More actions</TooltipContent>
 				</Tooltip>
 				<DropdownMenuContent align="end">
 					<DropdownMenuItem
-						onClick={() => onAction("details", model)}
+						onSelect={() => onAction("details", model)}
 					>
 						<Info className="size-4" aria-hidden />
 						Details
 					</DropdownMenuItem>
-					<DropdownMenuItem onClick={() => onAction("logs", model)}>
+					<DropdownMenuItem onSelect={() => onAction("logs", model)}>
 						<ScrollText className="size-4" aria-hidden />
 						Logs
 					</DropdownMenuItem>
 					<DropdownMenuItem
-						onClick={() => onAction("engines", model)}
+						onSelect={() => onAction("engines", model)}
 					>
 						<Boxes className="size-4" aria-hidden />
 						Engines
 					</DropdownMenuItem>
 					<DropdownMenuItem
 						disabled={!model.endpoint}
-						onClick={() => onAction("copy-endpoint", model)}
+						onSelect={() => onAction("copy-endpoint", model)}
 					>
 						<Copy className="size-4" aria-hidden />
 						Copy Endpoint
 					</DropdownMenuItem>
-					<DropdownMenuItem onClick={() => onAction("engine", model)}>
+					<DropdownMenuItem
+						onSelect={() => onAction("engine", model)}
+					>
 						<SquarePlus className="size-4" aria-hidden />
 						Create SEMOSS Engine...
 					</DropdownMenuItem>
 					<DropdownMenuItem
-						onClick={() => onAction("link-engine", model)}
+						onSelect={() => onAction("link-engine", model)}
 					>
 						<Link2 className="size-4" aria-hidden />
 						Link an Engine...
@@ -166,7 +168,7 @@ export function ServedModelRowActions({
 					{state === "FAILED" ? (
 						<DropdownMenuItem
 							disabled={isBusy}
-							onClick={() => onAction("stop", model)}
+							onSelect={() => onAction("stop", model)}
 						>
 							<Square className="size-4" aria-hidden />
 							Stop
@@ -178,7 +180,7 @@ export function ServedModelRowActions({
 						disabled={
 							!model.managed || isBusy || state === "REMOVING"
 						}
-						onClick={() => onAction("remove", model)}
+						onSelect={() => onAction("remove", model)}
 					>
 						<Trash2 className="size-4" aria-hidden />
 						{model.managed

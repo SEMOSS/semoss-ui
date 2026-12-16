@@ -1,9 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { useId, useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { Label } from "@semoss/ui/label";
-import { Switch } from "@semoss/ui/switch";
-import { P } from "@semoss/ui/typography";
+import { Button, Label, P, Switch } from "@semoss/ui/next";
 import type { InterviewSource } from "./api/persona-interview";
 
 const PLACES: { source: InterviewSource; label: string; hint: string }[] = [

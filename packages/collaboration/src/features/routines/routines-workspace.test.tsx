@@ -19,7 +19,7 @@ import {
 	vi,
 } from "vitest";
 import { I18nBuilder, playgroundResources } from "@semoss/i18n";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import { ROUTINE_RUN_DELETED } from "./api/delete-routine-run";
 import { SKILL_CATALOG_PIXEL } from "./custom-routine-api";
 import { InboxRoutineForm } from "./inbox-routine-form";
@@ -548,7 +548,7 @@ describe("InboxRoutineForm", () => {
 		const toggle = screen.getByRole("switch", {
 			name: "Enable daily brief",
 		});
-		expect(toggle).toHaveAttribute("aria-disabled", "true");
+		expect(toggle).toBeDisabled();
 		expect(toggle).toHaveAccessibleDescription(
 			/The scheduler is unavailable/,
 		);
@@ -876,7 +876,7 @@ describe("RoutinesWorkspace", () => {
 		const toggle = screen.getByRole("switch", {
 			name: "Enable Executive Email Assistant",
 		});
-		expect(toggle).toHaveAttribute("aria-disabled", "true");
+		expect(toggle).toBeDisabled();
 		expect(toggle).toHaveAccessibleDescription(/Manage inbox connection/);
 		await user.click(toggle);
 		expect(toggle).not.toBeChecked();
@@ -914,7 +914,7 @@ describe("RoutinesWorkspace", () => {
 		const toggle = screen.getByRole("switch", {
 			name: "Enable Executive Email Assistant",
 		});
-		expect(toggle).toHaveAttribute("aria-disabled", "true");
+		expect(toggle).toBeDisabled();
 		expect(toggle).toHaveAccessibleDescription(
 			/scheduler is unavailable.*still save the schedule/,
 		);
@@ -1195,7 +1195,7 @@ describe("RoutinesWorkspace", () => {
 					? { ...service.result, data: [] }
 					: service.result,
 		);
-		const success = vi.spyOn(toast, "add").mockReturnValue("toast");
+		const success = vi.spyOn(toast, "success").mockReturnValue(1);
 		const user = userEvent.setup();
 		render(
 			<MemoryRouter initialEntries={["/routines"]}>
@@ -1241,12 +1241,13 @@ describe("RoutinesWorkspace", () => {
 		expect(
 			within(mine).getByRole("button", { name: "Client asks digest" }),
 		).toHaveAttribute("aria-current", "true");
-		expect(success).toHaveBeenCalledExactlyOnceWith({
-			type: "success",
-			title: "Client asks digest is in My routines",
-			description:
-				"It is turned off until you turn it on. 2 reference documents came with it. 1 skill, tool or agent was left out.",
-		});
+		expect(success).toHaveBeenCalledExactlyOnceWith(
+			"Client asks digest is in My routines",
+			{
+				description:
+					"It is turned off until you turn it on. 2 reference documents came with it. 1 skill, tool or agent was left out.",
+			},
+		);
 		// the menu's count drops with the same list
 		expect(service.refreshShared).toHaveBeenCalledOnce();
 	});
@@ -1286,7 +1287,7 @@ describe("RoutinesWorkspace", () => {
 				routine: { id: "custom-4", name: "Client asks digest" },
 				...outcome,
 			});
-			const success = vi.spyOn(toast, "add").mockReturnValue("toast");
+			const success = vi.spyOn(toast, "success").mockReturnValue(1);
 			const user = userEvent.setup();
 			render(
 				<MemoryRouter initialEntries={["/routines"]}>
@@ -1300,11 +1301,10 @@ describe("RoutinesWorkspace", () => {
 				screen.getByRole("button", { name: "Add to my routines" }),
 			);
 			await waitFor(() =>
-				expect(success).toHaveBeenCalledExactlyOnceWith({
-					type: "success",
-					title: "Client asks digest is in My routines",
-					description,
-				}),
+				expect(success).toHaveBeenCalledExactlyOnceWith(
+					"Client asks digest is in My routines",
+					{ description },
+				),
 			);
 		},
 	);

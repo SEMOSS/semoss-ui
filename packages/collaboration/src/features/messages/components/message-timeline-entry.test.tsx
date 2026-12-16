@@ -122,9 +122,7 @@ it.each(["chat", "bubbles"] as const)(
 		const { container, rerender } = render(
 			<MessageTimelineEntry {...entry} agent={agent} layout={layout} />,
 		);
-		const thinking = screen.getByRole("button", {
-			name: "Thinking · Thinking",
-		});
+		const thinking = screen.getByRole("button", { name: "Thinking" });
 		fireEvent.click(thinking);
 		const text = screen.getByText("Second answer");
 		const restored = sources.map((source) => ({
@@ -143,9 +141,7 @@ it.each(["chat", "bubbles"] as const)(
 			<MessageTimelineEntry {...next} agent={agent} layout={layout} />,
 		);
 		expect(screen.getByText("Second answer")).toBe(text);
-		expect(
-			screen.getByRole("button", { name: "Thinking · Thinking" }),
-		).toBe(thinking);
+		expect(screen.getByRole("button", { name: "Thinking" })).toBe(thinking);
 		expect(thinking).toHaveAttribute("aria-expanded", "true");
 		expect(container.querySelectorAll("time")).toHaveLength(
 			layout === "bubbles" ? 0 : 1,

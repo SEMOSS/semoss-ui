@@ -1,4 +1,4 @@
-import { H3, P } from "@semoss/ui/typography";
+import { H3, P } from "@semoss/ui/next";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import type { RoomSource } from "../source-import/room-source";
 
@@ -10,7 +10,7 @@ export function RoomSourceWelcome({ source }: { source: RoomSource }) {
 	)?.summary;
 	return (
 		<div className="space-y-4 py-6">
-			<H3 className="text-lg font-medium">
+			<H3 className="font-medium text-lg">
 				{source.channel === "email"
 					? "Work on this email"
 					: source.channel === "teams"

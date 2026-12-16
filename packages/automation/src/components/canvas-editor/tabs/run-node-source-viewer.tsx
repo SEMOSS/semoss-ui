@@ -1,7 +1,6 @@
 import { Loader2, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
+import { Alert, AlertDescription, Button } from "@semoss/ui/next";
 import { getAutomationRunSource } from "../../../api/automation-history";
 import type { AutomationRunImplementationView } from "../../../domain/automation.types";
 import { normalizeAutomationErrorMessage } from "../../../domain/automation-utils";
@@ -56,7 +55,7 @@ export function RunNodeSourceViewer({
 
 	if (viewerState === "loading") {
 		return (
-			<output className="text-muted-foreground flex min-h-32 items-center justify-center gap-2 text-xs">
+			<output className="flex min-h-32 items-center justify-center gap-2 text-muted-foreground text-xs">
 				<Loader2 className="size-4 animate-spin" aria-hidden />
 				<span>Loading executed source…</span>
 			</output>
@@ -85,7 +84,7 @@ export function RunNodeSourceViewer({
 
 	if (viewerState === "empty") {
 		return (
-			<output className="text-muted-foreground border-edge rounded-xl border border-dashed p-4 text-center text-xs">
+			<output className="rounded-md border border-dashed p-4 text-center text-muted-foreground text-xs">
 				No implementation snapshot was retained for this node.
 			</output>
 		);
@@ -93,12 +92,12 @@ export function RunNodeSourceViewer({
 
 	return (
 		<section
-			className="bg-secondary focus-visible:outline-ring border-edge max-h-[32rem] overflow-auto rounded-xl border p-3 focus-visible:outline-2"
+			className="max-h-[32rem] overflow-auto rounded-md border bg-muted/30 p-3 focus-visible:outline-2 focus-visible:outline-ring"
 			aria-label={RUN_NODE_VIEW_LABELS.executedSource}
 			// biome-ignore lint/a11y/noNoninteractiveTabindex: the bounded source snapshot must support keyboard scrolling.
 			tabIndex={0}
 		>
-			<pre className="font-mono text-xs break-words whitespace-pre-wrap">
+			<pre className="whitespace-pre-wrap break-words font-mono text-xs">
 				<code>
 					{source?.viewKind === "PYTHON"
 						? `${

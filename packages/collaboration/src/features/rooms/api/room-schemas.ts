@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/form";
+import { z } from "@semoss/ui/next";
 
 const roomRowSchema = z
 	.object({
@@ -26,7 +26,6 @@ export interface RoomRow {
 	pinned?: boolean;
 }
 
-/** Validates the room list. */
 export const playgroundRoomsSchema = z.array(roomRowSchema);
 
 // rooms named before RunAgent stripped the work context carry its raw marker
@@ -118,7 +117,5 @@ export const roomOptionsEnvelopeSchema = z.preprocess(
 	}),
 );
 
-/** Validates the id of a room just created. */
 export const createdPlaygroundRoomSchema = z.object({ roomId: z.string() });
-/** Validates the result of a room write. */
 export const roomWriteSchema = z.boolean();

@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/form";
+import { z } from "@semoss/ui/next";
 
 /** Only the server-held workflow's display fields cross into the preview. */
 export const routineFlowSchema = z.object({

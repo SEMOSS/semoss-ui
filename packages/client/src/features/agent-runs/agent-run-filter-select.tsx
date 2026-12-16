@@ -1,17 +1,19 @@
 import { CheckIcon, ChevronDown } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
-} from "@semoss/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
-import { Spinner } from "@semoss/ui/spinner";
-import { cn } from "@semoss/ui/utils";
+	cn,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+	Spinner,
+} from "@semoss/ui/next";
 import { AGENT_RUN_FILTER_OPTION_LIMIT } from "@/api/agent-runs";
 import { useAgentRunFilterOptions } from "./use-agent-run-filter-options";
 
@@ -19,7 +21,7 @@ import { useAgentRunFilterOptions } from "./use-agent-run-filter-options";
 const ALL_VALUE = "__all__";
 
 /** The chosen item's highlight */
-const CHOSEN_CLASS = "bg-accent data-[selected=true]:bg-accent";
+const CHOSEN_CLASS = "bg-primary/10 data-[selected=true]:bg-primary/15";
 
 interface AgentRunFilterSelectProps<T> {
 	/** What the filter chooses, such as "Agent", shown before the choice */
@@ -81,30 +83,28 @@ export const AgentRunFilterSelect = <T,>({
 
 	return (
 		<Popover open={isOpen} onOpenChange={handleOpenChange}>
-			<PopoverTrigger
-				render={
-					<Button
-						type="button"
-						variant="outline"
-						role="combobox"
-						aria-expanded={isOpen}
-						aria-label={`${label}: ${selectedLabel ?? allLabel}`}
-						className="w-full min-w-0 justify-between sm:w-56"
+			<PopoverTrigger asChild>
+				<Button
+					type="button"
+					variant="outline"
+					role="combobox"
+					aria-expanded={isOpen}
+					aria-label={`${label}: ${selectedLabel ?? allLabel}`}
+					className="w-full min-w-0 justify-between sm:w-56"
+				>
+					<span className="flex min-w-0 items-center gap-1.5">
+						<span className="shrink-0 text-muted-foreground">
+							{label}:
+						</span>
+						<span className="truncate">
+							{selectedLabel ?? allLabel}
+						</span>
+					</span>
+					<ChevronDown
+						aria-hidden="true"
+						className="size-4 shrink-0 opacity-70"
 					/>
-				}
-			>
-				<span className="flex min-w-0 items-center gap-1.5">
-					<span className="text-muted-foreground shrink-0">
-						{label}:
-					</span>
-					<span className="truncate">
-						{selectedLabel ?? allLabel}
-					</span>
-				</span>
-				<ChevronDown
-					aria-hidden="true"
-					className="size-4 shrink-0 opacity-70"
-				/>
+				</Button>
 			</PopoverTrigger>
 			<PopoverContent align="start" className="w-72 p-0">
 				<Command shouldFilter={false} label={searchPlaceholder}>
@@ -132,7 +132,7 @@ export const AgentRunFilterSelect = <T,>({
 									{selectedKey === null ? (
 										<CheckIcon
 											aria-hidden="true"
-											className="text-foreground size-4 shrink-0"
+											className="size-4 shrink-0 text-primary"
 										/>
 									) : null}
 								</CommandItem>
@@ -153,7 +153,7 @@ export const AgentRunFilterSelect = <T,>({
 										{isChosen ? (
 											<CheckIcon
 												aria-hidden="true"
-												className="text-foreground size-4 shrink-0"
+												className="size-4 shrink-0 text-primary"
 											/>
 										) : null}
 									</CommandItem>
@@ -162,7 +162,7 @@ export const AgentRunFilterSelect = <T,>({
 						</CommandGroup>
 					</CommandList>
 					{isLoading && options.length === 0 ? (
-						<output className="text-muted-foreground flex items-center justify-center gap-2 px-3 py-3 text-sm">
+						<output className="flex items-center justify-center gap-2 px-3 py-3 text-muted-foreground text-sm">
 							<Spinner className="size-4" />
 							Loading...
 						</output>
@@ -170,14 +170,14 @@ export const AgentRunFilterSelect = <T,>({
 					{error ? (
 						<p
 							role="alert"
-							className="text-destructive px-3 py-3 text-sm"
+							className="px-3 py-3 text-destructive text-sm"
 						>
 							{error}
 						</p>
 					) : null}
 					{!isSearching &&
 					options.length >= AGENT_RUN_FILTER_OPTION_LIMIT ? (
-						<p className="text-muted-foreground px-3 py-2 text-xs">
+						<p className="px-3 py-2 text-muted-foreground text-xs">
 							Showing the most recently active. Search to find
 							others.
 						</p>

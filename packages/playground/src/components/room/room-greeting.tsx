@@ -1,6 +1,6 @@
 import { observer } from "mobx-react-lite";
 import { useMemo } from "react";
-import { Markdown } from "@semoss/ui/markdown";
+import { Markdown } from "@semoss/ui/next";
 import { useRoot } from "@/hooks";
 import type { RoomStore } from "@/stores";
 import {
@@ -31,15 +31,14 @@ export const RoomGreeting: React.FC<RoomGreetingProps> = observer(
 				createMarkdownComponents(
 					room,
 					false,
-					!!root.theme.featureFlags.enableTableExport,
+					!!root.theme.featureFlags?.enableTableExport,
 				),
-			[room, root.theme.featureFlags.enableTableExport],
+			[room, root.theme.featureFlags?.enableTableExport],
 		);
 
 		const urlTransform = useMemo(
-			() =>
-				createMarkdownUrlTransform(root.theme.chat.allowedUrlPrefixes),
-			[root.theme.chat.allowedUrlPrefixes],
+			() => createMarkdownUrlTransform(root.theme.allowedUrlPrefixes),
+			[root.theme.allowedUrlPrefixes],
 		);
 
 		return (

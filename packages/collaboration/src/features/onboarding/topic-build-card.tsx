@@ -1,14 +1,17 @@
 import { Check, RotateCcw, Search, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Checkbox } from "@semoss/ui/checkbox";
-import { Input } from "@semoss/ui/input";
-import { Label } from "@semoss/ui/label";
-import { Spinner } from "@semoss/ui/spinner";
-import { Textarea } from "@semoss/ui/textarea";
-import { H3, P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import {
+	Badge,
+	Button,
+	Checkbox,
+	cn,
+	H3,
+	Input,
+	Label,
+	P,
+	Spinner,
+	Textarea,
+} from "@semoss/ui/next";
 import type { InsightActions } from "@/lib/pixel";
 import type { OnboardingPerson } from "./onboarding-api";
 import { Failure, message } from "./onboarding-ui";
@@ -222,13 +225,13 @@ export function BuildCard({
 	return (
 		<section
 			aria-labelledby={`${id}-heading`}
-			className="bg-background space-y-5 rounded-xl border p-5"
+			className="space-y-5 rounded-xl border bg-background p-5"
 		>
 			<h2
 				id={`${id}-heading`}
 				tabIndex={-1}
 				ref={heading}
-				className="text-lg font-semibold break-words"
+				className="break-words font-semibold text-lg"
 			>
 				{initial.name}
 			</h2>
@@ -245,7 +248,7 @@ export function BuildCard({
 					maxLength={255}
 					disabled={locked}
 					onChange={(event) => update({ name: event.target.value })}
-					className="text-base font-medium"
+					className="font-medium text-base"
 				/>
 				<Label htmlFor={`${id}-about`}>What belongs</Label>
 				<Textarea
@@ -274,7 +277,7 @@ export function BuildCard({
 					onChange={(event) => update({ clues: event.target.value })}
 				/>
 				{card.question?.descriptions && (
-					<div className="bg-primary/5 space-y-2 rounded-lg p-3">
+					<div className="space-y-2 rounded-lg bg-primary/5 p-3">
 						<P className="text-sm">{card.question.text}</P>
 						<div className="flex flex-wrap gap-2">
 							{card.question.options.map((option) => (
@@ -308,14 +311,14 @@ export function BuildCard({
 							key={person.id}
 							variant="secondary"
 							title={person.reason || undefined}
-							className="max-w-full break-words whitespace-normal"
+							className="max-w-full whitespace-normal break-words"
 						>
 							{person.name}
 							<button
 								type="button"
 								aria-label={`Take ${person.name} off this topic`}
 								disabled={locked}
-								className="hover:text-foreground rounded-sm"
+								className="rounded-sm hover:text-foreground"
 								onClick={() =>
 									update({
 										people: card.people.filter(
@@ -335,7 +338,7 @@ export function BuildCard({
 					)}
 				</div>
 				<details>
-					<summary className="cursor-pointer py-2 text-sm font-medium">
+					<summary className="cursor-pointer py-2 font-medium text-sm">
 						Add people
 					</summary>
 					<TopicPeoplePicker
@@ -355,7 +358,7 @@ export function BuildCard({
 					<H3 className="text-sm">
 						Conversations
 						{card.found && (
-							<span className="text-muted-foreground ml-2 text-xs font-normal tabular-nums">
+							<span className="ml-2 font-normal text-muted-foreground text-xs tabular-nums">
 								{card.ticked.size} of {threads.length} kept
 							</span>
 						)}
@@ -384,7 +387,7 @@ export function BuildCard({
 					</P>
 				)}
 				{isFinding && !card.found && (
-					<P className="text-muted-foreground flex items-center gap-2 text-sm">
+					<P className="flex items-center gap-2 text-muted-foreground text-sm">
 						<Spinner className="size-4" /> Looking through your mail
 						and chats...
 					</P>
@@ -435,10 +438,10 @@ export function BuildCard({
 											!isKept && "opacity-70",
 										)}
 									>
-										<span className="block text-sm font-medium break-words">
+										<span className="block break-words font-medium text-sm">
 											{thread.subject}
 										</span>
-										<span className="text-muted-foreground block text-xs break-words">
+										<span className="block break-words text-muted-foreground text-xs">
 											{[
 												thread.lastAt
 													? new Date(
@@ -495,7 +498,7 @@ export function BuildCard({
 			)}
 
 			{error && <Failure error={error} />}
-			<div className="bg-background sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t py-3">
+			<div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t bg-background py-3">
 				<Button
 					type="button"
 					variant="ghost"
@@ -509,7 +512,7 @@ export function BuildCard({
 					disabled={
 						locked || isFinding || !card.found || !card.name.trim()
 					}
-					className="h-auto max-w-full py-2 whitespace-normal"
+					className="h-auto max-w-full whitespace-normal py-2"
 					onClick={() => void save()}
 				>
 					{isSaving || isFinding ? (

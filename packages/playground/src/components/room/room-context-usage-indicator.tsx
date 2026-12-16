@@ -2,12 +2,19 @@ import { ChevronDownIcon, InfoIcon } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button } from "@semoss/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
-import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import {
+	Button,
+	cn,
+	P,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+	RadioGroup,
+	RadioGroupItem,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { useChat } from "@/hooks/use-chat";
 import { useRoot } from "@/hooks/use-root";
 import type { RoomStore } from "@/stores/room/room.store";
@@ -77,7 +84,7 @@ const CompactStrategyPicker: React.FC<{
 				type="button"
 				variant="ghost"
 				size="sm"
-				className="text-muted-foreground hover:text-foreground flex w-full items-center gap-1 text-xs"
+				className="flex w-full items-center gap-1 text-muted-foreground text-xs hover:text-foreground"
 				onClick={() => setExpanded((v) => !v)}
 			>
 				<ChevronDownIcon
@@ -112,7 +119,7 @@ const CompactStrategyPicker: React.FC<{
 					).map((s) => (
 						<div
 							key={s}
-							className="hover:bg-accent flex items-center gap-2 rounded-sm px-1 py-0.5 text-sm"
+							className="flex items-center gap-2 rounded-sm px-1 py-0.5 text-sm hover:bg-accent"
 						>
 							<RadioGroupItem value={s} id={`${radioId}-${s}`} />
 							<label
@@ -121,27 +128,25 @@ const CompactStrategyPicker: React.FC<{
 							>
 								{t(`settings.strategyLabel.${s}`)}
 							</label>
-							<Tooltip>
-								<TooltipTrigger
-									render={
-										<Button
-											type="button"
-											variant="ghost"
-											size="icon-sm"
-											aria-label={t(
-												`settings.strategyLabel.${s}`,
-											)}
+							<Tooltip disableHoverableContent={false}>
+								<TooltipTrigger asChild>
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										aria-label={t(
+											`settings.strategyLabel.${s}`,
+										)}
+									>
+										<InfoIcon
+											aria-hidden="true"
+											className="size-4 text-muted-foreground"
 										/>
-									}
-								>
-									<InfoIcon
-										aria-hidden="true"
-										className="text-muted-foreground size-4"
-									/>
+									</Button>
 								</TooltipTrigger>
 								<TooltipContent
 									side="left"
-									className="max-w-52 text-xs text-wrap"
+									className="max-w-52 text-wrap text-xs"
 								>
 									{t(`settings.strategyTooltip.${s}`)}
 								</TooltipContent>
@@ -174,7 +179,7 @@ export const RoomContextUsageIndicator = observer(
 		const [open, setOpen] = useState(false);
 		const [compactionStrategy, setCompactionStrategy] =
 			useState<CompactionStrategy>(
-				root.theme.chat.compactionStrategy ?? "AUTO",
+				root.theme.defaultCompactionStrategy ?? "AUTO",
 			);
 		const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 		const isHovering = useRef(false);
@@ -237,80 +242,73 @@ export const RoomContextUsageIndicator = observer(
 		return (
 			<Popover
 				open={open}
-				onOpenChange={(o, details) => {
-					if (!o && details.reason === "escape-key") {
-						isHovering.current = false;
-					}
+				onOpenChange={(o) => {
 					if (!o && isHovering.current) return;
 					setOpen(o);
 				}}
 			>
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<PopoverTrigger
-								render={
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										aria-label={`${t("contextWindow.memoryUsedTitle")} ${usedPercent.toFixed(1)}%`}
-										type="button"
-										className={cn(
-											"shrink-0 rounded-full",
-											className,
-										)}
-										onClick={(e) => e.stopPropagation()}
-										onMouseEnter={handleOpen}
-										onMouseLeave={scheduleClose}
+				<Tooltip disableHoverableContent={false}>
+					<TooltipTrigger asChild>
+						<PopoverTrigger asChild>
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								aria-label={`${t("contextWindow.memoryUsedTitle")} ${usedPercent.toFixed(1)}%`}
+								type="button"
+								className={cn(
+									"shrink-0 rounded-full",
+									className,
+								)}
+								onClick={(e) => e.stopPropagation()}
+								onMouseEnter={handleOpen}
+								onMouseLeave={scheduleClose}
+							>
+								<svg
+									aria-hidden="true"
+									className="size-4"
+									viewBox="0 0 18 18"
+								>
+									{/* Outer ring - always visible */}
+									<circle
+										cx={cx}
+										cy={cy}
+										r={radius}
+										fill="none"
+										className={
+											roundedPercent >= 75
+												? "stroke-destructive"
+												: "stroke-muted-foreground"
+										}
+										strokeWidth={1.5}
+										opacity={0.8}
 									/>
-								}
-							/>
-						}
-					>
-						<svg
-							aria-hidden="true"
-							className="size-4"
-							viewBox="0 0 18 18"
-						>
-							{/* Outer ring - always visible */}
-							<circle
-								cx={cx}
-								cy={cy}
-								r={radius}
-								fill="none"
-								className={
-									roundedPercent >= 75
-										? "stroke-destructive"
-										: "stroke-muted-foreground"
-								}
-								style={{ strokeWidth: 1.5 }}
-								opacity={0.8}
-							/>
-							{/* Inner fill showing percentage */}
-							{roundedPercent >= 100 ? (
-								<circle
-									cx={cx}
-									cy={cy}
-									r={radius - 1}
-									className={
-										roundedPercent >= 75
-											? "fill-destructive"
-											: "fill-muted-foreground"
-									}
-									opacity={0.6}
-								/>
-							) : (
-								<path
-									d={`M ${cx} ${cy} L ${cx} ${cy - (radius - 1)} A ${radius - 1} ${radius - 1} 0 ${largeArc} 1 ${x * 0.875 + cx * 0.125} ${y * 0.875 + cy * 0.125} Z`}
-									className={
-										roundedPercent >= 75
-											? "fill-destructive"
-											: "fill-muted-foreground"
-									}
-									opacity={0.6}
-								/>
-							)}
-						</svg>
+									{/* Inner fill showing percentage */}
+									{roundedPercent >= 100 ? (
+										<circle
+											cx={cx}
+											cy={cy}
+											r={radius - 1}
+											className={
+												roundedPercent >= 75
+													? "fill-destructive"
+													: "fill-muted-foreground"
+											}
+											opacity={0.6}
+										/>
+									) : (
+										<path
+											d={`M ${cx} ${cy} L ${cx} ${cy - (radius - 1)} A ${radius - 1} ${radius - 1} 0 ${largeArc} 1 ${x * 0.875 + cx * 0.125} ${y * 0.875 + cy * 0.125} Z`}
+											className={
+												roundedPercent >= 75
+													? "fill-destructive"
+													: "fill-muted-foreground"
+											}
+											opacity={0.6}
+										/>
+									)}
+								</svg>
+							</Button>
+						</PopoverTrigger>
 					</TooltipTrigger>
 					<TooltipContent>
 						{t("contextWindow.memoryUsedTitle")}{" "}
@@ -319,17 +317,20 @@ export const RoomContextUsageIndicator = observer(
 				</Tooltip>
 				<PopoverContent
 					side="top"
-					className="w-96 max-w-full text-sm text-wrap"
+					className="w-96 max-w-full text-wrap text-sm"
+					onEscapeKeyDown={() => {
+						isHovering.current = false;
+					}}
 					onMouseEnter={handleOpen}
 					onMouseLeave={scheduleClose}
 					onClick={(e) => e.stopPropagation()}
-					initialFocus={false}
+					onOpenAutoFocus={(e) => e.preventDefault()}
 				>
 					<div className="w-full space-y-1">
 						<P className="w-full">{t(descriptionKey)}</P>
 						<P className="flex w-full items-baseline justify-between gap-3">
 							<span>{t("contextWindow.memoryUsedTitle")}</span>
-							<span className="text-end whitespace-nowrap tabular-nums">
+							<span className="whitespace-nowrap text-end tabular-nums">
 								{t("contextWindow.memoryUsedValue", {
 									used: formatTokens(tokensUsed),
 									total: formatTokens(tokensMax),
@@ -340,7 +341,7 @@ export const RoomContextUsageIndicator = observer(
 						{totalTokens !== undefined && (
 							<P className="flex w-full items-baseline justify-between gap-3">
 								<span>{t("contextWindow.totalUsedTitle")}</span>
-								<span className="text-end whitespace-nowrap tabular-nums">
+								<span className="whitespace-nowrap text-end tabular-nums">
 									{t("contextWindow.totalUsedValue", {
 										total: formatTokens(totalTokens),
 									})}

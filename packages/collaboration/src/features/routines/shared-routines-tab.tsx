@@ -1,9 +1,14 @@
 import { useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Skeleton } from "@semoss/ui/skeleton";
-import { H2, P } from "@semoss/ui/typography";
+import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+	Button,
+	H2,
+	P,
+	Skeleton,
+} from "@semoss/ui/next";
 import { useRoutineShares } from "@/features/dashboard/dashboard.context";
 import {
 	type AddedRoutine,

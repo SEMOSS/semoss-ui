@@ -1,9 +1,6 @@
 import { type ComponentRef, type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { CodeEditor } from "@semoss/ui/code-editor";
-import { surfaceVariants } from "@semoss/ui/surface";
-import { toast } from "@semoss/ui/toast";
-import { cn } from "@semoss/ui/utils";
+import { CodeEditor, toast } from "@semoss/ui/next";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import { ToolPayloadToolbar } from "./tool-payload-toolbar";
 
@@ -30,19 +27,12 @@ export const ToolPayloadEditor = ({
 	const [ready, setReady] = useState(false);
 	const copy = () =>
 		copyTextToClipboard(text, {
-			onSuccess: () =>
-				toast.add({ type: "success", title: t("inspector.copied") }),
-			onError: () =>
-				toast.add({ type: "error", title: t("inspector.copyFailed") }),
+			onSuccess: () => toast.success(t("inspector.copied")),
+			onError: () => toast.error(t("inspector.copyFailed")),
 		});
 
 	return (
-		<div
-			className={cn(
-				surfaceVariants({ material: "control" }),
-				"flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl",
-			)}
-		>
+		<div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-md border bg-background">
 			<ToolPayloadToolbar
 				text={text}
 				onFind={() =>

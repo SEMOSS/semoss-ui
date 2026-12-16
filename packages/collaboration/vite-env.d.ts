@@ -6,6 +6,7 @@ interface ImportMetaEnv {
 	readonly APP?: string;
 	readonly ACCESS_KEY?: string;
 	readonly SECRET_KEY?: string;
+	readonly VITE_THEME?: string;
 }
 
 interface ImportMeta {

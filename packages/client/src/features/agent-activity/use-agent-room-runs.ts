@@ -161,7 +161,9 @@ const fetchSubagentRunTree = async (
 			const [detail, children] = await Promise.all([
 				// A dead transcript shouldn't sink the whole room view - fall
 				// back to the summary row with no messages.
-				source.fetchRunDetail(run.runId).catch(() => null),
+				source
+					.fetchRunDetail(run.runId)
+					.catch(() => null),
 				fetchSubagentRunTree(
 					source,
 					run.runId,

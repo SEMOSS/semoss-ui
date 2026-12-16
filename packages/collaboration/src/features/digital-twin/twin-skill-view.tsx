@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { Dialog, DialogTrigger } from "@semoss/ui/dialog";
+import { Button, Dialog, DialogTrigger } from "@semoss/ui/next";
 import { TwinSkillContent } from "./twin-skill-content";
 
 interface TwinSkillViewProps {
@@ -13,18 +12,16 @@ export function TwinSkillView({ skill }: TwinSkillViewProps) {
 	const [isOpen, setIsOpen] = useState(false);
 	return (
 		<Dialog open={isOpen} onOpenChange={setIsOpen}>
-			<DialogTrigger
-				render={
-					<Button
-						type="button"
-						variant="ghost"
-						size="sm"
-						className="pointer-coarse:min-h-11"
-						aria-label={`View ${skill.name}`}
-					/>
-				}
-			>
-				View
+			<DialogTrigger asChild>
+				<Button
+					type="button"
+					variant="ghost"
+					size="sm"
+					className="pointer-coarse:min-h-11"
+					aria-label={`View ${skill.name}`}
+				>
+					View
+				</Button>
 			</DialogTrigger>
 			{isOpen && <TwinSkillContent skill={skill} />}
 		</Dialog>

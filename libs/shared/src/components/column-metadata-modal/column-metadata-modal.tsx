@@ -1,15 +1,15 @@
 import type React from "react";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
 import {
+	Badge,
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { P } from "@semoss/ui/typography";
+	P,
+} from "@semoss/ui/next";
 
 export interface ColumnMetadataModalProps {
 	open: boolean;
@@ -34,7 +34,7 @@ export const ColumnMetadataModal: React.FC<ColumnMetadataModalProps> = ({
 		<Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
 			<DialogContent className="max-h-[85vh] overflow-hidden sm:max-w-xl">
 				<DialogHeader>
-					<DialogTitle className="text-base leading-6 font-medium">
+					<DialogTitle className="font-medium text-base leading-6">
 						Column Metadata
 					</DialogTitle>
 					<DialogDescription>
@@ -59,9 +59,9 @@ export const ColumnMetadataModal: React.FC<ColumnMetadataModalProps> = ({
 						)}
 					</div>
 
-					<div className="border-border space-y-2 rounded-md border p-3">
+					<div className="space-y-2 rounded-md border border-border p-3">
 						<div className="space-y-1">
-							<P className="text-foreground text-sm font-medium">
+							<P className="font-medium text-foreground text-sm">
 								Logical Names
 							</P>
 							<div className="flex flex-wrap gap-1">
@@ -84,7 +84,7 @@ export const ColumnMetadataModal: React.FC<ColumnMetadataModalProps> = ({
 						</div>
 
 						<div className="space-y-1">
-							<P className="text-foreground text-sm font-medium">
+							<P className="font-medium text-foreground text-sm">
 								Description
 							</P>
 							<P className="text-muted-foreground text-sm">

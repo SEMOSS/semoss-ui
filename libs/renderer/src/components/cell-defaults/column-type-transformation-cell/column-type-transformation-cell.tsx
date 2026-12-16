@@ -7,7 +7,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 import { useBlocks } from "../../../hooks";
 import {
 	ActionMessages,
@@ -74,7 +74,7 @@ export const ColumnTypeTransformationCell: CellComponent<ColumnTypeTransformatio
 				(c) =>
 					c.widget === "query-import" || c.widget === "data-import",
 			);
-		}, [cell.query.cells]);
+		}, []);
 
 		const helpText = cell.parameters.targetCell.id
 			? `Run Cell ${cell.parameters.targetCell.id} to define the target frame variable before applying a transformation.`

@@ -1,7 +1,7 @@
 import { AlertTriangle, Eye, MoreHorizontal } from "lucide-react";
 import { computed } from "mobx";
 import { observer } from "mobx-react-lite";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import {
 	ActionMessages,
 	BLOCK_TYPE_INPUT,
@@ -15,26 +15,25 @@ import {
 	type VariableType,
 	type VariableWithId,
 } from "@semoss/renderer";
-import { EngineSubtypeIcon } from "@semoss/shared";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { CodeEditor } from "@semoss/ui/code-editor";
+import { EngineSubtypeIcon, MonacoEditor } from "@semoss/shared";
 import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+	Button,
 	Dialog,
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Input } from "@semoss/ui/input";
-import { Label } from "@semoss/ui/label";
-import {
+	Input,
+	Label,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { toast } from "@semoss/ui/toast";
+	toast,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { JsonValueViewer } from "@/components/common/json-value-viewer";
 // TODO: MOVE TO SDK/UTILITY LIB
@@ -297,19 +296,30 @@ export const AddVariablePopover = observer((props: AddVariablePopoverProps) => {
 			}
 			return (
 				<div className="flex flex-col gap-1.5">
-					<div className="h-[200px]">
-						<CodeEditor
-							code={raw}
-							language="json"
-							options={{
-								minimap: { enabled: false },
-								lineNumbers: "on",
-								tabSize: 2,
-							}}
-							onChange={(newValue) => {
-								setVariableInputValue(newValue);
-							}}
-						/>
+					<div className="overflow-hidden rounded-md border border-input">
+						<Suspense
+							fallback={
+								<div className="h-[200px] animate-pulse bg-muted" />
+							}
+						>
+							<MonacoEditor
+								width={"100%"}
+								height={"200px"}
+								language={"json"}
+								options={{
+									minimap: { enabled: false },
+									scrollBeyondLastLine: false,
+									fontSize: 13,
+									lineNumbers: "on",
+									tabSize: 2,
+									automaticLayout: true,
+								}}
+								onChange={(newValue, _e) => {
+									setVariableInputValue(newValue);
+								}}
+								value={raw}
+							/>
+						</Suspense>
 					</div>
 					{parseError && (
 						<span className="text-destructive text-xs">
@@ -378,10 +388,10 @@ export const AddVariablePopover = observer((props: AddVariablePopoverProps) => {
 									/>
 								)}
 								<div className="flex min-w-0 flex-col items-start gap-0.5">
-									<span className="truncate text-sm leading-tight font-medium">
+									<span className="truncate font-medium text-sm leading-tight">
 										{engine.engine_name}
 									</span>
-									<span className="text-muted-foreground truncate text-xs leading-tight">
+									<span className="truncate text-muted-foreground text-xs leading-tight">
 										{engine.engine_id}
 									</span>
 								</div>
@@ -411,10 +421,10 @@ export const AddVariablePopover = observer((props: AddVariablePopoverProps) => {
 											/>
 										)}
 										<div className="flex min-w-0 flex-col items-start gap-0.5">
-											<span className="truncate text-sm leading-tight font-medium">
+											<span className="truncate font-medium text-sm leading-tight">
 												{opt.label}
 											</span>
-											<span className="text-muted-foreground truncate text-xs leading-tight">
+											<span className="truncate text-muted-foreground text-xs leading-tight">
 												{opt.subtitle}
 											</span>
 										</div>
@@ -511,10 +521,10 @@ export const AddVariablePopover = observer((props: AddVariablePopoverProps) => {
 						);
 					} else {
 						return (
-							<div className="border-warning/40 bg-warning/10 flex items-center gap-3 rounded-md border px-3 py-2.5">
-								<AlertTriangle className="text-warning size-5 shrink-0" />
+							<div className="flex items-center gap-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2.5">
+								<AlertTriangle className="size-5 shrink-0 text-warning" />
 								<div className="flex flex-col">
-									<span className="text-warning text-sm font-medium">
+									<span className="font-medium text-sm text-warning">
 										Not yet executed
 									</span>
 									<span className="text-warning/80 text-xs">
@@ -549,10 +559,10 @@ export const AddVariablePopover = observer((props: AddVariablePopoverProps) => {
 						);
 					} else {
 						return (
-							<div className="border-warning/40 bg-warning/10 flex items-center gap-3 rounded-md border px-3 py-2.5">
-								<AlertTriangle className="text-warning size-5 shrink-0" />
+							<div className="flex items-center gap-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2.5">
+								<AlertTriangle className="size-5 shrink-0 text-warning" />
 								<div className="flex flex-col">
-									<span className="text-warning text-sm font-medium">
+									<span className="font-medium text-sm text-warning">
 										Not yet executed
 									</span>
 									<span className="text-warning/80 text-xs">
@@ -578,7 +588,7 @@ export const AddVariablePopover = observer((props: AddVariablePopoverProps) => {
 				} else {
 					return (
 						<div className="relative left-1.5 flex flex-row items-center gap-2">
-							<MoreHorizontal className="text-muted-foreground size-4" />
+							<MoreHorizontal className="size-4 text-muted-foreground" />
 							<div className="flex flex-col">
 								<span className="text-sm">
 									{engine?.engine_name}
@@ -696,15 +706,15 @@ export const AddVariablePopover = observer((props: AddVariablePopoverProps) => {
 				className="w-[calc(100vw-2rem)] max-w-md overflow-hidden sm:max-w-2xl"
 			>
 				<DialogHeader>
-					<DialogTitle className="text-base leading-6 font-medium">
+					<DialogTitle className="font-medium text-base leading-6">
 						{variable ? "Edit" : "Create"} Variable
 					</DialogTitle>
 				</DialogHeader>
 
 				<div className="-mx-1 flex max-h-[60vh] flex-col gap-2 overflow-y-auto px-1">
 					{variable && affectedRefs.length > 0 && (
-						<div className="border-border bg-muted/30 rounded-md border px-3 py-2">
-							<div className="text-xs font-medium">
+						<div className="rounded-md border border-border bg-muted/30 px-3 py-2">
+							<div className="font-medium text-xs">
 								{affectedRefs.length}{" "}
 								{affectedRefs.length === 1
 									? "reference"
@@ -728,30 +738,30 @@ export const AddVariablePopover = observer((props: AddVariablePopoverProps) => {
 								{affectedRefs.map((hit) => (
 									<li
 										key={hit.key}
-										className="border-border/60 bg-background flex flex-col gap-0.5 rounded border px-2 py-1.5"
+										className="flex flex-col gap-0.5 rounded border border-border/60 bg-background px-2 py-1.5"
 									>
 										<div className="flex items-center gap-1.5">
-											<span className="bg-primary/10 text-primary inline-flex items-center rounded px-1 py-0.5 text-[11px] font-medium tracking-wider uppercase">
+											<span className="inline-flex items-center rounded bg-primary/10 px-1 py-0.5 font-medium text-[11px] text-primary uppercase tracking-wider">
 												{hit.kind}
 											</span>
 											<span
-												className="font-mono font-medium"
+												className="font-medium font-mono"
 												style={noLigatureStyle}
 											>
 												{hit.sourceLabel}
 											</span>
-											<span className="bg-muted text-muted-foreground inline-flex items-center rounded px-1 py-0.5 text-[11px] font-medium tracking-wider uppercase">
+											<span className="inline-flex items-center rounded bg-muted px-1 py-0.5 font-medium text-[11px] text-muted-foreground uppercase tracking-wider">
 												{hit.widget}
 											</span>
 											<span
-												className="text-muted-foreground truncate font-mono text-[11px]"
+												className="truncate font-mono text-[11px] text-muted-foreground"
 												style={noLigatureStyle}
 											>
 												{hit.pathLabel}
 											</span>
 										</div>
 										<code
-											className="text-muted-foreground block overflow-hidden font-mono text-[11px] text-ellipsis whitespace-nowrap"
+											className="block overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[11px] text-muted-foreground"
 											style={noLigatureStyle}
 										>
 											{hit.snippet}
@@ -846,10 +856,10 @@ export const AddVariablePopover = observer((props: AddVariablePopoverProps) => {
 							<Label>Value</Label>
 							{input}
 						</div>
-						<div className="border-border/60 bg-muted/30 -mx-6 border-t px-6 pt-3 pb-3">
+						<div className="-mx-6 border-border/60 border-t bg-muted/30 px-6 pt-3 pb-3">
 							<button
 								type="button"
-								className="text-primary hover:text-primary/80 flex items-center gap-1.5 text-sm font-medium"
+								className="flex items-center gap-1.5 font-medium text-primary text-sm hover:text-primary/80"
 								onClick={() => setShowPreview(!showPreview)}
 							>
 								<Eye className="size-4" />
@@ -860,7 +870,7 @@ export const AddVariablePopover = observer((props: AddVariablePopoverProps) => {
 								</span>
 							</button>
 							{showPreview && (
-								<div className="border-border bg-background mt-3 rounded-md border p-3">
+								<div className="mt-3 rounded-md border border-border bg-background p-3">
 									{preview ?? (
 										<span className="text-muted-foreground text-sm">
 											Pick a type and a value to see a
@@ -933,19 +943,17 @@ export const AddVariablePopover = observer((props: AddVariablePopoverProps) => {
 										aliasChanged &&
 										affectedRefs.length > 0
 									) {
-										toast.add({
-											title: `Renamed ${variable.id} → ${variableName} and updated ${affectedRefs.length} ${
+										toast.success(
+											`Renamed ${variable.id} → ${variableName} and updated ${affectedRefs.length} ${
 												affectedRefs.length === 1
 													? "reference"
 													: "references"
 											}. Remember to save your app.`,
-											type: "success",
-										});
+										);
 									} else {
-										toast.add({
-											title: `Successfully edited ${variable.id}, remember to save your app.`,
-											type: "success",
-										});
+										toast.success(
+											`Successfully edited ${variable.id}, remember to save your app.`,
+										);
 									}
 									onClose();
 								} else {
@@ -987,15 +995,13 @@ export const AddVariablePopover = observer((props: AddVariablePopoverProps) => {
 									});
 
 									if (success) {
-										toast.add({
-											title: `Successfully added ${variableName}, remember to save your app.`,
-											type: "success",
-										});
+										toast.success(
+											`Successfully added ${variableName}, remember to save your app.`,
+										);
 									} else {
-										toast.add({
-											title: `Unable to create ${variableName}`,
-											type: "error",
-										});
+										toast.error(
+											`Unable to create ${variableName}`,
+										);
 									}
 									onClose();
 								}

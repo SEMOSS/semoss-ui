@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { PopupBlockedError } from "@semoss/sdk";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import type { ConnectorProviderId } from "./connector.catalog";
 import type { UseConnectionsResult } from "./use-connections";
@@ -29,34 +29,26 @@ export const useConnectProvider = (
 			return connect(providerId).then(
 				(isConnected) => {
 					if (isConnected) {
-						toast.add({
-							type: "success",
-							title: t("providers.connectSuccess", {
-								name: name,
-							}),
-						});
+						toast.success(
+							t("providers.connectSuccess", { name: name }),
+						);
 						onConnected?.(providerId);
 					} else {
-						toast.add({
-							type: "info",
-							title: t("providers.connectIncomplete", {
-								name: name,
-							}),
-						});
+						toast.info(
+							t("providers.connectIncomplete", { name: name }),
+						);
 					}
 					return isConnected;
 				},
 				(error: unknown) => {
-					toast.add({
-						type: "error",
-						title:
-							error instanceof PopupBlockedError
-								? t("providers.popupBlocked")
-								: t("providers.connectError", {
-										name: name,
-										message: getErrorMessage(error, ""),
-									}),
-					});
+					toast.error(
+						error instanceof PopupBlockedError
+							? t("providers.popupBlocked")
+							: t("providers.connectError", {
+									name: name,
+									message: getErrorMessage(error, ""),
+								}),
+					);
 					return false;
 				},
 			);

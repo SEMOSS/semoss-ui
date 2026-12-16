@@ -1,8 +1,6 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment } from "react";
 import { NavLink } from "react-router";
-import { usePlatformTheme } from "@semoss/shared";
-import { buttonVariants } from "@semoss/ui/button";
-import { cn } from "@semoss/ui/utils";
+import { Button } from "@semoss/ui/next";
 import { threadNeedsTopic } from "@/features/collaboration/state/collaboration.selectors";
 import {
 	type CollaborationState,
@@ -22,8 +20,6 @@ const SETUP_DESTINATIONS: {
 	startsGroup?: boolean;
 	/** Only shown when Brain pre-ingestion & Topics are enabled. */
 	brainOnly?: boolean;
-	/** Only shown when the platform theme lets users choose dark mode. */
-	darkModeOnly?: boolean;
 }[] = [
 	{ to: "/settings/about-you", label: "About you" },
 	{ to: "/brain/sources", label: "Connections" },
@@ -51,20 +47,11 @@ const SETUP_DESTINATIONS: {
 	{ to: "/settings/wiki", label: "Notes" },
 	{ to: "/settings/skills", label: "Skills" },
 	{ to: "/settings/rules", label: "Rules" },
-	{
-		to: "/settings/appearance",
-		label: "Appearance",
-		startsGroup: true,
-		darkModeOnly: true,
-	},
+	{ to: "/settings/appearance", label: "Appearance", startsGroup: true },
 	{ to: "/settings/data", label: "Data" },
 ];
 
-/**
- * Everything the owner sets up once, in one vertical list shared by Settings and the setup pages.
- * Appearance only offers the colour mode, so it is left out when the platform theme turns dark
- * mode off.
- */
+/** Everything the owner sets up once, in one tab bar shared by Settings and the setup pages. */
 function SettingsNavigation({
 	onNavigate,
 }: {
@@ -73,52 +60,43 @@ function SettingsNavigation({
 }) {
 	const { state } = useCollaborationSession();
 	const brainEnabled = isBrainEnabled(state.settings);
-	const { enableDarkMode } = usePlatformTheme<"collaboration">().featureFlags;
-	const destinations = SETUP_DESTINATIONS.filter(
-		(item) =>
-			(brainEnabled || !item.brainOnly) &&
-			(enableDarkMode || !item.darkModeOnly),
-	);
+	const destinations = brainEnabled
+		? SETUP_DESTINATIONS
+		: SETUP_DESTINATIONS.filter((item) => !item.brainOnly);
 	return (
-		<nav
-			aria-label="Settings"
-			className="flex max-w-full gap-0.5 overflow-x-auto md:w-48 md:flex-col md:overflow-visible"
-		>
+		<nav aria-label="Settings" className="flex flex-wrap gap-1">
 			{destinations.map(({ to, label, count, startsGroup }) => {
 				const total = count?.(state) ?? 0;
 				const showDivider =
-					startsGroup ||
-					(!brainEnabled && to === "/brain/memory") ||
-					// Data opens the app's group when Appearance is hidden
-					(!enableDarkMode && to === "/settings/data");
+					startsGroup || (!brainEnabled && to === "/brain/memory");
 				return (
 					<Fragment key={to}>
 						{showDivider && (
 							<span
 								aria-hidden="true"
-								className="bg-border mx-1 my-1 w-px self-stretch md:mx-3 md:my-1.5 md:h-px md:w-auto md:self-auto"
+								className="bg-border mx-1 my-2 w-px self-stretch"
 							/>
 						)}
-						<NavLink
-							to={to}
-							data-testid={`settings-navigation-link-${to}`}
-							end={to === "/brain"}
-							onClick={onNavigate}
-							className={cn(
-								buttonVariants({
-									variant: "ghost",
-									size: "sm",
-								}),
-								"text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground h-8 shrink-0 justify-start gap-1.5 rounded-xl px-3 font-normal aria-[current=page]:font-medium aria-[current=page]:shadow-sm pointer-coarse:min-h-11",
-							)}
+						<Button
+							asChild
+							variant="ghost"
+							size="sm"
+							className="text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground h-9 gap-1.5 px-3 font-normal aria-[current=page]:font-medium pointer-coarse:min-h-11"
 						>
-							{label}
-							{total > 0 && (
-								<span className="text-muted-foreground text-xs tabular-nums">
-									{total}
-								</span>
-							)}
-						</NavLink>
+							<NavLink
+								to={to}
+								data-testid={`settings-navigation-link-${to}`}
+								end={to === "/brain"}
+								onClick={onNavigate}
+							>
+								{label}
+								{total > 0 && (
+									<span className="text-muted-foreground text-xs tabular-nums">
+										{total}
+									</span>
+								)}
+							</NavLink>
+						</Button>
 					</Fragment>
 				);
 			})}
@@ -126,18 +104,12 @@ function SettingsNavigation({
 	);
 }
 
-/**
- * The setup list on the left with the page beside it, as the Settings board draws it. Narrow
- * screens put the list on top as a scrolling row.
- */
-export function SettingsLayout({ children }: { children: ReactNode }) {
+/** The tab bar strip placed above Settings and setup page content. */
+export function SettingsTabBar() {
 	return (
-		<div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-2 px-4 pt-2 sm:px-6 md:flex-row md:gap-6 lg:px-10">
-			<div className="shrink-0">
+		<div className="bg-muted/15 shrink-0 border-b px-4 py-3 sm:px-6 lg:px-8">
+			<div className="mx-auto w-full max-w-screen-2xl">
 				<SettingsNavigation />
-			</div>
-			<div className="flex min-h-0 min-w-0 flex-1 flex-col">
-				{children}
 			</div>
 		</div>
 	);

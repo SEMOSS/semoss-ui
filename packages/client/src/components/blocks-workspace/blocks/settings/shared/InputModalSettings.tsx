@@ -9,18 +9,20 @@ import {
 	type Paths,
 	type PathValue,
 } from "@semoss/renderer";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@semoss/ui/dialog";
-import { Input } from "@semoss/ui/input";
-import { Textarea } from "@semoss/ui/textarea";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+	Input,
+	Textarea,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { BaseSettingSection } from "../BaseSettingSection";
 
@@ -128,25 +130,21 @@ export const InputModalSettings = observer(
 						}
 						autoComplete="off"
 					/>
-					<Tooltip>
-						<TooltipTrigger
-							render={
-								<DialogTrigger
-									render={
-										<Button
-											type="button"
-											variant="ghost"
-											size="icon-sm"
-											aria-label={`Expand ${label.toLowerCase()} editor`}
-										/>
-									}
-								/>
-							}
-						>
-							<ExternalLink
-								className="size-4"
-								aria-hidden="true"
-							/>
+					<Tooltip disableHoverableContent={false}>
+						<TooltipTrigger asChild>
+							<DialogTrigger asChild>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									aria-label={`Expand ${label.toLowerCase()} editor`}
+								>
+									<ExternalLink
+										className="size-4"
+										aria-hidden="true"
+									/>
+								</Button>
+							</DialogTrigger>
 						</TooltipTrigger>
 						<TooltipContent>{`Expand ${label.toLowerCase()} editor`}</TooltipContent>
 					</Tooltip>
@@ -159,7 +157,7 @@ export const InputModalSettings = observer(
 					}
 				>
 					<DialogHeader>
-						<DialogTitle className="text-base leading-6 font-medium">{`Edit ${label}`}</DialogTitle>
+						<DialogTitle className="font-medium text-base leading-6">{`Edit ${label}`}</DialogTitle>
 						<DialogDescription>
 							Changes are saved automatically.
 						</DialogDescription>

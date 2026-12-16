@@ -1,12 +1,15 @@
 import { ListChecks, Upload, X } from "lucide-react";
 import { useId, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
-import { FileDropzone } from "@semoss/ui/file-dropzone";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { H3, P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import {
+	Button,
+	cn,
+	FileDropzone,
+	H3,
+	P,
+	Spinner,
+	toast,
+} from "@semoss/ui/next";
 import { uploadRoomFiles } from "@/features/rooms/api/upload-room-files";
 import {
 	TopicContentsNav,
@@ -98,9 +101,7 @@ export function TwinKnowledgeStep({
 			);
 		} catch (cause) {
 			setStatus("The attachments were not chosen.");
-			toast.add({
-				type: "error",
-				title: "Could not take the attachments.",
+			toast.error("Could not take the attachments.", {
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 		}
@@ -112,9 +113,7 @@ export function TwinKnowledgeStep({
 			for (const file of uploaded)
 				handleAdd({ path: file.fileLocation, name: file.fileName });
 		} catch (cause) {
-			toast.add({
-				type: "error",
-				title: "Could not take those files.",
+			toast.error("Could not take those files.", {
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 		} finally {

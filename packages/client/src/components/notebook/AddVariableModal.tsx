@@ -1,16 +1,16 @@
 import { useId, useState } from "react";
 import { ActionMessages, useBlocks, type VariableType } from "@semoss/renderer";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Input } from "@semoss/ui/input";
-import { Label } from "@semoss/ui/label";
-import { toast } from "@semoss/ui/toast";
+	Input,
+	Label,
+	toast,
+} from "@semoss/ui/next";
 
 interface AddVariableModalProps {
 	/**
@@ -53,7 +53,7 @@ export const AddVariableModal = (props: AddVariableModalProps) => {
 		<Dialog open={open} onOpenChange={(o) => !o && onClose()}>
 			<DialogContent aria-describedby={undefined} showCloseButton={false}>
 				<DialogHeader>
-					<DialogTitle className="text-base leading-6 font-medium">
+					<DialogTitle className="font-medium text-base leading-6">
 						Add Variable
 					</DialogTitle>
 				</DialogHeader>
@@ -91,15 +91,11 @@ export const AddVariableModal = (props: AddVariableModalProps) => {
 							});
 
 							if (success) {
-								toast.add({
-									title: `Successfully added ${newAlias}`,
-									type: "success",
-								});
+								toast.success(`Successfully added ${newAlias}`);
 							} else {
-								toast.add({
-									title: `Unable to add ${newAlias}, due to syntax or a duplicated alias`,
-									type: "error",
-								});
+								toast.error(
+									`Unable to add ${newAlias}, due to syntax or a duplicated alias`,
+								);
 							}
 
 							if (success) {

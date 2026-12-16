@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Dialog, DialogContent } from "@semoss/ui/dialog";
+import { Dialog, DialogContent } from "@semoss/ui/next";
 
 /** Props for {@link GrantDialog}. */
 export interface GrantDialogProps {
@@ -34,7 +34,20 @@ export const GrantDialog = ({
 			}
 		}}
 	>
-		<DialogContent className={className} showCloseButton={!isSubmitting}>
+		<DialogContent
+			className={className}
+			showCloseButton={!isSubmitting}
+			onEscapeKeyDown={(event) => {
+				if (isSubmitting) {
+					event.preventDefault();
+				}
+			}}
+			onInteractOutside={(event) => {
+				if (isSubmitting) {
+					event.preventDefault();
+				}
+			}}
+		>
 			{children}
 		</DialogContent>
 	</Dialog>

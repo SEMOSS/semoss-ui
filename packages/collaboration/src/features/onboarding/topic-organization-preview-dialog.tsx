@@ -1,7 +1,4 @@
-import { Button } from "@semoss/ui/button";
-import { DialogFooter } from "@semoss/ui/dialog";
-import { Spinner } from "@semoss/ui/spinner";
-import { H3, P } from "@semoss/ui/typography";
+import { Button, DialogFooter, H3, P, Spinner } from "@semoss/ui/next";
 import { Failure } from "./onboarding-ui";
 import type { TopicOrganizationPreview } from "./topic-organization-api";
 import { TopicReviewDialog } from "./topic-review-dialog";
@@ -41,8 +38,8 @@ export function TopicOrganizationPreviewDialog({
 					aria-label={`Preview ${group.name}`}
 					className="space-y-3 border-t pt-4"
 				>
-					<H3 className="text-lg break-words">{group.name}</H3>
-					<P className="text-sm break-words whitespace-pre-wrap">
+					<H3 className="break-words text-lg">{group.name}</H3>
+					<P className="whitespace-pre-wrap break-words text-sm">
 						{group.description || "No description entered."}
 					</P>
 					<P className="text-muted-foreground text-sm">
@@ -62,7 +59,7 @@ export function TopicOrganizationPreviewDialog({
 						scope.
 					</P>
 					{group.terms && (
-						<P className="text-sm break-words whitespace-pre-wrap">
+						<P className="whitespace-pre-wrap break-words text-sm">
 							Matching clues: {group.terms}
 						</P>
 					)}

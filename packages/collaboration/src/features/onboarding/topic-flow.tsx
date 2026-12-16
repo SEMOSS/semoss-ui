@@ -1,8 +1,13 @@
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { Form, useFieldArray, useForm, zodResolver } from "@semoss/ui/form";
-import { Spinner } from "@semoss/ui/spinner";
+import {
+	Button,
+	Form,
+	Spinner,
+	useFieldArray,
+	useForm,
+	zodResolver,
+} from "@semoss/ui/next";
 import { listPeople, type OnboardingPerson } from "./onboarding-api";
 import type { OnboardingStepProps } from "./onboarding-step-props";
 import { Failure, message, StepActions, StepHeader } from "./onboarding-ui";

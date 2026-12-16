@@ -4,7 +4,7 @@ import {
 	type ModelUsageLimit,
 	savePermissionBatches,
 } from "@semoss/sdk";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { getLevelLabel } from "@/features/bulk-access-management/permission-batch";
 import { isGrantLevel } from "./grant-levels";
@@ -165,10 +165,9 @@ export const useGrantChanges = ({
 				return;
 			}
 			setIsChanging(false);
-			toast.add({
-				type: "success",
-				title: `${name} has ${getLevelLabel(value)} access${onTarget(row, "to")}`,
-			});
+			toast.success(
+				`${name} has ${getLevelLabel(value)} access${onTarget(row, "to")}`,
+			);
 			handleSaved();
 		},
 		limitRow,
@@ -191,10 +190,9 @@ export const useGrantChanges = ({
 				admin,
 			);
 			setLimitRow(null);
-			toast.add({
-				type: "success",
-				title: `Saved the usage limit for ${limitRow.grantee.subject.name}${onTarget(limitRow, "on")}`,
-			});
+			toast.success(
+				`Saved the usage limit for ${limitRow.grantee.subject.name}${onTarget(limitRow, "on")}`,
+			);
 			handleSaved();
 		},
 		removeRow,
@@ -237,10 +235,9 @@ export const useGrantChanges = ({
 			}
 			setIsChanging(false);
 			onRemoved?.();
-			toast.add({
-				type: "success",
-				title: `${name} no longer has access${onTarget(removeRow, "to")}`,
-			});
+			toast.success(
+				`${name} no longer has access${onTarget(removeRow, "to")}`,
+			);
 			setRemoveRow(null);
 			handleSaved();
 		},

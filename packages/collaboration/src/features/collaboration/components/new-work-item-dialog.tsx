@@ -1,8 +1,8 @@
 import { Plus } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -10,17 +10,15 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@semoss/ui/dialog";
-import { Input } from "@semoss/ui/input";
-import {
+	Input,
+	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Spinner } from "@semoss/ui/spinner";
-import { P } from "@semoss/ui/typography";
+	Spinner,
+} from "@semoss/ui/next";
 import { createWorkItem } from "../api/work-items";
 import { isBrainEnabled } from "../state/collaboration.types";
 import {
@@ -72,14 +70,16 @@ export function NewWorkItemDialog({ onCreated }: { onCreated?: () => void }) {
 	};
 	return (
 		<Dialog open={isOpen} onOpenChange={handleOpenChange}>
-			<DialogTrigger
-				render={
-					<Button size="sm" className="pointer-coarse:min-h-11">
-						<Plus aria-hidden="true" />
-						New work item
-					</Button>
-				}
-			/>
+			<DialogTrigger asChild>
+				<Button
+					variant="ghost"
+					size="sm"
+					className="text-foreground pointer-coarse:min-h-11"
+				>
+					<Plus aria-hidden="true" />
+					New work item
+				</Button>
+			</DialogTrigger>
 			<DialogContent>
 				<form className="space-y-4" onSubmit={handleSubmit}>
 					<DialogHeader>
@@ -97,17 +97,7 @@ export function NewWorkItemDialog({ onCreated }: { onCreated?: () => void }) {
 						onChange={(event) => setTitle(event.target.value)}
 					/>
 					{brainEnabled && topics.length ? (
-						<Select
-							items={[
-								{ value: NO_TOPIC, label: "No topic" },
-								...topics.map((topic) => ({
-									value: topic.id,
-									label: topic.name,
-								})),
-							]}
-							value={topicId}
-							onValueChange={setTopicId}
-						>
+						<Select value={topicId} onValueChange={setTopicId}>
 							<SelectTrigger
 								aria-label="Topic"
 								className="w-full"

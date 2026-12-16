@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { Label } from "@semoss/ui/label";
-import { Muted } from "@semoss/ui/typography";
+import { Label, Muted } from "@semoss/ui/next";
 
 /** Props for {@link SettingsRow}. */
 interface SettingsRowProps {
@@ -27,7 +26,7 @@ export const SettingsRow = ({
 	description,
 	children,
 }: SettingsRowProps) => (
-	<div className="border-border flex min-w-0 items-center gap-4 border-b py-4 last:border-b-0">
+	<div className="flex min-w-0 items-center gap-4 border-border border-b py-4 last:border-b-0">
 		<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 			<Label id={labelId} htmlFor={controlId} className="font-normal">
 				{label}

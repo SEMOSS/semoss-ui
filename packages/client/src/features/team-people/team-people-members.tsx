@@ -1,12 +1,12 @@
 import { Search } from "lucide-react";
 import { useCallback, useState } from "react";
-import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import { Spinner } from "@semoss/ui/spinner";
+	Spinner,
+	useDebouncedValue,
+} from "@semoss/ui/next";
 import {
 	type GroupAccessTarget,
 	getTeamUsers,
@@ -100,21 +100,21 @@ export const TeamPeopleMembers = ({
 				</p>
 			) : null}
 			{isLoading && rows.length === 0 ? (
-				<div className="text-muted-foreground flex items-center justify-center gap-2 py-6 text-sm">
+				<div className="flex items-center justify-center gap-2 py-6 text-muted-foreground text-sm">
 					<Spinner className="size-4" />
 					Loading members...
 				</div>
 			) : rows.length === 0 ? (
 				// a failed read says why above, not that the team is empty
 				error ? null : (
-					<p className="text-muted-foreground py-6 text-center text-sm">
+					<p className="py-6 text-center text-muted-foreground text-sm">
 						{debouncedSearch
 							? "No members match this search"
 							: "This team has no members yet"}
 					</p>
 				)
 			) : (
-				<ul className="divide-border border-edge flex flex-col divide-y rounded-md border">
+				<ul className="flex flex-col divide-y divide-border rounded-md border border-border">
 					{rows.map((member) => (
 						<li
 							key={`${member.type}:${member.userId}`}

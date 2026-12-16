@@ -4,8 +4,7 @@ import {
 	EngineSubtypeIcon,
 	useCatalogImageUrl,
 } from "@semoss/shared";
-import { Avatar, AvatarFallback, AvatarImage } from "@semoss/ui/avatar";
-import { cn } from "@semoss/ui/utils";
+import { Avatar, AvatarFallback, AvatarImage, cn } from "@semoss/ui/next";
 import type { DependencyGraphNode } from "@/api/dependency-map";
 import { getDependencyTypeConfig } from "@/features/catalog/dependencies/catalog-dependency";
 
@@ -46,7 +45,7 @@ export const DependencyItemImage = ({
 			<span
 				aria-hidden="true"
 				className={cn(
-					"bg-muted text-muted-foreground flex shrink-0 items-center justify-center rounded-md",
+					"flex shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground",
 					className,
 				)}
 			>
@@ -67,7 +66,7 @@ export const DependencyItemImage = ({
 		<Avatar
 			key={engineImageUrl}
 			aria-hidden="true"
-			className={cn("bg-muted shrink-0 rounded-md", className)}
+			className={cn("shrink-0 rounded-md bg-muted", className)}
 		>
 			<AvatarImage
 				src={engineImageUrl}
@@ -76,7 +75,7 @@ export const DependencyItemImage = ({
 				decoding="async"
 				className="object-contain"
 			/>
-			<AvatarFallback className="bg-muted rounded-md">
+			<AvatarFallback className="rounded-md bg-muted">
 				<EngineSubtypeIcon
 					engineType={node.type}
 					engineSubtype={node.subtype ?? undefined}

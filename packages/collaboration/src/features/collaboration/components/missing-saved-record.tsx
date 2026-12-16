@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
+import { Alert, AlertDescription, Button } from "@semoss/ui/next";
 import { loadSearchRecord, type SearchKind } from "../api/collaboration-search";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 
@@ -54,6 +53,6 @@ export function MissingSavedRecord({
 			</Alert>
 		);
 	return (
-		<output className="text-muted-foreground p-6">Loading {kind}…</output>
+		<output className="p-6 text-muted-foreground">Loading {kind}…</output>
 	);
 }

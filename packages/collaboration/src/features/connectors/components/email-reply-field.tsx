@@ -1,7 +1,10 @@
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Spinner } from "@semoss/ui/spinner";
-import { Small } from "@semoss/ui/typography";
+import {
+	Alert,
+	AlertDescription,
+	Button,
+	Small,
+	Spinner,
+} from "@semoss/ui/next";
 import type { ReplyRecipientsState } from "../hooks/use-reply-recipients";
 import { EmailRecipientField } from "./email-recipient-field";
 
@@ -38,7 +41,7 @@ export function EmailReplyField({
 						</AlertDescription>
 					</Alert>
 				) : (
-					<div className="text-muted-foreground flex items-center gap-2 py-3 text-sm">
+					<div className="flex items-center gap-2 py-3 text-muted-foreground text-sm">
 						<Spinner aria-label="Loading reply recipients" />
 						<Small>Loading recipients…</Small>
 					</div>

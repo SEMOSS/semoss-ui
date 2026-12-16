@@ -1,14 +1,9 @@
 import { Navigate, useHref, useLocation } from "react-router";
 import { useSession } from "@semoss/sdk/react";
-import {
-	LoginForm,
-	PlatformThemeLoginMessage,
-	usePlatformTheme,
-} from "@semoss/shared";
-import { Card, CardContent } from "@semoss/ui/card";
-import { Spinner } from "@semoss/ui/spinner";
-import { H2 } from "@semoss/ui/typography";
+import { LoginForm } from "@semoss/shared";
+import { H1, Spinner } from "@semoss/ui/next";
 import { BrandLogo } from "@/components/common/brand";
+import { useBrand } from "@/lib/brand";
 
 function getReturnTarget(state: unknown): string {
 	if (
@@ -25,12 +20,10 @@ function getReturnTarget(state: unknown): string {
 
 /**
  * The platform login: offers whatever the server's config turns on (native, LDAP, SAML, OAuth such
- * as Microsoft), then sends the user back to where they were going. The platform theme's sign-in
- * background sits in the page, outside the card, and its heading and message sit in the card
- * above the form.
+ * as Microsoft), then sends the user back to where they were going.
  */
 export const LoginPage = () => {
-	const theme = usePlatformTheme<"collaboration">();
+	const { name } = useBrand();
 	const status = useSession((state) => state.status);
 	const { state } = useLocation();
 	const target = getReturnTarget(state);
@@ -50,21 +43,14 @@ export const LoginPage = () => {
 	}
 
 	return (
-		<main className="flex min-h-svh flex-col gap-4 p-6 md:p-10">
-			<div className="flex justify-center md:justify-start">
-				<div className="flex items-center gap-2 font-medium">
+		<main className="flex min-h-svh items-center justify-center p-6">
+			<div className="w-full max-w-xs space-y-6">
+				<div className="flex justify-center">
 					<BrandLogo className="h-9" />
 					{/* the logo spells the name; the heading says it to a screen reader */}
-					<H2 className="sr-only">{theme.brand.name}</H2>
+					<H1 className="sr-only">{name}</H1>
 				</div>
-			</div>
-			<div className="flex flex-1 items-center justify-center">
-				<Card className="w-full max-w-sm">
-					<CardContent>
-						<PlatformThemeLoginMessage login={theme.login} />
-						<LoginForm returnUrl={returnUrl} />
-					</CardContent>
-				</Card>
+				<LoginForm returnUrl={returnUrl} />
 			</div>
 		</main>
 	);

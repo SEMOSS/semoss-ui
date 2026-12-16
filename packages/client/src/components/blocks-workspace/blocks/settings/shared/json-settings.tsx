@@ -1,6 +1,6 @@
 import { computed } from "mobx";
 import { observer } from "mobx-react-lite";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
 	BLOCK_TYPE_INPUT,
 	type Block,
@@ -12,9 +12,8 @@ import {
 	type PathValue,
 	useBlocks,
 } from "@semoss/renderer";
-import { Button } from "@semoss/ui/button";
-import { CodeEditor } from "@semoss/ui/code-editor";
-import { Small } from "@semoss/ui/typography";
+import { MonacoEditor } from "@semoss/shared";
+import { Button, Small } from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 interface JsonSettingsProps<D extends BlockDef = BlockDef> {
@@ -282,42 +281,48 @@ export const JsonSettings = observer(
 		};
 
 		return (
-			<div className="flex flex-1 flex-col items-end justify-end gap-1">
-				<div style={{ height, width }}>
-					<CodeEditor
-						code={value}
+			<Suspense fallback={<>...</>}>
+				<div className="flex flex-1 flex-col items-end justify-end gap-1">
+					<MonacoEditor
+						height={height}
+						width={width}
+						value={value}
 						language="json"
 						options={{
 							lineNumbers: "on",
+							readOnly: false,
 							minimap: { enabled: false },
+							automaticLayout: true,
+							scrollBeyondLastLine: false,
+							lineHeight: 19,
 							overviewRulerBorder: false,
 						}}
 						onChange={(e) => {
 							// sync the data on change
-							onChange(e ?? "");
+							onChange(e);
 						}}
 						onMount={handleMount}
 						onValidate={handleEditorValidation}
 					/>
+					{!!errors.length && (
+						<div className="flex w-full flex-col items-start justify-between text-destructive">
+							{errors.map((error, id) => (
+								// biome-ignore lint/suspicious/noArrayIndexKey: no stable key available
+								<Small key={id} className="text-destructive">
+									{error}
+								</Small>
+							))}
+						</div>
+					)}
+					<Button
+						disabled={!validJson}
+						variant="ghost"
+						onClick={handleJsonSave}
+					>
+						Save
+					</Button>
 				</div>
-				{!!errors.length && (
-					<div className="text-destructive flex w-full flex-col items-start justify-between">
-						{errors.map((error, id) => (
-							// biome-ignore lint/suspicious/noArrayIndexKey: no stable key available
-							<Small key={id} className="text-destructive">
-								{error}
-							</Small>
-						))}
-					</div>
-				)}
-				<Button
-					disabled={!validJson}
-					variant="ghost"
-					onClick={handleJsonSave}
-				>
-					Save
-				</Button>
-			</div>
+			</Suspense>
 		);
 	},
 );

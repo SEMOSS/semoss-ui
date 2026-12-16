@@ -1,7 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { FILE_PANEL_TYPES } from "@semoss/panels";
-import { DEFAULT_PLATFORM_THEME } from "@semoss/shared";
+import type { ThemeMap } from "@semoss/shared";
 import { ROOM_PANEL_COMPONENTS } from "@/components/room/panels";
 import { ROOM_PANEL_TYPES, RoomStore } from "@/stores";
 import { useSidebarPanelActive } from "./use-sidebar-panel-active";
@@ -14,7 +14,7 @@ vi.mock("@semoss/sdk/react", () => ({
 	uploadInsight: vi.fn(),
 }));
 
-const THEME = DEFAULT_PLATFORM_THEME.playground;
+const THEME = {} as ThemeMap["playground"];
 
 const createRoom = (roomId: string) => {
 	return new RoomStore({

@@ -141,6 +141,7 @@
 		"chat": "チャット",
 		"workspace": "ワークスペース",
 		"toolsLocked": "応答の生成中はツールを変更できません。",
+		"toolsHint": "選択内容は次のメッセージに適用されます。",
 		"moreActions": "その他の操作",
 		"prompts": "プロンプト",
 		"removeFile": "{{name}} を削除",

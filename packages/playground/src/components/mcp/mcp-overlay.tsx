@@ -4,20 +4,24 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useSessionPixel } from "@semoss/sdk/react";
 import { type MCPConfig, MCPSelector } from "@semoss/shared";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Badge,
+	Button,
+	cn,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Spinner } from "@semoss/ui/spinner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { cn } from "@semoss/ui/utils";
+	Spinner,
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+} from "@semoss/ui/next";
 import { useRoot } from "@/hooks/use-root";
 import type { Workspace } from "@/types";
 import { mcpToPlatformUrl, splitMcpByType } from "@/utility/mcp-utils";
@@ -186,7 +190,7 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 		mergedWorkspaceId.current = draftId;
 	}, [workspaceDraft?.workspace_id, getWorkspace.status, getWorkspace.data]);
 
-	const popupRef = useRef<HTMLDivElement>(null);
+	const returnFocus = useRef<HTMLElement | null>(null);
 	const needsAgentLoad =
 		!!workspaceDraft &&
 		mergedWorkspaceId.current !== workspaceDraft.workspace_id;
@@ -210,11 +214,28 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 			<DialogContent
 				className="flex h-160 max-h-dvh w-full flex-col gap-4 sm:max-w-4xl"
 				showCloseButton={!isCreating}
-				ref={popupRef}
-				// Base UI hands focus back to what had it before the overlay opened
-				initialFocus={() =>
-					popupRef.current?.querySelector("input") ?? true
-				}
+				onEscapeKeyDown={(event) => {
+					if (isCreating) event.preventDefault();
+				}}
+				onInteractOutside={(event) => {
+					if (isCreating) event.preventDefault();
+				}}
+				onOpenAutoFocus={(e) => {
+					returnFocus.current =
+						document.activeElement instanceof HTMLElement
+							? document.activeElement
+							: null;
+					e.preventDefault();
+					(e.currentTarget as HTMLElement)
+						.querySelector<HTMLElement>("input")
+						?.focus();
+				}}
+				onCloseAutoFocus={(event) => {
+					if (returnFocus.current?.isConnected) {
+						event.preventDefault();
+						returnFocus.current.focus();
+					}
+				}}
 			>
 				{view === "create" ? (
 					<>
@@ -300,7 +321,7 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 								{agentEditable && (
 									<TabsTrigger
 										value="AGENT"
-										className="relative h-full min-w-0 flex-wrap gap-1 py-2 whitespace-normal sm:gap-2"
+										className="relative h-full min-w-0 flex-wrap gap-1 whitespace-normal py-2 sm:gap-2"
 									>
 										<Bot
 											aria-hidden="true"
@@ -314,13 +335,13 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 										{workspaceDraft ||
 										(offersDefaultAgent &&
 											defaultAgentDraft) ? (
-											<CheckIcon className="text-foreground absolute end-2.5 size-3.5" />
+											<CheckIcon className="absolute end-2.5 size-3.5 text-primary" />
 										) : null}
 									</TabsTrigger>
 								)}
 								<TabsTrigger
 									value="KNOWLEDGE"
-									className="h-full min-w-0 flex-wrap gap-1 py-2 whitespace-normal sm:gap-2"
+									className="h-full min-w-0 flex-wrap gap-1 whitespace-normal py-2 sm:gap-2"
 								>
 									<BookOpenIcon
 										aria-hidden="true"
@@ -335,7 +356,7 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 								</TabsTrigger>
 								<TabsTrigger
 									value="TOOLBOX"
-									className="h-full min-w-0 flex-wrap gap-1 py-2 whitespace-normal sm:gap-2"
+									className="h-full min-w-0 flex-wrap gap-1 whitespace-normal py-2 sm:gap-2"
 								>
 									<HammerIcon
 										aria-hidden="true"
@@ -389,11 +410,11 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 										autoFocus
 										enableKnowledgeMCP={
 											root.theme.featureFlags
-												.enableKnowledgeMCP
+												?.enableKnowledgeMCP
 										}
 										getPlatformUrl={
 											root.theme.featureFlags
-												.showPlatformLinks
+												?.showPlatformLinks
 												? mcpToPlatformUrl
 												: undefined
 										}
@@ -413,15 +434,15 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 										autoFocus
 										enableKnowledgeMCP={
 											root.theme.featureFlags
-												.enableKnowledgeMCP
+												?.enableKnowledgeMCP
 										}
 										showSystemTools={
 											root.theme.featureFlags
-												.showSystemTools
+												?.showSystemTools
 										}
 										getPlatformUrl={
 											root.theme.featureFlags
-												.showPlatformLinks
+												?.showPlatformLinks
 												? mcpToPlatformUrl
 												: undefined
 										}

@@ -1,8 +1,6 @@
 import { LoaderCircleIcon, MessageSquarePlusIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
-import { Button } from "@semoss/ui/button";
-import { Item } from "@semoss/ui/item";
-import { cn } from "@semoss/ui/utils";
+import { Button, cn } from "@semoss/ui/next";
 import { ConnectorIconButton } from "../components/connector-icon-button";
 import { ConnectorItemMenu } from "../components/connector-item-menu";
 import type { ConnectorItemRowProps } from "../components/connector-item-row";
@@ -23,69 +21,58 @@ export const MailCompactRow = ({
 	return (
 		<ConnectorItemMenu actions={actions}>
 			<li
-				className="border-border border-b px-1.5 py-0.5 last:border-b-0"
+				className={cn(
+					"flex min-w-0 items-center gap-1 border-border/60 border-b pe-2 last:border-b-0 focus-within:bg-accent/40 hover:bg-accent/60",
+					isEmphasized && "bg-accent/20",
+				)}
 				aria-busy={isBusy || undefined}
 			>
-				<Item
-					size="xs"
-					className={cn(
-						"focus-within:bg-accent hover:bg-accent/60 min-w-0 flex-nowrap gap-1 pe-2",
-						isEmphasized && "bg-accent/30",
-					)}
+				<Button
+					type="button"
+					variant="ghost"
+					className="h-auto min-w-0 flex-1 flex-col items-stretch gap-1 whitespace-normal rounded-none px-3 py-2 text-start font-normal hover:bg-transparent dark:hover:bg-transparent"
+					aria-label={openLabel}
+					data-item-key={itemKey}
+					onClick={onOpen}
 				>
-					<Button
-						type="button"
-						variant="ghost"
-						className="h-auto min-w-0 flex-1 flex-col items-stretch gap-1 rounded-none p-0 text-start font-normal whitespace-normal hover:bg-transparent dark:hover:bg-transparent"
-						aria-label={openLabel}
-						data-item-key={itemKey}
-						onClick={onOpen}
-					>
-						<span className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
-							{isEmphasized ? (
-								<span
-									aria-hidden
-									className="bg-info size-2 shrink-0 rounded-full"
-								/>
-							) : null}
+					<span className="flex min-w-0 items-center gap-2 text-muted-foreground text-xs">
+						{isEmphasized ? (
 							<span
-								className="min-w-0 flex-1 truncate"
-								title={description}
-							>
-								{description}
-							</span>
-							<span className="shrink-0 tabular-nums">
-								{meta}
-							</span>
-						</span>
+								aria-hidden
+								className="size-2 shrink-0 rounded-full bg-primary"
+							/>
+						) : null}
 						<span
-							className={cn(
-								"text-foreground line-clamp-2 min-w-0 text-sm wrap-anywhere",
-								isEmphasized && "font-medium",
-							)}
-							title={title}
+							className="min-w-0 flex-1 truncate"
+							title={description}
 						>
-							{title}
+							{description}
 						</span>
-					</Button>
-					{actions?.onAddToContext ? (
-						<ConnectorIconButton
-							icon={
-								isBusy
-									? LoaderCircleIcon
-									: MessageSquarePlusIcon
-							}
-							label={t("actions.addToChat")}
-							ariaLabel={t("actions.named", {
-								action: t("actions.addToChat"),
-								name: title,
-							})}
-							isInactive={isBusy}
-							isSpinning={isBusy}
-							onClick={actions.onAddToContext}
-						/>
-					) : null}
-				</Item>
+						<span className="shrink-0 tabular-nums">{meta}</span>
+					</span>
+					<span
+						className={cn(
+							"wrap-anywhere line-clamp-2 min-w-0 text-foreground text-sm",
+							isEmphasized && "font-medium",
+						)}
+						title={title}
+					>
+						{title}
+					</span>
+				</Button>
+				{actions?.onAddToContext ? (
+					<ConnectorIconButton
+						icon={isBusy ? LoaderCircleIcon : MessageSquarePlusIcon}
+						label={t("actions.addToChat")}
+						ariaLabel={t("actions.named", {
+							action: t("actions.addToChat"),
+							name: title,
+						})}
+						isInactive={isBusy}
+						isSpinning={isBusy}
+						onClick={actions.onAddToContext}
+					/>
+				) : null}
 			</li>
 		</ConnectorItemMenu>
 	);

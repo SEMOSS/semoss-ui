@@ -3,15 +3,15 @@ import { observer } from "mobx-react-lite";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Block, BlockDef, Paths, PathValue } from "@semoss/renderer";
 import { getValueByPath } from "@semoss/renderer";
-import { Button } from "@semoss/ui/button";
-import { Input } from "@semoss/ui/input";
 import {
+	Button,
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 interface CloudSettingsProps<D extends BlockDef = BlockDef> {
@@ -19,8 +19,7 @@ interface CloudSettingsProps<D extends BlockDef = BlockDef> {
 	path: Paths<Block<D>["data"], 4>;
 }
 
-/** Settings for the word cloud chart. */
-export const CloudSettings = observer(
+const CloudSettings = observer(
 	<D extends BlockDef = BlockDef>({ id, path }: CloudSettingsProps<D>) => {
 		const { data, setData } = useBlockSettings<D>(id);
 		const [detail, setDetail] = useState({
@@ -217,18 +216,6 @@ export const CloudSettings = observer(
 						Word Cloud Shape
 					</span>
 					<Select
-						items={[
-							{ value: "circle", label: "Circle" },
-							{ value: "cardioid", label: "Heart Shape" },
-							{ value: "diamond", label: "Diamond" },
-							{
-								value: "triangle-forward",
-								label: "Triangle Forward",
-							},
-							{ value: "triangle", label: "Triangle" },
-							{ value: "pentagon", label: "Pentagon" },
-							{ value: "star", label: "Star" },
-						]}
 						value={detail?.shape}
 						onValueChange={(val) => handleInputChange("shape", val)}
 					>
@@ -258,3 +245,5 @@ export const CloudSettings = observer(
 		);
 	},
 );
+
+export default CloudSettings;

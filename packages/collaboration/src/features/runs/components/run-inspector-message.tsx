@@ -1,4 +1,4 @@
-import { Muted, P } from "@semoss/ui/typography";
+import { Muted, P } from "@semoss/ui/next";
 import { MessageMarkdown } from "@/features/messages/components/message-markdown";
 import type { ConversationMessage } from "@/features/messages/types/message";
 
@@ -34,7 +34,7 @@ export function RunInspectorMessage({
 							<summary className="cursor-pointer text-sm">
 								Reasoning summary
 							</summary>
-							<P className="text-sm whitespace-pre-wrap">
+							<P className="whitespace-pre-wrap text-sm">
 								{part.text}
 							</P>
 						</details>
@@ -51,7 +51,7 @@ export function RunInspectorMessage({
 									.toLowerCase()
 									.replaceAll("_", " ")}
 							</summary>
-							<pre className="max-h-80 overflow-auto p-2 text-xs break-words whitespace-pre-wrap">
+							<pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words p-2 text-xs">
 								{JSON.stringify(part.tool.arguments, null, 2)}
 								{part.tool.error || part.tool.output
 									? `\n\n${part.tool.error ?? part.tool.output}`

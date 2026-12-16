@@ -10,8 +10,7 @@ import {
 	type PathValue,
 	useBlocks,
 } from "@semoss/renderer";
-import { Input } from "@semoss/ui/input";
-import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { Input, ToggleGroup, ToggleGroupItem } from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 /**
@@ -136,8 +135,9 @@ export const GridResizeSettings = observer(
 						autoComplete="off"
 					/>
 					<ToggleGroup
-						value={[parsed.unit]}
-						onValueChange={([val]) => {
+						type="single"
+						value={parsed.unit}
+						onValueChange={(val) => {
 							if (val)
 								onChange(
 									parsed.amount,

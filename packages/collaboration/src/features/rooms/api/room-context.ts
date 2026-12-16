@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/form";
+import { z } from "@semoss/ui/next";
 import type { ValidatedRoomMessage } from "@/features/messages/api/message-schemas";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 

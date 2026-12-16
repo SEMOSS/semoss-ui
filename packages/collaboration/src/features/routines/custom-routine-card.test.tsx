@@ -26,8 +26,6 @@ vi.mock("@semoss/sdk/react", () => ({
 vi.mock("./custom-routine-api", () => ({
 	manageCustomRoutine: api.manageCustomRoutine,
 	saveCustomRoutine: api.saveCustomRoutine,
-	// the Setup tab opens the routine's documents; this test does not read them
-	openRoutineDocuments: () => new Promise(() => {}),
 }));
 // the share window reads the server itself; the card's part is opening it for this routine and closing it
 vi.mock("./routine-share-dialog", () => ({
@@ -143,7 +141,7 @@ describe("A custom routine", () => {
 			}),
 		);
 		api.manageCustomRoutine.mockResolvedValue(undefined);
-		await user.click(screen.getByRole("tab", { name: "Setup" }));
+		// Setup stays mounted behind the result tab
 		const name = screen.getByLabelText("Name (required)");
 		await user.clear(name);
 		await user.type(name, "Client asks");

@@ -8,21 +8,28 @@ import {
 	useBlocksPixel,
 	useFrameHeaders,
 } from "@semoss/renderer";
-import { Button } from "@semoss/ui/button";
-import { Checkbox } from "@semoss/ui/checkbox";
-import { Input } from "@semoss/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
 import {
+	Button,
+	Checkbox,
+	Input,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Switch } from "@semoss/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+	Switch,
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+} from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { SizeSettings } from "../../shared";
 
@@ -186,10 +193,9 @@ export const VisualizationFilterMenu: BlockComponent = ({ id }) => {
 				if (!values?.length) {
 					setLocalState((prev) => ({ ...prev, listOptions: [] }));
 
-					toast.add({
-						title: "Invalid response or errors found while fetching options.",
-						type: "error",
-					});
+					toast.error(
+						"Invalid response or errors found while fetching options.",
+					);
 					return;
 				}
 
@@ -255,14 +261,10 @@ export const VisualizationFilterMenu: BlockComponent = ({ id }) => {
 					<TabsContent value="Data" className="w-full">
 						<div className="flex flex-col">
 							<div className="flex flex-col items-start gap-2 self-stretch px-4 py-2">
-								<p className="text-muted-foreground self-stretch text-sm">
+								<p className="self-stretch text-muted-foreground text-sm">
 									Select Display Type
 								</p>
 								<Select
-									items={DATA.displayType.map((type) => ({
-										value: type,
-										label: type,
-									}))}
 									value={localState.displayType || undefined}
 									onValueChange={handleSelectChange(
 										"displayType",
@@ -281,7 +283,7 @@ export const VisualizationFilterMenu: BlockComponent = ({ id }) => {
 								</Select>
 							</div>
 							<div className="flex flex-col items-start gap-2 self-stretch px-4 py-2">
-								<p className="text-muted-foreground self-stretch text-sm">
+								<p className="self-stretch text-muted-foreground text-sm">
 									Select Frame
 								</p>
 								<Popover
@@ -289,38 +291,36 @@ export const VisualizationFilterMenu: BlockComponent = ({ id }) => {
 									onOpenChange={setDropdownOpen}
 								>
 									<div className="flex items-center gap-1">
-										<PopoverTrigger
-											render={
-												<Button
-													variant="outline"
-													className="min-w-0 flex-1 justify-between font-normal"
-												/>
-											}
-										>
-											Frames
-											<ChevronDown
-												aria-hidden
-												className="size-4"
-											/>
-										</PopoverTrigger>
-										<Tooltip>
-											<TooltipTrigger
-												render={
-													<Button
-														variant="ghost"
-														size="icon-sm"
-														aria-label="Clear selected frames"
-														onClick={() => {
-															setChecked([]);
-															closeDropdown();
-														}}
-													/>
-												}
+										<PopoverTrigger asChild>
+											<Button
+												variant="outline"
+												className="min-w-0 flex-1 justify-between font-normal"
 											>
-												<CloseIcon
+												Frames
+												<ChevronDown
 													aria-hidden
 													className="size-4"
 												/>
+											</Button>
+										</PopoverTrigger>
+										<Tooltip
+											disableHoverableContent={false}
+										>
+											<TooltipTrigger asChild>
+												<Button
+													variant="ghost"
+													size="icon-sm"
+													aria-label="Clear selected frames"
+													onClick={() => {
+														setChecked([]);
+														closeDropdown();
+													}}
+												>
+													<CloseIcon
+														aria-hidden
+														className="size-4"
+													/>
+												</Button>
 											</TooltipTrigger>
 											<TooltipContent>
 												Clear selected frames
@@ -328,14 +328,14 @@ export const VisualizationFilterMenu: BlockComponent = ({ id }) => {
 										</Tooltip>
 									</div>
 									<PopoverContent
-										className="w-(--anchor-width) p-0"
+										className="w-[var(--radix-popover-trigger-width)] p-0"
 										align="start"
 									>
 										<div className="flex max-h-[200px] flex-col overflow-y-auto">
 											{/* biome-ignore lint/a11y/noStaticElementInteractions: visual item */}
 											{/* biome-ignore lint/a11y/useKeyWithClickEvents: visual item */}
 											<div
-												className="hover:bg-accent flex cursor-pointer items-center gap-2 px-3 py-2"
+												className="flex cursor-pointer items-center gap-2 px-3 py-2 hover:bg-accent"
 												onClick={handleToggle(
 													"Select All",
 												)}
@@ -356,7 +356,7 @@ export const VisualizationFilterMenu: BlockComponent = ({ id }) => {
 												// biome-ignore lint/a11y/useKeyWithClickEvents: visual item
 												<div
 													key={option}
-													className="hover:bg-accent flex cursor-pointer items-center gap-2 px-3 py-2"
+													className="flex cursor-pointer items-center gap-2 px-3 py-2 hover:bg-accent"
 													onClick={handleToggle(
 														option,
 													)}
@@ -376,14 +376,10 @@ export const VisualizationFilterMenu: BlockComponent = ({ id }) => {
 								</Popover>
 							</div>
 							<div className="flex flex-col items-start gap-2 self-stretch px-4 py-2">
-								<p className="text-muted-foreground self-stretch text-sm">
+								<p className="self-stretch text-muted-foreground text-sm">
 									Select Column
 								</p>
 								<Select
-									items={columnNames.map((col) => ({
-										value: col,
-										label: col,
-									}))}
 									value={localState.column || undefined}
 									onValueChange={handleSelectChange("column")}
 								>
@@ -401,7 +397,7 @@ export const VisualizationFilterMenu: BlockComponent = ({ id }) => {
 							</div>
 							{localState.displayType === "Dropdown" && (
 								<div className="flex flex-col items-start gap-2 self-stretch px-4 py-2">
-									<p className="text-muted-foreground self-stretch text-sm">
+									<p className="self-stretch text-muted-foreground text-sm">
 										Display Filter Label
 									</p>
 									<Input
@@ -425,7 +421,7 @@ export const VisualizationFilterMenu: BlockComponent = ({ id }) => {
 							)}
 							{localState.displayType === "Slider" && (
 								<div className="flex flex-col items-start gap-2 self-stretch px-4 py-2">
-									<p className="text-muted-foreground self-stretch text-sm">
+									<p className="self-stretch text-muted-foreground text-sm">
 										Slider Sensitivity
 									</p>
 									<Input
@@ -448,7 +444,7 @@ export const VisualizationFilterMenu: BlockComponent = ({ id }) => {
 										"showPanelTitle",
 									)}
 								/>
-								<p className="text-muted-foreground self-center text-sm">
+								<p className="self-center text-muted-foreground text-sm">
 									Show Panel Title
 								</p>
 							</div>
@@ -467,7 +463,7 @@ export const VisualizationFilterMenu: BlockComponent = ({ id }) => {
 										"searchable",
 									)}
 								/>
-								<p className="text-muted-foreground self-center text-sm">
+								<p className="self-center text-muted-foreground text-sm">
 									Searchable
 								</p>
 							</div>
@@ -488,7 +484,7 @@ export const VisualizationFilterMenu: BlockComponent = ({ id }) => {
 										"multipleSelection",
 									)}
 								/>
-								<p className="text-muted-foreground self-center text-sm">
+								<p className="self-center text-muted-foreground text-sm">
 									Allow Multiple Selection
 								</p>
 							</div>
@@ -507,14 +503,14 @@ export const VisualizationFilterMenu: BlockComponent = ({ id }) => {
 					</TabsContent>
 					<TabsContent value="Tools" className="w-full">
 						<div className="flex flex-col">
-							<div className="text-muted-foreground w-full px-4 py-2">
+							<div className="w-full px-4 py-2 text-muted-foreground">
 								<SizeSettings
 									id={id}
 									label="Height"
 									path="style.height"
 								/>
 							</div>
-							<div className="text-muted-foreground w-full px-4 py-2">
+							<div className="w-full px-4 py-2 text-muted-foreground">
 								<SizeSettings
 									id={id}
 									label="Width"
@@ -522,14 +518,10 @@ export const VisualizationFilterMenu: BlockComponent = ({ id }) => {
 								/>
 							</div>
 							<div className="flex flex-col items-start gap-2 self-stretch px-4 py-2">
-								<p className="text-muted-foreground self-stretch text-sm">
+								<p className="self-stretch text-muted-foreground text-sm">
 									Select Button Color
 								</p>
 								<Select
-									items={DATA.colors.map((color) => ({
-										value: color,
-										label: color,
-									}))}
 									value={localState.color || undefined}
 									onValueChange={(value) => {
 										setData("color", value);
@@ -555,14 +547,10 @@ export const VisualizationFilterMenu: BlockComponent = ({ id }) => {
 								</Select>
 							</div>
 							<div className="flex flex-col items-start gap-2 self-stretch px-4 py-2">
-								<p className="text-muted-foreground self-stretch text-sm">
+								<p className="self-stretch text-muted-foreground text-sm">
 									Select Button Size
 								</p>
 								<Select
-									items={DATA.sizes.map((size) => ({
-										value: size,
-										label: size,
-									}))}
 									value={localState.size || undefined}
 									onValueChange={(value) => {
 										setData("size", value);

@@ -17,7 +17,7 @@ import {
 	decodeBase64Asset,
 	getFileOperationErrorMessage,
 } from "@semoss/shared";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import { encodeBytesToBase64 } from "@semoss/utility/encoding";
 import { useFilePanel } from "../../hooks/use-file-panel";
 import { useFileViewControls } from "../../hooks/use-file-view-controls";
@@ -215,13 +215,12 @@ export const FilePptxView = ({
 			if (sessionRef.current !== session) return;
 			const normalized =
 				error instanceof Error ? error : new Error(String(error));
-			toast.add({
-				type: "error",
-				title: getFileOperationErrorMessage(
+			toast.error(
+				getFileOperationErrorMessage(
 					"Failed to save presentation",
 					normalized,
 				),
-			});
+			);
 			console.error(normalized);
 		} finally {
 			serializingRef.current = false;

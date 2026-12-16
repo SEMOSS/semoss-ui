@@ -124,15 +124,6 @@ const findTeam = (name: string) =>
 const getAuthorize = () =>
 	screen.getByRole("button", { name: "Authorize Access" });
 
-/** Base UI picks a Select option on the full press, not on a bare click. */
-const pickOption = (option: HTMLElement): void => {
-	fireEvent.pointerDown(option, { pointerType: "mouse" });
-	fireEvent.mouseDown(option);
-	fireEvent.pointerUp(option, { pointerType: "mouse" });
-	fireEvent.mouseUp(option);
-	fireEvent.click(option);
-};
-
 describe("AddGroupAccessDialog", () => {
 	beforeEach(() => {
 		vi.mocked(getAvailableGroupsForResource)
@@ -279,7 +270,7 @@ describe("AddGroupAccessDialog", () => {
 		expect(getAuthorize()).toBeEnabled();
 
 		fireEvent.click(screen.getByRole("combobox", { name: "Access Level" }));
-		pickOption(await screen.findByRole("option", { name: "Editor" }));
+		fireEvent.click(await screen.findByRole("option", { name: "Editor" }));
 		fireEvent.click(getAuthorize());
 
 		await waitFor(() => expect(onClose).toHaveBeenCalledWith(true));
@@ -315,7 +306,7 @@ describe("AddGroupAccessDialog", () => {
 		fireEvent.click(await findTeam("Engineering"));
 		// the editor's words are its translation keys here
 		fireEvent.click(
-			screen.getByRole("button", { name: "usageLimit.modes.rules" }),
+			screen.getByRole("radio", { name: "usageLimit.modes.rules" }),
 		);
 
 		const amount = screen.getByRole("textbox", {
@@ -383,7 +374,7 @@ describe("AddGroupAccessDialog", () => {
 		fireEvent.click(await findTeam("Engineering"));
 
 		expect(
-			screen.queryByRole("button", { name: "usageLimit.modes.rules" }),
+			screen.queryByRole("radio", { name: "usageLimit.modes.rules" }),
 		).not.toBeInTheDocument();
 		expect(
 			screen.getByText(/Only owners can set usage limits/),

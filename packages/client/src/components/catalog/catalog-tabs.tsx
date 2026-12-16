@@ -1,4 +1,4 @@
-import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/next";
 import { formatToDataTestId } from "@semoss/utility/text";
 
 interface CatalogTabsProps {
@@ -15,8 +15,8 @@ interface CatalogTabsProps {
 }
 
 /**
- * The catalog's tab switch (mine, discoverable, system): a bare `sm` Tabs track above the list,
- * per the board.
+ * Catalog Tabs Component
+ * Simple tab navigation following the engine-index-page style
  */
 export const CatalogTabs = ({
 	value,
@@ -26,7 +26,7 @@ export const CatalogTabs = ({
 	return (
 		<div className="flex flex-row flex-wrap items-center justify-between gap-2">
 			<Tabs value={value} onValueChange={onValueChange}>
-				<TabsList size="sm">
+				<TabsList>
 					{tabs.map((tab) => (
 						<TabsTrigger
 							key={tab.value}

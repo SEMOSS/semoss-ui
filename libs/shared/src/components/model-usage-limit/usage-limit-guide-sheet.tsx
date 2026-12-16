@@ -4,7 +4,7 @@ import {
 	SheetDescription,
 	SheetHeader,
 	SheetTitle,
-} from "@semoss/ui/sheet";
+} from "@semoss/ui/next";
 import {
 	UsageLimitGuide,
 	type UsageLimitGuideProps,

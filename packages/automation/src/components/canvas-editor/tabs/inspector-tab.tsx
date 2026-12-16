@@ -1,7 +1,5 @@
 import { useId } from "react";
-import { Button } from "@semoss/ui/button";
-import { Input } from "@semoss/ui/input";
-import { P } from "@semoss/ui/typography";
+import { Button, Input, P } from "@semoss/ui/next";
 import type {
 	AutomationNode,
 	StepRunStatus,
@@ -28,8 +26,6 @@ interface InspectorTabProps {
 	onClose: () => void;
 	onUpdate: (step: AutomationNode) => void;
 	onDelete: (stepId: string) => void;
-	/** Switches the dock to the assistant; adds the Assistant segment to the step inspector. */
-	onOpenAssistant?: () => void;
 	onUpdateNodeGroup?: (group: AutomationNodeGroup) => void;
 	onUngroupNodeGroup?: (groupId: string) => void;
 	/** Pops the raw Python source out into a larger editor, for a host rendering this tab
@@ -60,7 +56,6 @@ export function InspectorTab({
 	onClose,
 	onUpdate,
 	onDelete,
-	onOpenAssistant,
 	onUpdateNodeGroup,
 	onUngroupNodeGroup,
 	onOpenPythonEditor,
@@ -73,15 +68,15 @@ export function InspectorTab({
 		return (
 			<div className="flex h-full flex-col gap-4 overflow-y-auto p-4">
 				<div>
-					<p className="text-sm font-semibold">Node group</p>
-					<P className="text-muted-foreground mt-1 text-xs">
+					<p className="font-semibold text-sm">Node group</p>
+					<P className="mt-1 text-muted-foreground text-xs">
 						{editingNodeGroup.nodeIds.length} grouped nodes
 					</P>
 				</div>
 				<div className="flex flex-col gap-2">
 					<label
 						htmlFor={groupLabelId}
-						className="text-sm font-medium"
+						className="font-medium text-sm"
 					>
 						Label
 					</label>
@@ -142,8 +137,6 @@ export function InspectorTab({
 					devMode={devMode}
 					onUpdate={onUpdate}
 					onDelete={() => onDelete(editingStep.id)}
-					onDone={onClose}
-					onOpenAssistant={onOpenAssistant}
 					onOpenPythonEditor={onOpenPythonEditor}
 					onViewRunDetails={onViewRunDetails}
 					pythonFileOpen={pythonFileOpen}
@@ -155,8 +148,8 @@ export function InspectorTab({
 
 	return (
 		<div className="flex h-full flex-col items-center justify-center px-6 text-center">
-			<p className="text-sm font-semibold">Select a step</p>
-			<p className="text-muted-foreground mt-1 text-xs leading-relaxed">
+			<p className="font-semibold text-sm">Select a step</p>
+			<p className="mt-1 text-muted-foreground text-xs leading-relaxed">
 				Choose the trigger or an action on the canvas to inspect and
 				edit its configuration.
 			</p>

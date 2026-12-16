@@ -8,6 +8,7 @@ import type {
 } from "@/features/dependency-map/dependency-edge";
 import {
 	DependencyFlowCanvas,
+	edgeMarker,
 	type GraphMenuTarget,
 } from "@/features/dependency-map/dependency-flow-canvas";
 import { describeDelegatedAccess } from "@/features/dependency-map/dependency-graph";
@@ -235,6 +236,11 @@ export const CatalogDependencyCanvas = ({
 				focusable: false,
 				selectable: false,
 				zIndex: isHighlighted ? 1 : 0,
+				markerEnd: edgeMarker(
+					isHighlighted
+						? "var(--color-primary)"
+						: "var(--color-muted-foreground)",
+				),
 				data: {
 					edge,
 					emphasis: draftLink?.isRemoved

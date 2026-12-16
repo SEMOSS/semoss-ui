@@ -1,8 +1,6 @@
 import { CornerUpRight, ExternalLink, MailPlus } from "lucide-react";
 import { useState } from "react";
-import { Button, buttonVariants } from "@semoss/ui/button";
-import { H3, P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { Button, H3, P } from "@semoss/ui/next";
 import { hasDisplayContent } from "@/features/email/email-html";
 import { EmailMessageHeader } from "@/features/email/email-message-header";
 import { SourceMessageBody } from "@/features/email/source-message-body";
@@ -53,7 +51,7 @@ export function SourcePreview({
 		<section
 			aria-label="Selected source"
 			aria-busy={isLoading}
-			className="border-border bg-background min-w-0 rounded-lg border p-4 sm:p-6"
+			className="min-w-0 rounded-lg border border-border bg-background p-4 sm:p-6"
 		>
 			{source.sourceKind === "outlook" ? (
 				<EmailMessageHeader
@@ -82,7 +80,7 @@ export function SourcePreview({
 			) : (
 				<>
 					<H3>{source.title}</H3>
-					<P className="text-muted-foreground break-words">
+					<P className="break-words text-muted-foreground">
 						{source.participants
 							.map(
 								(person) =>
@@ -143,26 +141,29 @@ export function SourcePreview({
 					</>
 				)}
 				{sourceUrl && (
-					<a
-						href={sourceUrl}
-						target="_blank"
-						rel="noopener noreferrer"
-						className={cn(
-							buttonVariants({ variant: "link", size: "sm" }),
-							"h-auto min-h-8 max-w-full self-center text-left whitespace-normal",
-						)}
+					<Button
+						asChild
+						variant="link"
+						size="sm"
+						className="h-auto min-h-8 max-w-full self-center whitespace-normal text-left"
 					>
-						{source.sourceKind === "outlook" && (
-							<ExternalLink aria-hidden="true" />
-						)}
-						{source.sourceKind === "outlook" ||
-						source.sourceKind === "calendar"
-							? "Open in Outlook"
-							: "Open source"}
-					</a>
+						<a
+							href={sourceUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							{source.sourceKind === "outlook" && (
+								<ExternalLink aria-hidden="true" />
+							)}
+							{source.sourceKind === "outlook" ||
+							source.sourceKind === "calendar"
+								? "Open in Outlook"
+								: "Open source"}
+						</a>
+					</Button>
 				)}
 			</div>
-			<output className="text-muted-foreground block text-sm">
+			<output className="block text-muted-foreground text-sm">
 				{importedId === identity
 					? "Added to Work for this session."
 					: ""}
@@ -193,7 +194,7 @@ export function SourcePreview({
 					/>
 				</div>
 			) : (
-				<div className="bg-muted/40 max-h-96 overflow-y-auto rounded-md p-4 break-words whitespace-pre-wrap">
+				<div className="max-h-96 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-muted/40 p-4">
 					<P>{source.body || "No message text."}</P>
 				</div>
 			)}

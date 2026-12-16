@@ -9,7 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { Settings2 } from "lucide-react";
 import type { ComponentProps } from "react";
 import type { Engine } from "@semoss/shared";
-import { TooltipProvider } from "@semoss/ui/tooltip";
+import { TooltipProvider } from "@semoss/ui/next";
 import { RoomComposer } from "./room-composer";
 
 const engineSelectSpy = vi.hoisted(() => vi.fn());
@@ -182,8 +182,8 @@ describe("RoomComposer", () => {
 		expect(
 			screen
 				.getByRole("textbox", { name: "Message Research agent" })
-				.closest('[data-slot="input-group"]'),
-		).toHaveClass("rounded-3xl", "border-edge");
+				.closest("fieldset"),
+		).toHaveClass("rounded-2xl", "border-border");
 		expect(
 			screen.getByRole("button", { name: "Open composer actions" }),
 		).toBeInTheDocument();
@@ -388,13 +388,13 @@ describe("RoomComposer", () => {
 
 		await user.click(actions);
 		expect(
-			await screen.findByRole("menuitem", { name: "Attach files" }),
+			screen.getByRole("menuitem", { name: "Attach files" }),
 		).toBeVisible();
 		expect(
-			await screen.findByRole("menuitem", { name: "Open settings" }),
+			screen.getByRole("menuitem", { name: "Open settings" }),
 		).toBeVisible();
 		await user.click(
-			await screen.findByRole("menuitem", { name: "Attach files" }),
+			screen.getByRole("menuitem", { name: "Attach files" }),
 		);
 		await waitFor(() => expect(inputClick).toHaveBeenCalledOnce());
 		expect(
@@ -403,7 +403,7 @@ describe("RoomComposer", () => {
 
 		await user.click(actions);
 		await user.click(
-			await screen.findByRole("menuitem", { name: "Open settings" }),
+			screen.getByRole("menuitem", { name: "Open settings" }),
 		);
 		expect(
 			screen.getByRole("dialog", { name: "Room settings" }),
@@ -430,16 +430,14 @@ describe("RoomComposer", () => {
 		expect(actions).toHaveFocus();
 		await user.keyboard("{Enter}");
 		expect(
-			await screen.findByRole("menuitem", { name: "Attach files" }),
+			screen.getByRole("menuitem", { name: "Attach files" }),
 		).toBeVisible();
 		await user.keyboard("{Escape}");
 
-		await waitFor(() =>
-			expect(
-				screen.queryByRole("menuitem", { name: "Attach files" }),
-			).not.toBeInTheDocument(),
-		);
-		await waitFor(() => expect(actions).toHaveFocus());
+		expect(
+			screen.queryByRole("menuitem", { name: "Attach files" }),
+		).not.toBeInTheDocument();
+		expect(actions).toHaveFocus();
 	});
 
 	it.each([false, true])(
@@ -475,18 +473,8 @@ describe("RoomComposer", () => {
 				});
 			});
 			act(() => actions.focus());
-			await user.keyboard("{Enter}");
-			const menu = await screen.findByRole("menu", {
-				name: "Composer actions",
-			});
-			// keys sent before focus lands in the menu would miss it
-			await waitFor(() =>
-				expect(menu).toContainElement(
-					document.activeElement as HTMLElement,
-				),
-			);
-			await user.keyboard("{End}{Enter}");
-			await waitFor(() => expect(openPanel).toHaveBeenCalledOnce());
+			await user.keyboard("{Enter}{End}{Enter}");
+			expect(openPanel).toHaveBeenCalledOnce();
 			await waitFor(() =>
 				expect(
 					screen.queryByRole("menu", { name: "Composer actions" }),
@@ -563,17 +551,7 @@ describe("RoomComposer", () => {
 			}),
 		);
 		act(() => actions.focus());
-		await user.keyboard("{Enter}");
-		const menu = await screen.findByRole("menu", {
-			name: "Composer actions",
-		});
-		// keys sent before focus lands in the menu would miss it
-		await waitFor(() =>
-			expect(menu).toContainElement(
-				document.activeElement as HTMLElement,
-			),
-		);
-		await user.keyboard("{End}{Enter}");
+		await user.keyboard("{Enter}{End}{Enter}");
 		await waitFor(() =>
 			expect(
 				screen.getByRole("button", { name: "Panel destination" }),
@@ -593,7 +571,7 @@ describe("RoomComposer", () => {
 
 			await user.click(actions);
 			await user.click(
-				await screen.findByRole("menuitem", { name: "Open settings" }),
+				screen.getByRole("menuitem", { name: "Open settings" }),
 			);
 			await user.type(
 				screen.getByRole("textbox", { name: "Instructions" }),
@@ -603,7 +581,7 @@ describe("RoomComposer", () => {
 
 			await user.click(actions);
 			await user.click(
-				await screen.findByRole("menuitem", { name: "Open settings" }),
+				screen.getByRole("menuitem", { name: "Open settings" }),
 			);
 			expect(
 				screen.getByRole("textbox", { name: "Instructions" }),
@@ -622,7 +600,7 @@ describe("RoomComposer", () => {
 
 			await user.click(actions);
 			await user.click(
-				await screen.findByRole("menuitem", { name: "Open settings" }),
+				screen.getByRole("menuitem", { name: "Open settings" }),
 			);
 			await user.type(
 				screen.getByRole("textbox", { name: "Instructions" }),
@@ -646,7 +624,7 @@ describe("RoomComposer", () => {
 
 			await user.click(actions);
 			await user.click(
-				await screen.findByRole("menuitem", { name: "Open settings" }),
+				screen.getByRole("menuitem", { name: "Open settings" }),
 			);
 			expect(
 				screen.getByRole("textbox", { name: "Instructions" }),
@@ -675,7 +653,7 @@ describe("RoomComposer", () => {
 
 			await user.click(actions);
 			await user.click(
-				await screen.findByRole("menuitem", { name: "Open settings" }),
+				screen.getByRole("menuitem", { name: "Open settings" }),
 			);
 			await user.click(
 				screen.getByRole("button", { name: "Save settings" }),
@@ -719,7 +697,7 @@ describe("RoomComposer", () => {
 			screen.getByRole("button", { name: "Open composer actions" }),
 		);
 		await user.click(
-			await screen.findByRole("menuitem", { name: "Open settings" }),
+			screen.getByRole("menuitem", { name: "Open settings" }),
 		);
 		const instructions = screen.getByRole("textbox", {
 			name: "Instructions",
@@ -760,7 +738,7 @@ describe("RoomComposer", () => {
 				screen.getByRole("button", { name: "Open composer actions" }),
 			);
 			await user.click(
-				await screen.findByRole("menuitem", { name: "Open settings" }),
+				screen.getByRole("menuitem", { name: "Open settings" }),
 			);
 			expect(screen.getAllByRole("dialog")).toHaveLength(1);
 			expect(screen.getByText("Agent handbook")).toBeVisible();
@@ -789,7 +767,7 @@ describe("RoomComposer", () => {
 				name: /Agent handbook Included by agent/,
 			});
 			expect(inheritedKnowledge).toBeChecked();
-			expect(inheritedKnowledge).toHaveAttribute("aria-disabled", "true");
+			expect(inheritedKnowledge).toBeDisabled();
 			await user.click(
 				await screen.findByRole("checkbox", { name: /Room knowledge/ }),
 			);
@@ -842,11 +820,9 @@ describe("RoomComposer", () => {
 					],
 				}),
 			);
-			await waitFor(() =>
-				expect(
-					screen.queryByRole("dialog", { name: "Room settings" }),
-				).not.toBeInTheDocument(),
-			);
+			expect(
+				screen.queryByRole("dialog", { name: "Room settings" }),
+			).not.toBeInTheDocument();
 		},
 	);
 
@@ -883,7 +859,7 @@ describe("RoomComposer", () => {
 			screen.getByRole("button", { name: "Open composer actions" }),
 		);
 		await user.click(
-			await screen.findByRole("menuitem", { name: "Open settings" }),
+			screen.getByRole("menuitem", { name: "Open settings" }),
 		);
 		expect(screen.getByText("Agent resource")).toBeVisible();
 		expect(screen.queryByText("Old room copy")).not.toBeInTheDocument();
@@ -916,7 +892,7 @@ describe("RoomComposer", () => {
 				screen.getByRole("button", { name: "Open composer actions" }),
 			);
 			await user.click(
-				await screen.findByRole("menuitem", { name: "Open settings" }),
+				screen.getByRole("menuitem", { name: "Open settings" }),
 			);
 			const prompt = screen.getByRole("textbox", {
 				name: "Instructions",
@@ -1578,10 +1554,8 @@ it("opens a direct panel action without changing the draft or attachments", asyn
 		screen.getByRole("button", { name: "Open composer actions" }),
 	);
 	expect(screen.queryByText("Open panel")).not.toBeInTheDocument();
-	await user.click(
-		await screen.findByRole("menuitem", { name: "Open Settings" }),
-	);
-	await waitFor(() => expect(openSettings).toHaveBeenCalledOnce());
+	await user.click(screen.getByRole("menuitem", { name: "Open Settings" }));
+	expect(openSettings).toHaveBeenCalledOnce();
 	expect(editor).toHaveTextContent("Keep my work");
 	expect(
 		screen.getByRole("button", { name: "Remove notes.txt" }),
@@ -1604,18 +1578,14 @@ it("inserts a saved prompt without submitting it", async () => {
 	await user.click(
 		screen.getByRole("button", { name: "Open composer actions" }),
 	);
-	await user.click(
-		await screen.findByRole("menuitem", { name: "Prompt library" }),
-	);
+	await user.click(screen.getByRole("menuitem", { name: "Prompt library" }));
 	await user.keyboard("{Escape}");
 	const actions = screen.getByRole("button", {
 		name: "Open composer actions",
 	});
 	await waitFor(() => expect(actions).toHaveFocus());
 	await user.keyboard("{Enter}");
-	await user.click(
-		await screen.findByRole("menuitem", { name: "Prompt library" }),
-	);
+	await user.click(screen.getByRole("menuitem", { name: "Prompt library" }));
 	await user.click(screen.getByRole("button", { name: /Summarize/ }));
 	await waitFor(() =>
 		expect(
@@ -1640,7 +1610,7 @@ it("opens source attachment controls from the menu and restores focus on dismiss
 	});
 	await user.click(actions);
 	await user.click(
-		await screen.findByRole("menuitem", { name: "Source attachments" }),
+		screen.getByRole("menuitem", { name: "Source attachments" }),
 	);
 	expect(screen.queryByRole("menu", { name: "Composer actions" })).toBeNull();
 	expect(

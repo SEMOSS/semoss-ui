@@ -1,8 +1,5 @@
 import { Bot, ChevronRight, PanelRightOpen } from "lucide-react";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Muted } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { Badge, Button, cn, Muted } from "@semoss/ui/next";
 import type { AgentRun } from "@/features/rooms/api/agent-run-api";
 import { useToolWorkbench } from "@/features/tools/tool-workbench.context";
 import { ChildAgentRunCard } from "./child-agent-run-card";
@@ -28,16 +25,16 @@ export function AgentRunCard({
 				data-preserve-reading-position
 				type="button"
 				variant="ghost"
-				className="border-border/60 bg-muted/20 h-auto min-h-10 w-full min-w-0 justify-start gap-2 rounded-xl border px-3 py-2 text-start"
+				className="h-auto min-h-10 w-full min-w-0 justify-start gap-2 rounded-xl border border-border/60 bg-muted/20 px-3 py-2 text-start"
 				onClick={() => openRun(run.runId)}
 				aria-label={`Inspect ${name} run`}
 			>
 				<Bot
 					aria-hidden="true"
-					className="text-muted-foreground size-4 shrink-0"
+					className="size-4 shrink-0 text-muted-foreground"
 				/>
 				<span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1 whitespace-normal">
-					<Muted className="text-foreground text-sm font-medium wrap-anywhere">
+					<Muted className="wrap-anywhere font-medium text-foreground text-sm">
 						{name}
 					</Muted>
 					<Muted
@@ -52,15 +49,15 @@ export function AgentRunCard({
 				</span>
 				<PanelRightOpen
 					aria-hidden="true"
-					className="text-muted-foreground size-4 shrink-0"
+					className="size-4 shrink-0 text-muted-foreground"
 				/>
 			</Button>
 		);
 	return (
-		<div className="bg-sidebar space-y-2 rounded-lg border p-3">
+		<div className="space-y-2 rounded-lg border bg-sidebar p-3">
 			<div className="flex flex-wrap items-center gap-2">
 				<Bot aria-hidden="true" className="size-4" />
-				<span className="min-w-0 flex-1 truncate text-sm font-medium">
+				<span className="min-w-0 flex-1 truncate font-medium text-sm">
 					{name}
 				</span>
 				<Badge
@@ -72,17 +69,17 @@ export function AgentRunCard({
 				</Badge>
 			</div>
 			{run.input && (
-				<Muted className="line-clamp-2 text-xs whitespace-pre-wrap">
+				<Muted className="line-clamp-2 whitespace-pre-wrap text-xs">
 					{run.input}
 				</Muted>
 			)}
 			{run.errorMessage ? (
-				<Muted className="text-destructive line-clamp-2 text-xs">
+				<Muted className="line-clamp-2 text-destructive text-xs">
 					{run.errorMessage}
 				</Muted>
 			) : (
 				run.finalText && (
-					<Muted className="line-clamp-2 text-xs whitespace-pre-wrap">
+					<Muted className="line-clamp-2 whitespace-pre-wrap text-xs">
 						{run.finalText}
 					</Muted>
 				)

@@ -1,20 +1,20 @@
 import { RefreshCw } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { usePlatformTheme } from "@semoss/shared";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Progress } from "@semoss/ui/progress";
 import {
+	Alert,
+	AlertDescription,
+	Button,
+	P,
+	Progress,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { P } from "@semoss/ui/typography";
+	Spinner,
+	toast,
+} from "@semoss/ui/next";
 import { safeHttpsUrl } from "@semoss/utility/browser";
 import { tryParseJson } from "@semoss/utility/json";
 import { isRecord } from "@semoss/utility/object";
@@ -26,6 +26,7 @@ import {
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { connectMicrosoft } from "@/features/connectors/api/microsoft";
 import type { VisibleResource } from "@/features/dashboard/use-visible-resource";
+import { useBrand } from "@/lib/brand";
 import {
 	applyTwinUpdate,
 	checkTwinUpdates,
@@ -160,7 +161,7 @@ interface TwinUpdatesProps {
  * often the server checks by itself.
  */
 export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
-	const appName = usePlatformTheme<"collaboration">().brand.name;
+	const { name: appName } = useBrand();
 	const { actions, insightId } = useInsight();
 	const session = useOptionalCollaborationSession();
 	const id = useId();
@@ -218,9 +219,7 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 			// called before the first await, so the sign in window opens inside the click
 			await connectMicrosoft();
 		} catch (cause) {
-			toast.add({
-				type: "error",
-				title: "Could not sign in to Microsoft 365.",
+			toast.error("Could not sign in to Microsoft 365.", {
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 			return;
@@ -240,12 +239,10 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 		try {
 			await work();
 			setSettled((current) => new Set(current).add(signature(update)));
-			toast.add({ type: "success", title: done });
+			toast.success(done);
 			return true;
 		} catch (cause) {
-			toast.add({
-				type: "error",
-				title: failed,
+			toast.error(failed, {
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 			return false;
@@ -495,10 +492,6 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 					</P>
 					<Select
 						value={String(every)}
-						items={CHECK_CHOICES.map((choice) => ({
-							value: String(choice.hours),
-							label: choice.label,
-						}))}
 						onValueChange={(value) =>
 							session.dispatch({
 								type: "settings.save",

@@ -1,7 +1,6 @@
 import { Play } from "lucide-react";
 import { useState } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
+import { Alert, AlertDescription, Button } from "@semoss/ui/next";
 import type { RoutineStatus } from "./routine-schema";
 
 interface RoutineRunNowButtonProps {
@@ -40,7 +39,7 @@ export function RoutineRunNowButton({
 			<div className="flex flex-wrap items-center gap-2.5">
 				<Button
 					type="button"
-					variant="secondary"
+					variant="outline"
 					size="sm"
 					className="w-fit"
 					disabled={

@@ -1,6 +1,5 @@
 import type { UsageLimitRuleUsage } from "@semoss/sdk";
-import { Progress } from "@semoss/ui/progress";
-import { cn } from "@semoss/ui/utils";
+import { cn, Progress } from "@semoss/ui/next";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import {
 	describeModelUsageRule,

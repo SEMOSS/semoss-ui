@@ -1,11 +1,13 @@
-import { Badge } from "@semoss/ui/badge";
-import { Card, CardContent, CardHeader } from "@semoss/ui/card";
 import {
+	Badge,
+	Card,
+	CardContent,
+	CardHeader,
 	HoverCard,
 	HoverCardContent,
 	HoverCardTrigger,
-} from "@semoss/ui/hover-card";
-import { P } from "@semoss/ui/typography";
+	P,
+} from "@semoss/ui/next";
 import { formatToDataTestId } from "@semoss/utility/text";
 import { SystemAppImage } from "@/features/catalog-images/system-app-image";
 
@@ -29,8 +31,7 @@ export interface SystemAppGridItemProps {
 /**
  * Card component for system apps (Playground, BI, Terminal).
  * Simplified variant with no favorites, info, or menu items. Opens the
- * target app in a new browser tab. The list row is the board's system row: a bordered 40px
- * tile, the name over its mono ID, and a `secondary` SYSTEM badge.
+ * target app in a new browser tab.
  */
 export const SystemAppGridItem: React.FC<SystemAppGridItemProps> = ({
 	id,
@@ -45,43 +46,51 @@ export const SystemAppGridItem: React.FC<SystemAppGridItemProps> = ({
 
 	if (gridStyle === "LIST") {
 		return (
-			<HoverCard>
-				<HoverCardTrigger
-					delay={300}
-					render={
-						<a
-							href={href}
-							target="_blank"
-							rel="noopener noreferrer"
-							className="group block w-full outline-none"
-							data-testid={formatToDataTestId(
-								`catalogGridItem-${id}`,
-							)}
-						/>
-					}
-				>
-					<Card className="group-hover:bg-accent group-focus-visible:ring-ring/25 cursor-pointer flex-row items-center px-3.5 py-3 transition-colors group-focus-visible:ring-3">
-						<div className="border-border bg-secondary flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border">
-							<SystemAppImage
-								id={id}
-								name={name}
-								className="size-10 rounded-lg text-sm"
-							/>
-						</div>
+			<HoverCard openDelay={300}>
+				<HoverCardTrigger asChild>
+					<a
+						href={href}
+						target="_blank"
+						rel="noopener noreferrer"
+						className="group block w-full outline-none"
+						data-testid={formatToDataTestId(
+							`catalogGridItem-${id}`,
+						)}
+					>
+						<Card className="flex h-auto w-full max-w-full cursor-pointer flex-col items-start justify-center gap-1.5 overflow-hidden rounded-lg p-3.5 hover:shadow-md group-focus:ring group-focus:ring-ring/50 group-focus:ring-inset">
+							<div className="flex w-full min-w-0 items-center gap-3">
+								<div className="flex size-14 shrink-0 items-center justify-center overflow-hidden bg-transparent p-1">
+									{icon}
+								</div>
 
-						<div className="flex min-w-0 flex-1 flex-col gap-0.5">
-							<P className="truncate font-medium" title={name}>
-								{name}
-							</P>
-							<span className="text-muted-foreground truncate font-mono text-xs">
-								ID: {id}
-							</span>
-						</div>
+								<div className="flex min-w-0 flex-1 flex-col gap-0.5">
+									<P
+										className="truncate font-medium"
+										title={name}
+									>
+										{name}
+									</P>
+									<div className="flex min-w-0 items-center gap-1">
+										<div className="flex items-center gap-1 truncate text-muted-foreground text-xs">
+											&nbsp;
+										</div>
+									</div>
+								</div>
 
-						<Badge variant="secondary" title={tag}>
-							{tag}
-						</Badge>
-					</Card>
+								<div className="flex shrink-0 flex-wrap items-center gap-1.5">
+									<Badge
+										variant="outline"
+										title={tag}
+										className="border-primary/20 bg-primary/10 text-primary"
+									>
+										<span className="px-2 font-medium text-xs">
+											{tag}
+										</span>
+									</Badge>
+								</div>
+							</div>
+						</Card>
+					</a>
 				</HoverCardTrigger>
 				{description && (
 					<HoverCardContent
@@ -109,8 +118,8 @@ export const SystemAppGridItem: React.FC<SystemAppGridItemProps> = ({
 			className="group block w-full outline-none"
 			data-testid={formatToDataTestId(`catalogGridItem-${id}`)}
 		>
-			<Card className="group-focus:ring-ring/50 flex h-full cursor-pointer flex-col gap-0 overflow-hidden p-0 group-focus:ring group-focus:ring-inset hover:shadow-md">
-				<CardHeader className="bg-muted relative flex h-18 w-full items-center justify-center pt-4">
+			<Card className="flex h-full cursor-pointer flex-col gap-0 overflow-hidden p-0 hover:shadow-md group-focus:ring group-focus:ring-ring/50 group-focus:ring-inset">
+				<CardHeader className="relative flex h-18 w-full items-center justify-center bg-muted pt-4">
 					<div className="flex h-full w-full items-center justify-center">
 						{icon}
 					</div>
@@ -122,7 +131,7 @@ export const SystemAppGridItem: React.FC<SystemAppGridItemProps> = ({
 					</P>
 
 					{description ? (
-						<P className="text-muted-foreground line-clamp-2 min-h-10 text-sm">
+						<P className="line-clamp-2 min-h-10 text-muted-foreground text-sm">
 							{description}
 						</P>
 					) : null}
@@ -134,7 +143,7 @@ export const SystemAppGridItem: React.FC<SystemAppGridItemProps> = ({
 								title={tag}
 								className="border-primary/20 bg-primary/10 text-primary"
 							>
-								<span className="px-2 text-xs font-medium">
+								<span className="px-2 font-medium text-xs">
 									{tag}
 								</span>
 							</Badge>

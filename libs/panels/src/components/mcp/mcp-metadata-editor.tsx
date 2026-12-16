@@ -1,15 +1,17 @@
 import { useCallback, useId, useMemo, useState } from "react";
-import { Input } from "@semoss/ui/input";
-import { Label } from "@semoss/ui/label";
 import {
+	Input,
+	Label,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Switch } from "@semoss/ui/switch";
-import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+	Switch,
+	Tabs,
+	TabsList,
+	TabsTrigger,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { isRecord } from "@semoss/utility/object";
 import {
@@ -185,7 +187,7 @@ export const MCPMetadataEditor = ({
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<Label className="text-foreground text-sm font-semibold">
+				<Label className="font-semibold text-foreground text-sm">
 					Metadata
 				</Label>
 				<Tabs value={view} onValueChange={handleViewChange}>
@@ -225,12 +227,10 @@ export const MCPMetadataEditor = ({
 								Execution
 							</Label>
 							<Select
-								items={EXECUTION_OPTIONS}
 								value={execution}
-								onValueChange={(value) => {
-									if (value !== null)
-										setTopKey(META_EXECUTION_KEY, value);
-								}}
+								onValueChange={(value) =>
+									setTopKey(META_EXECUTION_KEY, value)
+								}
 								disabled={disabled}
 							>
 								<SelectTrigger
@@ -274,7 +274,7 @@ export const MCPMetadataEditor = ({
 								}
 								disabled={disabled}
 								placeholder="my_python_function"
-								className="text-foreground font-mono text-sm"
+								className="font-mono text-foreground text-sm"
 							/>
 							<span className="text-muted-foreground text-xs">
 								The implementation this tool calls.
@@ -289,12 +289,10 @@ export const MCPMetadataEditor = ({
 								Display location
 							</Label>
 							<Select
-								items={DISPLAY_LOCATION_OPTIONS}
 								value={displayLocation}
-								onValueChange={(value) => {
-									if (value !== null)
-										setUiKey("displayLocation", value);
-								}}
+								onValueChange={(value) =>
+									setUiKey("displayLocation", value)
+								}
 								disabled={disabled}
 							>
 								<SelectTrigger
@@ -351,7 +349,7 @@ export const MCPMetadataEditor = ({
 								}
 								disabled={disabled}
 								placeholder="/my-portal/page"
-								className="text-foreground font-mono text-sm"
+								className="font-mono text-foreground text-sm"
 							/>
 						</div>
 

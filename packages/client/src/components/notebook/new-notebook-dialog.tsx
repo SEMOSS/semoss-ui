@@ -4,10 +4,13 @@ import { useId } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { ActionMessages, useBlocks } from "@semoss/renderer";
 import { useConfig } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
-import { DialogDescription, DialogTitle } from "@semoss/ui/dialog";
-import { Input } from "@semoss/ui/input";
-import { Label } from "@semoss/ui/label";
+import {
+	Button,
+	DialogDescription,
+	DialogTitle,
+	Input,
+	Label,
+} from "@semoss/ui/next";
 
 type NewQueryForm = {
 	ID: string;
@@ -112,9 +115,9 @@ export const NewNotebookDialog = (
 	return (
 		<>
 			<div className="flex items-start gap-3 px-6 pt-6 pr-12 pb-2">
-				<Notebook className="text-foreground/70 mt-1 size-5 shrink-0" />
+				<Notebook className="mt-1 size-5 shrink-0 text-foreground/70" />
 				<div className="flex flex-col">
-					<DialogTitle className="text-base leading-6 font-medium">
+					<DialogTitle className="font-medium text-base leading-6">
 						New Notebook
 					</DialogTitle>
 					<DialogDescription>

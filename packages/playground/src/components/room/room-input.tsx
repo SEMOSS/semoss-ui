@@ -32,20 +32,21 @@ import {
 } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { EngineSelect } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
+	cn,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
-import { Label } from "@semoss/ui/label";
-import { ScrollArea } from "@semoss/ui/scroll-area";
-import { Spinner } from "@semoss/ui/spinner";
-import { surfaceVariants } from "@semoss/ui/surface";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+	Label,
+	P,
+	ScrollArea,
+	Spinner,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+} from "@semoss/ui/next";
 import { FilePreviewGrid } from "@/components/common/file-preview-grid";
 import { AutoScrollOnPastePlugin } from "@/components/common/lexical/auto-scroll-on-paste-plugin";
 import { BackspacePlugin } from "@/components/common/lexical/backspace-plugin";
@@ -263,7 +264,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 		const [isScrollable, setIsScrollable] = useState(false);
 		const [inputText, setInputText] = useState("");
 		const { root } = useRoot();
-		const canChooseMode = canChooseAgentMode(root.theme.chat.agentMode);
+		const canChooseMode = canChooseAgentMode(root.theme.featureFlags);
 		// connectors switched on or off in settings reach this chat at once
 		useUserConnectorsSync(room.connectors);
 		const afterMenuClose = useRef<(() => void) | null>(null);
@@ -381,10 +382,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 					throw new Error("Error processing chat");
 				}
 			} catch (e) {
-				toast.add({
-					type: "error",
-					title: getGracefulErrorMessage(e as Error),
-				});
+				toast.error(getGracefulErrorMessage(e as Error));
 			}
 		};
 		const recognitionRef = useRef<SpeechRecognition | null>(null);
@@ -501,7 +499,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 		useEffect(() => {
 			if (contentEditableRef.current) {
 				const viewport = contentEditableRef.current.closest(
-					"[data-slot=scroll-area-viewport]",
+					"[data-radix-scroll-area-viewport]",
 				);
 				scrollViewportRef.current = viewport as HTMLElement | null;
 			}
@@ -566,13 +564,11 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 				}
 			} catch (e) {
 				// Show error to user
-				toast.add({
-					type: "error",
-					title:
-						(e as Error)?.name === "UploadError"
-							? t("errors.fileInUse")
-							: getGracefulErrorMessage(e as Error),
-				});
+				toast.error(
+					(e as Error)?.name === "UploadError"
+						? t("errors.fileInUse")
+						: getGracefulErrorMessage(e as Error),
+				);
 
 				// Restore files for retry
 				addFiles(userFiles);
@@ -639,8 +635,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 					>
 						<div
 							className={cn(
-								surfaceVariants({ material: "card" }),
-								"focus-within:border-ring focus-within:ring-ring/25 flex w-full flex-col overflow-hidden rounded-3xl transition-colors focus-within:ring-3",
+								"border-border bg-card focus-within:border-primary focus-within:ring-primary/20 flex w-full flex-col overflow-hidden rounded-2xl border shadow-sm transition-colors focus-within:ring-2",
 								className,
 							)}
 						>
@@ -651,14 +646,11 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 							</div>
 							{hasAttachments && (
 								// Need pb-1 for scroll bar
-								<div className="max-h-24 shrink-0 overflow-y-auto ps-3.5 pe-3 pt-3 pb-1">
+								<div className="bg-card max-h-24 shrink-0 overflow-y-auto p-3 pb-1">
 									{files.length > 0 &&
-										root.theme.html.fileDragDisclaimer && (
+										root.theme.fileDragDisclaimer && (
 											<P className="text-muted-foreground -mt-1 pb-2 text-xs">
-												{
-													root.theme.html
-														.fileDragDisclaimer
-												}
+												{root.theme.fileDragDisclaimer}
 											</P>
 										)}
 									<FilePreviewGrid
@@ -674,10 +666,10 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 							)}
 							<div className="flex min-h-0 min-w-0 flex-1 items-stretch overflow-hidden">
 								{root.theme.featureFlags
-									.enablePromptOptimizer && (
+									?.enablePromptOptimizer && (
 									<div
 										className={cn(
-											"shrink-0 ps-3.5",
+											"shrink-0 ps-2",
 											hasAttachments ? "pt-0" : "pt-3",
 										)}
 									>
@@ -695,8 +687,9 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 								<PlainTextPlugin
 									contentEditable={
 										<ScrollArea
+											type="always"
 											className={cn(
-												"flex min-h-0 min-w-0 flex-1 flex-col *:data-[slot=scroll-area-viewport]:min-h-0 *:data-[slot=scroll-area-viewport]:flex-1",
+												"bg-card flex min-h-0 min-w-0 flex-1 flex-col *:data-[slot=scroll-area-viewport]:min-h-0 *:data-[slot=scroll-area-viewport]:flex-1",
 												isScrollable && "me-1",
 											)}
 											onClick={() =>
@@ -714,13 +707,13 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 												<ContentEditable
 													ref={contentEditableRef}
 													className={cn(
-														"aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 col-start-1 row-start-1 min-h-16 ps-3.5 pe-3 text-base leading-relaxed outline-none disabled:cursor-not-allowed disabled:opacity-50",
+														"aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 col-start-1 row-start-1 min-h-16 px-4 pb-3 text-base leading-relaxed outline-none disabled:cursor-not-allowed disabled:opacity-50",
 														root.theme.featureFlags
-															.enablePromptOptimizer &&
-															"ps-2.5",
+															?.enablePromptOptimizer &&
+															"ps-2",
 														hasAttachments
 															? "pt-0"
-															: "pt-3",
+															: "pt-4",
 													)}
 													aria-label={t(
 														"input.ariaPlaceholder",
@@ -814,14 +807,14 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 												{isEmpty && (
 													<div
 														className={cn(
-															"text-muted-foreground pointer-events-none col-start-1 row-start-1 ps-3.5 pe-3 text-base select-none",
+															"text-muted-foreground pointer-events-none col-start-1 row-start-1 px-4 pb-3 text-base select-none",
 															root.theme
 																.featureFlags
-																.enablePromptOptimizer &&
-																"ps-2.5",
+																?.enablePromptOptimizer &&
+																"ps-2",
 															hasAttachments
 																? "pt-0"
-																: "pt-3",
+																: "pt-4",
 														)}
 													>
 														{isLoading
@@ -843,43 +836,36 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 								key={historyKey}
 								entries={historyEntries}
 							/>
-							<div className="flex shrink-0 flex-wrap items-center gap-1.5 ps-3.5 pe-3 pt-3 pb-2.5">
-								<div className="flex max-w-full min-w-0 items-center gap-1.5">
+							<div className="flex shrink-0 flex-wrap items-center gap-1 p-2">
+								<div className="flex max-w-full min-w-0 items-center gap-1">
 									{!(
 										root.theme.featureFlags
-											.hideToolsInIframe && isIframed
+											?.hideToolsInIframe && isIframed
 									) && (
 										<DropdownMenu
 											open={menuOpen}
 											onOpenChange={setMenuOpen}
-											onOpenChangeComplete={(open) => {
-												// a queued action opens its own picker once the menu is gone
-												const action =
-													afterMenuClose.current;
-												if (open || !action) return;
-												afterMenuClose.current = null;
-												action();
-											}}
 										>
-											<Tooltip>
-												<TooltipTrigger
-													render={
-														<DropdownMenuTrigger
-															render={
-																<Button
-																	type="button"
-																	variant="ghost"
-																	size="icon"
-																	aria-label={t(
-																		"input.addToChat",
-																	)}
-																	data-tour="tour-input-menu"
-																/>
-															}
-														/>
-													}
-												>
-													<PlusIcon aria-hidden="true" />
+											<Tooltip
+												disableHoverableContent={false}
+											>
+												<TooltipTrigger asChild>
+													<DropdownMenuTrigger
+														asChild
+													>
+														<Button
+															type="button"
+															variant="ghost"
+															size="icon-sm"
+															className="shrink-0 rounded-full"
+															aria-label={t(
+																"input.addToChat",
+															)}
+															data-tour="tour-input-menu"
+														>
+															<PlusIcon aria-hidden="true" />
+														</Button>
+													</DropdownMenuTrigger>
 												</TooltipTrigger>
 												<TooltipContent>
 													{t("input.addToChat")}
@@ -888,10 +874,15 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 											<DropdownMenuContent
 												align="start"
 												className="w-72"
-												// a queued action opens its own picker, which takes focus instead of the trigger
-												finalFocus={() =>
-													!afterMenuClose.current
-												}
+												onCloseAutoFocus={(event) => {
+													const action =
+														afterMenuClose.current;
+													if (!action) return;
+													event.preventDefault();
+													afterMenuClose.current =
+														null;
+													action();
+												}}
 											>
 												<MenuComponent
 													options={options}
@@ -921,60 +912,58 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 										</DropdownMenu>
 									)}
 									{(agentChipWorkspace || isDefaultAgent) && (
-										<Tooltip>
-											{onWorkspaceChange ? (
-												<TooltipTrigger
-													render={
-														<Button
-															type="button"
-															variant="outline"
-															className="max-w-48 min-w-0"
-															disabled={isBusy}
-															onClick={() =>
-																handleOpenMcpOverlay(
-																	"AGENT",
-																)
-															}
+										<Tooltip
+											disableHoverableContent={false}
+										>
+											<TooltipTrigger asChild>
+												{onWorkspaceChange ? (
+													<Button
+														type="button"
+														variant="outline"
+														size="sm"
+														className="max-w-48 min-w-0 gap-2 rounded-full"
+														disabled={isBusy}
+														onClick={() =>
+															handleOpenMcpOverlay(
+																"AGENT",
+															)
+														}
+													>
+														<Bot
+															aria-hidden="true"
+															className="size-4 shrink-0"
 														/>
-													}
-												>
-													<Bot
-														aria-hidden="true"
-														data-icon="inline-start"
-													/>
-													<span className="truncate">
-														{agentName}
-													</span>
-												</TooltipTrigger>
-											) : (
-												<TooltipTrigger
-													render={
-														<Button
-															type="button"
-															variant="outline"
-															aria-disabled="true"
-															className="max-w-48 min-w-0"
+														<span className="truncate">
+															{agentName}
+														</span>
+													</Button>
+												) : (
+													<Button
+														type="button"
+														variant="outline"
+														size="sm"
+														aria-disabled="true"
+														className="focus-visible:ring-ring inline-flex h-8 max-w-48 min-w-0 items-center gap-2 rounded-full px-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
+													>
+														<Bot
+															aria-hidden="true"
+															className="size-4 shrink-0"
 														/>
-													}
-												>
-													<Bot
-														aria-hidden="true"
-														data-icon="inline-start"
-													/>
-													<span className="truncate">
-														{agentName}
-													</span>
-												</TooltipTrigger>
-											)}
+														<span className="truncate">
+															{agentName}
+														</span>
+													</Button>
+												)}
+											</TooltipTrigger>
 											<TooltipContent>
 												{agentName}
 											</TooltipContent>
 										</Tooltip>
 									)}
 								</div>
-								<div className="ms-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-1.5">
+								<div className="ms-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-1">
 									<div
-										className="flex items-center gap-1.5"
+										className="flex items-center gap-1"
 										data-tour="tour-input-more"
 									>
 										<RoomContextUsageIndicator
@@ -983,66 +972,70 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 											isLoading={isLoading}
 										/>
 										{predefinedPrompts.length > 0 && (
-											<Tooltip>
-												<TooltipTrigger
-													render={
-														<Button
-															type="button"
-															variant="ghost"
-															size="icon"
-															aria-label={t(
-																"studio.prompts",
-															)}
-															onClick={() =>
-																setIsPromptLibraryOpen(
-																	true,
-																)
-															}
-														/>
-													}
-												>
-													<BookOpenIcon aria-hidden="true" />
+											<Tooltip
+												disableHoverableContent={false}
+											>
+												<TooltipTrigger asChild>
+													<Button
+														type="button"
+														variant="ghost"
+														size="icon-sm"
+														className="rounded-full"
+														aria-label={t(
+															"studio.prompts",
+														)}
+														onClick={() =>
+															setIsPromptLibraryOpen(
+																true,
+															)
+														}
+													>
+														<BookOpenIcon aria-hidden="true" />
+													</Button>
 												</TooltipTrigger>
 												<TooltipContent>
 													{t("studio.prompts")}
 												</TooltipContent>
 											</Tooltip>
 										)}
-										<Tooltip>
-											<TooltipTrigger
-												render={
-													<span
-														className="inline-flex"
-														data-tour="tour-record"
-													/>
-												}
-											>
-												<Button
-													type="button"
-													variant="ghost"
-													size="icon"
-													disabled={!canListen}
-													aria-pressed={isListening}
-													aria-label={t(
-														isListening
-															? "input.stopRecording"
-															: "input.record",
-													)}
-													onClick={() => {
-														if (isListening)
-															recognitionRef.current?.stop();
-														else
-															recognitionRef.current?.start();
-													}}
+										<Tooltip
+											disableHoverableContent={false}
+										>
+											<TooltipTrigger asChild>
+												<span
+													className="inline-flex"
+													data-tour="tour-record"
 												>
-													<MicIcon
-														aria-hidden="true"
-														className={cn(
-															isListening &&
-																"text-destructive",
+													<Button
+														type="button"
+														variant="ghost"
+														size="icon-sm"
+														className="rounded-full"
+														disabled={!canListen}
+														aria-pressed={
+															isListening
+														}
+														aria-label={t(
+															isListening
+																? "input.stopRecording"
+																: "input.record",
 														)}
-													/>
-												</Button>
+														onClick={() => {
+															if (isListening)
+																recognitionRef.current?.stop();
+															else
+																recognitionRef.current?.start();
+														}}
+													>
+														<MicIcon
+															aria-hidden="true"
+															className={cn(
+																isListening &&
+																	"text-destructive",
+															)}
+														/>
+													</Button>
+												</span>
 											</TooltipTrigger>
 											<TooltipContent>
 												{t(
@@ -1056,44 +1049,42 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 										</Tooltip>
 									</div>
 									{root.theme.featureFlags
-										.enableModelSelect && (
-										<Tooltip>
-											<TooltipTrigger
-												render={
-													<span
-														className="inline-flex min-w-0"
-														data-tour="tour-model"
-													/>
-												}
-											>
-												<Label
-													htmlFor={modelSelectId}
-													className="sr-only"
+										?.enableModelSelect && (
+										<Tooltip
+											disableHoverableContent={false}
+										>
+											<TooltipTrigger asChild>
+												<span
+													className="inline-flex min-w-0"
+													data-tour="tour-model"
 												>
-													{t("form.modelLabel")}{" "}
-													{modelName}
-												</Label>
-												<EngineSelect
-													id={modelSelectId}
-													triggerVariant="ghost"
-													// Fixed width so a longer or shorter model name never moves the
-													// microphone, which sits left of this select in a right-aligned row.
-													className="w-44"
-													name={modelName}
-													value={
-														model?.engine_id || ""
-													}
-													engineTypes={["MODEL"]}
-													metaFilters={[
-														{
-															tag: "text-generation",
-														},
-													]}
-													onChange={setModel}
-													popoverContentProps={{
-														align: "end",
-													}}
-												/>
+													<Label
+														htmlFor={modelSelectId}
+														className="sr-only"
+													>
+														{t("form.modelLabel")}{" "}
+														{modelName}
+													</Label>
+													<EngineSelect
+														id={modelSelectId}
+														className="hover:bg-accent h-8 w-auto max-w-44 gap-1 rounded-full border-none bg-transparent px-2 text-[11px] shadow-none"
+														name={modelName}
+														value={
+															model?.engine_id ||
+															""
+														}
+														engineTypes={["MODEL"]}
+														metaFilters={[
+															{
+																tag: "text-generation",
+															},
+														]}
+														onChange={setModel}
+														popoverContentProps={{
+															align: "end",
+														}}
+													/>
+												</span>
 											</TooltipTrigger>
 											<TooltipContent>
 												{modelName ||
@@ -1101,34 +1092,34 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 											</TooltipContent>
 										</Tooltip>
 									)}
-									<Tooltip>
-										<TooltipTrigger
-											render={
-												<span data-tour="tour-send" />
-											}
-										>
-											<Button
-												variant="default"
-												size="icon"
-												aria-label={t(
-													sendState === "stop"
-														? "input.stopLabel"
-														: "input.askLabel",
-												)}
-												disabled={sendDisabled}
-												onClick={handleSendClick}
-											>
-												{sendState === "stop" ? (
-													<Square
-														aria-hidden="true"
-														className="size-3 fill-current"
-													/>
-												) : sendState === "loading" ? (
-													<Spinner />
-												) : (
-													<ArrowUpIcon aria-hidden="true" />
-												)}
-											</Button>
+									<Tooltip disableHoverableContent={false}>
+										<TooltipTrigger asChild>
+											<span data-tour="tour-send">
+												<Button
+													variant="default"
+													size="icon"
+													className="rounded-full"
+													aria-label={t(
+														sendState === "stop"
+															? "input.stopLabel"
+															: "input.askLabel",
+													)}
+													disabled={sendDisabled}
+													onClick={handleSendClick}
+												>
+													{sendState === "stop" ? (
+														<Square
+															aria-hidden="true"
+															className="size-3 fill-current"
+														/>
+													) : sendState ===
+														"loading" ? (
+														<Spinner />
+													) : (
+														<ArrowUpIcon aria-hidden="true" />
+													)}
+												</Button>
+											</span>
 										</TooltipTrigger>
 										<TooltipContent>
 											{sendTooltip}
@@ -1203,7 +1194,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 						workspace={agentChipWorkspace}
 						agentEditable={!!onWorkspaceChange}
 						allowDefaultAgent={offersDefaultAgent(
-							root.theme.chat.agentMode,
+							root.theme.featureFlags,
 						)}
 						isDefaultAgent={
 							onDefaultAgentChange ? isDefaultAgent : undefined

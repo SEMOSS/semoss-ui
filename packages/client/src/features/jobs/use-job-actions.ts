@@ -6,7 +6,7 @@ import {
 	runScheduledJob,
 	type ScheduledJob,
 } from "@semoss/sdk";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 
 /**
@@ -102,7 +102,7 @@ export const useJobActions = (): UseJobActionsResult => {
 			setFailure(null);
 			setPendingIds((previous) => new Set([...previous, ...ids]));
 			try {
-				toast.add({ type: "success", title: await act() });
+				toast.success(await act());
 			} catch (error: unknown) {
 				setFailure({
 					title: failureTitle,

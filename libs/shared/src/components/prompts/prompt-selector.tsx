@@ -1,39 +1,31 @@
-import {
-	MessageSquareText,
-	SearchIcon,
-	SquareArrowOutUpRightIcon,
-	XIcon,
-} from "lucide-react";
+import { SearchIcon, SquareArrowOutUpRightIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useIteratorPixel } from "@semoss/sdk/react";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Checkbox } from "@semoss/ui/checkbox";
 import {
+	Badge,
+	Button,
+	Checkbox,
+	cn,
 	Field,
 	FieldContent,
 	FieldDescription,
 	FieldLabel,
 	FieldTitle,
-} from "@semoss/ui/field";
-import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
-import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
-import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import { ScrollArea, ScrollBar } from "@semoss/ui/scroll-area";
-import { Spinner } from "@semoss/ui/spinner";
-import { surfaceVariants } from "@semoss/ui/surface";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { Muted } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+	Muted,
+	ScrollArea,
+	ScrollBar,
+	Spinner,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	useDebouncedValue,
+	useInfiniteScroll,
+} from "@semoss/ui/next";
 import type { Prompt } from "../../types";
-import { CatalogPickerEmpty } from "../catalog-picker-empty";
-import { CatalogPickerItem } from "../catalog-picker-item";
-import { useScrollAreaViewport } from "../use-scroll-area-viewport";
 
 interface PromptSelectorProps {
 	/** Selected prompt IDs */
@@ -57,15 +49,6 @@ interface PromptSelectorProps {
 	 * When provided, an external link icon is shown next to each prompt.
 	 */
 	getPlatformUrl?: (prompt: Prompt) => string;
-
-	/**
-	 * `list` is the picker dialog's flat checkbox list (`CatalogPickerItem` rows, no chip tray);
-	 * `cards` (default) keeps the two-column grid.
-	 */
-	presentation?: "cards" | "list";
-
-	/** Autofocus the search input on mount (list only). */
-	autoFocus?: boolean;
 }
 
 /**
@@ -77,8 +60,6 @@ export const PromptSelector: React.FC<PromptSelectorProps> = ({
 	onChange,
 	className,
 	getPlatformUrl,
-	presentation = "cards",
-	autoFocus = false,
 }) => {
 	const { t } = useTranslation("prompts");
 	const [search, setSearch] = useState<string>("");
@@ -119,7 +100,6 @@ export const PromptSelector: React.FC<PromptSelectorProps> = ({
 			getPrompts.next();
 		},
 	});
-	const scrollRef = useScrollAreaViewport(setScroll);
 
 	/**
 	 * Build a lookup of id -> title from loaded data for badge display
@@ -155,65 +135,6 @@ export const PromptSelector: React.FC<PromptSelectorProps> = ({
 		}
 	};
 
-	if (presentation === "list") {
-		return (
-			<div
-				className={cn("flex h-full min-h-0 flex-col gap-2", className)}
-			>
-				<InputGroup>
-					<InputGroupInput
-						autoFocus={autoFocus}
-						aria-label={t("selector.searchPlaceholder")}
-						placeholder={t("selector.searchPlaceholder")}
-						value={search}
-						disabled={disabled}
-						onChange={(e) => setSearch(e.target.value)}
-					/>
-					<InputGroupAddon>
-						<SearchIcon aria-hidden="true" />
-					</InputGroupAddon>
-				</InputGroup>
-				<ScrollArea className="-mx-1 min-h-0 flex-1" ref={scrollRef}>
-					<div className="flex flex-col gap-2 p-1">
-						{getPrompts.data.map((prompt) => (
-							<CatalogPickerItem
-								key={prompt.id}
-								title={prompt.title}
-								description={prompt.context}
-								media={
-									<span className="bg-muted text-muted-foreground flex size-8 items-center justify-center rounded-lg">
-										<MessageSquareText
-											aria-hidden="true"
-											className="size-4"
-										/>
-									</span>
-								}
-								checked={selected.has(prompt.id)}
-								disabled={disabled}
-								onCheckedChange={() => onSelect(prompt)}
-								href={getPlatformUrl?.(prompt) || undefined}
-								openLabel={t("selector.viewDetails")}
-							/>
-						))}
-						{getPrompts.isLoading && (
-							<div className="flex justify-center p-4">
-								<Spinner />
-							</div>
-						)}
-						{!getPrompts.isLoading &&
-							getPrompts.data.length === 0 && (
-								<CatalogPickerEmpty
-									title={t("selector.noPrompts")}
-									search={search}
-									onClearSearch={() => setSearch("")}
-								/>
-							)}
-					</div>
-				</ScrollArea>
-			</div>
-		);
-	}
-
 	const isEmpty =
 		!getPrompts.isLoading &&
 		getPrompts.data.length === 0 &&
@@ -222,13 +143,12 @@ export const PromptSelector: React.FC<PromptSelectorProps> = ({
 	return (
 		<div
 			className={cn(
-				surfaceVariants({ material: "card" }),
-				"flex w-full flex-col overflow-hidden rounded-2xl",
+				"flex w-full flex-col overflow-hidden rounded-xl border-border bg-card shadow-sm",
 				isEmpty ? "h-auto" : cn("h-full min-h-0", className),
 			)}
 		>
-			<div className="border-border bg-muted flex w-full shrink-0 flex-row gap-2 p-4">
-				<InputGroup>
+			<div className="flex w-full shrink-0 flex-row gap-2 border-border bg-muted p-4">
+				<InputGroup className="bg-background">
 					<InputGroupInput
 						placeholder={t("selector.searchPlaceholder")}
 						value={search}
@@ -241,7 +161,10 @@ export const PromptSelector: React.FC<PromptSelectorProps> = ({
 				</InputGroup>
 			</div>
 
-			<ScrollArea className="min-h-0 w-full flex-1" ref={scrollRef}>
+			<ScrollArea
+				className="min-h-0 w-full flex-1"
+				viewportRef={(e) => setScroll(e)}
+			>
 				{getPrompts.isLoading && (
 					<div className="flex h-64 w-full items-center justify-center">
 						<Spinner />
@@ -284,6 +207,7 @@ export const PromptSelector: React.FC<PromptSelectorProps> = ({
 										</FieldContent>
 
 										<Checkbox
+											className="data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-white"
 											disabled={disabled}
 											checked={isSelected}
 											onCheckedChange={() => {
@@ -293,19 +217,18 @@ export const PromptSelector: React.FC<PromptSelectorProps> = ({
 									</Field>
 									{getPlatformUrl && (
 										<div className="flex w-full flex-row justify-end px-4 pb-4">
-											<Tooltip>
-												<TooltipTrigger
-													render={
-														<a
-															target="_blank"
-															href={getPlatformUrl(
-																prompt,
-															)}
-															rel="noopener"
-														/>
-													}
-												>
-													<SquareArrowOutUpRightIcon className="size-4" />
+											<Tooltip
+												disableHoverableContent={false}
+											>
+												<TooltipTrigger asChild>
+													<a
+														target="_blank"
+														href={getPlatformUrl(
+															prompt,
+														)}
+													>
+														<SquareArrowOutUpRightIcon className="size-4" />
+													</a>
 												</TooltipTrigger>
 												<TooltipContent>
 													{t("selector.viewDetails")}

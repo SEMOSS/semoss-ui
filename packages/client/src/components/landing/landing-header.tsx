@@ -1,137 +1,143 @@
 import { ArrowUpRight } from "lucide-react";
-import { Badge } from "@semoss/ui/badge";
-import { surfaceVariants } from "@semoss/ui/surface";
-import { cn } from "@semoss/ui/utils";
+import {
+	Button,
+	Card,
+	CardDescription,
+	CardFooter,
+	CardHeader,
+	CardTitle,
+} from "@semoss/ui/next";
+import Appagent from "@/assets/img/Appagent.svg";
+import AppagentDark from "@/assets/img/Appagent-dark.svg";
+import Appautomation from "@/assets/img/Appautomation.svg";
+import AppautomationDark from "@/assets/img/Appautomation-dark.svg";
+import Appcode from "@/assets/img/Appcode.svg";
+import AppcodeDark from "@/assets/img/Appcode-dark.svg";
+import Appdragdrop from "@/assets/img/Appdragdrop.svg";
+import AppdragdropDark from "@/assets/img/Appdragdrop-dark.svg";
+import AppNotebook from "@/assets/img/Appnotebook.svg";
+import AppNotebookDark from "@/assets/img/Appnotebook-dark.svg";
 
-type LandingCardType = "blocks" | "code" | "agent" | "automation" | "notebook";
-
-/**
- * The board's start tiles, in order. `tone` colours the preview mock's tile and first line, so
- * neighbouring tiles read apart without a category colour.
- */
-const BASE_CARDS: readonly {
-	title: string;
-	description: string;
-	type: LandingCardType;
-	testId: string;
-	adminOnly: boolean;
-	tone: string;
-}[] = [
+const BASE_CARDS = [
 	{
 		title: "Develop in code",
 		description:
-			"Choose a framework or start from scratch, and preview your app as you code.",
+			"Choose a framework or start from scratch—code and preview your app seamlessly in our editor!",
+		image: Appcode,
+		darkImage: AppcodeDark,
 		type: "code",
 		testId: "new-app-code-btn",
 		adminOnly: false,
-		tone: "bg-foreground",
 	},
 	{
 		title: "Drag and drop blocks",
 		description:
-			"Drag UI blocks onto a page and shape the design in a low-code canvas.",
+			"Drag and drop UI components to make your app come to life. Customize the design of your app in this low code environment.",
+		image: Appdragdrop,
+		darkImage: AppdragdropDark,
 		type: "blocks",
 		testId: "new-app-drag-btn",
 		adminOnly: false,
-		tone: "bg-muted-foreground/70",
 	},
 	{
 		title: "Construct an agent",
 		description:
-			"Engineer a prompt for your LLM and structure its text and design inputs.",
+			"Engineer a prompt to interact with your LLM. Structure the text and design inputs to generate the optimal AI response.",
+		image: Appagent,
+		darkImage: AppagentDark,
 		type: "agent",
 		testId: "new-app-agent-btn",
 		adminOnly: false,
-		tone: "bg-muted-foreground/40",
 	},
 	{
 		title: "Build an automation",
 		description:
-			"Connect engines, models and data sources into repeatable workflows.",
+			"Connect engines, models, and data sources into repeatable automated workflows, triggered manually.",
+		image: Appautomation,
+		darkImage: AppautomationDark,
 		type: "automation",
 		testId: "new-app-automation-btn",
 		adminOnly: true,
-		tone: "bg-foreground",
 	},
 	{
 		title: "Run interactive notebooks",
 		description:
-			"Write and run code cells, chart your data and keep the analysis live.",
+			"Write and execute code cells, visualize data, and document your analysis in a live, interactive notebook environment.",
+		image: AppNotebook,
+		darkImage: AppNotebookDark,
 		type: "notebook",
 		testId: "new-notebook-btn",
 		adminOnly: false,
-		tone: "bg-muted-foreground/70",
 	},
-];
+] as const;
 
 interface LandingHeaderProps {
 	/** Trigger creation of a new app */
-	onCreate: (type: LandingCardType) => void;
+	onCreate: (
+		type: "blocks" | "code" | "agent" | "automation" | "notebook",
+	) => void;
 	/** Whether the current user is an admin — gates admin-only cards */
 	isAdmin: boolean;
 }
 
-/**
- * The "Get started" tile grid (`grid-cols-4 gap-3`), per the board: one card-material tile per
- * way to start building, each a button that calls `onCreate` with its type. A tile holds its
- * title, a two-line description, a "Get Started" cue, and a 108px (`h-27`) preview mock. The
- * tile is a button rather than a `Card` because `Card` renders a `div` only.
- */
 export const LandingHeader: React.FC<LandingHeaderProps> = ({
 	onCreate = () => null,
 	isAdmin,
 }) => {
-	const cards = BASE_CARDS.filter((card) => !card.adminOnly || isAdmin);
+	const CARDS = BASE_CARDS.filter((card) => !card.adminOnly || isAdmin);
 
 	return (
-		<div className="grid w-full grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
-			{cards.map((card) => (
-				<button
-					key={card.type}
-					type="button"
-					data-testid={card.testId}
-					onClick={() => onCreate(card.type)}
-					className={cn(
-						surfaceVariants({ material: "card" }),
-						"hover:bg-accent focus-visible:border-ring focus-visible:ring-ring/25 flex cursor-pointer flex-col gap-2 rounded-3xl p-4 text-start transition-colors outline-none focus-visible:ring-3",
-					)}
+		<div
+			className={`grid w-full grid-cols-1 gap-4 md:grid-cols-2 ${CARDS.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}
+		>
+			{CARDS.map((card) => (
+				<Card
+					key={card.title}
+					className="relative h-full w-full gap-2 overflow-hidden rounded-xl border-border bg-card py-4"
 				>
-					<span className="flex items-center gap-1.5 text-sm font-medium">
-						{card.title}
-						{card.type === "automation" && (
-							<Badge variant="info">Beta</Badge>
-						)}
-					</span>
-					<span className="text-muted-foreground min-h-14 text-xs">
-						{card.description}
-					</span>
-					<span className="inline-flex items-center gap-1 text-xs font-medium">
-						Get Started
-						<ArrowUpRight className="size-3.5" />
-					</span>
-					<span
-						aria-hidden="true"
-						className="bg-secondary flex h-27 gap-2.5 overflow-hidden rounded-xl p-3"
-					>
-						<span
-							className={cn(
-								"w-8.5 shrink-0 rounded-md opacity-80",
-								card.tone,
+					<CardHeader className="px-4">
+						<CardTitle className="flex items-center gap-2">
+							{card.title}
+							{card.type === "automation" && (
+								<span className="ms-1 self-center rounded border px-1 py-0.5 font-semibold text-[9px] leading-none">
+									BETA
+								</span>
 							)}
+						</CardTitle>
+						<CardDescription className="line-clamp-3 h-15">
+							{card.description}
+						</CardDescription>
+					</CardHeader>
+					<CardFooter className="flex flex-row items-center justify-start gap-1 px-4">
+						<Button
+							variant="ghost"
+							size="default"
+							onClick={(e) => {
+								e.stopPropagation();
+
+								onCreate(card.type);
+							}}
+							className="p-0 text-primary hover:bg-transparent hover:text-primary"
+						>
+							<span className="flex items-center gap-1">
+								Get Started
+								<ArrowUpRight />
+							</span>
+						</Button>
+					</CardFooter>
+					<div className="relative w-full px-4">
+						<img
+							src={card.image}
+							alt={card.title}
+							className="block h-auto w-full object-contain dark:hidden"
 						/>
-						<span className="flex flex-1 flex-col gap-1.5">
-							<span
-								className={cn(
-									"h-1.5 w-7/10 rounded-full",
-									card.tone,
-								)}
-							/>
-							<span className="bg-muted h-1.5 w-23/50 rounded-full" />
-							<span className="bg-muted h-1.5 w-29/50 rounded-full" />
-							<span className="bg-muted h-1.5 w-17/50 rounded-full" />
-						</span>
-					</span>
-				</button>
+						<img
+							src={card.darkImage}
+							alt={card.title}
+							className="hidden h-auto w-full object-contain dark:block"
+						/>
+					</div>
+				</Card>
 			))}
 		</div>
 	);
