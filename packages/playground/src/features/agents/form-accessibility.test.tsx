@@ -1,21 +1,22 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useId } from "react";
 import { expect, test, vi } from "vitest";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Form,
 	FormInput,
 	FormTextarea,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
 
 test("associates field labels, caller hints and validation errors and retains values after a rejected save", async () => {
 	const save = vi
 		.fn()
 		.mockRejectedValueOnce(new Error("Save failed"))
 		.mockResolvedValueOnce(undefined);
+	// biome-ignore lint/correctness/noComponentHookFactories: a test-local harness that closes over the test spies
 	function Example() {
 		const id = useId();
 		const form = useForm({
@@ -73,12 +74,9 @@ test("associates field labels, caller hints and validation errors and retains va
 	expect(name).toHaveAccessibleDescription("Shared hint Name hint");
 	fireEvent.click(screen.getByRole("button", { name: "Save" }));
 	await waitFor(() => expect(name).toHaveAttribute("aria-invalid", "true"));
-	expect(name).toHaveAccessibleDescription(
-		"Shared hint Name hint Name required",
-	);
-	expect(instructions).toHaveAccessibleDescription(
-		"Instructions hint Instructions required",
-	);
+	// an error replaces the field's hint, and the caller's own hint stays
+	expect(name).toHaveAccessibleDescription("Shared hint Name required");
+	expect(instructions).toHaveAccessibleDescription("Instructions required");
 	expect(save).not.toHaveBeenCalled();
 	fireEvent.change(name, { target: { value: "Research" } });
 	fireEvent.change(instructions, { target: { value: "Cite references" } });

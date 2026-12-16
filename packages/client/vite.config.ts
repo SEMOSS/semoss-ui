@@ -97,7 +97,7 @@ const baseConfig = createViteConfig({
 		},
 		server: {
 			deps: {
-				external: ["@semoss/ui/next", "@semoss/sdk"],
+				external: ["@semoss/sdk"],
 			},
 		},
 	},

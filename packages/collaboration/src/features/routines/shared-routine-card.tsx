@@ -1,16 +1,12 @@
 import { Plus } from "lucide-react";
 import { useId, useState } from "react";
 import { ConnectorSavedMark } from "@semoss/connectors";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	Card,
-	cn,
-	H2,
-	P,
-	Spinner,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
+import { Spinner } from "@semoss/ui/spinner";
+import { H2, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { SharedRoutine } from "./api/routine-shares";
 import { DELIVERY_STATUS } from "./custom-routine-schema";
 import { RoutineAgentAvatar } from "./routine-agent-avatar";
@@ -70,7 +66,7 @@ export function SharedRoutineCard({
 		<Card
 			role="group"
 			aria-labelledby={titleId}
-			className={cn("gap-4 p-6 shadow-none", isAdded && "bg-primary/10")}
+			className={cn("gap-4 px-6", isAdded && "bg-primary/10")}
 		>
 			<div className="flex items-start gap-4">
 				<div className="size-12 shrink-0">

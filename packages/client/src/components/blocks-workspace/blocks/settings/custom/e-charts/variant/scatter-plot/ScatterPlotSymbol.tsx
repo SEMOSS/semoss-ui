@@ -8,14 +8,14 @@ import {
 	type Paths,
 	type PathValue,
 } from "@semoss/renderer";
+import { Input } from "@semoss/ui/input";
 import {
-	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 interface JsonSettingsProps<D extends BlockDef = BlockDef> {
@@ -96,6 +96,15 @@ export const ScatterPlotSymbol = observer(
 						Symbol Shape
 					</span>
 					<Select
+						items={[
+							{ value: "circle", label: "Circle" },
+							{ value: "rect", label: "Rectangle" },
+							{ value: "roundRect", label: "Round Rectangle" },
+							{ value: "triangle", label: "traingle" },
+							{ value: "arrow", label: "Arrow" },
+							{ value: "pin", label: "Pin" },
+							{ value: "diamond", label: "Diamond" },
+						]}
 						value={symbolShape}
 						onValueChange={handleSymbolShape}
 					>

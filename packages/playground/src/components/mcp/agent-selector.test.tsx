@@ -74,6 +74,7 @@ test("keyboard selection includes Default agent and saved agents", async () => {
 test("offered beside No Agent, Default Agent is its own choice and a saved agent clears it", async () => {
 	const user = userEvent.setup();
 	const onDefaultAgentChange = vi.fn();
+	// biome-ignore lint/correctness/noComponentHookFactories: a test-local harness that closes over the test spies
 	function PickerWithDefaultAgent() {
 		const [value, setValue] = useState<{
 			workspace_id: string;
@@ -115,7 +116,7 @@ test("busy selections remain visible and disabled, and catalog errors can retry"
 	render(<Picker disabled />);
 	expect(
 		screen.getByRole("radio", { name: /Alpha researcher/ }),
-	).toBeDisabled();
+	).toHaveAttribute("aria-disabled", "true");
 	expect(screen.getByRole("textbox")).toBeDisabled();
 	expect(screen.getByRole("alert")).toBeVisible();
 	fireEvent.click(screen.getByRole("button", { name: "room:studio.retry" }));

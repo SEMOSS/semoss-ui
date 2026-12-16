@@ -8,7 +8,6 @@ import {
 	Home,
 	LayoutGrid,
 	NotebookText,
-	PanelLeftOpen,
 	Puzzle,
 	Settings,
 	ShieldCheck,
@@ -16,101 +15,99 @@ import {
 	Workflow,
 } from "lucide-react";
 import type React from "react";
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Link, matchPath, useLocation } from "react-router";
 import { useConfig, useSession } from "@semoss/sdk/react";
+import { LayoutAppBrand, usePlatformTheme } from "@semoss/shared";
+import { Badge } from "@semoss/ui/badge";
+import { Sheet, SheetContent, SheetTitle } from "@semoss/ui/sheet";
 import {
-	Sidebar as ShadcnSidebar,
-	SidebarContent as ShadcnSidebarContent,
-	SidebarFooter as ShadcnSidebarFooter,
-	SidebarHeader as ShadcnSidebarHeader,
-	Sheet,
-	SheetContent,
-	SheetTitle,
+	SidebarContent,
+	SidebarFooter,
 	SidebarGroup,
 	SidebarGroupLabel,
+	SidebarHeader,
 	SidebarMenu,
 	SidebarMenuButton,
 	SidebarMenuItem,
+	SidebarPinButton,
 	SidebarProvider,
-	SidebarSeparator,
-} from "@semoss/ui/next";
+	Sidebar as SidebarRoot,
+} from "@semoss/ui/sidebar";
 import { formatToDataTestId } from "@semoss/utility/text";
 import { Help } from "@/components/help/help";
 import { usePage } from "@/hooks/use-page";
-import { usePlatformTheme } from "@/hooks/use-platform-theme";
 import { LogoutPopover } from "./logout-popover";
+
+/** The drawer is 288px wide, set on its provider. */
+const DRAWER_STYLE = { "--sidebar-width": "18rem" } as CSSProperties;
 
 const CATALOG_ROUTES = [
 	{
 		text: "Apps",
-		icon: <LayoutGrid className="size-4" />,
+		icon: <LayoutGrid />,
 		route: "/app",
 	},
 	{
 		text: "Model",
-		icon: <Cpu className="size-4" />,
+		icon: <Cpu />,
 		route: "/model",
 	},
 	{
 		text: "Database",
-		icon: <Database className="size-4" />,
+		icon: <Database />,
 		route: "/database",
 	},
 	{
 		text: "Vector",
-		icon: <Bolt className="size-4" />,
+		icon: <Bolt />,
 		route: "/vector",
 	},
 	{
 		text: "Function",
-		icon: <Sigma className="size-4" />,
+		icon: <Sigma />,
 		route: "/function",
 	},
 	{
 		text: "Storage",
-		icon: <Archive className="size-4" />,
+		icon: <Archive />,
 		route: "/storage",
 	},
 	{
 		text: "Agents",
-		icon: <Bot className="size-4" />,
+		icon: <Bot />,
 		route: "/agent",
 	},
 	{
 		text: "Skills",
-		icon: <Puzzle className="size-4" />,
+		icon: <Puzzle />,
 		route: "/skill",
 	},
 	{
 		text: "Notebooks",
-		icon: <NotebookText className="size-4" />,
+		icon: <NotebookText />,
 		route: "/notebook",
 	},
 	{
 		text: "Automations",
-		icon: <Workflow className="size-4" />,
+		icon: <Workflow />,
 		route: "/automation",
 	},
 	{
 		text: "Guardrail",
-		icon: <ShieldCheck className="size-4" />,
+		icon: <ShieldCheck />,
 		route: "/guardrail",
 	},
 ];
 
-const SIDEBAR_WIDTH = "18rem";
-const NAV_BUTTON_CLASS =
-	"h-auto rounded-none px-4 py-2 text-sm data-[active=true]:rounded-md data-[active=true]:bg-primary/10 data-[active=true]:text-primary";
-
 /**
- * The app's navigation: Home, the catalogs (hidden from non-admins when the
- * menu bar is admin only), Settings, Help and the account. Pinned, it sits
- * beside the page; otherwise it opens over the page and closes when the
- * pointer leaves it, unless one of its menus is open.
+ * The client's navigation in its own drawer, pinned beside the page or opened over it: Home, the catalogs (hidden from
+ * non-admins when the menu bar is admin only), Settings, then Help and the account. The drawer
+ * owns pinning, the overlay, and closing on pointer leave; the client's page store holds the state.
  */
 export const Sidebar: React.FC = () => {
-	const themeName = usePlatformTheme().name;
+	const { brand } = usePlatformTheme<"client">();
+	const themeName = brand.name;
 	const adminOnlyViewMenuBarFlag = useConfig(
 		(state) => state.config?.adminOnlyViewMenuBarFlag ?? false,
 	);
@@ -133,148 +130,121 @@ export const Sidebar: React.FC = () => {
 		}
 	}, [isAdmin, adminOnlyViewMenuBarFlag]);
 
-	function closeSidebar() {
-		if (page.sidebar.pinned || isMenuOpen) {
-			return;
-		}
-		page.closeSidebar();
-	}
-
-	function toggleSidebarPin() {
-		if (page.sidebar.pinned) {
-			page.unpinSidebar();
-			closeSidebar();
-			return;
-		}
-
-		page.pinSidebar();
-	}
-
-	const sidebarContent = (
+	const overlay = useRef<HTMLDivElement>(null);
+	const pinned = page.sidebar.pinned;
+	const open = page.sidebar.open;
+	const onOpenChange = (open) =>
+		open ? page.openSidebar() : page.closeSidebar();
+	const onPinnedChange = (pinned) =>
+		pinned ? page.pinSidebar() : page.unpinSidebar();
+	const holdOpen = isMenuOpen;
+	const labels = {
+		pin: "Pin Sidebar",
+		unpin: "Unpin Sidebar",
+		title: "Navigation",
+	};
+	const close = () => {
+		if (pinned || holdOpen) return;
+		onOpenChange(false);
+	};
+	const drawer = (
 		<SidebarProvider
-			defaultOpen={true}
+			defaultOpen
 			className="h-full min-h-0 w-full"
-			style={{ "--sidebar-width": SIDEBAR_WIDTH } as React.CSSProperties}
+			style={DRAWER_STYLE}
 		>
-			<ShadcnSidebar
+			<SidebarRoot
 				collapsible="none"
-				className="h-full border-r-0"
-				onMouseLeave={() => closeSidebar()}
+				className="h-full gap-1 p-3"
+				onMouseLeave={close}
 				data-testid="sidebar"
 			>
-				<ShadcnSidebarHeader
-					className="gap-0 p-0"
-					data-testid="sidebar-header"
-				>
-					<div className="relative z-0 flex w-full items-center px-4 pt-3 pb-3">
-						<span
-							className="flex-1 font-bold text-lg leading-tight"
-							data-testid="sidebar-theme-name"
-						>
-							{themeName}
-						</span>
-						<button
-							type="button"
-							aria-label={
-								page.sidebar.pinned
-									? "Unpin Sidebar"
-									: "Pin Sidebar"
-							}
-							className="shrink-0 rounded-[7.5px] border border-border p-[3.75px] transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-							onClick={toggleSidebarPin}
-							data-testid={"sidebar-pin-btn"}
-						>
-							<PanelLeftOpen className="size-5" />
-						</button>
+				<SidebarHeader data-testid="sidebar-header">
+					<div className="flex w-full items-center gap-3">
+						{
+							<div
+								className="flex-1"
+								data-testid="sidebar-theme-name"
+							>
+								<LayoutAppBrand
+									name={themeName}
+									logo={brand.logo}
+								/>
+							</div>
+						}
+						<SidebarPinButton
+							pinned={pinned}
+							labels={labels}
+							onPinnedChange={(next) => {
+								onPinnedChange(next);
+								// unpinning drops the drawer back to closed, unless a menu holds it
+								if (!next && !holdOpen) onOpenChange(false);
+							}}
+							data-testid="sidebar-pin-btn"
+						/>
 					</div>
-				</ShadcnSidebarHeader>
-
-				<SidebarSeparator className="mx-0" />
-				<ShadcnSidebarContent
-					className="gap-0"
-					data-testid="sidebar-content"
-				>
-					<SidebarGroup className="p-0">
-						<SidebarMenu
-							className="gap-0"
-							aria-label="main navigation"
-						>
-							<SidebarMenuItem className="py-0.5">
+				</SidebarHeader>
+				<SidebarContent data-testid="sidebar-content">
+					<SidebarGroup>
+						<SidebarMenu aria-label="main navigation">
+							<SidebarMenuItem>
 								<SidebarMenuButton
-									asChild
 									isActive={!!matchPath("/", pathname)}
-									className={NAV_BUTTON_CLASS}
 									data-testid={formatToDataTestId(
 										"sidebar-home-btn",
 									)}
+									render={
+										<Link
+											to={"/"}
+											aria-label={"Home"}
+											className="text-inherit no-underline"
+										/>
+									}
 								>
-									<Link
-										to={"/"}
-										aria-label={"Home"}
-										className="text-inherit no-underline"
-									>
-										<span className="flex w-7 min-w-0 shrink-0 items-center">
-											<Home className="size-4" />
-										</span>
-										<span className="flex-1 truncate text-left">
-											Home
-										</span>
-									</Link>
+									<Home />
+									<span>Home</span>
 								</SidebarMenuButton>
 							</SidebarMenuItem>
 						</SidebarMenu>
 					</SidebarGroup>
 
-					<SidebarSeparator className="mx-0" />
-
 					{/* Catalog navigation */}
 					{viewSidebar ? (
-						<SidebarGroup className="p-0">
-							<SidebarGroupLabel
-								className="h-auto rounded-none px-4 py-2 font-semibold text-muted-foreground text-xs"
-								data-testid="sidebar-catalog-label"
-							>
+						<SidebarGroup>
+							<SidebarGroupLabel data-testid="sidebar-catalog-label">
 								Catalog
 							</SidebarGroupLabel>
-							<SidebarMenu
-								className="gap-0"
-								aria-label="catalog navigation"
-							>
+							<SidebarMenu aria-label="catalog navigation">
 								{CATALOG_ROUTES.map((r) => (
-									<SidebarMenuItem
-										key={r.route}
-										className="py-0.5"
-									>
+									<SidebarMenuItem key={r.route}>
 										<SidebarMenuButton
-											asChild
 											isActive={
 												!!matchPath(
 													`${r.route}/*`,
 													pathname,
 												)
 											}
-											className={NAV_BUTTON_CLASS}
 											data-testid={formatToDataTestId(
 												`sidebar-${r.text}-btn`,
 											)}
+											render={
+												<Link
+													to={r.route}
+													aria-label={r.text}
+													className="text-inherit no-underline"
+												/>
+											}
 										>
-											<Link
-												to={r.route}
-												aria-label={r.text}
-												className="text-inherit no-underline"
-											>
-												<span className="flex w-7 min-w-0 shrink-0 items-center">
-													{r.icon}
-												</span>
-												<span className="flex-1 truncate text-left">
-													{r.text}
-												</span>
-												{r.route === "/automation" && (
-													<span className="ms-1 self-center rounded border px-1 py-0.5 font-semibold text-[9px] leading-none">
-														BETA
-													</span>
-												)}
-											</Link>
+											{r.icon}
+											<span>{r.text}</span>
+											{r.route === "/automation" && (
+												<Badge
+													variant="outline"
+													className="ms-auto"
+												>
+													BETA
+												</Badge>
+											)}
 										</SidebarMenuButton>
 									</SidebarMenuItem>
 								))}
@@ -282,109 +252,104 @@ export const Sidebar: React.FC = () => {
 						</SidebarGroup>
 					) : null}
 
-					<SidebarSeparator className="mx-0" />
-
 					{/* Settings */}
-					<SidebarGroup className="flex-1 p-0">
-						<SidebarMenu className="gap-0">
-							<SidebarMenuItem className="py-0.5">
+					<SidebarGroup className="flex-1">
+						<SidebarMenu>
+							<SidebarMenuItem>
 								<SidebarMenuButton
-									asChild
 									isActive={
 										!!matchPath("/settings/*", pathname)
 									}
-									className={NAV_BUTTON_CLASS}
 									data-testid={formatToDataTestId(
 										"sidebar-settings-btn",
 									)}
+									render={
+										<Link
+											to={"/settings"}
+											aria-label={"Settings"}
+											className="text-inherit no-underline"
+										/>
+									}
 								>
-									<Link
-										to={"/settings"}
-										aria-label={"Settings"}
-										className="text-inherit no-underline"
-									>
-										<span className="flex w-7 min-w-0 shrink-0 items-center">
-											<Settings className="size-4" />
-										</span>
-										<span className="flex-1 truncate text-left">
-											Settings
-										</span>
-									</Link>
+									<Settings />
+									<span>Settings</span>
 								</SidebarMenuButton>
 							</SidebarMenuItem>
 						</SidebarMenu>
 					</SidebarGroup>
-				</ShadcnSidebarContent>
-
-				<SidebarSeparator className="mx-0" />
-
-				{/* Footer: Help / User / Logout */}
-				<ShadcnSidebarFooter
-					className="p-0"
-					data-testid="sidebar-footer"
-				>
-					<SidebarMenu className="gap-0" aria-label="user navigation">
-						<Help
-							className={NAV_BUTTON_CLASS}
-							onOpenChange={setIsHelpMenuOpen}
-						/>
-						<SidebarMenuItem>
-							<LogoutPopover
-								onOpenChange={setIsLogoutPopoverOpen}
-							>
-								<SidebarMenuButton
-									aria-label="Account options"
-									className={NAV_BUTTON_CLASS}
-									data-testid={formatToDataTestId(
-										"sidebar-login-btn",
-									)}
+				</SidebarContent>
+				<SidebarFooter data-testid="sidebar-footer">
+					{
+						<SidebarMenu aria-label="user navigation">
+							<Help onOpenChange={setIsHelpMenuOpen} />
+							<SidebarMenuItem>
+								<LogoutPopover
+									onOpenChange={setIsLogoutPopoverOpen}
 								>
-									<span className="flex w-7 min-w-0 shrink-0 items-center">
-										<CircleUserRound className="size-4" />
-									</span>
-									<span className="flex-1 truncate text-left">
-										{userName || ""}
-									</span>
-								</SidebarMenuButton>
-							</LogoutPopover>
-						</SidebarMenuItem>
-					</SidebarMenu>
-				</ShadcnSidebarFooter>
-			</ShadcnSidebar>
+									<SidebarMenuButton
+										aria-label="Account options"
+										data-testid={formatToDataTestId(
+											"sidebar-login-btn",
+										)}
+									>
+										<CircleUserRound />
+										<span>{userName || ""}</span>
+									</SidebarMenuButton>
+								</LogoutPopover>
+							</SidebarMenuItem>
+						</SidebarMenu>
+					}
+				</SidebarFooter>
+			</SidebarRoot>
 		</SidebarProvider>
 	);
-
-	// Permanent sidebar (pinned): participates in flex layout
-	if (page.sidebar.pinned) {
-		return (
-			<aside
-				className="relative z-10 flex h-full w-72 shrink-0 flex-col border-border border-r bg-sidebar"
-				data-testid="sidebar-pinned"
-			>
-				{sidebarContent}
-			</aside>
-		);
-	}
-
-	// Temporary sidebar (not pinned): renders as an overlay Sheet
-	return (
+	// pinned, the drawer sits in the page; otherwise it opens over the page with no scrim and closes
+	// when the pointer leaves it, unless a menu of its own is open
+	const shell = pinned ? (
+		<aside
+			className="relative z-10 flex h-full w-72 shrink-0 flex-col"
+			data-testid="sidebar-pinned"
+		>
+			{drawer}
+		</aside>
+	) : (
 		<Sheet
-			open={page.sidebar.open}
-			onOpenChange={(open) => {
-				if (!open && !isMenuOpen) {
-					closeSidebar();
-				}
+			open={open}
+			onOpenChange={(next) => {
+				if (next) onOpenChange(true);
+				else close();
 			}}
 		>
 			<SheetContent
 				aria-describedby={undefined}
 				side="left"
-				className="w-72 max-w-none gap-0 bg-sidebar p-0 [&>button]:hidden"
+				scrim={false}
+				bare
+				showCloseButton={false}
+				ref={overlay}
+				// Controlled, so Base UI has no trigger to return focus to: hand it back to the menu
+				// button, unless something outside the drawer (search opening over it) already took it.
+				finalFocus={() => {
+					const active = document.activeElement;
+					if (
+						active &&
+						active !== document.body &&
+						!overlay.current?.contains(active)
+					)
+						return false;
+					return (
+						document.querySelector<HTMLElement>(
+							"[data-slot=layout-app-menu-button]",
+						) ?? true
+					);
+				}}
+				className="w-72 max-w-none gap-0 p-0 data-[side=left]:inset-y-0 data-[side=left]:start-0 sm:max-w-none"
 				data-testid="sidebar-overlay"
 			>
-				<SheetTitle className="sr-only">Navigation</SheetTitle>
-				{sidebarContent}
+				<SheetTitle className="sr-only">{labels.title}</SheetTitle>
+				{drawer}
 			</SheetContent>
 		</Sheet>
 	);
+	return shell;
 };

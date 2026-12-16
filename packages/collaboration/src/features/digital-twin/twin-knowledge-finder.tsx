@@ -24,35 +24,38 @@ import {
 import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
 import { getFileIconComponent } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
-	Checkbox,
-	cn,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	FieldError,
 	FieldLabel,
 	FieldLegend,
 	FieldSet,
+} from "@semoss/ui/field";
+import {
 	Form,
 	FormField,
 	FormSelect,
 	FormSelectItem,
 	FormTextarea,
-	P,
-	Spinner,
-	toast,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { tryParseJson } from "@semoss/utility/json";
 import { isRecord } from "@semoss/utility/object";
 import { connectorPersonPhotoUrl } from "@/features/collaboration/api/person-photo";
@@ -272,7 +275,9 @@ export function TwinKnowledgeFinder({
 			// called before the first await, so the sign in window opens inside the click
 			await connectMicrosoft();
 		} catch (cause) {
-			toast.error("Could not sign in to Microsoft 365.", {
+			toast.add({
+				type: "error",
+				title: "Could not sign in to Microsoft 365.",
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 			return;
@@ -288,7 +293,9 @@ export function TwinKnowledgeFinder({
 		try {
 			await onSaved(await saveMicrosoftItem(insightId, item));
 		} catch (cause) {
-			toast.error(`Could not add "${nameOf(suggestion)}".`, {
+			toast.add({
+				type: "error",
+				title: `Could not add "${nameOf(suggestion)}".`,
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 		} finally {
@@ -357,7 +364,7 @@ export function TwinKnowledgeFinder({
 				aria-busy={isBusy || undefined}
 				className={cn(
 					"fade-in-0 slide-in-from-bottom-2 animate-in fill-mode-backwards flex min-w-0 flex-col gap-2 border-b px-4 py-3 duration-500 ease-out motion-reduce:animate-none sm:flex-row sm:items-start sm:gap-4",
-					isHeld && "bg-primary/10",
+					isHeld && "bg-ring/10",
 				)}
 				// what the search brought back arrives as a list: each row a beat after the one above, the wait capped
 				style={{ animationDelay: `${Math.min(index, 8) * 50}ms` }}
@@ -396,9 +403,9 @@ export function TwinKnowledgeFinder({
 						{(sensitivity.label || sensitivity.warning) && (
 							<div className="flex flex-wrap items-center gap-1.5">
 								<Badge
-									variant="outline"
+									variant="warning"
 									title={sensitivity.warning}
-									className="gap-1 border-amber-500/40 bg-amber-500/10 text-amber-800 dark:border-amber-400/40 dark:bg-amber-400/10 dark:text-amber-200"
+									className="gap-1"
 								>
 									<ShieldAlert
 										aria-hidden="true"
@@ -418,7 +425,7 @@ export function TwinKnowledgeFinder({
 							<P className="flex gap-1.5 text-sm">
 								<Sparkles
 									aria-hidden="true"
-									className="text-primary mt-0.75 size-3.5 shrink-0"
+									className="text-chart-5 mt-0.75 size-3.5 shrink-0"
 								/>
 								<span className="min-w-0 wrap-anywhere">
 									{row.reason}
@@ -502,7 +509,7 @@ export function TwinKnowledgeFinder({
 											<FieldLabel
 												key={kind}
 												htmlFor={`${id}-in-${kind}`}
-												className="bg-background has-data-[state=checked]:bg-primary/10 min-h-9 cursor-pointer items-center rounded-md border px-2.5 py-1.5 font-normal pointer-coarse:min-h-11"
+												className="bg-background has-data-checked:bg-ring/10 min-h-9 cursor-pointer items-center rounded-md border px-2.5 py-1.5 font-normal pointer-coarse:min-h-11"
 											>
 												<Checkbox
 													id={`${id}-in-${kind}`}
@@ -548,6 +555,10 @@ export function TwinKnowledgeFinder({
 					<FormSelect
 						name="sinceDays"
 						label="When"
+						items={WHEN.map(({ days, label }) => ({
+							value: days,
+							label,
+						}))}
 						disabled={isSearching}
 						// the field sets the width: its children fill it
 						className="w-40"
@@ -751,7 +762,7 @@ export function TwinKnowledgeFinder({
 									? `Shared with ${sharedCount} ${sharedCount === 1 ? "person" : "people"}`
 									: "People you share this persona with"}
 							</p>
-							<p className="text-xs font-medium text-amber-800 dark:text-amber-200">
+							<p className="text-warning text-xs font-medium">
 								{sensitivityOf(pendingConfirm).warning ||
 									`Label: ${sensitivityOf(pendingConfirm).label}`}
 							</p>

@@ -1,16 +1,11 @@
 import { Home, OctagonAlert } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Button,
-	cn,
-	H1,
-	P,
-	SidebarTrigger,
-	Spinner,
-	useTheme,
-} from "@semoss/ui/next";
-import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
+import { usePlatformTheme } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { H2, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 
 interface ErrorPageProps {
 	/** Fill the main area beside the navigation rather than the whole page. */
@@ -28,15 +23,13 @@ export const ErrorPage = ({
 }: ErrorPageProps) => {
 	const { t } = useTranslation("room");
 	const navigate = useNavigate();
-	const theme = usePlaygroundTheme();
-	const { resolvedTheme } = useTheme();
-	const src =
-		resolvedTheme === "dark" ? theme.images.errorDark : theme.images.error;
+	const theme = usePlatformTheme<"playground">();
+	const src = theme.background.illustrations.error;
 
 	return (
 		<div
 			className={cn(
-				"relative flex w-full items-center justify-center overflow-auto bg-background p-6",
+				"bg-background relative flex w-full items-center justify-center overflow-auto p-6",
 				isInnerComponent ? "h-full" : "min-h-svh",
 			)}
 		>
@@ -47,20 +40,13 @@ export const ErrorPage = ({
 					className="pointer-events-none absolute inset-0 h-full w-full object-cover"
 				/>
 			)}
-			{isInnerComponent && (
-				<div className="absolute start-4 top-4">
-					<SidebarTrigger />
-				</div>
-			)}
-			<div className="relative flex w-full max-w-md flex-col items-center gap-4 rounded-xl border bg-card p-6 text-center">
+			<div className="bg-card relative flex w-full max-w-md flex-col items-center gap-4 rounded-xl border p-6 text-center">
 				<OctagonAlert
-					className="size-10 text-destructive"
+					className="text-destructive size-10"
 					aria-hidden="true"
 				/>
-				<H1 className="font-medium text-2xl">
-					{t("studio.errorTitle")}
-				</H1>
-				<P className="text-base text-muted-foreground">
+				<H2 className="text-2xl">{t("studio.errorTitle")}</H2>
+				<P className="text-muted-foreground text-base">
 					{t("studio.errorDescription")}
 				</P>
 				<div className="flex flex-wrap justify-center gap-2">

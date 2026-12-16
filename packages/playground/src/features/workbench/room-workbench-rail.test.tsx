@@ -4,6 +4,7 @@ import { runInAction } from "mobx";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { FILE_PANEL_TYPES } from "@semoss/panels";
+import { DEFAULT_PLATFORM_THEME } from "@semoss/shared";
 import { ROOM_PANEL_COMPONENTS } from "@/components/room/panels/room-panel.components";
 import { RoomActionsProvider } from "@/features/room-actions/room-actions.context";
 import { RoomStore } from "@/stores/room/room.store";
@@ -70,7 +71,7 @@ afterEach(() => vi.unstubAllGlobals());
  */
 function createRoom(): RoomStore {
 	const room = new RoomStore({
-		theme: new RootStore().theme,
+		theme: new RootStore(DEFAULT_PLATFORM_THEME.playground).theme,
 		roomId: "panel-rail",
 		panelComponents: ROOM_PANEL_COMPONENTS,
 	});
@@ -98,6 +99,8 @@ async function openCog(user: ReturnType<typeof userEvent.setup>) {
 	await user.click(
 		screen.getByRole("button", { name: "sidebar:actions.roomActions" }),
 	);
+	// Base UI mounts the popup after the trigger's open state settles
+	await screen.findByRole("menu");
 }
 
 // a rail with no `RoomActionsProvider` has no cog — as a new chat's has none
@@ -332,7 +335,10 @@ test("the cog leaves out Favorite where the chat history is hidden", async () =>
 	const user = userEvent.setup();
 	const room = createRoom();
 	runInAction(() => {
-		room.theme.featureFlags = { hideChatHistory: true };
+		room.theme.featureFlags = {
+			...room.theme.featureFlags,
+			hideChatHistory: true,
+		};
 	});
 	render(withActions(room, <RoomWorkbenchRail room={room} side="right" />));
 

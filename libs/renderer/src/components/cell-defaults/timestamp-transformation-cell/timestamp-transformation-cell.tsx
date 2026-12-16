@@ -1,7 +1,8 @@
 import { computed } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useMemo } from "react";
-import { Checkbox, Input } from "@semoss/ui/next";
+import { Checkbox } from "@semoss/ui/checkbox";
+import { Input } from "@semoss/ui/input";
 import { useBlocks } from "../../../hooks";
 import {
 	ActionMessages,
@@ -64,7 +65,7 @@ export const TimestampTransformationCell: CellComponent<TimestampTransformationC
 				(c) =>
 					c.widget === "query-import" || c.widget === "data-import",
 			);
-		}, []);
+		}, [cell.query.cells]);
 
 		const helpText = cell.parameters.targetCell.id
 			? `Run Cell ${cell.parameters.targetCell.id} to define the target frame variable before applying a transformation.`
@@ -142,7 +143,7 @@ export const TimestampTransformationCell: CellComponent<TimestampTransformationC
 									)
 								}
 							/>
-							<span className="whitespace-nowrap text-sm">
+							<span className="text-sm whitespace-nowrap">
 								Include time
 							</span>
 						</label>

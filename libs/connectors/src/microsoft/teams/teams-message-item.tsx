@@ -1,6 +1,7 @@
 import { useTranslation } from "@semoss/i18n";
 import { getFileIconComponent } from "@semoss/shared";
-import { cn, Muted } from "@semoss/ui/next";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { ConnectorAuthorAvatar } from "../../components/connector-author-avatar";
 import { ConnectorItemRow } from "../../components/connector-item-row";
 import { ConnectorTextBody } from "../../components/connector-text-body";
@@ -53,7 +54,7 @@ export const TeamsMessageItem = ({
 			)}
 		>
 			{isMatch ? (
-				<span className="text-primary text-xs font-medium">
+				<span className="text-info text-xs font-medium">
 					{t("teams.searchMatch")}
 				</span>
 			) : null}

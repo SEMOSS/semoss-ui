@@ -1,20 +1,18 @@
 import { Check, ChevronsUpDown, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
-	Muted,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Muted } from "@semoss/ui/typography";
 
 /** One entry from the `matches` list returned by MatchStaticModelMetadata. */
 export interface CatalogMatchSuggestion {
@@ -90,17 +88,19 @@ export const ModelCatalogMatch = (props: ModelCatalogMatchProps) => {
 
 	const catalogBrowser = (label: string) => (
 		<Popover modal={modal} open={browserOpen} onOpenChange={setBrowserOpen}>
-			<PopoverTrigger asChild>
-				<Button
-					type="button"
-					variant="outline"
-					size="sm"
-					className="justify-between gap-2"
-					data-testid="model-catalog-match-browse"
-				>
-					{label}
-					<ChevronsUpDown className="size-3.5 opacity-60" />
-				</Button>
+			<PopoverTrigger
+				render={
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						className="justify-between gap-2"
+						data-testid="model-catalog-match-browse"
+					/>
+				}
+			>
+				{label}
+				<ChevronsUpDown className="size-3.5 opacity-60" />
 			</PopoverTrigger>
 			<PopoverContent className="w-[320px] p-0" align="start">
 				<Command>
@@ -252,7 +252,7 @@ export const ModelCatalogMatch = (props: ModelCatalogMatchProps) => {
 										{suggestion.key}
 									</span>
 									{describeSuggestion(suggestion) && (
-										<span className="text-muted-foreground text-[11px] font-normal">
+										<span className="text-muted-foreground text-xs font-normal">
 											{describeSuggestion(suggestion)}
 										</span>
 									)}

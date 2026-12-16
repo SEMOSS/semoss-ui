@@ -1,11 +1,7 @@
 import { Navigate, useParams, useSearchParams } from "react-router";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	Spinner,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
 import { useJobById } from "@/features/jobs/use-job-by-id";
 import { useNavigate } from "@/hooks/useNavigate";
 import { useSettings } from "@/hooks/useSettings";

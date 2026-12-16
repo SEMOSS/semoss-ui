@@ -1,7 +1,7 @@
 import { isValidElement } from "react";
 import { matchRoutes, Navigate } from "react-router";
 import { NotFoundPage } from "@/pages/not-found.page";
-import { routes } from "@/pages/route-config";
+import { routes } from "@/pages/routes";
 
 function leafRoute(path: string) {
 	return matchRoutes(routes, path)?.at(-1)?.route;

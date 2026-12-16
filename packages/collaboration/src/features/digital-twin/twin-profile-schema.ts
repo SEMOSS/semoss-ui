@@ -4,7 +4,7 @@ import {
 	RESOURCE_NAME_PATTERN_MESSAGE,
 } from "@semoss/sdk";
 import { AGENT_MAX_GREETING_LENGTH } from "@semoss/shared";
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { mcpConfigSchema } from "@/features/agents/api/agent-schemas";
 import { TWIN_NOTE_MAX_LENGTH, type TwinProfile } from "./api/digital-twin";
 

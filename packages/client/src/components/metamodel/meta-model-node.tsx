@@ -1,7 +1,6 @@
 /** biome-ignore-all lint/a11y/noStaticElementInteractions: React Flow node containers manage pointer events at the graph level */
 /** biome-ignore-all lint/a11y/useKeyWithClickEvents: React Flow node containers are not keyboard-focusable interactive controls */
 import {
-	Handle,
 	type Node,
 	type NodeProps,
 	Position,
@@ -22,16 +21,10 @@ import {
 	Type as TypeIcon,
 } from "lucide-react";
 import React from "react";
-import {
-	Button,
-	Card,
-	CardContent,
-	cn,
-	P,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { FlowHandle, FlowTableNode, type FlowTableRow } from "@semoss/ui/flow";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { useMetamodel } from "@/hooks";
 import { SUMMARY_ZOOM } from "./meta-model-canvas";
 import { MetamodelTableSummary } from "./meta-model-table-summary";
@@ -76,18 +69,6 @@ type MetamodelNodeProps = NodeProps<Node<MetamodelTableData>>;
 
 const normalizeSearchValue = (value: string) =>
 	value.toLowerCase().replace(/[\s_]+/g, "");
-
-/**
- * The form a label is searched in: lower case, with spaces as underscores. It
- * usually keeps the label's length, so a match found in it marks the same
- * characters of the label as it is shown; the highlight checks for the few
- * characters whose lower case is longer.
- */
-const toSearchableLabel = (value: string) =>
-	value.toLowerCase().replaceAll(" ", "_");
-
-/** A search term in the form labels are searched in. */
-const toSearchToken = (value: string) => toSearchableLabel(value.trim());
 
 type SupportedDataType =
 	| "BOOLEAN"
@@ -142,76 +123,66 @@ const normalizeSupportedDataType = (
 	}
 };
 
-/**
- * A table or column name exactly as the database reports it, since each one
- * cases names its own way, with the part that matches the search highlighted.
- */
-const renderHighlightedLabel = (
-	value: string,
-	searchToken: string,
-	normalizedSearchTerm: string,
-) => {
-	if (!searchToken) {
-		return value;
-	}
-
-	const searchable = toSearchableLabel(value);
-	const matchIndex =
-		searchable.length === value.length
-			? searchable.indexOf(searchToken)
-			: -1;
-	if (matchIndex >= 0) {
-		const before = value.slice(0, matchIndex);
-		const match = value.slice(matchIndex, matchIndex + searchToken.length);
-		const after = value.slice(matchIndex + searchToken.length);
-
-		return (
-			<>
-				{before}
-				<span className="bg-primary/20 text-foreground rounded">
-					{match}
-				</span>
-				{after}
-			</>
-		);
-	}
-
-	if (
-		normalizedSearchTerm.length > 0 &&
-		normalizeSearchValue(value).includes(normalizedSearchTerm)
-	) {
-		return (
-			<span className="bg-primary/20 text-foreground rounded">
-				{value}
-			</span>
-		);
-	}
-
-	return value;
-};
-
 // a boolean, so a card renders again only when the zoom crosses the threshold
 const isZoomedOutSelector = (state: ReactFlowState): boolean =>
 	state.transform[2] < SUMMARY_ZOOM;
 
-// the card fills the size the canvas worked out for it
-// (getTableCardSize), and its parts below keep to the heights and widths that
-// size counts: the header h-12, a row h-9 or h-13, the columns w-6, w-8 and w-7
-const CARD_CLASS =
-	"flex flex-col items-stretch gap-0 overflow-hidden rounded-xl border bg-card p-0";
+/**
+ * The tone every table card takes. Tables are one category on this canvas, so
+ * they share the kit's first chart slot instead of each picking a colour.
+ */
+const TABLE_TONE = "chart-1" as const;
 
-const SELECTED_CARD_CLASS =
-	"border-primary shadow-primary/25 shadow-xl ring-2 ring-primary/30";
-
-// an inset line above each row but the first, drawn without an element
-const ROW_DIVIDER_CLASS =
-	"before:absolute before:inset-x-2 before:top-0 before:border-border/50 before:border-t";
+/** The icon button in a table card's header or a column's type cell. */
+function CardIconButton({
+	label,
+	testId,
+	className,
+	onActivate,
+	children,
+}: {
+	label: string;
+	testId: string;
+	className: string;
+	onActivate: () => void;
+	children: React.ReactNode;
+}) {
+	return (
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<Button
+						aria-label={label}
+						variant="ghost"
+						size="icon"
+						className={className}
+						onClick={(e) => {
+							e.stopPropagation();
+							e.preventDefault();
+							onActivate();
+						}}
+						onMouseDown={(e) => e.stopPropagation()}
+						data-testid={testId}
+					/>
+				}
+			>
+				{children}
+			</TooltipTrigger>
+			<TooltipContent sideOffset={4} className="max-w-xs break-words">
+				{label}
+			</TooltipContent>
+		</Tooltip>
+	);
+}
 
 /**
- * A table on the metamodel canvas: its name and each column, with the
- * column's key mark, type icon, and the buttons the canvas offers (edit, or
- * open its details). The card is drawn at the size the canvas worked out from
- * its names, so a long name is cut short and shown whole on hover.
+ * A table on the metamodel canvas, drawn as a {@link FlowTableNode}: its name
+ * and each column, with the column's key mark, type icon, and the buttons the
+ * canvas offers (edit, or open its details). The card is drawn at the size the
+ * canvas worked out from its names, so a long name is cut short and shown whole
+ * on hover. Links are drawn border to border, so the card carries one hidden
+ * handle on each side rather than one per column. A search match tints its
+ * first matching column's row.
  *
  * A large metamodel draws the table as a {@link MetamodelTableSummary} when
  * zoomed out past {@link SUMMARY_ZOOM}, since a column's name is too small to
@@ -264,268 +235,161 @@ const _MetamodelNode = (props: MetamodelNodeProps) => {
 		);
 	}
 
-	const searchToken = toSearchToken(searchTerm);
+	const matchedColumn =
+		normalizedSearchTerm.length > 0
+			? properties.find((column) =>
+					normalizeSearchValue(column.name).includes(
+						normalizedSearchTerm,
+					),
+				)
+			: undefined;
+
+	const rows: FlowTableRow[] = properties.map((p) => {
+		const normalizedType = normalizeSupportedDataType(p.type);
+		const DataTypeIcon = normalizedType
+			? DATA_TYPE_ICON_BY_TYPE[normalizedType]
+			: null;
+		const fkTarget =
+			p.isForeign && p.fkTarget
+				? typeof p.fkTarget === "string"
+					? p.fkTarget
+					: `${p.fkTarget.table}.${p.fkTarget.column}`
+				: undefined;
+
+		return {
+			id: p.id,
+			name: p.name,
+			key: isEditable ? (
+				p.isPrimary ? (
+					<Key
+						data-testid={`metamodel-node-${id}-property-${p.id}-primary-key`}
+					/>
+				) : p.isForeign ? (
+					<span
+						data-testid={`metamodel-node-${id}-property-${p.id}-foreign-key`}
+					>
+						FK
+					</span>
+				) : null
+			) : null,
+			ref: fkTarget ? (
+				<span
+					data-testid={`metamodel-node-${id}-property-${p.id}-fk-target`}
+				>
+					{fkTarget}
+				</span>
+			) : undefined,
+			type: (
+				<span className="flex items-center">
+					<span
+						className="flex w-6 shrink-0 items-center justify-center"
+						data-testid={`metamodel-node-${id}-property-${p.id}-type`}
+						title={normalizedType ?? undefined}
+					>
+						{DataTypeIcon ? (
+							<DataTypeIcon className="size-4" />
+						) : null}
+					</span>
+					{openViewColumnMetadata ? (
+						<CardIconButton
+							label="View column metadata"
+							testId={`metamodel-node-${id}-property-${p.id}-metadata-btn`}
+							className="size-6"
+							onActivate={() =>
+								openViewColumnMetadata({
+									nodeId: id,
+									tableName: data.name,
+									columnId: p.id,
+									name: p.name,
+									type: p.type,
+									physicalType: p.physicalType,
+									description: p.description,
+									logicalNames: p.logicalNames,
+								})
+							}
+						>
+							<Pencil className="size-3.5" />
+						</CardIconButton>
+					) : null}
+					{isEditable ? (
+						<CardIconButton
+							label="Edit column"
+							testId={`metamodel-node-${id}-property-${p.id}-edit-btn`}
+							className="size-6"
+							onActivate={() =>
+								openEditForColumn?.({
+									nodeId: id,
+									columnId: p.id,
+									name: p.name,
+									type: p.type,
+									rawType: p.rawType,
+									description: p.description,
+									logicalNames: p.logicalNames,
+								})
+							}
+						>
+							<Edit className="size-3.5" />
+						</CardIconButton>
+					) : null}
+				</span>
+			),
+		};
+	});
 
 	return (
-		<Card
+		<div
 			style={size}
-			className={cn(
-				CARD_CLASS,
-				"shadow-md transition-shadow",
-				isSelected && SELECTED_CARD_CLASS,
-			)}
 			onClick={() => {
 				onSelectNodeId(id);
 			}}
 			data-testid={`metamodel-node-${id}`}
 		>
-			<Handle
+			<FlowHandle
 				type="target"
 				position={Position.Left}
-				className="hidden"
+				variant="hidden"
 				data-testid={`metamodel-node-${id}-target-handle`}
 			/>
-
-			{/* Table Header */}
-			<div
-				className="border-border/60 bg-muted/40 text-foreground flex h-12 w-full shrink-0 items-center justify-between gap-2 border-b px-3"
-				data-testid={`metamodel-node-${id}-header`}
-			>
-				<div className="flex min-w-0 flex-1 items-center gap-2">
-					<div className="border-border flex size-8 shrink-0 items-center justify-center rounded-lg border">
-						<Table2Icon className="size-4" />
-					</div>
-
-					<P
-						className={cn(
-							"text-foreground min-w-0 flex-1 truncate text-sm font-normal",
-							isTableMatch && "font-medium",
-						)}
+			<FlowTableNode
+				className="w-full"
+				icon={<Table2Icon />}
+				tone={TABLE_TONE}
+				selected={isSelected}
+				rowHandles="none"
+				highlightedRow={matchedColumn?.id}
+				rows={rows}
+				title={
+					<span
+						className={cn(isTableMatch && "bg-ring/10 rounded-sm")}
 						title={data.name}
 						data-testid={`metamodel-node-${id}-title`}
 					>
-						{renderHighlightedLabel(
-							data.name,
-							searchToken,
-							normalizedSearchTerm,
-						)}
-					</P>
-				</div>
-
-				{isEditable && (
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								aria-label={"Edit table"}
-								variant="ghost"
-								size="icon"
-								className="size-7 shrink-0"
-								onClick={(e) => {
-									e.stopPropagation();
-									openEditTable?.({
-										nodeId: id,
-										name: data.name,
-									});
-								}}
-								onMouseDown={(e) => e.stopPropagation()}
-								data-testid={`metamodel-node-${id}-edit-table-btn`}
-							>
-								<Edit className="size-4" />
-							</Button>
-						</TooltipTrigger>
-						<TooltipContent
-							sideOffset={4}
-							className="max-w-xs break-words"
+						{data.name}
+					</span>
+				}
+				data-testid={`metamodel-node-${id}-card`}
+				actions={
+					isEditable ? (
+						<CardIconButton
+							label="Edit table"
+							testId={`metamodel-node-${id}-edit-table-btn`}
+							className="size-7 shrink-0"
+							onActivate={() =>
+								openEditTable?.({ nodeId: id, name: data.name })
+							}
 						>
-							{"Edit table"}
-						</TooltipContent>
-					</Tooltip>
-				)}
-			</div>
-
-			{/* Table Content */}
-			<CardContent className="w-full p-0">
-				{properties.map((p, index) => {
-					const isColumnMatch =
-						normalizedSearchTerm.length > 0 &&
-						normalizeSearchValue(p.name).includes(
-							normalizedSearchTerm,
-						);
-					const normalizedType = normalizeSupportedDataType(p.type);
-					const DataTypeIcon = normalizedType
-						? DATA_TYPE_ICON_BY_TYPE[normalizedType]
-						: null;
-					const showsTarget = Boolean(p.isForeign && p.fkTarget);
-
-					return (
-						<div
-							key={p.id}
-							className={cn(
-								"relative flex items-center justify-between gap-2 px-2",
-								showsTarget ? "h-13" : "h-9",
-								index > 0 && ROW_DIVIDER_CLASS,
-							)}
-							onMouseDown={(e) => e.stopPropagation()}
-							onClick={(e) => e.stopPropagation()}
-							data-testid={`metamodel-node-${id}-property-${p.id}`}
-						>
-							{/* Key Icon - Fixed width */}
-							<div className="flex w-6 shrink-0 items-center justify-center">
-								{isEditable &&
-									(p.isPrimary ? (
-										<Key
-											className="text-primary size-5"
-											data-testid={`metamodel-node-${id}-property-${p.id}-primary-key`}
-										/>
-									) : p.isForeign ? (
-										<P
-											className="text-foreground text-xs font-bold"
-											data-testid={`metamodel-node-${id}-property-${p.id}-foreign-key`}
-										>
-											FK
-										</P>
-									) : null)}
-							</div>
-
-							{/* Column Name and FK Target */}
-							<div className="flex min-w-0 flex-1 flex-col gap-0.5">
-								<P
-									className={cn(
-										"text-foreground truncate text-sm",
-										isColumnMatch && "font-medium",
-									)}
-									title={p.name}
-									data-testid={`metamodel-node-${id}-property-${p.id}-name`}
-								>
-									{renderHighlightedLabel(
-										p.name,
-										searchToken,
-										normalizedSearchTerm,
-									)}
-								</P>
-								{showsTarget && (
-									<P
-										className="text-muted-foreground truncate text-xs"
-										data-testid={`metamodel-node-${id}-property-${p.id}-fk-target`}
-									>
-										{typeof p.fkTarget === "string"
-											? p.fkTarget
-											: `${p.fkTarget.table}.${p.fkTarget.column}`}
-									</P>
-								)}
-							</div>
-
-							{/* Column Type - Fixed width */}
-							<div
-								className="flex w-8 shrink-0 items-center justify-end"
-								data-testid={`metamodel-node-${id}-property-${p.id}-type`}
-								title={normalizedType ?? undefined}
-							>
-								{DataTypeIcon ? (
-									<DataTypeIcon className="text-muted-foreground size-4" />
-								) : null}
-							</div>
-
-							{openViewColumnMetadata ? (
-								<div className="flex w-7 shrink-0 items-center justify-center">
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<Button
-												aria-label={
-													"View column metadata"
-												}
-												variant="ghost"
-												size="icon"
-												className="size-6"
-												onMouseDown={(e) =>
-													e.stopPropagation()
-												}
-												onClick={(e) => {
-													e.stopPropagation();
-													e.preventDefault();
-													openViewColumnMetadata({
-														nodeId: id,
-														tableName: data.name,
-														columnId: p.id,
-														name: p.name,
-														type: p.type,
-														physicalType:
-															p.physicalType,
-														description:
-															p.description,
-														logicalNames:
-															p.logicalNames,
-													});
-												}}
-												data-testid={`metamodel-node-${id}-property-${p.id}-metadata-btn`}
-											>
-												<Pencil className="size-3.5" />
-											</Button>
-										</TooltipTrigger>
-										<TooltipContent
-											sideOffset={4}
-											className="max-w-xs break-words"
-										>
-											{"View column metadata"}
-										</TooltipContent>
-									</Tooltip>
-								</div>
-							) : null}
-
-							{/* Edit Button - Fixed width */}
-							{isEditable && (
-								<div className="flex w-7 shrink-0 items-center justify-center">
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<Button
-												aria-label={"Edit column"}
-												variant="ghost"
-												size="icon"
-												className="size-6"
-												onMouseDown={(e) =>
-													e.stopPropagation()
-												}
-												onClick={(e) => {
-													e.stopPropagation();
-													e.preventDefault();
-													openEditForColumn?.({
-														nodeId: id,
-														columnId: p.id,
-														name: p.name,
-														type: p.type,
-														rawType: p.rawType,
-														description:
-															p.description,
-														logicalNames:
-															p.logicalNames,
-													});
-												}}
-												data-testid={`metamodel-node-${id}-property-${p.id}-edit-btn`}
-											>
-												<Edit className="size-3.5" />
-											</Button>
-										</TooltipTrigger>
-										<TooltipContent
-											sideOffset={4}
-											className="max-w-xs break-words"
-										>
-											{"Edit column"}
-										</TooltipContent>
-									</Tooltip>
-								</div>
-							)}
-						</div>
-					);
-				})}
-
-				<Handle
-					type="source"
-					position={Position.Right}
-					className="hidden"
-					data-testid={`metamodel-node-${id}-source-handle`}
-				/>
-			</CardContent>
-		</Card>
+							<Edit className="size-4" />
+						</CardIconButton>
+					) : null
+				}
+			/>
+			<FlowHandle
+				type="source"
+				position={Position.Right}
+				variant="hidden"
+				data-testid={`metamodel-node-${id}-source-handle`}
+			/>
+		</div>
 	);
 };
 

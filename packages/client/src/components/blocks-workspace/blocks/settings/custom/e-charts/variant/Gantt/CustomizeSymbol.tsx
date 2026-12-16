@@ -7,17 +7,17 @@ import {
 	getValueByPath,
 	type PathValue,
 } from "@semoss/renderer";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
 import {
-	Button,
-	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Slider,
-	Switch,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Slider } from "@semoss/ui/slider";
+import { Switch } from "@semoss/ui/switch";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { BaseSettingSection } from "../../../../BaseSettingSection";
 import { GANTT_CHART } from "../../Visualization.constants";
@@ -445,6 +445,10 @@ export const CustomizeSymbol = observer(
 							Select Dimension
 						</label>
 						<Select
+							items={dimensionListUpdated.map((item, index) => ({
+								value: item.value,
+								label: item.label,
+							}))}
 							value={customizeSymbolData.dimension}
 							onValueChange={(val) =>
 								updateFields("dimension", val)
@@ -506,6 +510,10 @@ export const CustomizeSymbol = observer(
 						Select a Symbol
 					</label>
 					<Select
+						items={symbolList.map((item, index) => ({
+							value: item.value,
+							label: item.label,
+						}))}
 						value={customizeSymbolData.symbol}
 						onValueChange={(val) => updateFields("symbol", val)}
 					>

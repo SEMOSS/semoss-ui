@@ -15,28 +15,28 @@ import {
 	useSessionIteratorPixel,
 	useSessionPixel,
 } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
-	cn,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Input,
+} from "@semoss/ui/dialog";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
+import { Input } from "@semoss/ui/input";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Muted,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-	useDebouncedValue,
-	useInfiniteScroll,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import {
 	DATE_BUCKET_ORDER,
 	getDateBucket,
@@ -168,7 +168,7 @@ export const WorkspaceChatList = ({
 
 		try {
 			await chat.closeRoom(roomId);
-			toast.success(t("chat.deleteSuccess"));
+			toast.add({ type: "success", title: t("chat.deleteSuccess") });
 			setPendingDelete(null);
 			getWorkspaceRooms.reset();
 		} catch (e) {
@@ -177,9 +177,10 @@ export const WorkspaceChatList = ({
 				next.delete(roomId);
 				return next;
 			});
-			toast.error(
-				e instanceof Error ? e.message : t("chat.deleteFailed"),
-			);
+			toast.add({
+				type: "error",
+				title: e instanceof Error ? e.message : t("chat.deleteFailed"),
+			});
 		} finally {
 			setIsDeleting(false);
 		}
@@ -206,9 +207,12 @@ export const WorkspaceChatList = ({
 				else next.delete(roomId);
 				return next;
 			});
-			toast.error(
-				wasFavorite ? t("chat.unpinFailed") : t("chat.pinFailed"),
-			);
+			toast.add({
+				type: "error",
+				title: wasFavorite
+					? t("chat.unpinFailed")
+					: t("chat.pinFailed"),
+			});
 		}
 	};
 
@@ -226,18 +230,18 @@ export const WorkspaceChatList = ({
 		if (!editingId) return;
 		const trimmed = editingName.trim();
 		if (!trimmed) {
-			toast.error(t("chat.renameEmpty"));
+			toast.add({ type: "error", title: t("chat.renameEmpty") });
 			return;
 		}
 		setIsRenaming(true);
 		try {
 			await chat.renameRoom(editingId, trimmed);
-			toast.success(t("chat.renameSuccess"));
+			toast.add({ type: "success", title: t("chat.renameSuccess") });
 			setRenamedMap((prev) => ({ ...prev, [editingId]: trimmed }));
 			setEditingId(null);
 			setEditingName("");
 		} catch {
-			toast.error(t("chat.renameFailed"));
+			toast.add({ type: "error", title: t("chat.renameFailed") });
 		} finally {
 			setIsRenaming(false);
 		}
@@ -301,14 +305,14 @@ export const WorkspaceChatList = ({
 										<div className="relative flex w-3 shrink-0 flex-col items-center pt-2">
 											<div
 												className={cn(
-													"z-10 size-3 shrink-0 rounded-full ring-2 ring-background",
+													"ring-background z-10 size-3 shrink-0 rounded-full ring-2",
 													gi === 0
 														? "bg-primary"
 														: "bg-muted-foreground/40",
 												)}
 											/>
 											{!isLast && (
-												<div className="absolute top-3 bottom-0 w-px bg-border" />
+												<div className="bg-border absolute top-3 bottom-0 w-px" />
 											)}
 										</div>
 
@@ -466,7 +470,7 @@ function ChatRow({
 }: ChatRowProps) {
 	if (isEditing) {
 		return (
-			<div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2">
+			<div className="border-border bg-card flex items-center gap-2 rounded-lg border px-3 py-2">
 				<Input
 					autoFocus
 					value={editingName}
@@ -483,32 +487,36 @@ function ChatRow({
 					className="h-8 flex-1"
 				/>
 				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							disabled={isRenaming}
-							onClick={onSaveRename}
-							aria-label={t("chat.renameSave")}
-						>
-							<CheckIcon className="size-4" />
-						</Button>
+					<TooltipTrigger
+						render={
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								disabled={isRenaming}
+								onClick={onSaveRename}
+								aria-label={t("chat.renameSave")}
+							/>
+						}
+					>
+						<CheckIcon className="size-4" />
 					</TooltipTrigger>
 					<TooltipContent>{t("chat.renameSave")}</TooltipContent>
 				</Tooltip>
 				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							disabled={isRenaming}
-							onClick={onCancelRename}
-							aria-label={t("chat.cancel")}
-						>
-							<XIcon className="size-4" />
-						</Button>
+					<TooltipTrigger
+						render={
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								disabled={isRenaming}
+								onClick={onCancelRename}
+								aria-label={t("chat.cancel")}
+							/>
+						}
+					>
+						<XIcon className="size-4" />
 					</TooltipTrigger>
 					<TooltipContent>{t("chat.cancel")}</TooltipContent>
 				</Tooltip>
@@ -517,45 +525,47 @@ function ChatRow({
 	}
 
 	return (
-		<div className="group/row relative flex items-center gap-2 rounded-lg border border-border bg-card py-2 ps-2 pe-3 transition-colors hover:border-border/80 hover:bg-accent/40">
+		<div className="group/row border-border bg-card hover:border-border/80 hover:bg-accent/40 relative flex items-center gap-2 rounded-lg border py-2 ps-2 pe-3 transition-colors">
 			{/* Stretched link: makes the whole row clickable */}
 			<Link
 				to={`/room/${room.room_id}`}
 				aria-label={t("chat.selectRoom")}
-				className="absolute inset-0 z-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				className="focus-visible:ring-ring absolute inset-0 z-0 rounded-lg focus-visible:ring-2 focus-visible:outline-none"
 			/>
 
 			{/* Favorite — to the left of the name (always visible, filled when pinned) */}
 			<div className="relative z-10 shrink-0">
 				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							aria-label={
-								isFavorite ? t("chat.unpin") : t("chat.pin")
-							}
-							className={cn(
-								"hover:text-yellow-500",
-								isFavorite
-									? "text-yellow-500"
-									: "text-muted-foreground",
-							)}
-							onClick={(e) => {
-								e.preventDefault();
-								e.stopPropagation();
-								onTogglePin();
-							}}
-							data-testid={`workspace-chat-list--pin-${room.room_id}`}
-						>
-							<StarIcon
+					<TooltipTrigger
+						render={
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								aria-label={
+									isFavorite ? t("chat.unpin") : t("chat.pin")
+								}
 								className={cn(
-									"size-4",
-									isFavorite && "fill-yellow-500",
+									"hover:text-warning",
+									isFavorite
+										? "text-warning"
+										: "text-muted-foreground",
 								)}
+								onClick={(e) => {
+									e.preventDefault();
+									e.stopPropagation();
+									onTogglePin();
+								}}
+								data-testid={`workspace-chat-list--pin-${room.room_id}`}
 							/>
-						</Button>
+						}
+					>
+						<StarIcon
+							className={cn(
+								"size-4",
+								isFavorite && "fill-warning",
+							)}
+						/>
 					</TooltipTrigger>
 					<TooltipContent>
 						{isFavorite ? t("chat.unpin") : t("chat.pin")}
@@ -565,7 +575,7 @@ function ChatRow({
 
 			<span
 				dir="auto"
-				className="min-w-0 flex-1 truncate font-semibold text-foreground text-sm"
+				className="text-foreground min-w-0 flex-1 truncate text-sm font-semibold"
 				title={room.room_name}
 			>
 				{room.room_name}
@@ -578,49 +588,53 @@ function ChatRow({
 			<div className="pointer-events-none relative z-10 flex shrink-0 items-center gap-0.5">
 				{/* Rename */}
 				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							aria-label={t("chat.rename")}
-							className="pointer-events-auto invisible text-muted-foreground hover:text-foreground focus-visible:visible group-hover/row:visible"
-							onClick={(e) => {
-								e.preventDefault();
-								e.stopPropagation();
-								onStartRename();
-							}}
-							data-testid={`workspace-chat-list--rename-${room.room_id}`}
-						>
-							<PencilIcon className="size-4" />
-						</Button>
+					<TooltipTrigger
+						render={
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								aria-label={t("chat.rename")}
+								className="text-muted-foreground hover:text-foreground pointer-events-auto invisible group-hover/row:visible focus-visible:visible"
+								onClick={(e) => {
+									e.preventDefault();
+									e.stopPropagation();
+									onStartRename();
+								}}
+								data-testid={`workspace-chat-list--rename-${room.room_id}`}
+							/>
+						}
+					>
+						<PencilIcon className="size-4" />
 					</TooltipTrigger>
 					<TooltipContent>{t("chat.rename")}</TooltipContent>
 				</Tooltip>
 
 				{/* Delete */}
 				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							aria-label={t("chat.delete")}
-							className="pointer-events-auto invisible text-muted-foreground hover:text-destructive focus-visible:visible group-hover/row:visible"
-							onClick={(e) => {
-								e.preventDefault();
-								e.stopPropagation();
-								onRequestDelete();
-							}}
-							data-testid={`workspace-chat-list--delete-${room.room_id}`}
-						>
-							<Trash2Icon className="size-4" />
-						</Button>
+					<TooltipTrigger
+						render={
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								aria-label={t("chat.delete")}
+								className="text-muted-foreground hover:text-destructive pointer-events-auto invisible group-hover/row:visible focus-visible:visible"
+								onClick={(e) => {
+									e.preventDefault();
+									e.stopPropagation();
+									onRequestDelete();
+								}}
+								data-testid={`workspace-chat-list--delete-${room.room_id}`}
+							/>
+						}
+					>
+						<Trash2Icon className="size-4" />
 					</TooltipTrigger>
 					<TooltipContent>{t("chat.delete")}</TooltipContent>
 				</Tooltip>
 
-				<ArrowRightIcon className="rtl:-scale-x-100 ms-1 size-4 shrink-0 text-muted-foreground transition-colors group-hover/row:text-foreground" />
+				<ArrowRightIcon className="text-muted-foreground group-hover/row:text-foreground ms-1 size-4 shrink-0 transition-colors rtl:-scale-x-100" />
 			</div>
 		</div>
 	);

@@ -3,13 +3,13 @@ import { observer } from "mobx-react-lite";
 import type { DragEvent } from "react";
 import { useTranslation } from "@semoss/i18n";
 import {
-	cn,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	Separator,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Separator } from "@semoss/ui/separator";
+import { cn } from "@semoss/ui/utils";
 import { writeSpawnDragSpec } from "@semoss/workbench";
 import { HeaderIconButton } from "@/features/room-header/header-icon-button";
 import type { RoomStore } from "@/stores/room/room.store";
@@ -75,16 +75,18 @@ export const RoomWorkbenchRail = observer(
 				{items.length > 0 && (
 					<>
 						<DropdownMenu>
-							<DropdownMenuTrigger asChild>
-								<HeaderIconButton
-									label={t("sidebar:actions.roomActions")}
-									tooltipSide={side}
-								>
-									<SettingsIcon
-										aria-hidden="true"
-										className="size-4"
+							<DropdownMenuTrigger
+								render={
+									<HeaderIconButton
+										label={t("sidebar:actions.roomActions")}
+										tooltipSide={side}
 									/>
-								</HeaderIconButton>
+								}
+							>
+								<SettingsIcon
+									aria-hidden="true"
+									className="size-4"
+								/>
 							</DropdownMenuTrigger>
 							<DropdownMenuContent
 								side={side}
@@ -100,13 +102,13 @@ export const RoomWorkbenchRail = observer(
 												: "default"
 										}
 										className="gap-2.5 max-md:min-h-11"
-										onSelect={item.onSelect}
+										onClick={item.onSelect}
 									>
 										<item.icon
 											aria-hidden="true"
 											className={cn(
 												item.isActive &&
-													"fill-current text-foreground",
+													"text-foreground fill-current",
 											)}
 										/>
 										{item.label}

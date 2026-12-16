@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { type Engine, EngineSelect, EngineSubtypeIcon } from "@semoss/shared";
-import { Field, FieldDescription, FieldLabel } from "@semoss/ui/next";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
 
 /** What the picker reads when no default is chosen. */
 const NO_DEFAULT_LABEL = "No default";

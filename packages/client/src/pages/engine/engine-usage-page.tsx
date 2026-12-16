@@ -1,18 +1,11 @@
 import { Info, Terminal } from "lucide-react";
 import { useMemo } from "react";
 import { usePixel } from "@semoss/sdk/react";
-import {
-	H4,
-	Markdown,
-	MarkdownDocumentTitle,
-	P,
-	Separator,
-	Spinner,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+import { Markdown, MarkdownDocumentTitle } from "@semoss/ui/markdown";
+import { Separator } from "@semoss/ui/separator";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { H4, P } from "@semoss/ui/typography";
 import { capitalize } from "@semoss/utility/text";
 import { useEngine } from "@/hooks";
 
@@ -140,10 +133,10 @@ export const EngineUsagePage = () => {
 
 	return (
 		<div className="flex min-w-0 flex-col gap-4">
-			<div className="flex items-start gap-3 rounded-md border border-border bg-muted/40 p-4">
-				<Terminal className="mt-0.5 size-4 flex-shrink-0 text-muted-foreground" />
+			<div className="border-border bg-muted/40 flex items-start gap-3 rounded-md border p-4">
+				<Terminal className="text-muted-foreground mt-0.5 size-4 flex-shrink-0" />
 				<div className="flex flex-col gap-1">
-					<span className="font-semibold text-sm">
+					<span className="text-sm font-semibold">
 						Test in the terminal
 					</span>
 					<P className="text-muted-foreground text-sm">
@@ -152,11 +145,11 @@ export const EngineUsagePage = () => {
 							href="../../terminal/dist/"
 							rel="noopener noreferrer"
 							target="_blank"
-							className="text-primary underline underline-offset-4 hover:text-primary/80"
+							className="text-primary hover:text-primary/80 underline underline-offset-4"
 						>
-							here
+							the Terminal app
 						</a>{" "}
-						to open the terminal and test commands interactively
+						to test commands interactively
 					</P>
 				</div>
 			</div>
@@ -165,10 +158,10 @@ export const EngineUsagePage = () => {
 			<Separator />
 
 			{hasPendingDocs && (
-				<div className="flex items-start gap-3 rounded-md border border-border bg-muted/40 p-4">
-					<Info className="mt-0.5 size-4 flex-shrink-0 text-muted-foreground" />
+				<div className="border-border bg-muted/40 flex items-start gap-3 rounded-md border p-4">
+					<Info className="text-muted-foreground mt-0.5 size-4 flex-shrink-0" />
 					<div className="flex flex-col gap-1">
-						<span className="font-semibold text-sm">
+						<span className="text-sm font-semibold">
 							Usage examples are not available yet
 						</span>
 						<P className="text-muted-foreground text-sm">

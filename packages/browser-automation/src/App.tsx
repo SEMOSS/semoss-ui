@@ -9,14 +9,11 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { isRecord } from "@semoss/utility/object";
 import { AutomationActionIndicator } from "./components/AutomationActionIndicator";
@@ -115,7 +112,13 @@ type PendingTextSelection = {
 	clientY: number;
 };
 
-export default function App() {
+/** Shows a neutral toast; the shared toast manager takes `add({ title })`, not a callable. */
+function notify(title: string) {
+	toast.add({ title });
+}
+
+/** The browser-automation tool: toolbar, tab strip, live viewer, and the record and replay panels. */
+export function App() {
 	const { insightId } = useInsight();
 	const {
 		session,
@@ -238,13 +241,13 @@ export default function App() {
 
 	useEffect(() => {
 		if (!snackError) return;
-		toast.error(snackError);
+		toast.add({ type: "error", title: snackError });
 		setSnackError(null);
 	}, [snackError]);
 
 	useEffect(() => {
 		if (!snackMessage) return;
-		toast(snackMessage);
+		notify(snackMessage);
 		setSnackMessage(null);
 	}, [snackMessage]);
 
@@ -322,6 +325,7 @@ export default function App() {
 		});
 	}, []);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the session id is the trigger, so a new session resets the cursor
 	useEffect(() => {
 		setBrowserCursor("default");
 	}, [session?.sessionId]);
@@ -699,6 +703,7 @@ export default function App() {
 		playback.source,
 	]);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: toolExecutionKey re-runs the effect for each new tool execution
 	useEffect(() => {
 		// Deliberately not gated on playback.projects. A room recording is fetched
 		// straight out of the room's asset folder, so waiting on the MCP project
@@ -1910,14 +1915,14 @@ export default function App() {
 	const generateAndFillSelectedField = useCallback(
 		async (remoteX: number, remoteY: number) => {
 			if (!session?.sessionId) {
-				toast("No active browser session.");
+				notify("No active browser session.");
 				return;
 			}
 			setIsAutomationGenerating(true);
 			try {
 				const roomId = toolContext?.roomId ?? "";
 				if (!roomId) {
-					toast(
+					notify(
 						"No room context available — open this tool from a Playground room.",
 					);
 					return;
@@ -1934,7 +1939,7 @@ export default function App() {
 					| Record<string, unknown>
 					| undefined;
 				if (!output?.success) {
-					toast(
+					notify(
 						typeof output?.error === "string"
 							? output.error
 							: "Automation generation failed.",
@@ -1947,7 +1952,7 @@ export default function App() {
 					: [];
 
 				if (fields.length === 0) {
-					toast(
+					notify(
 						typeof output?.message === "string"
 							? output.message
 							: "No editable field or context-supported value was found at that position.",
@@ -1957,16 +1962,16 @@ export default function App() {
 
 				const completed = await executeGeneratedFields(output);
 				if (completed === 0) {
-					toast("No generated field action could be executed.");
+					notify("No generated field action could be executed.");
 					return;
 				}
 				if (!automationModelId && typeof output.engineId === "string") {
 					setAutomationModelId(output.engineId);
 				}
-				toast("Filled the selected field from Playground context.");
+				notify("Filled the selected field from Playground context.");
 				setAutomationMode(false);
 			} catch (error) {
-				toast(getErrorMessage(error, "Automation generation failed."));
+				notify(getErrorMessage(error, "Automation generation failed."));
 			} finally {
 				setIsAutomationGenerating(false);
 				setAutomationClickPos(null);
@@ -2000,7 +2005,7 @@ export default function App() {
 				});
 				await generateAndFillSelectedField(remoteX, remoteY);
 			} catch (error) {
-				toast(
+				notify(
 					getErrorMessage(
 						error,
 						"Could not click the selected browser position.",
@@ -2014,12 +2019,12 @@ export default function App() {
 
 	const fillVisibleFieldsFromContext = useCallback(async () => {
 		if (!session?.sessionId) {
-			toast("No active browser session.");
+			notify("No active browser session.");
 			return;
 		}
 		const roomId = toolContext?.roomId ?? "";
 		if (!roomId) {
-			toast(
+			notify(
 				"No room context available — open this tool from a Playground room.",
 			);
 			return;
@@ -2037,7 +2042,7 @@ export default function App() {
 				| Record<string, unknown>
 				| undefined;
 			if (!output?.success) {
-				toast(
+				notify(
 					typeof output?.error === "string"
 						? output.error
 						: "Page fill failed.",
@@ -2048,7 +2053,7 @@ export default function App() {
 			const fields = Array.isArray(output?.fields) ? output.fields : [];
 
 			if (fields.length === 0) {
-				toast(
+				notify(
 					typeof output?.message === "string"
 						? output.message
 						: "No editable fields could be filled from the available context.",
@@ -2058,17 +2063,17 @@ export default function App() {
 
 			const completed = await executeGeneratedFields(output);
 			if (completed === 0) {
-				toast("No generated field action could be executed.");
+				notify("No generated field action could be executed.");
 				return;
 			}
 			if (!automationModelId && typeof output.engineId === "string") {
 				setAutomationModelId(output.engineId);
 			}
-			toast(
+			notify(
 				`Filled ${completed} field${completed !== 1 ? "s" : ""} from Playground context.`,
 			);
 		} catch (error) {
-			toast(getErrorMessage(error, "Page fill failed."));
+			notify(getErrorMessage(error, "Page fill failed."));
 		} finally {
 			setIsAutomationGenerating(false);
 		}
@@ -2218,17 +2223,17 @@ export default function App() {
 		automationRunTokenRef.current += 1;
 		setIsGoalAutomationRunning(false);
 		setAutomationProgress(null);
-		toast("Goal automation stopped.");
+		notify("Goal automation stopped.");
 	}, []);
 
 	const runGoalAutomation = useCallback(async () => {
 		if (!session?.sessionId) {
-			toast("No active browser session.");
+			notify("No active browser session.");
 			return;
 		}
 		const roomId = toolContext?.roomId ?? "";
 		if (!roomId) {
-			toast(
+			notify(
 				"No room context available — open this tool from a Playground room.",
 			);
 			return;
@@ -2243,7 +2248,7 @@ export default function App() {
 		let reachedGoal = false;
 		if (!resolvedGoal) {
 			setIsGoalAutomationRunning(false);
-			toast("Review or enter an automation goal before running.");
+			notify("Review or enter an automation goal before running.");
 			return;
 		}
 
@@ -2280,11 +2285,11 @@ export default function App() {
 					typeof output.reason === "string" ? output.reason : "";
 				if (output.goalReached === true) {
 					reachedGoal = true;
-					toast(reason || "Browser automation reached the goal.");
+					notify(reason || "Browser automation reached the goal.");
 					return;
 				}
 				if (!isRecord(output.action)) {
-					toast(
+					notify(
 						reason || "Browser automation has no safe next action.",
 					);
 					return;
@@ -2299,13 +2304,13 @@ export default function App() {
 			}
 
 			if (!reachedGoal) {
-				toast(
+				notify(
 					`Browser automation stopped after ${automationMaxIterations} iterations without confirming the goal.`,
 				);
 			}
 		} catch (error) {
 			if (automationRunTokenRef.current === runToken) {
-				toast(getErrorMessage(error, "Browser automation failed."));
+				notify(getErrorMessage(error, "Browser automation failed."));
 			}
 		} finally {
 			if (automationRunTokenRef.current === runToken) {
@@ -2325,9 +2330,9 @@ export default function App() {
 	const pendingSelectionContext = pendingTextSelection?.context ?? null;
 
 	return (
-		<div className="flex h-screen flex-col overflow-hidden bg-canvas text-ink">
+		<div className="text-foreground flex h-screen flex-col overflow-hidden">
 			{/* Toolbar row */}
-			<div className="flex min-h-[38px] flex-wrap items-center gap-1 border-line border-b bg-surface px-1 py-0.5">
+			<div className="border-border bg-card flex min-h-[38px] flex-wrap items-center gap-1 border-b px-1 py-0.5">
 				<BrowserToolbar
 					currentUrl={currentUrl}
 					connectionState={connectionState}
@@ -2451,7 +2456,9 @@ export default function App() {
 						>
 							<Circle
 								className={
-									isRecording ? "fill-danger text-danger" : ""
+									isRecording
+										? "fill-destructive text-destructive"
+										: ""
 								}
 							/>
 							Recorded ({recordedSteps.length})
@@ -2510,7 +2517,7 @@ export default function App() {
 				)}
 				{pendingTextSelection && (
 					<div
-						className="fixed z-50 w-72 rounded-lg border border-line bg-surface p-3 text-ink shadow-xl"
+						className="border-border bg-popover text-popover-foreground fixed z-50 w-72 rounded-lg border p-3 shadow-md"
 						style={{
 							left: Math.max(
 								8,
@@ -2529,7 +2536,7 @@ export default function App() {
 						}}
 					>
 						<div className="mb-2 flex items-center justify-between gap-2">
-							<p className="font-medium text-sm">
+							<p className="text-sm font-medium">
 								Selected website text
 							</p>
 							<Button
@@ -2543,7 +2550,7 @@ export default function App() {
 						</div>
 						{pendingSelectionContext ? (
 							<>
-								<p className="mb-3 line-clamp-3 text-ink-muted text-xs leading-5">
+								<p className="text-muted-foreground mb-3 line-clamp-3 text-xs leading-5">
 									{pendingSelectionContext.content}
 								</p>
 								<div className="flex justify-end gap-2">
@@ -2576,7 +2583,7 @@ export default function App() {
 								</div>
 							</>
 						) : (
-							<div className="flex items-center gap-2 text-ink-muted text-sm">
+							<div className="text-muted-foreground flex items-center gap-2 text-sm">
 								<Spinner />
 								Reading selected text…
 							</div>

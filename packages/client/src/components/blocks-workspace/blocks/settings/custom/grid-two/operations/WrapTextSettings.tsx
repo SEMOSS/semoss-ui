@@ -10,20 +10,18 @@ import type {
 	PathValue,
 	WrapTextSettings,
 } from "@semoss/renderer";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Button,
-	Checkbox,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	Switch,
-} from "@semoss/ui/next";
+} from "@semoss/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Switch } from "@semoss/ui/switch";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 interface TitleStylingProps<D extends BlockDef = GridBlockDef> {
@@ -128,20 +126,20 @@ export const ColumnTextWrap = observer(
 						open={columnPopoverOpen}
 						onOpenChange={setColumnPopoverOpen}
 					>
-						<PopoverTrigger asChild>
-							<Button
-								variant="outline"
-								role="combobox"
-								aria-expanded={columnPopoverOpen}
-								className="w-full justify-between font-normal"
-							>
-								<span className="truncate">
-									{selectedLabel}
-								</span>
-								<ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
-							</Button>
+						<PopoverTrigger
+							render={
+								<Button
+									variant="outline"
+									role="combobox"
+									aria-expanded={columnPopoverOpen}
+									className="w-full justify-between font-normal"
+								/>
+							}
+						>
+							<span className="truncate">{selectedLabel}</span>
+							<ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
 						</PopoverTrigger>
-						<PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+						<PopoverContent className="w-(--anchor-width) p-0">
 							<Command>
 								<CommandInput placeholder="Search columns..." />
 								<CommandList>

@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { tryParseJson } from "@semoss/utility/json";
 import type { ConversationTool } from "@/features/messages/types/message";
 import { parseRoomFileLink } from "@/features/messages/utils/room-file-link";

@@ -7,17 +7,12 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect } from "react";
 import { Link } from "react-router";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	cn,
-	H2,
-	Markdown,
-	P,
-	Skeleton,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { buttonVariants } from "@semoss/ui/button";
+import { Markdown } from "@semoss/ui/markdown";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { H2, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { agentImageUrl } from "@/features/agents/api/agent-image";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
@@ -101,20 +96,16 @@ export function TwinChatStart({ agentId }: TwinChatStartProps) {
 	return (
 		<CollaborationPage>
 			<div className="@container/twins mx-auto flex w-full max-w-4xl flex-col gap-5">
-				<Button
-					asChild
-					variant="ghost"
-					size="sm"
-					className="-ms-2 self-start pointer-coarse:min-h-11"
+				<Link
+					to="/twins"
+					className={cn(
+						buttonVariants({ variant: "ghost", size: "sm" }),
+						"-ms-2 self-start pointer-coarse:min-h-11",
+					)}
 				>
-					<Link to="/twins">
-						<ArrowLeft
-							aria-hidden="true"
-							className="rtl:rotate-180"
-						/>
-						Personas
-					</Link>
-				</Button>
+					<ArrowLeft aria-hidden="true" className="rtl:rotate-180" />
+					Personas
+				</Link>
 				{twin ? (
 					<>
 						<TwinPageCover
@@ -165,10 +156,10 @@ export function TwinChatStart({ agentId }: TwinChatStartProps) {
 							/>
 						</section>
 						{canAdd ? (
-							<section className="border-assistant/20 bg-assistant/5 flex min-w-0 items-start gap-3 rounded-xl border p-4 @lg/twins:gap-4 @lg/twins:p-5">
+							<section className="border-chart-5/20 bg-chart-5/5 flex min-w-0 items-start gap-3 rounded-xl border p-4 @lg/twins:gap-4 @lg/twins:p-5">
 								<Files
 									aria-hidden="true"
-									className="text-assistant mt-0.5 size-5 shrink-0"
+									className="text-chart-5 mt-0.5 size-5 shrink-0"
 								/>
 								<div className="min-w-0 space-y-1">
 									<H2 className="text-base font-semibold">
@@ -180,24 +171,24 @@ export function TwinChatStart({ agentId }: TwinChatStartProps) {
 											: "Ask it to add a document from this chat. You review and approve each addition before anyone else can use the copy in a chat with this persona."}
 									</P>
 									{twin.permission === "OWNER" && (
-										<Button
-											asChild
-											size="sm"
-											variant="link"
-											className="h-auto min-h-8 px-0 pointer-coarse:min-h-11"
+										<Link
+											to={twinContentsPath(
+												"files",
+												agentId,
+											)}
+											className={cn(
+												buttonVariants({
+													variant: "link",
+													size: "sm",
+												}),
+												"h-auto min-h-8 px-0 pointer-coarse:min-h-11",
+											)}
 										>
-											<Link
-												to={twinContentsPath(
-													"files",
-													agentId,
-												)}
-											>
-												{fileAccess === "manage"
-													? "View shared documents"
-													: "View or remove shared documents"}{" "}
-												<ArrowUpRight aria-hidden="true" />
-											</Link>
-										</Button>
+											{fileAccess === "manage"
+												? "View shared documents"
+												: "View or remove shared documents"}{" "}
+											<ArrowUpRight aria-hidden="true" />
+										</Link>
 									)}
 								</div>
 							</section>

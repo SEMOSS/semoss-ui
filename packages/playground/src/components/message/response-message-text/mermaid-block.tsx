@@ -1,18 +1,16 @@
 import { CopyIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { Button } from "@semoss/ui/button";
+import { Code } from "@semoss/ui/code";
 import {
-	Button,
-	Code,
 	Dialog,
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import type { RoomStore } from "@/stores";
 import { BlockHeader } from "./block-header";
@@ -84,14 +82,17 @@ export const MermaidBlock = ({ code, isLoading, room }: MermaidBlockProps) => {
 				false,
 				false,
 			);
-			toast.success(t("notifications.savedInRoom", { filePath }));
+			toast.add({
+				type: "success",
+				title: t("notifications.savedInRoom", { filePath }),
+			});
 		} catch (error) {
 			const message =
 				error instanceof Error && error.message
 					? error.message
 					: "Error";
 
-			toast.error(message);
+			toast.add({ type: "error", title: message });
 		} finally {
 			setIsSavingToRoom(false);
 		}
@@ -102,7 +103,7 @@ export const MermaidBlock = ({ code, isLoading, room }: MermaidBlockProps) => {
 
 	return (
 		<>
-			<div className="relative overflow-hidden rounded-md border border-border bg-background">
+			<div className="border-border bg-background relative overflow-hidden rounded-md border">
 				<BlockHeader
 					label="Mermaid"
 					isCollapsed={isCollapsed}
@@ -110,7 +111,7 @@ export const MermaidBlock = ({ code, isLoading, room }: MermaidBlockProps) => {
 					collapseDisabled={!code}
 				>
 					<Button
-						className="-my-1 h-6 px-2 text-muted-foreground text-xs hover:text-foreground"
+						className="text-muted-foreground hover:text-foreground -my-1 h-6 px-2 text-xs"
 						variant="ghost"
 						size="sm"
 						disabled={isLoading || !svg}
@@ -119,7 +120,7 @@ export const MermaidBlock = ({ code, isLoading, room }: MermaidBlockProps) => {
 						{isRaw ? t("response.diagram") : t("response.raw")}
 					</Button>
 					<Button
-						className="-my-1 h-6 px-2 text-muted-foreground text-xs hover:text-foreground"
+						className="text-muted-foreground hover:text-foreground -my-1 h-6 px-2 text-xs"
 						variant="ghost"
 						size="sm"
 						disabled={!svg}
@@ -128,7 +129,7 @@ export const MermaidBlock = ({ code, isLoading, room }: MermaidBlockProps) => {
 						{t("response.fullView")}
 					</Button>
 					<Button
-						className="-my-1 h-6 px-2 text-muted-foreground text-xs hover:text-foreground"
+						className="text-muted-foreground hover:text-foreground -my-1 h-6 px-2 text-xs"
 						variant="ghost"
 						size="sm"
 						disabled={!room || !code || isSavingToRoom}
@@ -139,25 +140,34 @@ export const MermaidBlock = ({ code, isLoading, room }: MermaidBlockProps) => {
 							: t("response.saveInRoom")}
 					</Button>
 					<Tooltip>
-						<TooltipTrigger asChild>
-							<Button
-								className="-my-1 -me-2 h-6 gap-1 px-2 text-muted-foreground text-xs hover:text-foreground"
-								variant="ghost"
-								size="sm"
-								disabled={!code}
-								onClick={() =>
-									void copyTextToClipboard(code, {
-										onSuccess: () =>
-											toast.success(
-												t("notifications.copySuccess"),
-											),
-										onError: (msg) => toast.error(msg),
-									})
-								}
-							>
-								<CopyIcon className="size-3.5" />
-								{t("response.copy")}
-							</Button>
+						<TooltipTrigger
+							render={
+								<Button
+									className="text-muted-foreground hover:text-foreground -my-1 -me-2 h-6 gap-1 px-2 text-xs"
+									variant="ghost"
+									size="sm"
+									disabled={!code}
+									onClick={() =>
+										void copyTextToClipboard(code, {
+											onSuccess: () =>
+												toast.add({
+													type: "success",
+													title: t(
+														"notifications.copySuccess",
+													),
+												}),
+											onError: (msg) =>
+												toast.add({
+													type: "error",
+													title: msg,
+												}),
+										})
+									}
+								/>
+							}
+						>
+							<CopyIcon className="size-3.5" />
+							{t("response.copy")}
 						</TooltipTrigger>
 						<TooltipContent side="bottom">
 							{t("response.copy")}

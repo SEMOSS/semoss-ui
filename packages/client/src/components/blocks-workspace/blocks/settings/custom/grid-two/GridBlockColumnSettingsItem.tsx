@@ -1,7 +1,7 @@
 import { Trash2 } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import type { GridBlockColumn, GridBlockDef } from "@semoss/renderer";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 interface GridBlockColumnSettingsItemProps {
@@ -23,13 +23,13 @@ export const GridBlockColumnSettingsItem = observer(
 			<div className="flex items-center justify-between border-b px-3 py-2">
 				<div className="flex min-w-0 flex-1 flex-col">
 					<span
-						className="truncate font-medium text-sm"
+						className="truncate text-sm font-medium"
 						title={column.name}
 					>
 						{column.name}
 					</span>
 					<span
-						className="truncate text-muted-foreground text-xs"
+						className="text-muted-foreground truncate text-xs"
 						title={column.selector}
 					>
 						{column.selector}

@@ -7,7 +7,7 @@ import {
 	type MCPConfig,
 	toAgentFormValues,
 } from "@semoss/shared";
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { isSameArray } from "@semoss/utility/array";
 import { decodeBase64ToBytes } from "@semoss/utility/encoding";
 import { sanitizeFileNameStem } from "@semoss/utility/file";

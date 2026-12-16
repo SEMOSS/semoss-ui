@@ -5,21 +5,21 @@ import type { SerializedState } from "@semoss/renderer";
 import { getResourceNameError, readPixelMessages } from "@semoss/sdk";
 import { useConfig, useSession, useSessionInsight } from "@semoss/sdk/react";
 import type { Project } from "@semoss/shared";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Input,
-	Label,
-	Progress,
-	Switch,
-	Textarea,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { Progress } from "@semoss/ui/progress";
+import { Switch } from "@semoss/ui/switch";
+import { Textarea } from "@semoss/ui/textarea";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { uploadImage } from "@/api/projects";
 
@@ -115,7 +115,10 @@ export const NewAppModal = (props: NewAppModalProps) => {
 			);
 			const operationType = pixelReturn[0].operationType[0];
 			if (operationType.indexOf("ERROR") > -1) {
-				toast.error(String(pixelReturn[0].output));
+				toast.add({
+					type: "error",
+					title: String(pixelReturn[0].output),
+				});
 				return false;
 			}
 			return true;
@@ -180,7 +183,7 @@ export const NewAppModal = (props: NewAppModalProps) => {
 				// the app is made even when its external MCP could not be saved
 				for (const warning of readPixelMessages(pixelReturn[0])
 					.warnings) {
-					toast.warning(warning);
+					toast.add({ type: "warning", title: warning });
 				}
 
 				if (data.APP_IMG && appId) {
@@ -201,7 +204,7 @@ export const NewAppModal = (props: NewAppModalProps) => {
 				let operationType = response.pixelReturn[0].operationType;
 
 				if (operationType.indexOf("ERROR") > -1) {
-					toast.error(String(output));
+					toast.add({ type: "error", title: String(output) });
 					return;
 				}
 
@@ -209,7 +212,7 @@ export const NewAppModal = (props: NewAppModalProps) => {
 				operationType = response.pixelReturn[1].operationType;
 
 				if (operationType.indexOf("ERROR") > -1) {
-					toast.error(String(output));
+					toast.add({ type: "error", title: String(output) });
 					return;
 				}
 
@@ -221,7 +224,7 @@ export const NewAppModal = (props: NewAppModalProps) => {
 			if (!appId) throw new Error("Error creating app");
 			onClose(appId);
 		} catch (e) {
-			toast.error(getErrorMessage(e));
+			toast.add({ type: "error", title: getErrorMessage(e) });
 		} finally {
 			setIsLoading(false);
 		}
@@ -528,7 +531,7 @@ export const NewAppModal = (props: NewAppModalProps) => {
 						</Button>
 					</DialogFooter>
 				</form>
-				{isLoading && <Progress className="h-1" />}
+				{isLoading && <Progress value={null} className="h-1" />}
 			</DialogContent>
 		</Dialog>
 	);

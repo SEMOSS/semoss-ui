@@ -5,8 +5,8 @@ import {
 	FieldDescription,
 	FieldLabel,
 	FieldTitle,
-	RadioGroupItem,
-} from "@semoss/ui/next";
+} from "@semoss/ui/field";
+import { RadioGroupItem } from "@semoss/ui/radio-group";
 
 /** Props for {@link GrantChoiceCard}. */
 export interface GrantChoiceCardProps {

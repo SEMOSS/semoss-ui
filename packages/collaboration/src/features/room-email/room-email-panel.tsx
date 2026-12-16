@@ -1,6 +1,6 @@
 import { FilePenLine } from "lucide-react";
 import { createElement, useSyncExternalStore } from "react";
-import { P } from "@semoss/ui/next";
+import { P } from "@semoss/ui/typography";
 import {
 	useWorkbenchPanel,
 	type WorkbenchPanelConfig,
@@ -9,6 +9,7 @@ import {
 import { EmailDraftEditorForm } from "@/features/connectors/components/email-draft-editor-form";
 import { useRoomEmail } from "./room-email.context";
 
+/** Panel type of the email draft editor. */
 export const ROOM_EMAIL_PANEL_TYPE = "collaboration-email-editor";
 
 interface RoomEmailPanelConfig {

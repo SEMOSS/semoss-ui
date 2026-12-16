@@ -1,16 +1,11 @@
 import { ExternalLink } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { useConfig } from "@semoss/sdk/react";
-import {
-	Button,
-	Card,
-	H3,
-	Muted,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+import { buttonVariants } from "@semoss/ui/button";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { H3, Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import { PendingMembersTable } from "@/components/settings/pending-members-table";
 import { SettingsTiles } from "@/components/settings/settings-tiles";
@@ -76,7 +71,9 @@ interface GovernanceResourceDetailsProps {
  * changes for many people staged and saved together, the apps an engine gives
  * a permission to, its effective permissions, requests, visibility, audit
  * trail and SMSS, and a model's usage limits. The tab is kept in the address,
- * so a link opens it.
+ * so a link opens it. Per the board it is one `rounded-3xl` card panel: a header with the 52px
+ * icon, the name (`text-lg` 500), the mono id and a "Type · Created by · date" meta line, and an
+ * outline Open, then a bare `sm` tab track, each divided by a `border` rule.
  */
 export const GovernanceResourceDetails = ({
 	entry,
@@ -121,20 +118,23 @@ export const GovernanceResourceDetails = ({
 	};
 
 	return (
-		<Card className="border-border/60 flex flex-1 flex-col gap-0 border py-0">
-			<div className="border-border/60 flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-start sm:justify-between">
+		<section
+			className={cn(
+				surfaceVariants({ material: "card" }),
+				"flex flex-1 flex-col overflow-hidden rounded-3xl",
+			)}
+		>
+			<div className="border-edge flex flex-col gap-3 border-b px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
 				<div className="flex min-w-0 items-center gap-3">
 					<GovernanceResourceIcon
 						entry={entry}
 						resource={resource ?? { id: resourceId, name }}
-						className="size-10"
+						className="size-13 rounded-xl text-sm"
 					/>
 					<div className="flex min-w-0 flex-col">
-						<H3 className="truncate text-lg font-semibold">
-							{name}
-						</H3>
+						<H3 className="truncate text-lg font-medium">{name}</H3>
 						<ResourceId id={resourceId} name={name} />
-						<Muted className="text-xs">
+						<Muted>
 							{[
 								entry.label,
 								resource?.createdBy
@@ -143,27 +143,21 @@ export const GovernanceResourceDetails = ({
 								dateCreated,
 							]
 								.filter(Boolean)
-								.join(" | ")}
+								.join(" · ")}
 						</Muted>
 					</div>
 				</div>
 				{pagePath ? (
-					<Button
-						asChild
-						variant="outline"
-						size="sm"
-						className="shrink-0"
+					<Link
+						to={pagePath}
+						target="_blank"
+						rel="noopener noreferrer"
+						aria-label={`Open ${name} (opens in a new tab)`}
+						className={buttonVariants({ variant: "outline" })}
 					>
-						<Link
-							to={pagePath}
-							target="_blank"
-							rel="noopener noreferrer"
-							aria-label={`Open ${name} (opens in a new tab)`}
-						>
-							<ExternalLink className="size-4" aria-hidden />
-							Open
-						</Link>
-					</Button>
+						<ExternalLink aria-hidden />
+						Open
+					</Link>
 				) : null}
 			</div>
 
@@ -172,13 +166,12 @@ export const GovernanceResourceDetails = ({
 				onValueChange={handleTabChange}
 				className="flex min-h-0 flex-1 flex-col gap-0"
 			>
-				<div className="border-border/60 border-b px-4 py-2">
-					<TabsList className="h-auto w-fit max-w-full flex-wrap justify-start">
+				<div className="border-edge overflow-x-auto border-b px-4 py-3">
+					<TabsList size="sm">
 						{tabs.map((option) => (
 							<TabsTrigger
 								key={option.value}
 								value={option.value}
-								className="flex-none"
 							>
 								{option.label}
 							</TabsTrigger>
@@ -191,11 +184,7 @@ export const GovernanceResourceDetails = ({
 					 * this resource survive a look at another tab; moving to
 					 * another resource asks first.
 					 */}
-					<TabsContent
-						value="access"
-						forceMount
-						className="data-[state=inactive]:hidden"
-					>
+					<TabsContent value="access" keepMounted>
 						<BulkAccessManagement
 							key={resourceId}
 							target={target}
@@ -275,6 +264,6 @@ export const GovernanceResourceDetails = ({
 					) : null}
 				</div>
 			</Tabs>
-		</Card>
+		</section>
 	);
 };

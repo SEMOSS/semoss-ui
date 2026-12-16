@@ -6,8 +6,8 @@ import {
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Spinner } from "@semoss/ui/spinner";
 import {
 	type CatalogDependencyAccess,
 	getCatalogDependencyAccess,
@@ -72,12 +72,6 @@ export const CatalogAccessRequestDialog = ({
 		};
 	}, [owner.id]);
 
-	const blockWhileSubmitting = (event: Event) => {
-		if (isSubmitting) {
-			event.preventDefault();
-		}
-	};
-
 	return (
 		<Dialog
 			open={true}
@@ -89,8 +83,6 @@ export const CatalogAccessRequestDialog = ({
 		>
 			<DialogContent
 				showCloseButton={!isSubmitting}
-				onEscapeKeyDown={blockWhileSubmitting}
-				onInteractOutside={blockWhileSubmitting}
 				className="max-h-[90vh] overflow-auto sm:max-w-lg"
 			>
 				<DialogHeader>

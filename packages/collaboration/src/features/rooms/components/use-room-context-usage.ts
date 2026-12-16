@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import type { InsightActions } from "@/lib/pixel";
 import {
 	compactRoom,
@@ -57,22 +57,32 @@ export function useRoomContextUsage({
 		if (!actions || !roomId || isCompacting || isRunning) return;
 		if (!base?.canCompact || !base.leafMessageId) return;
 		setIsCompacting(true);
-		const toastId = toast.loading("Compacting conversation...");
+		const toastId = toast.add({
+			type: "loading",
+			title: "Compacting conversation...",
+		});
 		try {
 			const done = await compactRoom(actions, roomId, base.leafMessageId);
 			if (!done) {
-				toast.info("Nothing to compact yet.", { id: toastId });
+				toast.update(toastId, {
+					type: "info",
+					title: "Nothing to compact yet.",
+				});
 				return;
 			}
 			await onCompacted?.();
-			toast.success("Conversation compacted.", { id: toastId });
+			toast.update(toastId, {
+				type: "success",
+				title: "Conversation compacted.",
+			});
 		} catch (error) {
-			toast.error(
-				error instanceof Error
-					? error.message
-					: "The conversation could not be compacted.",
-				{ id: toastId },
-			);
+			toast.update(toastId, {
+				type: "error",
+				title:
+					error instanceof Error
+						? error.message
+						: "The conversation could not be compacted.",
+			});
 		} finally {
 			setIsCompacting(false);
 		}

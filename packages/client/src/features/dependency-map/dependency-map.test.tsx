@@ -205,8 +205,7 @@ vi.mock("@semoss/shared", async (importOriginal) => ({
 	useCatalogImageUrl: () => "",
 }));
 
-vi.mock("@semoss/ui/next", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/ui/next")>()),
+vi.mock("@semoss/ui/hooks/use-mobile", () => ({
 	useIsMobile: () => false,
 }));
 
@@ -232,7 +231,7 @@ vi.mock("./keep-changes-in-view", () => ({
 vi.mock("./dependency-map-canvas", async () => {
 	const { useEffect, useState } = await import("react");
 	const { ContextMenu, ContextMenuContent, ContextMenuTrigger } =
-		await import("@semoss/ui/next");
+		await import("@semoss/ui/context-menu");
 	return {
 		DependencyMapCanvas: ({
 			index,
@@ -274,63 +273,61 @@ vi.mock("./dependency-map-canvas", async () => {
 			const items = renderMenu(target);
 			return (
 				<ContextMenu>
-					<ContextMenuTrigger asChild disabled={!items}>
-						<section aria-label="Canvas">
-							<ul aria-label="Items">
-								{index.graph.nodes.map((node) => (
-									<li
-										key={node.id}
-										data-emphasis={emphasis.nodes.get(
-											node.id,
-										)}
-										data-step={revealedAt?.get(node.id)}
-										data-step-count={stepCount}
+					<ContextMenuTrigger
+						onContextMenu={(event) => {
+							if (!items) event.preventBaseUIHandler();
+						}}
+						render={<section aria-label="Canvas" />}
+					>
+						<ul aria-label="Items">
+							{index.graph.nodes.map((node) => (
+								<li
+									key={node.id}
+									data-emphasis={emphasis.nodes.get(node.id)}
+									data-step={revealedAt?.get(node.id)}
+									data-step-count={stepCount}
+								>
+									<button
+										type="button"
+										className="react-flow__node"
+										data-id={node.id}
+										onClick={() => onSelectNode(node.id)}
+										onContextMenu={() =>
+											setTarget({
+												kind: "node",
+												id: node.id,
+											})
+										}
 									>
-										<button
-											type="button"
-											className="react-flow__node"
-											data-id={node.id}
-											onClick={() =>
-												onSelectNode(node.id)
-											}
-											onContextMenu={() =>
-												setTarget({
-													kind: "node",
-													id: node.id,
-												})
-											}
-										>
-											{node.name}
-										</button>
-										{(
-											[
-												["DEPENDENCIES", "Upstream"],
-												["DEPENDENTS", "Downstream"],
-											] as const
-										).map(([way, label]) => {
-											const count =
-												way === "DEPENDENCIES"
-													? hidden?.get(node.id)
-															?.upstream
-													: hidden?.get(node.id)
-															?.downstream;
-											return count ? (
-												<button
-													key={way}
-													type="button"
-													onClick={() =>
-														onTraverse(node.id, way)
-													}
-												>
-													{`Traverse ${label} From ${node.name} (${count})`}
-												</button>
-											) : null;
-										})}
-									</li>
-								))}
-							</ul>
-							{children}
-						</section>
+										{node.name}
+									</button>
+									{(
+										[
+											["DEPENDENCIES", "Upstream"],
+											["DEPENDENTS", "Downstream"],
+										] as const
+									).map(([way, label]) => {
+										const count =
+											way === "DEPENDENCIES"
+												? hidden?.get(node.id)?.upstream
+												: hidden?.get(node.id)
+														?.downstream;
+										return count ? (
+											<button
+												key={way}
+												type="button"
+												onClick={() =>
+													onTraverse(node.id, way)
+												}
+											>
+												{`Traverse ${label} From ${node.name} (${count})`}
+											</button>
+										) : null;
+									})}
+								</li>
+							))}
+						</ul>
+						{children}
 					</ContextMenuTrigger>
 					{items ? (
 						<ContextMenuContent className="w-56">
@@ -388,13 +385,13 @@ const waitForMenuToClose = () =>
 describe("DependencyMap", () => {
 	it("opens on All, and marks the view showing", () => {
 		renderMap();
-		const all = screen.getByRole("radio", { name: "All" });
-		const explore = screen.getByRole("radio", { name: "Explore" });
-		expect(all).toHaveAttribute("aria-checked", "true");
-		expect(explore).toHaveAttribute("aria-checked", "false");
+		const all = screen.getByRole("button", { name: "All" });
+		const explore = screen.getByRole("button", { name: "Explore" });
+		expect(all).toHaveAttribute("aria-pressed", "true");
+		expect(explore).toHaveAttribute("aria-pressed", "false");
 		fireEvent.click(explore);
-		expect(explore).toHaveAttribute("aria-checked", "true");
-		expect(all).toHaveAttribute("aria-checked", "false");
+		expect(explore).toHaveAttribute("aria-pressed", "true");
+		expect(all).toHaveAttribute("aria-pressed", "false");
 	});
 
 	it("dims the types the filters hide, with no item count in the toolbar", async () => {
@@ -630,8 +627,8 @@ describe("DependencyMap", () => {
 			"data-emphasis",
 			"revealed",
 		);
-		expect(screen.getByRole("radio", { name: "Explore" })).toHaveAttribute(
-			"aria-checked",
+		expect(screen.getByRole("button", { name: "Explore" })).toHaveAttribute(
+			"aria-pressed",
 			"true",
 		);
 	});
@@ -657,7 +654,7 @@ describe("DependencyMap", () => {
 
 	it("explores from the item clicked in the Explore view, and stops", () => {
 		renderMap();
-		fireEvent.click(screen.getByRole("radio", { name: "Explore" }));
+		fireEvent.click(screen.getByRole("button", { name: "Explore" }));
 		expect(
 			screen.getByText(
 				"Click an item in the ontology, or press Enter on it, to explore from it.",
@@ -680,8 +677,8 @@ describe("DependencyMap", () => {
 
 		fireEvent.click(screen.getByRole("button", { name: "Stop Exploring" }));
 		expect(drawnItems()).toHaveLength(4);
-		expect(screen.getByRole("radio", { name: "All" })).toHaveAttribute(
-			"aria-checked",
+		expect(screen.getByRole("button", { name: "All" })).toHaveAttribute(
+			"aria-pressed",
 			"true",
 		);
 	});
@@ -689,7 +686,7 @@ describe("DependencyMap", () => {
 	it("explores from the item open when Explore is picked", () => {
 		renderMap();
 		fireEvent.click(screen.getByRole("button", { name: "GPT Model" }));
-		fireEvent.click(screen.getByRole("radio", { name: "Explore" }));
+		fireEvent.click(screen.getByRole("button", { name: "Explore" }));
 		expect(drawnItems()).toEqual(["GPT Model"]);
 	});
 
@@ -1124,25 +1121,26 @@ describe("DependencyMap", () => {
 			"/settings/ontology?lens=explore&focus=model&step=down:model",
 		);
 		expect(drawnItems()).toEqual(["GPT Model", "Claims Agent"]);
-		fireEvent.click(screen.getByRole("radio", { name: "All" }));
+		fireEvent.click(screen.getByRole("button", { name: "All" }));
 		expect(drawnItems()).toHaveLength(4);
 		expect(lastFollowed()).toMatchObject({
 			layoutKey: "network",
 			stepCount: 0,
 		});
-		fireEvent.click(screen.getByRole("radio", { name: "Explore" }));
+		fireEvent.click(screen.getByRole("button", { name: "Explore" }));
 		expect(drawnItems()).toEqual(["GPT Model", "Claims Agent"]);
 	});
 
-	it("draws only what the filters keep with the subset toggle on, and everything with it off", () => {
+	it("draws only what the filters keep with Show only matches on, and everything with it off", () => {
 		renderMap("/settings/ontology?types=CODE,WORKSPACE,DATABASE");
 		expect(drawnItems()).toHaveLength(4);
-		const toggle = screen.getByRole("button", {
-			name: "Show only what the filters keep",
+		fireEvent.click(screen.getByRole("button", { name: "Filters, 1 on" }));
+		const toggle = screen.getByRole("switch", {
+			name: "Show only matches",
 		});
-		expect(toggle).toHaveAttribute("aria-pressed", "false");
+		expect(toggle).toHaveAttribute("aria-checked", "false");
 		fireEvent.click(toggle);
-		expect(toggle).toHaveAttribute("aria-pressed", "true");
+		expect(toggle).toHaveAttribute("aria-checked", "true");
 		expect(drawnItems()).toEqual([
 			"Claims Agent",
 			"Claims DB",
@@ -1191,10 +1189,9 @@ describe("DependencyMap", () => {
 
 	it("moves the subset toggle into the User Access bar, off until a user is picked", () => {
 		renderMap("/settings/ontology?lens=access");
+		fireEvent.click(screen.getByRole("button", { name: "Filters" }));
 		expect(
-			screen.queryByRole("button", {
-				name: "Show only what the filters keep",
-			}),
+			screen.queryByRole("switch", { name: "Show only matches" }),
 		).toBeNull();
 		expect(
 			screen.getByRole("button", { name: "Show only what they can use" }),
@@ -1224,7 +1221,7 @@ describe("DependencyMap", () => {
 				name: "Traverse Downstream From GPT Model (1)",
 			}),
 		);
-		fireEvent.click(screen.getByRole("radio", { name: "All" }));
+		fireEvent.click(screen.getByRole("button", { name: "All" }));
 		expect([...mocks.graphPixels]).toEqual([
 			"AdminGetCatalogDependencyGraph();",
 		]);
@@ -1271,7 +1268,11 @@ describe("DependencyMap", () => {
 		renderMap();
 		fireEvent.click(screen.getByRole("button", { name: "Sync" }));
 		const dialog = await screen.findByRole("dialog");
-		fireEvent.click(within(dialog).getByRole("button", { name: "Sync" }));
+		// the dialog syncs only what is chosen
+		fireEvent.click(
+			within(dialog).getByRole("button", { name: "Select All" }),
+		);
+		fireEvent.click(within(dialog).getByRole("button", { name: "Sync 4" }));
 		expect(
 			await within(dialog).findByText(
 				"Synced. The map shows the new links.",

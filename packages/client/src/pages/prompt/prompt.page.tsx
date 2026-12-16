@@ -2,25 +2,18 @@ import { Filter, LayoutGrid, List, Plus, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
 import { useIsCurrentLogin } from "@semoss/shared";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
-	H3,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupButton,
 	InputGroupInput,
-	P,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	Tabs,
-	TabsList,
-	TabsTrigger,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H3, P } from "@semoss/ui/typography";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
 import { useNavigate } from "@/hooks/useNavigate";
@@ -224,14 +217,19 @@ export const PromptPage = () => {
 								open={isFiltersOpen}
 								onOpenChange={setIsFiltersOpen}
 							>
-								<PopoverTrigger asChild>
-									<Button variant="outline" className="h-9">
-										<Filter className="size-4" />
-										Filters
-										{hasActiveFilter
-											? ` (${filters.length})`
-											: ""}
-									</Button>
+								<PopoverTrigger
+									render={
+										<Button
+											variant="outline"
+											className="h-9"
+										/>
+									}
+								>
+									<Filter className="size-4" />
+									Filters
+									{hasActiveFilter
+										? ` (${filters.length})`
+										: ""}
 								</PopoverTrigger>
 								<PopoverContent
 									align="end"
@@ -271,21 +269,23 @@ export const PromptPage = () => {
 								</PopoverContent>
 							</Popover>
 							<div className="flex shrink-0 items-center gap-1">
-								<Tooltip disableHoverableContent={false}>
-									<TooltipTrigger asChild>
-										<Button
-											variant={
-												view === "list"
-													? "secondary"
-													: "outline"
-											}
-											size="icon-sm"
-											className="h-9 w-9"
-											aria-label="List view"
-											onClick={() => setView("list")}
-										>
-											<List className="size-4" />
-										</Button>
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												variant={
+													view === "list"
+														? "secondary"
+														: "outline"
+												}
+												size="icon-sm"
+												className="h-9 w-9"
+												aria-label="List view"
+												onClick={() => setView("list")}
+											/>
+										}
+									>
+										<List className="size-4" />
 									</TooltipTrigger>
 									<TooltipContent
 										sideOffset={4}
@@ -294,21 +294,23 @@ export const PromptPage = () => {
 										{"List view"}
 									</TooltipContent>
 								</Tooltip>
-								<Tooltip disableHoverableContent={false}>
-									<TooltipTrigger asChild>
-										<Button
-											variant={
-												view === "grid"
-													? "secondary"
-													: "outline"
-											}
-											size="icon-sm"
-											className="h-9 w-9"
-											aria-label="Grid view"
-											onClick={() => setView("grid")}
-										>
-											<LayoutGrid className="size-4" />
-										</Button>
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												variant={
+													view === "grid"
+														? "secondary"
+														: "outline"
+												}
+												size="icon-sm"
+												className="h-9 w-9"
+												aria-label="Grid view"
+												onClick={() => setView("grid")}
+											/>
+										}
+									>
+										<LayoutGrid className="size-4" />
 									</TooltipTrigger>
 									<TooltipContent
 										sideOffset={4}
@@ -361,18 +363,19 @@ export const PromptPage = () => {
 								setMode(val as PromptTabMode)
 							}
 						>
-							<TabsList className="w-full [scrollbar-width:none] flex-nowrap justify-start gap-4 overflow-x-auto rounded-none bg-transparent p-0 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+							<TabsList
+								variant="line"
+								className="w-full scrollbar-none justify-start gap-4 overflow-x-auto"
+							>
 								<TabsTrigger
 									value="My Prompts"
 									data-testid="promptPage-myPrompts-btn"
-									className="after:bg-primary data-[state=active]:text-primary! relative flex-none! rounded-none border-0! bg-transparent! px-1 pb-3 text-sm whitespace-nowrap shadow-none! after:absolute after:right-0 after:-bottom-px after:left-0 after:h-0.5 after:opacity-0 hover:bg-transparent! data-[state=active]:bg-transparent! data-[state=active]:shadow-none! data-[state=active]:after:opacity-100"
 								>
 									My Prompts
 								</TabsTrigger>
 								<TabsTrigger
 									value="Global Prompts"
 									data-testid="promptPage-globalPrompts-btn"
-									className="after:bg-primary data-[state=active]:text-primary! relative flex-none! rounded-none border-0! bg-transparent! px-1 pb-3 text-sm whitespace-nowrap shadow-none! after:absolute after:right-0 after:-bottom-px after:left-0 after:h-0.5 after:opacity-0 hover:bg-transparent! data-[state=active]:bg-transparent! data-[state=active]:shadow-none! data-[state=active]:after:opacity-100"
 								>
 									Global Prompts
 								</TabsTrigger>

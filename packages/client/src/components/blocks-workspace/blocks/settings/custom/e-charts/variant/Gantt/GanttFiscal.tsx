@@ -7,16 +7,16 @@ import {
 	getValueByPath,
 	type PathValue,
 } from "@semoss/renderer";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
 import {
-	Button,
-	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Switch,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Switch } from "@semoss/ui/switch";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 //Initial fiscal axis state
@@ -228,7 +228,7 @@ export const GanttFiscal = observer(
 		}
 
 		return (
-			<div className="flex flex-col border-border border-b p-3">
+			<div className="border-border flex flex-col border-b p-3">
 				<div className="flex flex-row items-center gap-2 py-2">
 					<Switch
 						checked={fiscalData.enableFiscalAxis}
@@ -245,6 +245,10 @@ export const GanttFiscal = observer(
 						Fiscal Year Start
 					</label>
 					<Select
+						items={monthData.map((item) => ({
+							value: item.value,
+							label: item.label,
+						}))}
 						value={fiscalData.fiscalYearStart}
 						onValueChange={(val) =>
 							updateData("fiscalYearStart", val)

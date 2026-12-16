@@ -10,34 +10,35 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import { useSessionInsight } from "@semoss/sdk/react";
 import { useIsCurrentLogin } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
 import {
-	Alert,
-	AlertDescription,
-	Badge,
 	Breadcrumb,
 	BreadcrumbItem,
 	BreadcrumbLink,
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-	Button,
+} from "@semoss/ui/breadcrumb";
+import { Button } from "@semoss/ui/button";
+import {
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	Markdown,
-	P,
+} from "@semoss/ui/collapsible";
+import { Markdown } from "@semoss/ui/markdown";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
-	Textarea,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import { Textarea } from "@semoss/ui/textarea";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { P } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { buildInitials, hashString } from "@semoss/utility/text";
 import { NavbarHeader } from "@/components/shared/navbar-header";
@@ -320,7 +321,10 @@ export const PromptDetailPage = () => {
 				throw new Error(errorMessage);
 			}
 
-			toast.success("Prompt context saved as a new version");
+			toast.add({
+				title: "Prompt context saved as a new version",
+				type: "success",
+			});
 			loadPrompt();
 		} catch (error) {
 			const message = getErrorMessage(
@@ -328,7 +332,7 @@ export const PromptDetailPage = () => {
 				"Failed to save prompt context.",
 			);
 			setTesterError(message);
-			toast.error(message);
+			toast.add({ title: message, type: "error" });
 		} finally {
 			setIsTesterSaving(false);
 		}
@@ -357,10 +361,15 @@ export const PromptDetailPage = () => {
 				<Breadcrumb>
 					<BreadcrumbList>
 						<BreadcrumbItem>
-							<BreadcrumbLink asChild>
-								<Link to="/prompt" className="text-inherit">
-									Prompts
-								</Link>
+							<BreadcrumbLink
+								render={
+									<Link
+										to="/prompt"
+										className="text-inherit"
+									/>
+								}
+							>
+								Prompts
 							</BreadcrumbLink>
 						</BreadcrumbItem>
 						<BreadcrumbSeparator>
@@ -395,7 +404,7 @@ export const PromptDetailPage = () => {
 				{/* Title + ID */}
 				<div className="flex min-w-0 flex-1 flex-col gap-1">
 					<h1
-						className="text-foreground text-2xl leading-normal font-semibold md:overflow-hidden md:text-[30px] md:text-ellipsis md:whitespace-nowrap"
+						className="text-foreground text-2xl leading-normal font-semibold md:overflow-hidden md:text-3xl md:text-ellipsis md:whitespace-nowrap"
 						title={latestVersion.title}
 					>
 						{latestVersion.title}
@@ -403,20 +412,22 @@ export const PromptDetailPage = () => {
 					{promptId && (
 						<div className="text-muted-foreground flex items-center gap-1 text-sm">
 							<span>{promptId}</span>
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										aria-label="Copy Prompt ID"
-										onClick={() => {
-											navigator.clipboard.writeText(
-												promptId ?? "",
-											);
-										}}
-									>
-										<Copy className="size-4" />
-									</Button>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											variant="ghost"
+											size="icon-sm"
+											aria-label="Copy Prompt ID"
+											onClick={() => {
+												navigator.clipboard.writeText(
+													promptId ?? "",
+												);
+											}}
+										/>
+									}
+								>
+									<Copy className="size-4" />
 								</TooltipTrigger>
 								<TooltipContent>Copy Prompt ID</TooltipContent>
 							</Tooltip>
@@ -510,10 +521,12 @@ export const PromptDetailPage = () => {
 									<span className="text-sm font-semibold">
 										Template Versions
 									</span>
-									<CollapsibleTrigger asChild>
-										<Button variant="ghost" size="sm">
-											{showVersions ? "Hide" : "Show"}
-										</Button>
+									<CollapsibleTrigger
+										render={
+											<Button variant="ghost" size="sm" />
+										}
+									>
+										{showVersions ? "Hide" : "Show"}
 									</CollapsibleTrigger>
 								</div>
 								<CollapsibleContent>
@@ -556,7 +569,7 @@ export const PromptDetailPage = () => {
 															className={`text-sm ${
 																selectedVersionIndex ===
 																index
-																	? "font-bold"
+																	? "font-semibold"
 																	: "font-medium"
 															}`}
 														>
@@ -565,7 +578,7 @@ export const PromptDetailPage = () => {
 																versions.length -
 																	index) + 1}
 														</span>
-														<div className="text-muted-foreground text-[11px]">
+														<div className="text-muted-foreground text-xs">
 															{formatTimeAgo(
 																version.date_created,
 															)}
@@ -574,7 +587,7 @@ export const PromptDetailPage = () => {
 																: ""}
 														</div>
 														{version.intent && (
-															<div className="text-muted-foreground text-[11px]">
+															<div className="text-muted-foreground text-xs">
 																{version.intent}
 															</div>
 														)}
@@ -588,7 +601,7 @@ export const PromptDetailPage = () => {
 																				tag
 																			}
 																			variant="outline"
-																			className="text-[10px]"
+																			className="text-xs"
 																		>
 																			{
 																				tag
@@ -666,6 +679,12 @@ export const PromptDetailPage = () => {
 											Model
 										</span>
 										<Select
+											items={modelOptions.map(
+												(model) => ({
+													value: model.id,
+													label: model.label,
+												}),
+											)}
 											value={selectedModelId}
 											onValueChange={setSelectedModelId}
 										>
@@ -791,14 +810,12 @@ export const PromptDetailPage = () => {
 															"Save Context"
 														)}
 													</Button>
-													<Tooltip
-														disableHoverableContent={
-															false
-														}
-													>
-														<TooltipTrigger asChild>
-															<Info className="text-muted-foreground size-4" />
-														</TooltipTrigger>
+													<Tooltip>
+														<TooltipTrigger
+															render={
+																<Info className="text-muted-foreground size-4" />
+															}
+														/>
 														<TooltipContent>
 															Creates a new
 															version with current
@@ -893,10 +910,12 @@ export const PromptDetailPage = () => {
 									? "Setting..."
 									: "Set as Active"}
 							</Button>
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<Info className="text-muted-foreground size-4" />
-								</TooltipTrigger>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Info className="text-muted-foreground size-4" />
+									}
+								/>
 								<TooltipContent>
 									Creates a new version with this version's
 									data as the latest

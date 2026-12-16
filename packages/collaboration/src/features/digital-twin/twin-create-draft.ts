@@ -1,5 +1,5 @@
 import { Env } from "@semoss/sdk";
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { tryParseJson } from "@semoss/utility/json";
 import type { TwinProfile, TwinSource } from "./api/digital-twin";
 import { twinProfileSchema } from "./twin-profile-schema";

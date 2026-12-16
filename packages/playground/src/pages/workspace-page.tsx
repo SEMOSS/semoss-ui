@@ -4,28 +4,28 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "@semoss/i18n";
 import { useSessionIteratorPixel } from "@semoss/sdk/react";
+import { usePlatformTheme } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
 import {
-	Button,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Muted,
+} from "@semoss/ui/input-group";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
-	ToggleGroup,
-	ToggleGroupItem,
-	toast,
-	useDebouncedValue,
-	useInfiniteScroll,
-	useTheme,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { H2, Muted } from "@semoss/ui/typography";
 import { WorkspaceCard } from "@/components/workspace/workspace-card";
 import { useChat } from "@/hooks/use-chat";
-import { useRoot } from "@/hooks/use-root";
 import type { App } from "@/types";
 
 /**
@@ -116,8 +116,8 @@ const toCardPermission = (app: App): "OWNER" | "EDIT" | "READ_ONLY" =>
 export const WorkspacePage = observer(() => {
 	const { t } = useTranslation(["workspace", "notifications", "common"]);
 	const navigate = useNavigate();
-	const { root } = useRoot();
-	const { theme: colorMode } = useTheme();
+	const illustration =
+		usePlatformTheme<"playground">().background.illustrations.workspace;
 
 	const [filters, setFilters] = useState<AgentFilter[]>([]);
 	const [sort, setSort] = useState<SortOption>("name");
@@ -158,16 +158,6 @@ export const WorkspacePage = observer(() => {
 		},
 	});
 
-	// theme == dark or system matches
-	const isDark =
-		colorMode === "dark" ||
-		(colorMode === "system" &&
-			window.matchMedia("(prefers-color-scheme: dark)").matches);
-
-	const src = isDark
-		? root.theme.images.workspaceDark
-		: root.theme.images.workspace;
-
 	return (
 		<div
 			ref={(el) => {
@@ -178,19 +168,19 @@ export const WorkspacePage = observer(() => {
 			<div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6">
 				<div className="flex flex-wrap items-start justify-between gap-4 border-b pb-6">
 					<div className="min-w-0 flex-1">
-						<h1 className="font-semibold text-2xl tracking-tight">
+						<H2 className="text-2xl">
 							{t("workspace:catalog.title")}
-						</h1>
-						<p className="mt-2 max-w-2xl text-muted-foreground text-sm">
+						</H2>
+						<p className="text-muted-foreground mt-2 max-w-2xl text-sm">
 							{t("workspace:catalog.description")}
 						</p>
 					</div>
 					<Button onClick={() => navigate("/agent/new")}>
 						{t("workspace:actions.createAgent")}
 					</Button>
-					{src && (
+					{illustration && (
 						<img
-							src={src}
+							src={illustration}
 							alt={t("workspace:images.agentIllustration")}
 							className="max-h-32 w-full rounded-xl object-cover"
 						/>
@@ -198,8 +188,8 @@ export const WorkspacePage = observer(() => {
 				</div>
 
 				<div className="flex flex-col gap-4">
-					<div className="flex @md:flex-row flex-col gap-2">
-						<InputGroup className="flex-1 bg-background">
+					<div className="flex flex-col gap-2 @md:flex-row">
+						<InputGroup className="bg-background flex-1">
 							<InputGroupInput
 								aria-label={t("common:buttons.search")}
 								placeholder={t("common:buttons.search")}
@@ -211,16 +201,22 @@ export const WorkspacePage = observer(() => {
 							</InputGroupAddon>
 						</InputGroup>
 						<Select
+							items={(
+								Object.keys(SORT_OPTIONS) as SortOption[]
+							).map((option) => ({
+								value: option,
+								label: t(`workspace:catalog.sort.${option}`),
+							}))}
 							value={sort}
 							onValueChange={(value) => {
-								if (isSortOption(value)) {
+								if (value && isSortOption(value)) {
 									setSort(value);
 								}
 							}}
 						>
 							<SelectTrigger
 								aria-label={t("workspace:catalog.sort.label")}
-								className="@md:w-48 w-full bg-background"
+								className="bg-background w-full @md:w-48"
 							>
 								<SelectValue />
 							</SelectTrigger>
@@ -237,7 +233,7 @@ export const WorkspacePage = observer(() => {
 					</div>
 
 					<ToggleGroup
-						type="multiple"
+						multiple
 						variant="outline"
 						size="sm"
 						spacing={2}
@@ -265,7 +261,7 @@ export const WorkspacePage = observer(() => {
 							<Muted>{t("workspace:messages.noResults")}</Muted>
 						</div>
 					) : (
-						<div className="grid @2xl:grid-cols-2 @3xl:grid-cols-3 grid-cols-1 gap-4">
+						<div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 @3xl:grid-cols-3">
 							{getWorkspaces.data.map((w) => (
 								<WorkspaceCard
 									key={w.project_id}
@@ -286,13 +282,15 @@ export const WorkspacePage = observer(() => {
 
 											getWorkspaces.reset();
 										} catch (e) {
-											toast.error(
-												e instanceof Error
-													? e.message
-													: t(
-															"notifications:workspace.deleteError",
-														),
-											);
+											toast.add({
+												type: "error",
+												title:
+													e instanceof Error
+														? e.message
+														: t(
+																"notifications:workspace.deleteError",
+															),
+											});
 										}
 									}}
 								/>

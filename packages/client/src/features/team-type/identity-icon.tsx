@@ -1,5 +1,5 @@
 import { CurrentLoginStar, LoginTypeIcon } from "@semoss/shared";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { TeamTypeIcon } from "./team-type-icon";
 import { useTeamTypeName } from "./use-team-type-name";
 

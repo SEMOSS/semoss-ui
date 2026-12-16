@@ -1,10 +1,18 @@
 /** biome-ignore-all lint/a11y/useKeyWithClickEvents: legacy click handlers */
 /** biome-ignore-all lint/a11y/noStaticElementInteractions: legacy click handlers */
 
-import { ChevronRight, SearchIcon, UploadIcon } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
+import { useTranslation } from "@semoss/i18n";
 import { useSessionInsight } from "@semoss/sdk/react";
+import {
+	ImportGrid,
+	ImportGroup,
+	ImportHeader,
+	ImportSearch,
+	ImportUploadDialog,
+} from "@semoss/shared";
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -12,23 +20,11 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-	Button,
-	Dialog,
-	DialogContent,
-	DialogTitle,
-	H3,
-	H4,
-	InputGroup,
-	InputGroupAddon,
-	InputGroupInput,
-	P,
-	Spinner,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/breadcrumb";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
+import { P } from "@semoss/ui/typography";
 import { isRecord } from "@semoss/utility/object";
 import { formatToDataTestId } from "@semoss/utility/text";
 import {
@@ -62,6 +58,7 @@ import {
 	ModelEngineIcon,
 	ModelTileCard,
 } from "@/components/import/model/model-tile-card";
+import { getImportInitials } from "@/components/import/shared/import-form.utils";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
 import { useNavigate } from "@/hooks/useNavigate";
@@ -705,6 +702,7 @@ export const mergeModelMetadataFields = (
  */
 export const ModelImportPage: React.FC = () => {
 	const navigate = useNavigate();
+	const { t } = useTranslation();
 
 	const { run: runPixel, upload } = useSessionInsight();
 
@@ -737,8 +735,6 @@ export const ModelImportPage: React.FC = () => {
 	);
 	const [isFileUploadModalOpen, setIsFileUploadModalOpen] = useState(false);
 	const [formLoading, setFormLoading] = useState(false);
-	const [filedata, setFiledata] = useState<File | null>(null);
-	const fileInputRef = useRef<HTMLInputElement>(null);
 	const pageTopRef = useRef<HTMLDivElement>(null);
 
 	/**
@@ -1040,32 +1036,6 @@ export const ModelImportPage: React.FC = () => {
 		setIsFileUploadModalOpen(flag);
 	};
 
-	const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-		e.preventDefault();
-		e.stopPropagation();
-	};
-
-	const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-		e.preventDefault();
-		e.stopPropagation();
-		const files = e.dataTransfer.files;
-		if (files && files.length > 0) {
-			const file = files[0];
-			if (file.name.endsWith(".zip")) {
-				setFiledata(file);
-			} else {
-				toast.error("Please upload a ZIP file");
-			}
-		}
-	};
-
-	const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-		const files = e.target.files;
-		if (files && files.length > 0) {
-			setFiledata(files[0]);
-		}
-	};
-
 	const onSubmit = async (data: File) => {
 		setFormLoading(true);
 		const uploaded = await upload([data]);
@@ -1077,12 +1047,12 @@ export const ModelImportPage: React.FC = () => {
 			operationType = response.pixelReturn[0].operationType;
 
 		if (operationType.indexOf("ERROR") > -1) {
-			toast.error(String(output));
+			toast.add({ title: String(output), type: "error" });
 			setFormLoading(false);
 			return;
 		}
 
-		toast.success("Model uploaded successfully!");
+		toast.add({ title: "Model uploaded successfully!", type: "success" });
 
 		navigate(`/model/${output.database_id}`);
 		setFormLoading(false);
@@ -1094,52 +1064,29 @@ export const ModelImportPage: React.FC = () => {
 		switch (selectedModel) {
 			case null:
 				return (
-					<div className="flex flex-col">
-						{/* Search Bar and Upload Button */}
-						<div className="mt-3 mb-4 flex w-full flex-col items-stretch gap-2 sm:flex-row sm:items-start">
-							<InputGroup className="flex-1 border-b-2 border-none">
-								<InputGroupAddon>
-									<SearchIcon className="size-4 text-muted-foreground" />
-								</InputGroupAddon>
-								<InputGroupInput
-									aria-label="Search models"
-									placeholder="Search"
-									value={search}
-									onChange={(e) => {
-										setSearch(e.target.value);
-									}}
-									data-testid="model-search-bar"
-								/>
-							</InputGroup>
-							<Button
-								aria-label="Upload model ZIP file"
-								size="sm"
-								variant="outline"
-								onClick={() => handleFileUpload(true)}
-								data-testid="model-upload-file-button"
-								className="w-full rounded-md sm:w-auto"
-							>
-								<UploadIcon className="size-5" />
-							</Button>
-						</div>
-
-						{/* Add your model import flow components and logic here */}
+					<div className="flex flex-col gap-4 pb-10">
+						<ImportSearch
+							value={search}
+							onValueChange={setSearch}
+							placeholder={t("buttons.search")}
+							onUpload={() => handleFileUpload(true)}
+							uploadLabel={t("import.uploadZip")}
+							testIdPrefix="model"
+						/>
 						{importableModels ? (
-							<div className="flex flex-col">
+							<>
 								<Tabs
 									value={providerFilter}
 									onValueChange={(newValue) => {
 										setProviderFilter(newValue);
 									}}
-									className="mt-1"
 								>
-									<TabsList className="h-auto w-full flex-nowrap justify-start gap-2.5 overflow-x-auto overflow-y-hidden bg-transparent p-1.5">
+									<TabsList className="w-full scrollbar-none justify-start gap-2.5 overflow-x-auto">
 										<TabsTrigger
 											value={ALL_PROVIDERS_FILTER}
 											data-testid={formatToDataTestId(
 												"connect-to-all-providers-tab",
 											)}
-											className="h-auto shrink-0 rounded-xl border border-border bg-background px-4 py-2.5 font-medium text-sm transition-colors hover:bg-muted/70 data-[state=active]:border-primary/40 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
 										>
 											<span className="text-sm leading-none">
 												All Providers
@@ -1152,7 +1099,6 @@ export const ModelImportPage: React.FC = () => {
 												data-testid={formatToDataTestId(
 													`connect-to-${provider.name}-tab`,
 												)}
-												className="h-auto shrink-0 rounded-xl border border-border bg-background px-4 py-2.5 font-medium text-sm transition-colors hover:bg-muted/70 data-[state=active]:border-primary/40 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
 											>
 												<ProviderIcon
 													provider={provider.name}
@@ -1165,54 +1111,47 @@ export const ModelImportPage: React.FC = () => {
 									</TabsList>
 									<TabsContent value={providerFilter} />
 								</Tabs>
-
-								<div className="mt-3 flex flex-col gap-5 pb-10">
-									{visibleProviderSections.map((section) => (
-										<div
-											key={section.provider}
-											className="flex flex-col gap-2"
-										>
-											<div className="flex items-center gap-2">
-												<ProviderIcon
-													provider={section.provider}
-												/>
-												<H4>{section.provider}</H4>
-											</div>
-
-											{section.models.length ? (
-												<div className="mt-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-													{section.models.map(
-														(model) => (
-															<ModelTileCard
-																key={`${section.provider}-${model.name}`}
-																model={model}
-																provider={
-																	section.provider
-																}
-																onModelSelect={(
-																	selected,
-																) => {
-																	setSelectedProvider(
-																		section.provider,
-																	);
-																	setSelectedModel(
-																		selected.name,
-																	);
-																}}
-															/>
-														),
-													)}
-												</div>
-											) : (
-												<P className="text-muted-foreground text-sm">
-													No models found for this
-													provider.
-												</P>
-											)}
-										</div>
-									))}
-								</div>
-							</div>
+								{visibleProviderSections.map((section) => (
+									<ImportGroup
+										key={section.provider}
+										title={section.provider}
+										media={
+											<ProviderIcon
+												provider={section.provider}
+											/>
+										}
+									>
+										{section.models.length ? (
+											<ImportGrid variant="tiles">
+												{section.models.map((model) => (
+													<ModelTileCard
+														key={`${section.provider}-${model.name}`}
+														model={model}
+														provider={
+															section.provider
+														}
+														onModelSelect={(
+															selected,
+														) => {
+															setSelectedProvider(
+																section.provider,
+															);
+															setSelectedModel(
+																selected.name,
+															);
+														}}
+													/>
+												))}
+											</ImportGrid>
+										) : (
+											<P className="text-muted-foreground text-sm">
+												No models found for this
+												provider.
+											</P>
+										)}
+									</ImportGroup>
+								))}
+							</>
 						) : null}
 					</div>
 				);
@@ -1380,16 +1319,18 @@ export const ModelImportPage: React.FC = () => {
 	]);
 
 	return (
-		<div ref={pageTopRef}>
+		<div ref={pageTopRef} className="flex flex-col gap-4">
 			<NavbarLeft>
 				<NavbarHeader logo={null} />
 				<Breadcrumb>
 					<BreadcrumbList>
 						<BreadcrumbItem>
-							<BreadcrumbLink asChild>
-								<Link to="../" className="text-inherit">
-									Model Catalog
-								</Link>
+							<BreadcrumbLink
+								render={
+									<Link to="../" className="text-inherit" />
+								}
+							>
+								Model Catalog
 							</BreadcrumbLink>
 						</BreadcrumbItem>
 						<BreadcrumbSeparator>
@@ -1427,115 +1368,52 @@ export const ModelImportPage: React.FC = () => {
 					</BreadcrumbList>
 				</Breadcrumb>
 			</NavbarLeft>
-			<div className="flex flex-col gap-1">
-				{/* File Upload Modal */}
-				<Dialog
-					open={isFileUploadModalOpen}
-					onOpenChange={setIsFileUploadModalOpen}
-				>
-					<DialogContent
-						aria-describedby={undefined}
-						className="sm:max-w-xl"
-						data-testid="model-zip-upload-modal"
-					>
-						<div className="flex h-full w-full flex-col gap-4">
-							<DialogTitle
-								className="text-base"
-								data-testid="model-zip-upload-title"
-							>
-								Zip File
-							</DialogTitle>
-							<div
-								className="flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-input border-dashed bg-secondary p-6 transition-colors hover:border-primary hover:bg-accent"
-								onClick={() => fileInputRef.current?.click()}
-								onDragOver={handleDragOver}
-								onDrop={handleDrop}
-							>
-								<input
-									ref={fileInputRef}
-									type="file"
-									accept=".zip"
-									className="hidden"
-									onChange={handleFileChange}
-									multiple={false}
-								/>
-								{filedata ? (
-									<div className="text-center">
-										<P className="font-medium text-foreground">
-											{filedata.name}
-										</P>
-										<P className="text-muted-foreground text-sm">
-											Click or drag to replace
-										</P>
-									</div>
-								) : (
-									<div className="text-center">
-										<UploadIcon className="mb-2 h-12 w-12 text-muted-foreground" />
-										<P className="font-medium text-foreground">
-											Drop your file here or click to
-											browse
-										</P>
-										<P className="text-muted-foreground text-sm">
-											Supports ZIP files only
-										</P>
-									</div>
-								)}
-							</div>
-							<div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-								<Button
-									size="sm"
-									variant="ghost"
-									onClick={() =>
-										setIsFileUploadModalOpen(false)
-									}
-									data-testid="model-upload-close-button"
-									className="w-full rounded-xl sm:w-auto"
-								>
-									Close
-								</Button>
-								<Button
-									size="sm"
-									variant="default"
-									disabled={!filedata || formLoading}
-									onClick={() => onSubmit(filedata)}
-									data-testid="model-upload-submit-button"
-									className="w-full rounded-xl sm:w-auto"
-								>
-									Upload
-								</Button>
-							</div>
-						</div>
-					</DialogContent>
-				</Dialog>
-
-				<div className="mb-2 flex items-center gap-2">
-					{selectedModel?.trim() && selectedModelMetadata && (
-						<div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg">
-							<ModelEngineIcon
-								model={selectedModelMetadata}
-								provider={selectedProvider}
-								alt={
-									selectedModelMetadata.display ||
-									selectedModelMetadata.name
-								}
-							/>
-						</div>
-					)}
-					<H3 data-testid="model-import-title">
-						{selectedModelMetadata?.display ||
-							selectedModel?.trim() ||
-							"Connect to Model Catalog"}
-					</H3>
-				</div>
-				<P
-					className="mb-3 text-muted-foreground"
-					data-testid="model-import-description"
-				>
-					{selectedModel?.trim()
+			<ImportUploadDialog
+				open={isFileUploadModalOpen}
+				onOpenChange={setIsFileUploadModalOpen}
+				onUpload={(file) => onSubmit(file)}
+				loading={formLoading}
+				title={t("import.zipFile")}
+				dropLabel={t("import.dropFile")}
+				dropHint={t("import.zipOnly")}
+				closeLabel={t("buttons.close")}
+				uploadLabel={t("buttons.upload")}
+				testIdPrefix="model"
+			/>
+			<ImportHeader
+				testIdPrefix="model"
+				media={
+					selectedModel?.trim() && selectedModelMetadata ? (
+						<ModelEngineIcon
+							model={selectedModelMetadata}
+							provider={selectedProvider}
+							alt={
+								selectedModelMetadata.display ||
+								selectedModelMetadata.name
+							}
+						/>
+					) : undefined
+				}
+				initials={
+					selectedModel?.trim()
+						? getImportInitials(
+								selectedProvider ||
+									selectedModelMetadata?.display ||
+									selectedModel,
+							)
+						: undefined
+				}
+				title={
+					selectedModelMetadata?.display ||
+					selectedModel?.trim() ||
+					"Connect to Model Catalog"
+				}
+				description={
+					selectedModel?.trim()
 						? "Fill out all the model details in order to add the model to the catalog."
-						: "Choose a provider and model to connect to your catalog, including chat, embedding, and evaluation models."}
-				</P>
-			</div>
+						: "Choose a provider and model to connect to your catalog, including chat, embedding, and evaluation models."
+				}
+			/>
 			{view}
 		</div>
 	);

@@ -9,15 +9,15 @@ import {
 } from "lucide-react";
 import type { ReactElement } from "react";
 import type { ScheduledJob } from "@semoss/sdk";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Spinner } from "@semoss/ui/spinner";
 import {
 	type JobAction,
 	jobCanPause,
@@ -65,36 +65,38 @@ export const JobListRowMenu = ({
 			)}
 		</Button>
 		<DropdownMenu>
-			<DropdownMenuTrigger asChild>
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon-sm"
-					aria-label={`Actions for ${job.name}`}
-				>
-					<MoreHorizontal className="size-4" aria-hidden />
-				</Button>
+			<DropdownMenuTrigger
+				render={
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-sm"
+						aria-label={`Actions for ${job.name}`}
+					/>
+				}
+			>
+				<MoreHorizontal className="size-4" aria-hidden />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end">
-				<DropdownMenuItem onSelect={() => onOpen(job)}>
+				<DropdownMenuItem onClick={() => onOpen(job)}>
 					<PanelRight className="size-4" aria-hidden />
 					View Details
 				</DropdownMenuItem>
 				<DropdownMenuItem
 					disabled={isPending}
-					onSelect={() => onAction("EDIT", job)}
+					onClick={() => onAction("EDIT", job)}
 				>
 					<Pencil className="size-4" aria-hidden />
 					Edit
 				</DropdownMenuItem>
-				<DropdownMenuItem onSelect={() => onAction("DUPLICATE", job)}>
+				<DropdownMenuItem onClick={() => onAction("DUPLICATE", job)}>
 					<CopyPlus className="size-4" aria-hidden />
 					Duplicate
 				</DropdownMenuItem>
 				{jobCanPause(job) ? (
 					<DropdownMenuItem
 						disabled={isPending}
-						onSelect={() => onAction("PAUSE", job)}
+						onClick={() => onAction("PAUSE", job)}
 					>
 						<Pause className="size-4" aria-hidden />
 						Pause
@@ -103,7 +105,7 @@ export const JobListRowMenu = ({
 				{jobCanResume(job) ? (
 					<DropdownMenuItem
 						disabled={isPending}
-						onSelect={() => onAction("RESUME", job)}
+						onClick={() => onAction("RESUME", job)}
 					>
 						<Play className="size-4" aria-hidden />
 						Resume
@@ -113,7 +115,7 @@ export const JobListRowMenu = ({
 				<DropdownMenuItem
 					className="text-destructive focus:text-destructive"
 					disabled={isPending}
-					onSelect={() => onAction("DELETE", job)}
+					onClick={() => onAction("DELETE", job)}
 				>
 					<Trash2 className="size-4" aria-hidden />
 					Delete

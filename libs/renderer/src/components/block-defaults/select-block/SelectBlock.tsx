@@ -1,24 +1,24 @@
 import { Check, ChevronsUpDown } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
+} from "@semoss/ui/command";
+import { useDebouncedCallback } from "@semoss/ui/hooks/use-debounced-callback";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
-	useDebouncedCallback,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
 import { useBlock } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 
@@ -165,27 +165,29 @@ export const SelectBlock: BlockComponent = observer(({ id }) => {
 						if (o) handleOpen();
 					}}
 				>
-					<PopoverTrigger asChild>
-						<Button
-							variant="outline"
-							role="combobox"
-							aria-expanded={open}
-							disabled={data.disabled || data.loading}
-							className="w-full justify-between"
-						>
-							<span className="truncate">
-								{selectedValues.length > 0
-									? selectedValues.join(", ")
-									: "Select..."}
-							</span>
-							{data.loading || dropdownLoading ? (
-								<Spinner className="ml-2 size-4 shrink-0" />
-							) : (
-								<ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
-							)}
-						</Button>
+					<PopoverTrigger
+						render={
+							<Button
+								variant="outline"
+								role="combobox"
+								aria-expanded={open}
+								disabled={data.disabled || data.loading}
+								className="w-full justify-between"
+							/>
+						}
+					>
+						<span className="truncate">
+							{selectedValues.length > 0
+								? selectedValues.join(", ")
+								: "Select..."}
+						</span>
+						{data.loading || dropdownLoading ? (
+							<Spinner className="ml-2 size-4 shrink-0" />
+						) : (
+							<ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+						)}
 					</PopoverTrigger>
-					<PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+					<PopoverContent className="w-(--anchor-width) p-0">
 						<Command>
 							<CommandInput placeholder="Search..." />
 							<CommandEmpty>No options found.</CommandEmpty>

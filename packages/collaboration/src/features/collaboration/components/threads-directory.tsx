@@ -1,17 +1,16 @@
 import { useId, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
 import {
-	Button,
-	Input,
-	Label,
-	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Small,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { P, Small } from "@semoss/ui/typography";
 import { channelMeta } from "../channel-meta";
 import { dateLabel } from "../date-label";
 import { WorkRefreshStatus } from "../live/work-refresh-status";
@@ -98,6 +97,14 @@ export function ThreadsDirectory() {
 						Show
 					</Label>
 					<Select
+						items={[
+							{ value: "all", label: "All threads" },
+							{ value: "needs", label: "Unassigned" },
+							{ value: "multi", label: "Several topics" },
+							{ value: "excluded", label: "Has exclusions" },
+							{ value: "muted", label: "Ignored" },
+							{ value: "automated", label: "Automated" },
+						]}
 						value={filter}
 						onValueChange={(value) =>
 							setParams(value === "all" ? {} : { filter: value })
@@ -124,7 +131,7 @@ export function ThreadsDirectory() {
 					</Select>
 				</div>
 			</div>
-			<output className="block px-4 pt-3 pb-2 font-medium text-muted-foreground text-xs md:px-6">
+			<output className="text-muted-foreground block px-4 pt-3 pb-2 text-xs font-medium md:px-6">
 				{threads.length} threads
 			</output>
 			<ul>
@@ -133,8 +140,8 @@ export function ThreadsDirectory() {
 					return (
 						<ThreadMenu key={thread.id} thread={thread}>
 							{(menu) => (
-								<li className="flex flex-wrap items-center gap-3 border-b px-4 py-3 transition-colors hover:bg-muted/30 md:px-6">
-									<span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+								<li className="hover:bg-muted/30 flex flex-wrap items-center gap-3 border-b px-4 py-3 transition-colors md:px-6">
+									<span className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
 										<Icon
 											className="size-4"
 											aria-hidden="true"
@@ -145,12 +152,12 @@ export function ThreadsDirectory() {
 									</span>
 									<div className="min-w-0 flex-1 basis-48 sm:basis-0">
 										<Link
-											className="break-words font-medium text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+											className="focus-visible:outline-ring text-sm font-medium break-words hover:underline focus-visible:outline-2"
 											to={`/brain/threads/${encodeURIComponent(thread.id)}`}
 										>
 											{thread.subject}
 										</Link>
-										<Small className="mt-0.5 font-normal text-muted-foreground text-xs leading-5">
+										<Small className="text-muted-foreground mt-0.5 text-xs leading-5 font-normal">
 											{dateLabel(thread.lastAt)}
 											{thread.muted
 												? " \u00b7 Ignored"
@@ -180,7 +187,7 @@ export function ThreadsDirectory() {
 											);
 										})}
 										{!thread.topicLinks.length && (
-											<Small className="font-normal text-muted-foreground text-xs">
+											<Small className="text-muted-foreground text-xs font-normal">
 												No topic
 											</Small>
 										)}

@@ -19,17 +19,18 @@ import {
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
-	Badge,
-	Button,
-	ButtonGroup,
-	InlineCode,
+} from "@semoss/ui/accordion";
+import { Badge } from "@semoss/ui/badge";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import {
 	Item,
 	ItemActions,
 	ItemContent,
 	ItemMedia,
 	ItemTitle,
-	Separator,
-} from "@semoss/ui/next";
+} from "@semoss/ui/item";
+import { Separator } from "@semoss/ui/separator";
+import { InlineCode } from "@semoss/ui/typography";
 import { formatDateTimeWithRelativeDay } from "@semoss/utility/date";
 import type {
 	DependencyDirection,
@@ -189,7 +190,7 @@ export const DependencyMapDrawer = ({
 	let description = "";
 	// under an item's name: its type and how visible it is
 	let headerMeta: ReactNode = null;
-	// the item's actions, as icon buttons beside Close
+	// the item's actions, as labelled buttons on the row under the heading
 	let headerActions: ReactNode = null;
 	let body: ReactNode = null;
 
@@ -382,31 +383,28 @@ export const DependencyMapDrawer = ({
 			traverseDownstreamLabel = "Nothing uses it";
 		}
 		headerActions = (
-			<ButtonGroup aria-label="Item actions">
+			<>
 				{catalogPath ? (
-					<MapTooltip label="Open in Catalog">
-						<Button asChild size="icon-sm" variant="ghost">
-							<Link
-								to={catalogPath}
-								target="_blank"
-								rel="noopener noreferrer"
-								aria-label="Open in Catalog (opens in a new tab)"
-							>
-								<ExternalLink aria-hidden="true" />
-							</Link>
-						</Button>
-					</MapTooltip>
+					<Link
+						to={catalogPath}
+						target="_blank"
+						rel="noopener noreferrer"
+						aria-label="Open in Catalog (opens in a new tab)"
+						className={buttonVariants({ variant: "secondary" })}
+					>
+						<ExternalLink aria-hidden="true" />
+						Open in Catalog
+					</Link>
 				) : null}
 				{/* aria-disabled rather than disabled, so an empty way keeps focus
 				    and its tooltip says why */}
 				<MapTooltip label={traverseUpstreamLabel}>
 					<Button
 						type="button"
-						size="icon-sm"
-						variant="ghost"
+						variant="secondary"
 						aria-label={traverseUpstreamLabel}
 						aria-disabled={toShow.upstream === 0}
-						className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+						className="tabular-nums aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
 						onClick={() => {
 							if (toShow.upstream > 0) {
 								onTraverse(node.id, "DEPENDENCIES");
@@ -414,16 +412,16 @@ export const DependencyMapDrawer = ({
 						}}
 					>
 						<ArrowUpFromLine aria-hidden="true" />
+						Upstream
 					</Button>
 				</MapTooltip>
 				<MapTooltip label={traverseDownstreamLabel}>
 					<Button
 						type="button"
-						size="icon-sm"
-						variant="ghost"
+						variant="secondary"
 						aria-label={traverseDownstreamLabel}
 						aria-disabled={toShow.downstream === 0}
-						className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+						className="tabular-nums aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
 						onClick={() => {
 							if (toShow.downstream > 0) {
 								onTraverse(node.id, "DEPENDENTS");
@@ -431,17 +429,14 @@ export const DependencyMapDrawer = ({
 						}}
 					>
 						<ArrowDownToLine aria-hidden="true" />
+						Downstream
 					</Button>
 				</MapTooltip>
-			</ButtonGroup>
+			</>
 		);
 		body = (
 			// a new key per item, so each opens on its overview
-			<Accordion
-				key={node.id}
-				type="multiple"
-				defaultValue={["overview"]}
-			>
+			<Accordion key={node.id} multiple defaultValue={["overview"]}>
 				<AccordionItem value="overview">
 					<AccordionTrigger>Overview</AccordionTrigger>
 					<AccordionContent className="flex flex-col gap-4">
@@ -603,34 +598,33 @@ export const DependencyMapDrawer = ({
 								).map(({ tab, label, icon: Icon }) => (
 									<li key={tab}>
 										<Item
-											asChild
 											size="sm"
 											className="px-2"
+											render={
+												<Link
+													to={`${getGovernancePath(node.type, node.id)}?tab=${tab}`}
+													target="_blank"
+													rel="noopener noreferrer"
+												/>
+											}
 										>
-											<Link
-												to={`${getGovernancePath(node.type, node.id)}?tab=${tab}`}
-												target="_blank"
-												rel="noopener noreferrer"
-											>
-												<ItemMedia variant="icon">
-													<Icon aria-hidden="true" />
-												</ItemMedia>
-												<ItemContent>
-													<ItemTitle>
-														{label}
-														<span className="sr-only">
-															{" "}
-															(opens in a new tab)
-														</span>
-													</ItemTitle>
-												</ItemContent>
-												<ItemActions>
-													<ExternalLink
-														className="text-muted-foreground size-3.5"
-														aria-hidden="true"
-													/>
-												</ItemActions>
-											</Link>
+											<ItemMedia variant="icon">
+												<Icon aria-hidden="true" />
+											</ItemMedia>
+											<ItemContent>
+												<ItemTitle>
+													{`${label} `}
+													<span className="sr-only">
+														(opens in a new tab)
+													</span>
+												</ItemTitle>
+											</ItemContent>
+											<ItemActions>
+												<ExternalLink
+													className="text-muted-foreground size-3.5"
+													aria-hidden="true"
+												/>
+											</ItemActions>
 										</Item>
 									</li>
 								))}
@@ -652,13 +646,14 @@ export const DependencyMapDrawer = ({
 			description={edge ? description : undefined}
 			media={
 				node ? (
-					<DependencyItemImage node={node} className="size-10" />
+					<DependencyItemImage node={node} className="size-11" />
 				) : null
 			}
 			actions={headerActions}
 			meta={headerMeta}
 			focusKey={openId}
 			onClose={handleClose}
+			surface="card"
 		>
 			{body}
 		</DependencyDrawer>

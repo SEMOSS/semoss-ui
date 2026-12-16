@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { ConnectorItemAvatar } from "../../components/connector-item-avatar";
 
 /** One message of a {@link TeamsConversation}. */

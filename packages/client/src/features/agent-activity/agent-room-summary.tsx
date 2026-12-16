@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { formatDateToRelative } from "@semoss/utility/date";
 import type { AgentRunRoom } from "@/api/agent-runs";
 import { type AgentActivityRun, isActiveStatus } from "./agent-activity-types";
@@ -90,7 +90,7 @@ export const AgentRoomSummary = ({
 			label: "Runs",
 			value: (
 				<span className="flex flex-wrap items-center gap-2">
-					<span className="font-medium text-sm tabular-nums">
+					<span className="text-sm font-medium tabular-nums">
 						{counts.runCount}{" "}
 						{counts.runCount === 1 ? "run" : "runs"}
 					</span>
@@ -107,7 +107,7 @@ export const AgentRoomSummary = ({
 			value: (
 				<span className="flex min-w-0 flex-col">
 					<span
-						className="truncate font-medium text-sm"
+						className="truncate text-sm font-medium"
 						title={counts.lastActivityAt ?? undefined}
 					>
 						{counts.lastActivityAt

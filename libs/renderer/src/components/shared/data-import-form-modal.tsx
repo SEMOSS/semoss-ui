@@ -11,44 +11,42 @@ import {
 } from "react";
 import { runPixel, usePixel } from "@semoss/sdk/react";
 import { EngineSubtypeIcon } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Button,
-	Checkbox,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	Controller,
+} from "@semoss/ui/collapsible";
+import {
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Form,
-	H3,
-	Input,
-	Label,
+} from "@semoss/ui/dialog";
+import { Controller, Form, useFieldArray, useForm } from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
+} from "@semoss/ui/select";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-	useFieldArray,
-	useForm,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H3 } from "@semoss/ui/typography";
 import { useBlocks } from "../../hooks";
 import {
 	ActionMessages,
@@ -645,7 +643,10 @@ export const DataImportFormModal = observer(
 						});
 					} else {
 						console.error("Error retrieving database tables");
-						toast.error("Error retrieving database tables");
+						toast.add({
+							title: "Error retrieving database tables",
+							type: "error",
+						});
 					}
 
 					if (isResponseTableEdgesStructureGood) {
@@ -692,7 +693,10 @@ export const DataImportFormModal = observer(
 						setTableEdgesObject(newEdgesDict);
 					} else {
 						console.error("Error retrieving database edges");
-						toast.error("Error retrieving database tables");
+						toast.add({
+							title: "Error retrieving database tables",
+							type: "error",
+						});
 					}
 
 					const o = pixelResponse.pixelReturn[1].output as {
@@ -838,7 +842,10 @@ export const DataImportFormModal = observer(
 				setShowTablePreview(false);
 				setShowEditColumns(true);
 
-				toast.error("Error updating Data Import");
+				toast.add({
+					title: "Error updating Data Import",
+					type: "error",
+				});
 			}
 		};
 
@@ -907,7 +914,10 @@ export const DataImportFormModal = observer(
 
 					if (type.indexOf("ERROR") !== -1) {
 						console.error("Error retrieving database tables");
-						toast.error("Error retrieving database tables");
+						toast.add({
+							title: "Error retrieving database tables",
+							type: "error",
+						});
 						setIsDatabaseLoading(false);
 						setShowTablePreview(false);
 						setShowEditColumns(true);
@@ -923,7 +933,10 @@ export const DataImportFormModal = observer(
 				setShowTablePreview(false);
 				setShowEditColumns(true);
 
-				toast.error("Error retrieving database tables");
+				toast.add({
+					title: "Error retrieving database tables",
+					type: "error",
+				});
 			}
 		}, [previewPixel, previewSelectQuery]);
 
@@ -1282,6 +1295,12 @@ export const DataImportFormModal = observer(
 									control={formControl}
 									render={({ field }) => (
 										<Select
+											items={userDatabases.map(
+												(database) => ({
+													value: database.engine_id,
+													label: database.engine_name,
+												}),
+											)}
 											value={field.value || ""}
 											disabled={
 												getDatabases.status !==
@@ -1343,8 +1362,7 @@ export const DataImportFormModal = observer(
 											</SelectTrigger>
 											<SelectContent
 												align="start"
-												collisionPadding={8}
-												className="max-h-[min(20rem,var(--radix-select-content-available-height))] overflow-hidden [&_[data-radix-select-viewport]]:max-h-72 [&_[data-radix-select-viewport]]:min-h-0 [&_[data-radix-select-viewport]]:[scrollbar-width:thin]! [&_[data-radix-select-viewport]]:overflow-y-auto [&_[data-radix-select-viewport]]:overscroll-contain [&_[data-radix-select-viewport]::-webkit-scrollbar]:block!"
+												className="max-h-[min(20rem,var(--available-height))] overscroll-contain"
 											>
 												{userDatabases.map(
 													(database) => (
@@ -1352,7 +1370,7 @@ export const DataImportFormModal = observer(
 															value={
 																database.engine_id
 															}
-															textValue={
+															label={
 																database.engine_name
 															}
 															key={
@@ -1450,30 +1468,28 @@ export const DataImportFormModal = observer(
 												>
 													Columns
 												</TabsTrigger>
-												<Tooltip
-													disableHoverableContent={
-														false
-													}
-												>
-													<TooltipTrigger asChild>
-														<span
-															className="inline-flex h-full"
-															tabIndex={
-																disabledReason
-																	? 0
-																	: undefined
-															}
+												<Tooltip>
+													<TooltipTrigger
+														render={
+															<span
+																className="inline-flex h-full"
+																tabIndex={
+																	disabledReason
+																		? 0
+																		: undefined
+																}
+															/>
+														}
+													>
+														<TabsTrigger
+															value="preview"
+															disabled={Boolean(
+																disabledReason,
+															)}
+															className="px-3"
 														>
-															<TabsTrigger
-																value="preview"
-																disabled={Boolean(
-																	disabledReason,
-																)}
-																className="px-3"
-															>
-																Preview
-															</TabsTrigger>
-														</span>
+															Preview
+														</TabsTrigger>
 													</TooltipTrigger>
 													<TooltipContent>
 														{disabledReason ??
@@ -1553,33 +1569,33 @@ export const DataImportFormModal = observer(
 														>
 															<div className="bg-muted/40 flex items-center gap-2 rounded-t-md px-2 py-1">
 																<CollapsibleTrigger
-																	asChild
+																	render={
+																		<Button
+																			variant="ghost"
+																			size="sm"
+																			type="button"
+																			className="h-8 min-w-0 flex-1 justify-start gap-2 px-1 text-left"
+																		/>
+																	}
 																>
-																	<Button
-																		variant="ghost"
-																		size="sm"
-																		type="button"
-																		className="h-8 min-w-0 flex-1 justify-start gap-2 px-1 text-left"
-																	>
-																		{collapsedTables.has(
-																			table.name,
-																		) ? (
-																			<ChevronRight
-																				className="text-muted-foreground size-3.5 shrink-0"
-																				aria-hidden="true"
-																			/>
-																		) : (
-																			<ChevronDown
-																				className="text-muted-foreground size-3.5 shrink-0"
-																				aria-hidden="true"
-																			/>
-																		)}
-																		<span className="truncate">
-																			{
-																				table.name
-																			}
-																		</span>
-																	</Button>
+																	{collapsedTables.has(
+																		table.name,
+																	) ? (
+																		<ChevronRight
+																			className="text-muted-foreground size-3.5 shrink-0"
+																			aria-hidden="true"
+																		/>
+																	) : (
+																		<ChevronDown
+																			className="text-muted-foreground size-3.5 shrink-0"
+																			aria-hidden="true"
+																		/>
+																	)}
+																	<span className="truncate">
+																		{
+																			table.name
+																		}
+																	</span>
 																</CollapsibleTrigger>
 																<span className="text-muted-foreground shrink-0 text-xs tabular-nums">
 																	{
@@ -1596,17 +1612,16 @@ export const DataImportFormModal = observer(
 																	<Checkbox
 																		id={`${tableId}-all`}
 																		aria-label={`Select all columns in ${table.name}`}
-																		checked={
+																		checked={isTableAllSelected(
+																			tableIndex,
+																		)}
+																		indeterminate={
 																			selectedCount >
 																				0 &&
 																			selectedCount <
 																				table
 																					.columns
 																					.length
-																				? "indeterminate"
-																				: isTableAllSelected(
-																						tableIndex,
-																					)
 																		}
 																		onCheckedChange={() =>
 																			addAllTableColumnsHandler(
@@ -1636,12 +1651,9 @@ export const DataImportFormModal = observer(
 																	aria-label={`${table.name} columns`}
 																	// biome-ignore lint/a11y/noNoninteractiveTabindex: This table region receives focus for keyboard scrolling.
 																	tabIndex={0}
-																	className="focus-visible:outline-ring overflow-x-auto rounded-b-md focus-visible:outline-2"
+																	className="focus-visible:outline-ring overflow-x-auto rounded-b-md focus-visible:outline-2 [&_[data-slot=table-container]]:overflow-visible"
 																>
-																	<Table
-																		wrapperClassName="overflow-visible"
-																		className="min-w-xl table-fixed"
-																	>
+																	<Table className="min-w-xl table-fixed">
 																		<TableHeader>
 																			<TableRow className="hover:bg-transparent">
 																				<TableHead className="text-muted-foreground h-8 w-2/5 px-3 text-xs">
@@ -1821,9 +1833,9 @@ export const DataImportFormModal = observer(
 												aria-label="Query preview results"
 												// biome-ignore lint/a11y/noNoninteractiveTabindex: This table region receives focus for keyboard scrolling.
 												tabIndex={0}
-												className="border-border focus-visible:outline-ring overflow-x-auto rounded-md border focus-visible:outline-2"
+												className="border-border focus-visible:outline-ring overflow-x-auto rounded-md border focus-visible:outline-2 [&_[data-slot=table-container]]:overflow-visible"
 											>
-												<Table wrapperClassName="overflow-visible">
+												<Table>
 													<TableHeader className="bg-muted/40">
 														<TableRow>
 															{databaseTableHeaders.map(
@@ -1904,6 +1916,7 @@ export const DataImportFormModal = observer(
 													)}
 												</div>
 												<Select
+													items={JOIN_TYPES}
 													value={
 														watchedJoins?.[index]
 															?.joinType ??
@@ -1970,26 +1983,28 @@ export const DataImportFormModal = observer(
 								>
 									Cancel
 								</Button>
-								<Tooltip disableHoverableContent={false}>
-									<TooltipTrigger asChild>
-										<span
-											className="inline-flex"
-											tabIndex={
-												disabledReason ? 0 : undefined
-											}
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<span
+												className="inline-flex"
+												tabIndex={
+													disabledReason
+														? 0
+														: undefined
+												}
+											/>
+										}
+									>
+										<Button
+											size="sm"
+											type="submit"
+											disabled={Boolean(disabledReason)}
 										>
-											<Button
-												size="sm"
-												type="submit"
-												disabled={Boolean(
-													disabledReason,
-												)}
-											>
-												{editMode
-													? "Update Cell"
-													: "Import"}
-											</Button>
-										</span>
+											{editMode
+												? "Update Cell"
+												: "Import"}
+										</Button>
 									</TooltipTrigger>
 									<TooltipContent>
 										{disabledReason ??

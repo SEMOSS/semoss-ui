@@ -9,13 +9,9 @@ import {
 	type Paths,
 	type PathValue,
 } from "@semoss/renderer";
-import {
-	Muted,
-	Switch,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Switch } from "@semoss/ui/switch";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { Muted } from "@semoss/ui/typography";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 interface SwitchSettingsProps<D extends BlockDef = BlockDef> {
@@ -118,16 +114,18 @@ export const SwitchSettings = observer(
 					<div className="flex w-full flex-row items-center gap-0.5">
 						<Muted className="break-words">{label}</Muted>
 						{description && (
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<CircleHelp
-										style={{
-											color: "action",
-											marginLeft: "5px",
-										}}
-										className="size-4"
-									/>
-								</TooltipTrigger>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<CircleHelp
+											style={{
+												color: "action",
+												marginLeft: "5px",
+											}}
+											className="size-4"
+										/>
+									}
+								/>
 								<TooltipContent>{description}</TooltipContent>
 							</Tooltip>
 						)}

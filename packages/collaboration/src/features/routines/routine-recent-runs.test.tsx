@@ -22,11 +22,11 @@ beforeAll(async () => {
 
 // one actions object, so the reader's effect does not rerun on every render
 const insight = vi.hoisted(() => ({ actions: { run: vi.fn() } }));
-const toast = vi.hoisted(() => ({ error: vi.fn() }));
+const toast = vi.hoisted(() => ({ add: vi.fn() }));
 
 vi.mock("@semoss/sdk/react", () => ({ useInsight: () => insight }));
-vi.mock("@semoss/ui/next", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/ui/next")>()),
+vi.mock("@semoss/ui/toast", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/ui/toast")>()),
 	toast,
 }));
 
@@ -166,9 +166,10 @@ describe("RoutineRecentRuns", () => {
 				name: /^Open the chat for Vendor invoice check from /,
 			}),
 		);
-		expect(toast.error).toHaveBeenCalledWith(
-			"This run has no output to discuss",
-		);
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "error",
+			title: "This run has no output to discuss",
+		});
 		expect(router.state.location.pathname).toBe("/");
 		expect(onNavigate).not.toHaveBeenCalled();
 	});

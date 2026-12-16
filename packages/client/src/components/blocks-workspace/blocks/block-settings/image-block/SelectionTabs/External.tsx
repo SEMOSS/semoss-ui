@@ -1,15 +1,16 @@
+import { Input } from "@semoss/ui/input";
 import {
-	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { BaseSettingSection, InputSettings } from "../../../settings";
-import SelectedItem from "./SelectedItem";
+import { SelectedItem } from "./SelectedItem";
 
-const ExternalTab = ({ id, data, setData }) => (
+/** Image source tab for an externally hosted image URL. */
+export const ExternalTab = ({ id, data, setData }) => (
 	<>
 		{data.src instanceof Object ? (
 			<SelectedItem file={data.src} setData={setData} />
@@ -34,6 +35,16 @@ const ExternalTab = ({ id, data, setData }) => (
 				/>
 				<BaseSettingSection label="If Image is Unavailable">
 					<Select
+						items={[
+							{
+								value: "placeholder",
+								label: "Add placeholder text",
+							},
+							{
+								value: "default",
+								label: "Use system default image",
+							},
+						]}
 						value={data.unavailable ?? ""}
 						onValueChange={(value) => {
 							setData("unavailable", value);
@@ -67,5 +78,3 @@ const ExternalTab = ({ id, data, setData }) => (
 		)}
 	</>
 );
-
-export default ExternalTab;

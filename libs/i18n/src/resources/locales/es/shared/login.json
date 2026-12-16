@@ -1,0 +1,79 @@
+{
+	"header": {
+		"title": "Iniciar Sesión",
+		"description": "Inicie sesión para desbloquear su acceso"
+	},
+	"providers": {
+		"native": "Nativo",
+		"ldap": "Active Directory",
+		"linotp": "LinOTP"
+	},
+	"fields": {
+		"username": "Nombre de Usuario",
+		"password": "Contraseña",
+		"pin": "PIN",
+		"otp": "Código de Confirmación OTP",
+		"firstName": "Nombre",
+		"lastName": "Apellido",
+		"email": "Correo Electrónico",
+		"phone": "Número de Teléfono",
+		"extension": "Extensión Telefónica",
+		"countryCode": "Código de País",
+		"passwordConfirmation": "Confirmación de Contraseña"
+	},
+	"actions": {
+		"login": "Iniciar Sesión",
+		"showPassword": "Mostrar contraseña",
+		"hidePassword": "Ocultar contraseña",
+		"forgotPassword": "¿Olvidó su contraseña?",
+		"registerNow": "Regístrese Ahora",
+		"register": "Registrarse",
+		"logIn": "Iniciar Sesión",
+		"sendResetLink": "Enviar Enlace de Restablecimiento",
+		"sending": "Enviando..."
+	},
+	"separator": "o",
+	"prompts": {
+		"noAccount": "¿No tiene una cuenta?",
+		"haveAccount": "¿Ya tiene una cuenta?"
+	},
+	"messages": {
+		"errorTitle": "Error",
+		"otpRequired": "El OTP es obligatorio",
+		"credentialsRequired": "El nombre de usuario y la contraseña son obligatorios",
+		"unableToLogin": "No se pudo iniciar sesión. Compruebe sus credenciales e inténtelo de nuevo.",
+		"passwordMustChange": "Debe cambiar su contraseña antes de poder iniciar sesión.",
+		"loggedIn": "Sesión iniciada correctamente",
+		"registered": "Cuenta registrada correctamente. Inicie sesión a continuación.",
+		"registerFailed": "No se pudo registrar la cuenta.",
+		"resetFailed": "No se pudo enviar la solicitud de restablecimiento de contraseña.",
+		"resetSent": "Si existe una cuenta con ese correo electrónico, se le ha enviado un enlace para restablecer la contraseña."
+	},
+	"register": {
+		"title": "Cree Su Cuenta",
+		"description": "Regístrese para acceder a su espacio de trabajo.",
+		"passwordRules": "Al menos 8 caracteres, con una letra mayúscula, una letra minúscula y uno de !@#$%^&*."
+	},
+	"reset": {
+		"title": "¿Olvidó Su Contraseña?",
+		"description": "Introduzca el correo electrónico asociado a su inicio de sesión de {{loginType}}.",
+		"emailPlaceholder": "nombre@empresa.com"
+	},
+	"validation": {
+		"firstNameRequired": "El nombre es obligatorio",
+		"lastNameRequired": "El apellido es obligatorio",
+		"usernameRequired": "El nombre de usuario es obligatorio",
+		"emailRequired": "El correo electrónico es obligatorio",
+		"emailInvalid": "Introduzca una dirección de correo electrónico válida",
+		"phoneInvalid": "Introduzca un número de teléfono válido",
+		"passwordRequired": "La contraseña es obligatoria",
+		"passwordMinLength": "Mínimo 8 caracteres",
+		"passwordUppercase": "Al menos una letra mayúscula",
+		"passwordLowercase": "Al menos una letra minúscula",
+		"passwordSpecial": "Al menos un carácter especial",
+		"passwordConfirmationRequired": "Confirme su contraseña",
+		"passwordsMismatch": "Las contraseñas no coinciden",
+		"resetEmailRequired": "El correo electrónico es obligatorio.",
+		"resetEmailInvalid": "Introduzca una dirección de correo electrónico válida."
+	}
+}

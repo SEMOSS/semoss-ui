@@ -77,7 +77,7 @@ export const SkillPublicFiles: React.FC<SkillPublicFilesProps> = ({
 
 	return (
 		<>
-			<div className="mb-6 max-h-[35vh] overflow-auto rounded-md border border-border">
+			<div className="border-border mb-6 max-h-[35vh] overflow-auto rounded-md border">
 				<FileExplorer
 					explorer={explorer}
 					header={

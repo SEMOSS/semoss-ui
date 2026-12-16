@@ -5,16 +5,16 @@ import {
 	ChevronsRight,
 } from "lucide-react";
 import { useId } from "react";
+import { Button } from "@semoss/ui/button";
+import { Label } from "@semoss/ui/label";
 import {
-	Button,
-	cn,
-	Label,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { cn } from "@semoss/ui/utils";
 
 /** Page sizes offered when a table does not choose its own */
 const DEFAULT_ROWS_PER_PAGE_OPTIONS = [50, 100, 200];
@@ -68,18 +68,22 @@ export const TablePagination = ({
 	return (
 		<div
 			className={cn(
-				"flex flex-wrap items-center justify-between gap-3 text-muted-foreground text-sm",
+				"text-muted-foreground flex flex-wrap items-center justify-between gap-3 text-sm",
 				className,
 			)}
 		>
 			<div className="flex items-center gap-2">
 				<Label
 					htmlFor={rowsPerPageId}
-					className="font-normal text-muted-foreground"
+					className="text-muted-foreground font-normal"
 				>
 					Rows Per Page
 				</Label>
 				<Select
+					items={rowsPerPageOptions.map((option) => ({
+						value: String(option),
+						label: option,
+					}))}
 					value={String(rowsPerPage)}
 					onValueChange={(value) =>
 						onRowsPerPageChange(Number(value))

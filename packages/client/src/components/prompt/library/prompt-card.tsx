@@ -1,42 +1,40 @@
 import { Copy, ExternalLink, Info, MoreVertical } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Card, CardContent, CardFooter } from "@semoss/ui/card";
 import {
-	Badge,
-	Button,
-	Card,
-	CardContent,
-	CardFooter,
 	Dialog,
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	P,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { buildInitials, hashString } from "@semoss/utility/text";
 import { PromptModal } from "../../../pages/prompt/prompt-modal";
 import type { Prompt } from "../prompt.types";
 import { PromptDeleteModal } from "../prompt-delete-modal";
 
-/**
- * Generate gradient based on prompt title
- */
-const generateGradient = (name: string): string => {
-	const base = hashString(name) % 360;
-	return `hsl(${base}, 22%, 72%)`;
-};
-
-const generateInitialsColor = (name: string): string => {
-	const base = hashString(name) % 360;
-	return `hsl(${base}, 28%, 28%)`;
-};
+/** Chart-token tints a prompt's tile cycles through, picked by a hash of its title. */
+const TILE_TINTS = [
+	"bg-chart-1/20",
+	"bg-chart-2/20",
+	"bg-chart-3/20",
+	"bg-chart-4/20",
+	"bg-chart-5/20",
+	"bg-chart-6/20",
+	"bg-chart-7/20",
+	"bg-chart-8/20",
+];
 
 /**
  * Format a UTC timestamp as "Updated X days/months/years ago"
@@ -105,13 +103,12 @@ export const PromptCard = (props: PromptCardProps) => {
 		"Edit" | "Add" | null
 	>(null);
 
-	const gradient = useMemo(
-		() => generateGradient(prompt.title || prompt.id || "Prompt"),
-		[prompt.id, prompt.title],
-	);
-
-	const initialsColor = useMemo(
-		() => generateInitialsColor(prompt.title || prompt.id || "Prompt"),
+	const tint = useMemo(
+		() =>
+			TILE_TINTS[
+				hashString(prompt.title || prompt.id || "Prompt") %
+					TILE_TINTS.length
+			],
 		[prompt.id, prompt.title],
 	);
 
@@ -145,9 +142,12 @@ export const PromptCard = (props: PromptCardProps) => {
 			e.stopPropagation();
 			try {
 				navigator.clipboard.writeText(prompt.id);
-				toast.success("Prompt ID copied to clipboard");
+				toast.add({
+					type: "success",
+					title: "Prompt ID copied to clipboard",
+				});
 			} catch {
-				toast.error("Failed to copy Prompt ID");
+				toast.add({ type: "error", title: "Failed to copy Prompt ID" });
 			}
 		},
 		[prompt.id],
@@ -180,13 +180,14 @@ export const PromptCard = (props: PromptCardProps) => {
 		setPromptModalMode("Add");
 	}, []);
 
-	const headerActionClass = "bg-white/15 text-white hover:bg-white/25";
+	const headerActionClass =
+		"bg-background/40 text-foreground hover:bg-background/60";
 
 	// Row variant
 	if (variant === "row") {
 		return (
 			<>
-				<div className="w-full rounded-lg border bg-card px-4 py-3 shadow-sm transition-shadow hover:shadow-md">
+				<div className="bg-card w-full rounded-lg border px-4 py-3 shadow-sm transition-shadow hover:shadow-md">
 					<div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
 						<button
 							type="button"
@@ -194,35 +195,36 @@ export const PromptCard = (props: PromptCardProps) => {
 							onClick={handleCardClick}
 						>
 							<div
-								className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]"
-								style={{ background: gradient }}
+								className={cn(
+									"mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg",
+									tint,
+								)}
 							>
-								<div
-									className="font-semibold text-xs"
-									style={{ color: initialsColor }}
-								>
+								<div className="text-foreground text-xs font-semibold">
 									{initials}
 								</div>
 							</div>
 							<div className="min-w-0 flex-1">
-								<h3 className="truncate font-medium text-[15px] leading-tight">
+								<h3 className="truncate text-sm leading-tight font-medium">
 									{prompt.title}
 								</h3>
-								<div className="mt-1 flex min-w-0 items-center gap-1 text-muted-foreground text-xs">
+								<div className="text-muted-foreground mt-1 flex min-w-0 items-center gap-1 text-xs">
 									<span className="truncate">
 										{prompt.id}
 									</span>
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<Button
-												variant="ghost"
-												size="icon-sm"
-												className="h-6 w-6"
-												onClick={handleCopyId}
-												aria-label="Copy prompt ID"
-											>
-												<Copy className="size-3.5" />
-											</Button>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<Button
+													variant="ghost"
+													size="icon-sm"
+													className="h-6 w-6"
+													onClick={handleCopyId}
+													aria-label="Copy prompt ID"
+												/>
+											}
+										>
+											<Copy className="size-3.5" />
 										</TooltipTrigger>
 										<TooltipContent
 											sideOffset={4}
@@ -233,7 +235,7 @@ export const PromptCard = (props: PromptCardProps) => {
 									</Tooltip>
 								</div>
 								{prompt.intent ? (
-									<P className="mt-2 line-clamp-3 text-muted-foreground text-sm">
+									<P className="text-muted-foreground mt-2 line-clamp-3 text-sm">
 										{prompt.intent}
 									</P>
 								) : null}
@@ -247,54 +249,53 @@ export const PromptCard = (props: PromptCardProps) => {
 										<Badge
 											key={`${prompt.id}-${tag}`}
 											variant="secondary"
-											className="text-[10px] uppercase"
+											className="text-xs uppercase"
 										>
 											{tag}
 										</Badge>
 									))}
 									{displayTags.length > 2 ? (
-										<span className="text-[10px] text-muted-foreground">
+										<span className="text-muted-foreground text-xs">
 											+{displayTags.length - 2}
 										</span>
 									) : null}
 								</div>
 							) : null}
 							<div className="flex flex-col gap-2 md:items-end">
-								<div
-									className="text-xs"
-									style={{
-										color: "var(--color-text-tertiary)",
-									}}
-								>
+								<div className="text-muted-foreground text-xs">
 									{updatedLine}
 								</div>
 								<div className="flex items-center gap-1">
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<Button
-												variant="ghost"
-												size="icon-sm"
-												onClick={handleOpenNewTab}
-												aria-label="Open prompt in new tab"
-											>
-												<ExternalLink className="size-4" />
-											</Button>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<Button
+													variant="ghost"
+													size="icon-sm"
+													onClick={handleOpenNewTab}
+													aria-label="Open prompt in new tab"
+												/>
+											}
+										>
+											<ExternalLink className="size-4" />
 										</TooltipTrigger>
 										<TooltipContent
 											sideOffset={4}
 											className="max-w-xs break-words"
 										>{`Open ${prompt.title || "prompt"} in new tab`}</TooltipContent>
 									</Tooltip>
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<Button
-												variant="ghost"
-												size="icon-sm"
-												aria-label="View prompt info"
-												onClick={handleInfoOpen}
-											>
-												<Info className="size-4" />
-											</Button>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<Button
+													variant="ghost"
+													size="icon-sm"
+													aria-label="View prompt info"
+													onClick={handleInfoOpen}
+												/>
+											}
+										>
+											<Info className="size-4" />
 										</TooltipTrigger>
 										<TooltipContent
 											sideOffset={4}
@@ -302,22 +303,24 @@ export const PromptCard = (props: PromptCardProps) => {
 										>{`View info for ${prompt.title || "prompt"}`}</TooltipContent>
 									</Tooltip>
 									<DropdownMenu>
-										<Tooltip
-											disableHoverableContent={false}
-										>
-											<TooltipTrigger asChild>
-												<DropdownMenuTrigger asChild>
-													<Button
-														variant="ghost"
-														size="icon-sm"
-														onClick={(e) =>
-															e.stopPropagation()
+										<Tooltip>
+											<TooltipTrigger
+												render={
+													<DropdownMenuTrigger
+														render={
+															<Button
+																variant="ghost"
+																size="icon-sm"
+																onClick={(e) =>
+																	e.stopPropagation()
+																}
+																aria-label={`Actions for ${prompt.title || "prompt"}`}
+															/>
 														}
-														aria-label={`Actions for ${prompt.title || "prompt"}`}
-													>
-														<MoreVertical className="size-4" />
-													</Button>
-												</DropdownMenuTrigger>
+													/>
+												}
+											>
+												<MoreVertical className="size-4" />
 											</TooltipTrigger>
 											<TooltipContent
 												sideOffset={4}
@@ -365,7 +368,7 @@ export const PromptCard = (props: PromptCardProps) => {
 						onClick={(e) => e.stopPropagation()}
 					>
 						<DialogHeader>
-							<DialogTitle className="font-medium text-base leading-6">
+							<DialogTitle className="text-base leading-6 font-medium">
 								{prompt.title}
 							</DialogTitle>
 						</DialogHeader>
@@ -468,37 +471,39 @@ export const PromptCard = (props: PromptCardProps) => {
 
 	// Catalog variant (grid)
 	return (
-		<div className="w-full min-w-[200px]">
+		<div className="w-full min-w-50">
 			<Card
-				className="h-full cursor-pointer gap-2 overflow-hidden rounded-xl border bg-card p-0 shadow-sm transition-shadow hover:shadow-md"
+				className="bg-card h-full cursor-pointer gap-2 overflow-hidden rounded-xl border p-0 shadow-sm transition-shadow hover:shadow-md"
 				onClick={handleCardClick}
 			>
 				{/* Header with gradient */}
-				<div
-					className="relative h-[72px] w-full"
-					style={{ background: gradient }}
-				>
-					<div
-						className="flex h-full items-center justify-center font-semibold text-base"
-						style={{ color: initialsColor }}
-					>
+				<div className={cn("relative h-18 w-full", tint)}>
+					<div className="text-foreground flex h-full items-center justify-center text-base font-semibold">
 						{initials}
 					</div>
-					<div className="-translate-y-1/2 absolute top-1/2 right-3 flex items-center gap-2">
+					<div className="absolute top-1/2 right-3 flex -translate-y-1/2 items-center gap-2">
 						<DropdownMenu>
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<DropdownMenuTrigger asChild>
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											className={headerActionClass}
-											onClick={(e) => e.stopPropagation()}
-											aria-label={`Actions for ${prompt.title || "prompt"}`}
-										>
-											<MoreVertical className="size-4" />
-										</Button>
-									</DropdownMenuTrigger>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<DropdownMenuTrigger
+											render={
+												<Button
+													variant="ghost"
+													size="icon-sm"
+													className={
+														headerActionClass
+													}
+													onClick={(e) =>
+														e.stopPropagation()
+													}
+													aria-label={`Actions for ${prompt.title || "prompt"}`}
+												/>
+											}
+										/>
+									}
+								>
+									<MoreVertical className="size-4" />
 								</TooltipTrigger>
 								<TooltipContent
 									sideOffset={4}
@@ -528,26 +533,16 @@ export const PromptCard = (props: PromptCardProps) => {
 				</div>
 
 				{/* Content */}
-				<div
-					className="flex flex-1 flex-col"
-					style={{
-						backgroundColor: "var(--color-background-primary)",
-					}}
-				>
+				<div className="bg-card flex flex-1 flex-col">
 					<CardContent className="flex flex-1 flex-col gap-1.5 px-3 pt-2.5 pb-3">
-						<h3 className="line-clamp-2 font-medium text-[13px] leading-snug">
+						<h3 className="line-clamp-2 text-sm leading-snug font-medium">
 							{prompt.title}
 						</h3>
-						<div
-							className="text-[11px]"
-							style={{
-								color: "var(--color-text-tertiary)",
-							}}
-						>
+						<div className="text-muted-foreground text-xs">
 							{updatedLine}
 						</div>
 						{prompt.intent ? (
-							<P className="line-clamp-3 text-muted-foreground text-xs">
+							<P className="text-muted-foreground line-clamp-3 text-xs">
 								{prompt.intent}
 							</P>
 						) : null}
@@ -557,13 +552,13 @@ export const PromptCard = (props: PromptCardProps) => {
 									<Badge
 										key={`${prompt.id}-${tag}`}
 										variant="secondary"
-										className="text-[10px] uppercase"
+										className="text-xs uppercase"
 									>
 										{tag}
 									</Badge>
 								))}
 								{displayTags.length > 4 ? (
-									<span className="text-[10px] text-muted-foreground">
+									<span className="text-muted-foreground text-xs">
 										+{displayTags.length - 4}
 									</span>
 								) : null}
@@ -575,35 +570,39 @@ export const PromptCard = (props: PromptCardProps) => {
 					<div className="border-t" />
 					<CardFooter className="px-3 pt-0.5 pb-3">
 						<div className="flex w-full items-center gap-2">
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<Button
-										variant="outline"
-										size="sm"
-										className="h-auto w-1/2 px-0 py-1.5 text-xs"
-										onClick={handleOpenNewTab}
-									>
-										Open
-										<ExternalLink className="size-4" />
-									</Button>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											variant="outline"
+											size="sm"
+											className="h-auto w-1/2 px-0 py-1.5 text-xs"
+											onClick={handleOpenNewTab}
+										/>
+									}
+								>
+									Open
+									<ExternalLink className="size-4" />
 								</TooltipTrigger>
 								<TooltipContent
 									sideOffset={4}
 									className="max-w-xs break-words"
 								>{`Open ${prompt.title || "prompt"} in new tab`}</TooltipContent>
 							</Tooltip>
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<Button
-										variant="outline"
-										size="sm"
-										className="h-auto w-1/2 px-0 py-1.5 text-xs"
-										aria-label="View prompt info"
-										onClick={handleInfoOpen}
-									>
-										Info
-										<Info className="size-4" />
-									</Button>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											variant="outline"
+											size="sm"
+											className="h-auto w-1/2 px-0 py-1.5 text-xs"
+											aria-label="View prompt info"
+											onClick={handleInfoOpen}
+										/>
+									}
+								>
+									Info
+									<Info className="size-4" />
 								</TooltipTrigger>
 								<TooltipContent
 									sideOffset={4}
@@ -623,7 +622,7 @@ export const PromptCard = (props: PromptCardProps) => {
 					onClick={(e) => e.stopPropagation()}
 				>
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							{prompt.title}
 						</DialogTitle>
 					</DialogHeader>

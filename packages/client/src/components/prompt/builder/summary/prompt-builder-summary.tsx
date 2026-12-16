@@ -1,5 +1,5 @@
 import { CheckCircle, Clock } from "lucide-react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import {
 	PROMPT_BUILDER_INPUT_TYPES_STEP,
 	PROMPT_BUILDER_PREVIEW_STEP,
@@ -43,7 +43,7 @@ export const PromptBuilderSummary = (props: {
 	return (
 		<nav className="flex flex-col gap-1">
 			<div className="mb-2 rounded-md px-3 py-2">
-				<p className="mb-1 font-bold text-primary text-xs">
+				<p className="text-primary mb-1 text-xs font-medium">
 					Overall Completion
 				</p>
 				<PromptBuilderSummaryProgress progress={builderProgress()} />
@@ -83,7 +83,7 @@ export const PromptBuilderSummary = (props: {
 							className={cn(
 								"flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors",
 								disabled
-									? "cursor-default text-muted-foreground opacity-50"
+									? "text-muted-foreground cursor-default opacity-50"
 									: isStepComplete
 										? "text-primary"
 										: "text-foreground",
@@ -118,7 +118,7 @@ export const PromptBuilderSummary = (props: {
 									)}
 								/>
 							) : (
-								<Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
+								<Clock className="text-muted-foreground h-4 w-4 shrink-0" />
 							)}
 						</button>
 					);

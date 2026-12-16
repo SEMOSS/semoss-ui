@@ -60,9 +60,7 @@ test("keeps conversation drafts and work editors mounted across width, tab, and 
 			);
 		});
 	resize(600);
-	fireEvent.mouseDown(screen.getByRole("tab", { name: "studio.chat" }), {
-		button: 0,
-	});
+	fireEvent.click(screen.getByRole("tab", { name: "studio.chat" }));
 	expect(screen.getByRole("tab", { name: "studio.chat" })).toHaveAttribute(
 		"aria-selected",
 		"true",
@@ -164,9 +162,7 @@ test("a header control brings an already-open Workspace forward from the narrow 
 	resize(600);
 	const place = screen.getByRole("button", { name: "Files" });
 	await user.click(place);
-	fireEvent.mouseDown(screen.getByRole("tab", { name: "studio.chat" }), {
-		button: 0,
-	});
+	fireEvent.click(screen.getByRole("tab", { name: "studio.chat" }));
 	// on a narrow screen the open Workspace moves the header above both panes
 	const narrowPlace = screen.getByRole("button", { name: "Files" });
 	expect(narrowPlace).toHaveAttribute("aria-pressed", "false");

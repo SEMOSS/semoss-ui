@@ -1,0 +1,79 @@
+{
+	"header": {
+		"title": "Sign In",
+		"description": "Log in to unlock your access"
+	},
+	"providers": {
+		"native": "Native",
+		"ldap": "Active Directory",
+		"linotp": "LinOTP"
+	},
+	"fields": {
+		"username": "Username",
+		"password": "Password",
+		"pin": "Pin",
+		"otp": "OTP Confirmation Code",
+		"firstName": "First Name",
+		"lastName": "Last Name",
+		"email": "Email",
+		"phone": "Phone Number",
+		"extension": "Phone Extension",
+		"countryCode": "Country Code",
+		"passwordConfirmation": "Password Confirmation"
+	},
+	"actions": {
+		"login": "Login",
+		"showPassword": "Show password",
+		"hidePassword": "Hide password",
+		"forgotPassword": "Forgot password?",
+		"registerNow": "Register Now",
+		"register": "Register",
+		"logIn": "Log In",
+		"sendResetLink": "Send Reset Link",
+		"sending": "Sending..."
+	},
+	"separator": "or",
+	"prompts": {
+		"noAccount": "Don't have an account?",
+		"haveAccount": "Already have an account?"
+	},
+	"messages": {
+		"errorTitle": "Error",
+		"otpRequired": "OTP is required",
+		"credentialsRequired": "Username and password is required",
+		"unableToLogin": "Unable to login. Check your credentials and try again.",
+		"passwordMustChange": "Your password must be changed before you can sign in.",
+		"loggedIn": "Successfully logged in",
+		"registered": "Account registration successful. Log in below.",
+		"registerFailed": "Unable to register the account.",
+		"resetFailed": "Unable to submit password reset request.",
+		"resetSent": "If an account with that email exists, a password reset link has been sent to it."
+	},
+	"register": {
+		"title": "Create Your Account",
+		"description": "Register to access your workspace.",
+		"passwordRules": "At least 8 characters, with an uppercase letter, a lowercase letter and one of !@#$%^&*."
+	},
+	"reset": {
+		"title": "Forgot Your Password?",
+		"description": "Enter the email associated with your {{loginType}} login.",
+		"emailPlaceholder": "name@company.com"
+	},
+	"validation": {
+		"firstNameRequired": "First name is required",
+		"lastNameRequired": "Last name is required",
+		"usernameRequired": "Username is required",
+		"emailRequired": "Email is required",
+		"emailInvalid": "Please enter a valid email address",
+		"phoneInvalid": "Please enter a valid phone number",
+		"passwordRequired": "Password is required",
+		"passwordMinLength": "Minimum 8 characters",
+		"passwordUppercase": "At least one uppercase letter",
+		"passwordLowercase": "At least one lowercase letter",
+		"passwordSpecial": "At least one special character",
+		"passwordConfirmationRequired": "Please confirm your password",
+		"passwordsMismatch": "Passwords do not match",
+		"resetEmailRequired": "Email is required.",
+		"resetEmailInvalid": "Please enter a valid email address."
+	}
+}

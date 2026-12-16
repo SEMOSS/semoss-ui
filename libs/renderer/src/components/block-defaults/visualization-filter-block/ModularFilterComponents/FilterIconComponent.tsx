@@ -1,5 +1,5 @@
 import { Filter } from "lucide-react";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 
 const FilterIconComponent = ({ handleReset }: { handleReset: () => void }) => (
 	<Button variant="ghost" size="icon-sm" onClick={handleReset}>
@@ -7,4 +7,4 @@ const FilterIconComponent = ({ handleReset }: { handleReset: () => void }) => (
 	</Button>
 );
 
-export default FilterIconComponent;
+export { FilterIconComponent };

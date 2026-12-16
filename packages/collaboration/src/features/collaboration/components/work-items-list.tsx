@@ -1,40 +1,60 @@
 import {
+	ArrowDown,
 	ArrowLeft,
-	ArrowRight,
+	ArrowUp,
 	ArrowUpDown,
+	Check,
 	ChevronDown,
+	ChevronRight,
 	ChevronsDownUp,
 	ChevronsUpDown,
+	CircleAlert,
+	CircleCheck,
 	CircleDashed,
 	CornerDownRight,
 	Ellipsis,
 	GripVertical,
 	Hourglass,
-	Inbox,
 	Info,
+	Layers,
 	Link2,
 	ListChecks,
 	Mail,
+	MessageSquare,
 	Plus,
+	SquareArrowOutUpRight,
 	Tags,
-	Users,
+	Trash2,
+	User,
 	X,
 } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
 import {
 	Alert,
+	AlertAction,
 	AlertDescription,
-	Badge,
-	Button,
-	cn,
+	AlertTitle,
+} from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuGroup,
@@ -42,23 +62,22 @@ import {
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-	H3,
-	Label,
-	P,
-	Progress,
+} from "@semoss/ui/dropdown-menu";
+import { Label } from "@semoss/ui/label";
+import { Progress } from "@semoss/ui/progress";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Separator,
-	Skeleton,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
+import { H3, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import {
 	isBrainEnabled,
 	type Room,
@@ -215,11 +234,7 @@ function ItemTopicChip({ item }: { item: Item }) {
 	const topic = state.topics.find((t) => t.id === item.topicId);
 	if (topic) return <SharedTopicChip topic={topic} />;
 	if (!item.topic) return null;
-	return (
-		<span className="bg-muted rounded-md px-2 py-0.5 text-sm whitespace-nowrap">
-			{item.topic}
-		</span>
-	);
+	return <Badge variant="tag">{item.topic}</Badge>;
 }
 
 /** The topics an item sits under besides the one being looked at, so a topic's own page does not repeat itself. */
@@ -240,12 +255,9 @@ function ItemOtherTopics({
 				return topic ? (
 					<SharedTopicChip key={t.id} topic={topic} />
 				) : (
-					<span
-						key={t.id}
-						className="bg-muted rounded-md px-2 py-0.5 text-sm whitespace-nowrap"
-					>
+					<Badge key={t.id} variant="tag">
 						{t.name}
-					</span>
+					</Badge>
 				);
 			})}
 		</>
@@ -429,6 +441,41 @@ export function waitingOn(item: Item, isMine: (step: Step) => boolean) {
 	return item.openSteps.find((s) => !isMine(s));
 }
 
+/**
+ * The row's lead icon, as the board draws it: whose move it is. The owner's next step is a
+ * `chart-2` corner arrow, a wait on someone a `warning` hourglass, a blocked item a `destructive`
+ * alert, and an item with no open step a dashed circle.
+ */
+function StatusIcon({
+	status,
+	move,
+}: {
+	status: string;
+	move: "next" | "waiting" | "none";
+}) {
+	const Icon =
+		status === "blocked"
+			? CircleAlert
+			: move === "next"
+				? CornerDownRight
+				: move === "waiting" || status === "waiting"
+					? Hourglass
+					: CircleDashed;
+	return (
+		<Icon
+			aria-hidden="true"
+			className={cn(
+				"size-4 shrink-0",
+				status === "blocked"
+					? "text-destructive"
+					: Icon === Hourglass
+						? "text-warning"
+						: "text-chart-2",
+			)}
+		/>
+	);
+}
+
 /** One row: the item, the owner's next step or what it waits on, and how many steps others owe; the owner's rows drag, and their menu moves them. */
 function ItemRow({
 	item,
@@ -466,6 +513,32 @@ function ItemRow({
 	const owed = item.openSteps.filter((step) => !isMine(step)).length;
 	const rooms = roomsOf(item);
 
+	// what follows the move on the subline, each after a dot
+	const parts: { key: string; node: ReactNode }[] = [];
+	if (due)
+		parts.push({
+			key: "due",
+			node: (
+				<span
+					className={cn(
+						"tabular-nums",
+						due.soon && "text-destructive",
+					)}
+				>
+					Due {due.text}
+				</span>
+			),
+		});
+	if (owed > 0)
+		parts.push({
+			key: "owed",
+			node: `${owed} ${owed === 1 ? "dependency" : "dependencies"}`,
+		});
+	if (quiet) parts.push({ key: "quiet", node: quiet });
+	const waitName = waiting?.assigneeName
+		? givenFirst(waiting.assigneeName)
+		: "someone";
+
 	return (
 		<li
 			draggable={draggable}
@@ -478,167 +551,56 @@ function ItemRow({
 			onDrop={(event) => event.preventDefault()}
 			// the dragged row hears the end even when the drop misses every row
 			onDragEnd={onDragEnd}
-			className="group flex min-w-0 gap-3 py-4"
+			// the board's row: rounded-xl, lifted onto the popover fill while hovered or its menu is open
+			className="group hover:bg-popover has-data-popup-open:bg-popover flex min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-2 transition-colors motion-reduce:transition-none"
 		>
 			{draggable ? (
 				<GripVertical
 					aria-hidden="true"
-					className="text-muted-foreground/60 group-hover:text-muted-foreground mt-1.5 size-4 shrink-0 cursor-grab"
+					className="text-muted-foreground size-3.5 shrink-0 cursor-grab"
 				/>
 			) : null}
-			<div className="min-w-0 flex-1 space-y-1.5">
-				<div className="flex items-start gap-2">
-					<div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-						<Link
-							to={itemPath(item)}
-							className="focus-visible:outline-ring min-w-0 rounded-sm text-lg leading-snug font-medium wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-						>
-							{item.title}
-						</Link>
-						{showTopic ? <ItemTopicChip item={item} /> : null}
-					</div>
-					{draggable || rooms.length > 0 ? (
-						// dragging needs another way to reorder (WCAG 2.5.7), so the menu moves the row too
-						<DropdownMenu>
-							<DropdownMenuTrigger asChild>
-								<Button
-									variant="ghost"
-									size="icon-sm"
-									aria-label={`More actions for ${item.title}`}
-									className="text-muted-foreground shrink-0 pointer-coarse:size-11"
-								>
-									<Ellipsis aria-hidden="true" />
-								</Button>
-							</DropdownMenuTrigger>
-							<DropdownMenuContent align="end">
-								<DropdownMenuItem asChild>
-									<Link to={itemPath(item)}>Open room</Link>
-								</DropdownMenuItem>
-								{rooms.length > 0 ? (
-									<>
-										<DropdownMenuItem asChild>
-											<Link
-												to={`/work/item/${encodeURIComponent(item.id)}`}
-											>
-												New chat
-											</Link>
-										</DropdownMenuItem>
-										<DropdownMenuSeparator />
-										<DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
-											Chats
-										</DropdownMenuLabel>
-										{rooms.map((room, index) => (
-											<DropdownMenuItem
-												key={room.id}
-												asChild
-											>
-												<Link to={roomPath(room.id)}>
-													<span className="truncate">
-														{chatLabel(
-															room,
-															index,
-															rooms.length,
-														)}
-													</span>
-												</Link>
-											</DropdownMenuItem>
-										))}
-										{onRequestMerge && rooms.length > 1 ? (
-											<>
-												<DropdownMenuSeparator />
-												<DropdownMenuItem
-													onSelect={() =>
-														onRequestMerge(item)
-													}
-												>
-													Merge chats...
-												</DropdownMenuItem>
-											</>
-										) : null}
-									</>
-								) : null}
-								{draggable ? (
-									<>
-										<DropdownMenuSeparator />
-										<DropdownMenuItem
-											disabled={!onMoveUp}
-											onSelect={onMoveUp}
-										>
-											Move up
-										</DropdownMenuItem>
-										<DropdownMenuItem
-											disabled={!onMoveDown}
-											onSelect={onMoveDown}
-										>
-											Move down
-										</DropdownMenuItem>
-									</>
-								) : null}
-								{onClose ? (
-									<>
-										<DropdownMenuSeparator />
-										<DropdownMenuItem
-											onSelect={() => onClose("done")}
-										>
-											Mark done
-										</DropdownMenuItem>
-										<DropdownMenuItem
-											onSelect={() => onClose("dropped")}
-										>
-											Drop
-										</DropdownMenuItem>
-									</>
-								) : null}
-							</DropdownMenuContent>
-						</DropdownMenu>
-					) : null}
+			<StatusIcon
+				status={item.status}
+				move={next ? "next" : waiting ? "waiting" : "none"}
+			/>
+			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
+				<div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+					<Link
+						to={itemPath(item)}
+						className="focus-visible:outline-ring min-w-0 rounded-sm text-base font-medium wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+					>
+						{item.title}
+					</Link>
+					{showTopic ? <ItemTopicChip item={item} /> : null}
 				</div>
-				<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-					<P className="text-muted-foreground flex min-w-0 flex-1 basis-56 items-center gap-2 text-sm">
+				{/* the subline: the move with its 12px icon, then due, dependencies and quiet, each after a dot */}
+				<P className="text-muted-foreground flex min-w-0 items-center gap-2 overflow-hidden text-xs whitespace-nowrap">
+					<span className="flex min-w-0 items-center gap-1">
 						{next ? (
 							<CornerDownRight
 								aria-hidden="true"
-								className="size-4 shrink-0"
+								className="size-3 shrink-0"
 							/>
 						) : waiting ? (
-							<Hourglass
+							<User
 								aria-hidden="true"
-								className="text-warning size-4 shrink-0"
+								className="size-3 shrink-0"
 							/>
-						) : (
-							<CircleDashed
-								aria-hidden="true"
-								className="size-4 shrink-0"
-							/>
-						)}
+						) : null}
 						<span className="min-w-0 truncate">
 							{next ? (
 								<>
-									<span className="text-foreground font-medium">
-										Next:
-									</span>{" "}
+									<span className="sr-only">Next:</span>{" "}
 									{next.text}
 								</>
 							) : waiting ? (
 								waiting.text.trim().toLowerCase() ===
 								item.title.trim().toLowerCase() ? (
-									<span className="text-foreground font-medium">
-										Waiting on{" "}
-										{waiting.assigneeName
-											? givenFirst(waiting.assigneeName)
-											: "someone"}
-									</span>
+									`Waiting on ${waitName}`
 								) : (
 									<>
-										<span className="text-foreground font-medium">
-											Waiting on{" "}
-											{waiting.assigneeName
-												? givenFirst(
-														waiting.assigneeName,
-													)
-												: "someone"}
-											:
-										</span>{" "}
+										<span>Waiting on {waitName}:</span>{" "}
 										{waiting.text}
 									</>
 								)
@@ -646,31 +608,145 @@ function ItemRow({
 								"No open steps"
 							)}
 						</span>
-					</P>
-					{due ? (
+					</span>
+					{parts.map((part) => (
 						<span
-							className={cn(
-								"text-muted-foreground shrink-0 text-xs tabular-nums",
-								due.soon && "text-destructive",
-							)}
+							key={part.key}
+							className="flex shrink-0 items-center gap-2"
 						>
-							Due {due.text}
+							<span aria-hidden="true">·</span>
+							{part.node}
 						</span>
-					) : null}
-					{quiet ? (
-						<span className="text-muted-foreground shrink-0 text-xs">
-							{quiet}
-						</span>
-					) : null}
-					{owed > 0 ? (
-						<span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs">
-							<Users aria-hidden="true" className="size-3.5" />
-							{owed} {owed === 1 ? "dependency" : "dependencies"}
-						</span>
-					) : null}
-				</div>
+					))}
+				</P>
 			</div>
+			{draggable || rooms.length > 0 ? (
+				<ItemRowMenu
+					item={item}
+					rooms={rooms}
+					draggable={draggable}
+					onRequestMerge={onRequestMerge}
+					onMoveUp={onMoveUp}
+					onMoveDown={onMoveDown}
+					onClose={onClose}
+				/>
+			) : null}
 		</li>
+	);
+}
+
+/** The row's "…" menu, drawn as the board's: icon items, the item's chats under a label, then order and close. */
+function ItemRowMenu({
+	item,
+	rooms,
+	draggable,
+	onRequestMerge,
+	onMoveUp,
+	onMoveDown,
+	onClose,
+}: {
+	item: Item;
+	rooms: Room[];
+	draggable: boolean;
+	onRequestMerge?: (item: Item) => void;
+	onMoveUp?: () => void;
+	onMoveDown?: () => void;
+	onClose?: (status: "done" | "dropped") => void;
+}) {
+	return (
+		// dragging needs another way to reorder (WCAG 2.5.7), so the menu moves the row too
+		<DropdownMenu>
+			<DropdownMenuTrigger
+				render={
+					<Button
+						variant="ghost"
+						size="icon-xs"
+						aria-label={`More actions for ${item.title}`}
+						className="pointer-coarse:size-11"
+					>
+						<Ellipsis aria-hidden="true" />
+					</Button>
+				}
+			/>
+			<DropdownMenuContent align="end">
+				<DropdownMenuItem render={<Link to={itemPath(item)} />}>
+					<SquareArrowOutUpRight aria-hidden="true" />
+					Open room
+				</DropdownMenuItem>
+				{rooms.length > 0 ? (
+					<>
+						<DropdownMenuItem
+							render={
+								<Link
+									to={`/work/item/${encodeURIComponent(item.id)}`}
+								/>
+							}
+						>
+							<MessageSquare aria-hidden="true" />
+							New chat
+						</DropdownMenuItem>
+						<DropdownMenuSeparator />
+						<DropdownMenuGroup>
+							<DropdownMenuLabel>Chats</DropdownMenuLabel>
+							{rooms.map((room, index) => (
+								<DropdownMenuItem
+									key={room.id}
+									render={<Link to={roomPath(room.id)} />}
+								>
+									<MessageSquare aria-hidden="true" />
+									<span className="truncate">
+										{chatLabel(room, index, rooms.length)}
+									</span>
+								</DropdownMenuItem>
+							))}
+						</DropdownMenuGroup>
+						{onRequestMerge && rooms.length > 1 ? (
+							<DropdownMenuItem
+								onClick={() => onRequestMerge(item)}
+							>
+								<Layers aria-hidden="true" />
+								Merge chats...
+							</DropdownMenuItem>
+						) : null}
+					</>
+				) : null}
+				{draggable ? (
+					<>
+						<DropdownMenuSeparator />
+						<DropdownMenuItem
+							disabled={!onMoveUp}
+							onClick={onMoveUp}
+						>
+							<ArrowUp aria-hidden="true" />
+							Move up
+						</DropdownMenuItem>
+						<DropdownMenuItem
+							disabled={!onMoveDown}
+							onClick={onMoveDown}
+						>
+							<ArrowDown aria-hidden="true" />
+							Move down
+						</DropdownMenuItem>
+					</>
+				) : null}
+				{onClose ? (
+					<>
+						<DropdownMenuSeparator />
+						<DropdownMenuItem onClick={() => onClose("done")}>
+							<Check aria-hidden="true" />
+							Mark done
+						</DropdownMenuItem>
+						<DropdownMenuItem
+							variant="destructive"
+							onClick={() => onClose("dropped")}
+						>
+							<Trash2 aria-hidden="true" />
+							Drop
+						</DropdownMenuItem>
+					</>
+				) : null}
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 }
 
@@ -786,7 +862,17 @@ function ReviewList({
 				shown.length ? (
 					<>
 						{topics.length > 1 ? (
-							<Select value={shownTopic} onValueChange={setTopic}>
+							<Select
+								items={[
+									{ value: ALL_TOPICS, label: "All topics" },
+									...topics.map(([id, name]) => ({
+										value: id,
+										label: name,
+									})),
+								]}
+								value={shownTopic}
+								onValueChange={setTopic}
+							>
 								<SelectTrigger
 									size="sm"
 									aria-label="Filter by topic"
@@ -946,9 +1032,9 @@ function ReviewList({
 										<div className="flex shrink-0 flex-wrap items-center gap-1 pl-6 lg:pl-0">
 											<Button
 												size="sm"
+												// the flat secondary rather than the solid button, which would shout on every row
 												variant="secondary"
-												// a softer primary than the solid button, which would shout on every row; the label stays dark because the blue is too dim to read on the tint
-												className="bg-primary/10 text-foreground hover:bg-primary/20 pointer-coarse:min-h-11"
+												className="pointer-coarse:min-h-11"
 												disabled={busyId === item.id}
 												onClick={() =>
 													void act(
@@ -959,25 +1045,28 @@ function ReviewList({
 											>
 												<Plus
 													aria-hidden="true"
-													className="text-primary dark:text-foreground"
+													className="text-info"
 												/>
 												Add to my work
 											</Button>
 											<DropdownMenu>
-												<DropdownMenuTrigger asChild>
-													<Button
-														size="icon-sm"
-														variant="ghost"
-														aria-label="Change topic"
-														title="Change topic"
-														className="text-muted-foreground pointer-coarse:size-11"
-														disabled={
-															busyId === item.id
-														}
-													>
-														<Tags aria-hidden="true" />
-													</Button>
-												</DropdownMenuTrigger>
+												<DropdownMenuTrigger
+													render={
+														<Button
+															size="icon-sm"
+															variant="ghost"
+															aria-label="Change topic"
+															title="Change topic"
+															className="text-muted-foreground pointer-coarse:size-11"
+															disabled={
+																busyId ===
+																item.id
+															}
+														>
+															<Tags aria-hidden="true" />
+														</Button>
+													}
+												/>
 												<DropdownMenuContent
 													align="end"
 													className="max-h-80 w-72 overflow-y-auto"
@@ -1008,7 +1097,7 @@ function ReviewList({
 																			t.id
 																		}
 																		className="gap-2"
-																		onSelect={() =>
+																		onClick={() =>
 																			void act(
 																				item.id,
 																				pixel(
@@ -1056,7 +1145,7 @@ function ReviewList({
 														<>
 															<DropdownMenuSeparator />
 															<DropdownMenuItem
-																onSelect={() =>
+																onClick={() =>
 																	void act(
 																		item.id,
 																		pixel(
@@ -1089,20 +1178,23 @@ function ReviewList({
 												</DropdownMenuContent>
 											</DropdownMenu>
 											<DropdownMenu>
-												<DropdownMenuTrigger asChild>
-													<Button
-														size="sm"
-														variant="ghost"
-														className="pointer-coarse:min-h-11"
-														disabled={
-															!targets.length ||
-															busyId === item.id
-														}
-													>
-														Merge
-														<ChevronDown aria-hidden="true" />
-													</Button>
-												</DropdownMenuTrigger>
+												<DropdownMenuTrigger
+													render={
+														<Button
+															size="sm"
+															variant="ghost"
+															className="pointer-coarse:min-h-11"
+															disabled={
+																!targets.length ||
+																busyId ===
+																	item.id
+															}
+														>
+															Merge
+															<ChevronDown aria-hidden="true" />
+														</Button>
+													}
+												/>
 												<DropdownMenuContent
 													align="end"
 													className="max-h-80 w-72 overflow-y-auto"
@@ -1137,7 +1229,7 @@ function ReviewList({
 																					other.id
 																				}
 																				className="flex-col items-start gap-0.5"
-																				onSelect={() =>
+																				onClick={() =>
 																					void act(
 																						item.id,
 																						pixel(
@@ -1188,19 +1280,17 @@ function ReviewList({
 													);
 													// a dismissed new item is dropped but still new, so active puts it back in review
 													if (isSaved)
-														toast(
-															"Work item dismissed.",
-															{
-																action: {
-																	label: "Undo",
-																	onClick:
-																		() =>
-																			undoDismiss(
-																				item.id,
-																			),
-																},
+														toast.add({
+															title: "Work item dismissed.",
+															actionProps: {
+																children:
+																	"Undo",
+																onClick: () =>
+																	undoDismiss(
+																		item.id,
+																	),
 															},
-														);
+														});
 												}}
 											>
 												<X aria-hidden="true" />
@@ -1261,7 +1351,9 @@ function ReviewList({
 					<span className="flex items-center gap-3">
 						<Progress
 							aria-label="Items reviewed"
-							getValueLabel={(value, max) => `${value} of ${max}`}
+							getAriaValueText={(_formatted, value) =>
+								`${value} of ${total}`
+							}
 							value={total - items.length}
 							max={total}
 							className="h-1 w-16"
@@ -1410,64 +1502,74 @@ function DoneWork() {
 		}
 	};
 	return (
-		<section aria-label="Done work" className="mt-6 border-t">
-			<button
-				type="button"
-				aria-expanded={isOpen}
-				onClick={() => setIsOpen((v) => !v)}
-				className="text-muted-foreground hover:text-foreground focus-visible:outline-ring flex w-full items-center gap-2 rounded-sm py-3 text-left text-sm focus-visible:outline-2"
-			>
-				<ChevronDown
-					aria-hidden="true"
-					className={cn(
-						"size-4 transition-transform motion-reduce:transition-none",
-						isOpen && "rotate-180",
-					)}
-				/>
-				Done
-			</button>
-			{isOpen ? (
-				error ? (
-					<P role="alert" className="text-destructive text-sm">
-						{error}
-					</P>
-				) : done === null ? (
-					<P className="text-muted-foreground text-sm">Loading...</P>
-				) : done.length ? (
-					<ul
-						aria-label="Done work items"
-						className="divide-border divide-y border-t"
+		<div className="mt-4">
+			<BriefPanel
+				title="Done work"
+				count={done?.length}
+				detail={
+					<Button
+						type="button"
+						size="sm"
+						variant="ghost"
+						aria-expanded={isOpen}
+						aria-label={
+							isOpen ? "Hide done work" : "Show done work"
+						}
+						onClick={() => setIsOpen((v) => !v)}
 					>
-						{done.map((item) => (
-							<li
-								key={item.id}
-								className="flex items-center gap-3 py-3"
-							>
-								<Link
-									to={itemPath(item)}
-									className="focus-visible:outline-ring min-w-0 flex-1 rounded-sm wrap-anywhere hover:underline focus-visible:outline-2"
+						{isOpen ? "Hide" : "Show"}
+					</Button>
+				}
+			>
+				{isOpen ? (
+					error ? (
+						<P role="alert" className="text-destructive text-sm">
+							{error}
+						</P>
+					) : done === null ? (
+						<P className="text-muted-foreground text-sm">
+							Loading...
+						</P>
+					) : done.length ? (
+						<ul
+							aria-label="Done work items"
+							className="flex flex-col gap-0.5"
+						>
+							{done.map((item) => (
+								<li
+									key={item.id}
+									className="flex items-center gap-2.5 rounded-xl px-3 py-2.5"
 								>
-									{item.title}
-								</Link>
-								<Button
-									size="sm"
-									variant="outline"
-									disabled={busyId === item.id}
-									aria-label={`Reopen ${item.title}`}
-									onClick={() => void reopen(item)}
-								>
-									Reopen
-								</Button>
-							</li>
-						))}
-					</ul>
-				) : (
-					<P className="text-muted-foreground text-sm">
-						Nothing finished yet.
-					</P>
-				)
-			) : null}
-		</section>
+									<CircleCheck
+										aria-hidden="true"
+										className="text-success size-4 shrink-0"
+									/>
+									<Link
+										to={itemPath(item)}
+										className="focus-visible:outline-ring min-w-0 flex-1 rounded-sm wrap-anywhere hover:underline focus-visible:outline-2"
+									>
+										{item.title}
+									</Link>
+									<Button
+										size="sm"
+										variant="ghost"
+										disabled={busyId === item.id}
+										aria-label={`Reopen ${item.title}`}
+										onClick={() => void reopen(item)}
+									>
+										Reopen
+									</Button>
+								</li>
+							))}
+						</ul>
+					) : (
+						<P className="text-muted-foreground text-sm">
+							Nothing finished yet.
+						</P>
+					)
+				) : null}
+			</BriefPanel>
+		</div>
 	);
 }
 
@@ -1525,6 +1627,11 @@ export function WorkItems({
 	const [showTopicWaiting, setShowTopicWaiting] = useState(false);
 	const [view, setView] = useState<View>("all");
 	const waitingTab = useRef<HTMLButtonElement>(null);
+	// Base UI tabs do not select on focus, so select the tab, then focus it to bring the list into view where the cards stack
+	const showWaiting = () => {
+		setView("waiting");
+		waitingTab.current?.focus();
+	};
 	const [mergeItemId, setMergeItemId] = useState<string | null>(null);
 	const [fromRoomId, setFromRoomId] = useState("");
 	const [intoRoomId, setIntoRoomId] = useState("");
@@ -1651,15 +1758,15 @@ export function WorkItems({
 
 	/** A group's heading with its count, and a line saying what it is when it needs one. */
 	const groupHeading = (title: string, count: number, note?: string) => (
-		<div className="pt-4">
-			<div className="flex items-center gap-3">
-				<H3 className="text-base leading-tight">{title}</H3>
-				<span className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-sm font-medium tabular-nums">
-					{count}
+		<div className="px-2.5 pt-3 pb-1">
+			<div className="text-muted-foreground flex items-center gap-1 text-xs font-medium">
+				<H3 className="text-xs font-medium">{title}</H3>
+				<span className="tabular-nums">
+					(<span>{count}</span>)
 				</span>
 			</div>
 			{note ? (
-				<P className="text-muted-foreground mt-1 text-sm">{note}</P>
+				<P className="text-muted-foreground mt-0.5 text-xs">{note}</P>
 			) : null}
 		</div>
 	);
@@ -1669,27 +1776,26 @@ export function WorkItems({
 			pixel("WorkSaveWork", { taskId: item.id, status }),
 		);
 		if (!isSaved) return;
-		toast(
-			status === "done"
-				? `"${item.title}" marked done.`
-				: `"${item.title}" dropped.`,
-			{
-				action: {
-					label: "Undo",
-					onClick: () =>
-						void run(
-							pixel("WorkSaveWork", {
-								taskId: item.id,
-								status: item.status || "active",
-							}),
-						),
-				},
+		toast.add({
+			title:
+				status === "done"
+					? `"${item.title}" marked done.`
+					: `"${item.title}" dropped.`,
+			actionProps: {
+				children: "Undo",
+				onClick: () =>
+					void run(
+						pixel("WorkSaveWork", {
+							taskId: item.id,
+							status: item.status || "active",
+						}),
+					),
 			},
-		);
+		});
 	};
 	/** One group's rows, which drag and move inside the group. */
 	const rows = (groupRows: Item[], label: string) => (
-		<ul aria-label={label} className="divide-border divide-y">
+		<ul aria-label={label} className="flex flex-col gap-0.5">
 			{groupRows.map((item, index) => {
 				const before = groupRows[index - 1];
 				const after = groupRows[index + 1];
@@ -1785,7 +1891,10 @@ export function WorkItems({
 	const singleSteps = looseSteps.length ? (
 		<section
 			aria-label="Single steps"
-			className="bg-card mt-6 space-y-2 rounded-xl border px-5 py-4"
+			className={cn(
+				surfaceVariants({ material: "card" }),
+				"mt-6 space-y-2 rounded-3xl px-5 py-4",
+			)}
 		>
 			<H3 className="text-base leading-tight">
 				<button
@@ -1869,7 +1978,12 @@ export function WorkItems({
 				<div className="mb-6 space-y-4">
 					<WhatNeedsMeCard />
 					{visibleReplySuggestions.length > 0 && (
-						<div className="bg-card space-y-2 rounded-xl border p-4">
+						<div
+							className={cn(
+								surfaceVariants({ material: "card" }),
+								"space-y-2 rounded-3xl p-4",
+							)}
+						>
 							<P className="text-sm font-medium">
 								Recent reply activity on tracked items
 							</P>
@@ -1952,44 +2066,37 @@ export function WorkItems({
 			)}
 			{brainEnabled && !topicId && review.length ? (
 				// items Brain found that nobody has looked at yet
-				<Link
-					to="/work/review"
-					className="group bg-primary/10 focus-visible:outline-ring mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-6 sm:py-5"
-				>
-					<span
-						aria-hidden="true"
-						className="bg-card flex size-11 shrink-0 items-center justify-center rounded-lg"
-					>
-						<Inbox className="size-5" />
-					</span>
-					<span className="min-w-0 flex-1 basis-40">
-						<span className="block text-lg font-medium">
-							{review.length} new work item
-							{review.length === 1 ? " is" : "s are"} ready to
-							review
-						</span>
-						<span className="text-muted-foreground block text-sm">
-							Found in your mail and chats. Choose what belongs on
-							your list.
-						</span>
-					</span>
-					{/* the blue is too dim to read on the dark card */}
-					<span className="bg-card text-primary dark:text-foreground flex shrink-0 items-center gap-2 rounded-md px-4 py-2 text-sm font-medium">
-						Review items
-						<ArrowRight
-							aria-hidden="true"
-							className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-						/>
-					</span>
-				</Link>
+				<Alert variant="info" className="mb-4">
+					<Info aria-hidden="true" />
+					<AlertTitle>
+						{review.length} new work item
+						{review.length === 1 ? " is" : "s are"} ready to review
+					</AlertTitle>
+					<AlertDescription>
+						Found in your mail and chats. Keep what matters, merge
+						duplicates, dismiss the rest.
+					</AlertDescription>
+					<AlertAction>
+						<Link
+							to="/work/review"
+							className={buttonVariants({
+								variant: "secondary",
+								size: "sm",
+							})}
+						>
+							Review items
+							<ChevronRight aria-hidden="true" />
+						</Link>
+					</AlertAction>
+				</Alert>
 			) : null}
 			<div
 				className={cn(
-					"grid grid-cols-1 gap-6",
-					!topicId && "@5xl:grid-cols-12",
+					"grid grid-cols-1 items-start gap-4",
+					!topicId && "@5xl:grid-cols-[minmax(0,1fr)_340px]",
 				)}
 			>
-				<div className={cn("min-w-0", !topicId && "@5xl:col-span-8")}>
+				<div className="min-w-0">
 					{/* its own block: the panel fills its parent, and the column also holds the lists below it */}
 					<div>
 						<BriefPanel
@@ -2022,7 +2129,7 @@ export function WorkItems({
 								>
 									{(!topicId || mine.length > 1) && (
 										<div className="flex items-end justify-between gap-4 border-b">
-											<TabsList className="h-auto justify-start gap-6 rounded-none bg-transparent p-0">
+											<TabsList variant="line">
 												{(
 													[
 														[
@@ -2052,14 +2159,15 @@ export function WorkItems({
 																	? waitingTab
 																	: undefined
 															}
-															// an underlined tab instead of the pill: the line sits on the rule under the row
-															className="text-muted-foreground data-[state=active]:border-primary data-[state=active]:text-primary dark:data-[state=active]:border-primary dark:data-[state=active]:text-foreground -mb-px h-auto flex-none gap-2 rounded-none border-0 border-b-2 border-transparent px-0 pt-1 pb-3 font-normal data-[state=active]:bg-transparent data-[state=active]:font-medium data-[state=active]:shadow-none dark:data-[state=active]:bg-transparent pointer-coarse:min-h-11"
 														>
 															{/* the space is for the tab's spoken name; the gap spaces them on screen */}
 															{label}{" "}
-															<span className="text-xs tabular-nums">
+															<Badge
+																variant="secondary"
+																className="tabular-nums"
+															>
 																{rows.length}
-															</span>
+															</Badge>
 														</TabsTrigger>
 													),
 												)}
@@ -2148,13 +2256,13 @@ export function WorkItems({
 										type="button"
 										aria-expanded={showOthers}
 										onClick={() => setShowOthers((v) => !v)}
-										className="text-muted-foreground hover:text-foreground focus-visible:outline-ring flex w-full items-center gap-2 rounded-sm py-3 text-left text-sm focus-visible:outline-2"
+										className="text-muted-foreground hover:text-foreground focus-visible:outline-ring flex w-full items-center gap-1.5 rounded-sm px-2.5 py-2 text-left text-sm focus-visible:outline-2"
 									>
 										<ChevronDown
 											aria-hidden="true"
 											className={cn(
-												"size-4 transition-transform motion-reduce:transition-none",
-												showOthers && "rotate-180",
+												"size-3.5 transition-transform motion-reduce:transition-none",
+												!showOthers && "-rotate-90",
 											)}
 										/>
 										{others.length} item
@@ -2186,7 +2294,7 @@ export function WorkItems({
 								total={totals.workItems}
 							/>
 							{mine.length && (!topicId || mine.length > 1) ? (
-								<div className="text-muted-foreground mt-auto flex flex-wrap justify-between gap-x-4 gap-y-1 border-t pt-4 text-xs">
+								<div className="text-muted-foreground mt-auto flex flex-wrap justify-between gap-x-4 gap-y-1 pt-1 text-xs">
 									<span>
 										{mine.length > 1 && canOrder
 											? "Drag the handle to arrange your priorities, or use a row's menu"
@@ -2206,28 +2314,38 @@ export function WorkItems({
 							aria-label="Suggested work items to review"
 							className="mt-4 space-y-3"
 						>
-							<button
-								type="button"
-								aria-expanded={showTopicReview}
-								onClick={() => setShowTopicReview((v) => !v)}
-								className="border-primary/15 bg-primary/5 hover:bg-primary/10 focus-visible:outline-ring flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border px-4 py-3 text-left transition-colors focus-visible:outline-2"
-							>
-								<ChevronDown
-									aria-hidden="true"
-									className={cn(
-										"text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none",
-										!showTopicReview && "-rotate-90",
-									)}
-								/>
-								<span className="text-sm font-medium">
+							<Alert variant="info">
+								<Info aria-hidden="true" />
+								<AlertTitle>
 									{review.length} suggested work{" "}
 									{review.length === 1 ? "item" : "items"} to
 									review
-								</span>
-								<span className="text-muted-foreground text-xs">
+								</AlertTitle>
+								<AlertDescription>
 									From this topic&apos;s mail and chats
-								</span>
-							</button>
+								</AlertDescription>
+								<AlertAction>
+									<Button
+										variant="secondary"
+										size="sm"
+										aria-expanded={showTopicReview}
+										onClick={() =>
+											setShowTopicReview((v) => !v)
+										}
+									>
+										{showTopicReview ? "Hide" : "Review"}
+										<ChevronDown
+											data-icon="inline-end"
+											aria-hidden="true"
+											className={cn(
+												"transition-transform motion-reduce:transition-none",
+												!showTopicReview &&
+													"-rotate-90",
+											)}
+										/>
+									</Button>
+								</AlertAction>
+							</Alert>
 							{showTopicReview ? (
 								<ReviewList
 									topicId={topicId}
@@ -2251,7 +2369,10 @@ export function WorkItems({
 					{topicId && waits.length ? (
 						<section
 							aria-label="Waiting on"
-							className="bg-card mt-4 space-y-3 rounded-xl border px-5 py-4"
+							className={cn(
+								surfaceVariants({ material: "card" }),
+								"mt-4 space-y-3 rounded-3xl px-5 py-4",
+							)}
 						>
 							<H3 className="text-base leading-tight">
 								<button
@@ -2281,9 +2402,7 @@ export function WorkItems({
 							{showTopicWaiting ? (
 								<WorkWaitingOn
 									waits={waits}
-									onViewAll={() =>
-										waitingTab.current?.focus()
-									}
+									onViewAll={showWaiting}
 								/>
 							) : null}
 						</section>
@@ -2296,12 +2415,8 @@ export function WorkItems({
 					)}
 				</div>
 				{topicId ? null : (
-					<div className="min-w-0 @5xl:col-span-4">
-						<WorkWaitingOn
-							waits={waits}
-							// focusing a tab also selects it, and brings the list into view where the cards stack
-							onViewAll={() => waitingTab.current?.focus()}
-						/>
+					<div className="min-w-0">
+						<WorkWaitingOn waits={waits} onViewAll={showWaiting} />
 					</div>
 				)}
 			</div>
@@ -2322,15 +2437,7 @@ export function WorkItems({
 					if (!open && !isMerging) closeMerge();
 				}}
 			>
-				<DialogContent
-					showCloseButton={!isMerging}
-					onEscapeKeyDown={(event) => {
-						if (isMerging) event.preventDefault();
-					}}
-					onInteractOutside={(event) => {
-						if (isMerging) event.preventDefault();
-					}}
-				>
+				<DialogContent showCloseButton={!isMerging}>
 					<DialogHeader>
 						<DialogTitle>Merge chats</DialogTitle>
 						<DialogDescription>
@@ -2342,6 +2449,14 @@ export function WorkItems({
 					<div className="space-y-2">
 						<Label htmlFor={fromFieldId}>Chat to merge</Label>
 						<Select
+							items={mergeRooms.map((room, index) => ({
+								value: room.id,
+								label: chatLabel(
+									room,
+									index,
+									mergeRooms.length,
+								),
+							}))}
 							value={fromRoomId}
 							onValueChange={setFromRoomId}
 							disabled={isMerging}
@@ -2370,6 +2485,14 @@ export function WorkItems({
 					<div className="space-y-2">
 						<Label htmlFor={intoFieldId}>Merge into</Label>
 						<Select
+							items={mergeRooms.map((room, index) => ({
+								value: room.id,
+								label: chatLabel(
+									room,
+									index,
+									mergeRooms.length,
+								),
+							}))}
 							value={intoRoomId}
 							onValueChange={setIntoRoomId}
 							disabled={isMerging}
@@ -2462,26 +2585,24 @@ export function WorkItemsList({ review = false }: { review?: boolean }) {
 					{brainEnabled && (
 						<>
 							<MailCheckStatus />
-							<Separator
-								orientation="vertical"
-								className="data-[orientation=vertical]:h-4"
-							/>
 							<WorkBuildMenu />
 						</>
 					)}
 					<NewWorkItemDialog />
 					{brainEnabled && (
-						<Button
-							asChild
-							variant="ghost"
-							size="sm"
-							className="text-foreground pointer-coarse:min-h-11"
+						<Link
+							to="/work/topics"
+							className={cn(
+								buttonVariants({
+									variant: "ghost",
+									size: "sm",
+								}),
+								"pointer-coarse:min-h-11",
+							)}
 						>
-							<Link to="/work/topics">
-								<Tags aria-hidden="true" />
-								Topics
-							</Link>
-						</Button>
+							<Tags aria-hidden="true" />
+							Topics
+						</Link>
 					)}
 				</CollaborationHeroHeader>
 			)}

@@ -120,8 +120,12 @@ describe("SettingsIndexPage merged navigation", () => {
 		renderSettings();
 		expect(
 			screen
-				.getAllByRole("heading", { level: 2 })
-				.map((heading) => heading.textContent),
+				.getAllByRole("region")
+				.map(
+					(section) =>
+						section.querySelector("[data-slot=typography-overline]")
+							?.textContent,
+				),
 		).toEqual([
 			"Your Account",
 			"Resources & Access",
@@ -149,8 +153,12 @@ describe("SettingsIndexPage merged navigation", () => {
 		renderSettings();
 		expect(
 			screen
-				.getAllByRole("heading", { level: 2 })
-				.map((heading) => heading.textContent),
+				.getAllByRole("region")
+				.map(
+					(section) =>
+						section.querySelector("[data-slot=typography-overline]")
+							?.textContent,
+				),
 		).toEqual(["Your Account"]);
 	});
 

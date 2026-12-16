@@ -5,11 +5,8 @@ import {
 	type MailFolderNode,
 	type MailFolders,
 } from "@semoss/connectors";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
-	cn,
-	H2,
-	Muted,
 	Select,
 	SelectContent,
 	SelectGroup,
@@ -17,9 +14,10 @@ import {
 	SelectLabel,
 	SelectTrigger,
 	SelectValue,
-	TreeView,
-	TreeViewItem,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { TreeView, TreeViewItem } from "@semoss/ui/tree-view";
+import { H2, Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { type AppIcon, OutlookIcon } from "@/components/common/app-icons";
 
 /** A list the page can show, such as the topic's own conversations. */
@@ -51,7 +49,7 @@ interface TopicContentsNavProps {
 // the accent fill alone is about 1:1 against the page, and it is what hovering any place paints, so the
 // place shown also wears a ring, and keeps its fill under the pointer and its ring's color under keyboard focus
 const CURRENT_CLASS =
-	"bg-primary/10 font-medium text-foreground ring-1 ring-primary ring-inset hover:bg-primary/10 focus-visible:ring-primary dark:hover:bg-primary/10";
+	"bg-accent font-medium text-foreground ring-1 ring-ring ring-inset hover:bg-accent focus-visible:ring-ring";
 
 const folderPlace = (folder: MailFolder): string => `folder:${folder.id}`;
 /** What to call a folder away from its tree: a nested one by its path, as the mailbox's own picker does. */
@@ -131,7 +129,22 @@ export function TopicContentsNav({
 	return (
 		<>
 			<div className="shrink-0 border-b p-3 md:hidden">
-				<Select value={place} onValueChange={onPlaceChange}>
+				<Select
+					value={place}
+					items={[
+						...groups.flatMap(({ places }) =>
+							places.map((entry) => ({
+								value: entry.id,
+								label: entry.label,
+							})),
+						),
+						...(mailbox?.folders ?? []).map((folder) => ({
+							value: folderPlace(folder),
+							label: folderLabel(folder),
+						})),
+					]}
+					onValueChange={onPlaceChange}
+				>
 					<SelectTrigger
 						aria-label="What to list"
 						className="w-full pointer-coarse:min-h-11"

@@ -52,7 +52,10 @@
 		"minimize": "Minimize",
 		"maximize": "Maximize",
 		"close": "Close",
-		"roomActions": "Room actions"
+		"roomActions": "Room actions",
+		"pinSidebar": "Pin sidebar",
+		"unpinSidebar": "Unpin sidebar",
+		"help": "Help"
 	},
 	"toasts": {
 		"failedToPin": "Could not add the room to favorites",
@@ -146,5 +149,6 @@
 		"allAgents": "All agents",
 		"results": "Results",
 		"matchedMessage": "Matched in messages"
-	}
+	},
+	"navigationTitle": "Navigation"
 }

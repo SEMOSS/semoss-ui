@@ -1,6 +1,6 @@
 import { ListChecks } from "lucide-react";
 import { createElement, useContext } from "react";
-import { P } from "@semoss/ui/next";
+import { P } from "@semoss/ui/typography";
 import type { WorkbenchPanelConfig } from "@semoss/workbench";
 import { TaskContextView } from "@/features/collaboration/components/task-context";
 import { ROOM_TASK_PANEL_TYPE } from "@/features/room-connectors/room-connectors.constants";
@@ -13,7 +13,7 @@ function RoomTaskPanel() {
 	const email = useContext(RoomEmailContext);
 	if (!ctx?.task)
 		return (
-			<P className="p-4 text-muted-foreground text-sm">
+			<P className="text-muted-foreground p-4 text-sm">
 				{ctx?.loading ? "Loading..." : "This room has no work item."}
 			</P>
 		);
@@ -55,6 +55,7 @@ const ROOM_TASK_PANEL: WorkbenchPanelConfig = {
 	matches: () => true,
 };
 
+/** The workbench components of the task panel, by panel type. */
 export const ROOM_TASK_PANEL_COMPONENTS = {
 	[ROOM_TASK_PANEL_TYPE]: ROOM_TASK_PANEL,
 };

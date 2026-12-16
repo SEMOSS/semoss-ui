@@ -8,15 +8,11 @@ import {
 	useSession,
 	useSessionPixel,
 } from "@semoss/sdk/react";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	H2,
-	Muted,
-	toast,
-	useTheme,
-} from "@semoss/ui/next";
+import { PlatformThemeBanner, usePlatformTheme } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { toast } from "@semoss/ui/toast";
+import { H2, Muted } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { ROOM_PANEL_COMPONENTS } from "@/components/room/panels/room-panel.components";
 import { RoomGreeting } from "@/components/room/room-greeting";
@@ -49,7 +45,6 @@ import {
 	type NewRoomWorkbenchPanels,
 } from "@/features/workbench/use-workbench-panels";
 import { useChat } from "@/hooks/use-chat";
-import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
 import { RoomStore } from "@/stores/room/room.store";
 import { ROOM_PANEL_TYPES } from "@/stores/room/room-sidebar";
 import type { MCPConfig, Prompt, Workspace } from "@/types";
@@ -67,15 +62,8 @@ export const NewRoomPage = observer(() => {
 		"chat",
 		"chatConnectors",
 	]);
-	const theme = usePlaygroundTheme();
-	const { theme: colorMode } = useTheme();
-
-	const isDark =
-		colorMode === "dark" ||
-		(colorMode === "system" &&
-			window.matchMedia("(prefers-color-scheme: dark)").matches);
-
-	const landingSrc = isDark ? theme.images.landingDark : theme.images.landing;
+	const theme = usePlatformTheme<"playground">();
+	const landingSrc = theme.background.illustrations.landing;
 
 	const { chat } = useChat();
 	const navigate = useNavigate();
@@ -97,13 +85,13 @@ export const NewRoomPage = observer(() => {
 	const newRoom = useMemo(
 		() =>
 			new RoomStore({
-				theme: theme,
+				theme: theme.raw,
 				roomId: "temp",
 				panelComponents: ROOM_PANEL_COMPONENTS,
 				// no insight for Files to read until the draft prepares its room
 				includeFiles: false,
 			}),
-		[theme],
+		[theme.raw],
 	);
 	// Remember manual provenance when an agent also supplies the same resource.
 	const manualMcpRef = useRef(
@@ -123,21 +111,6 @@ export const NewRoomPage = observer(() => {
 		}
 		manualMcpRef.current = next;
 	}, [newRoom.options.mcp]);
-	const bannerRef = useRef<HTMLDivElement>(null);
-
-	useEffect(() => {
-		if (!bannerRef.current) return;
-		// The url stripping here is primarily due to a BE theme bug where single quote apostrophes get serial added when saving
-		const urls = (theme.banner ?? "").match(/https?:\/\/[^\s'"<>]+/g) ?? [];
-		bannerRef.current
-			.querySelectorAll("a")
-			.forEach((a: HTMLAnchorElement, i: number) => {
-				a.target = "_blank";
-				a.rel = "noopener noreferrer";
-				if (urls[i]) a.setAttribute("href", urls[i]);
-			});
-	}, [theme.banner]);
-
 	const [isLoading, setIsLoading] = useState(false);
 	const submittedRef = useRef(false);
 	const greetingRoomStartedForRef = useRef<string>("");
@@ -148,12 +121,12 @@ export const NewRoomPage = observer(() => {
 	const [initialChat] = useState(() => {
 		const session = readSessionNewChat(lastLogin);
 		const preferences = readNewChatPreferences(userMeta);
-		const deployment = readDeploymentNewChatDefaults(theme);
+		const deployment = readDeploymentNewChatDefaults(theme.raw);
 		const initialMode = resolveNewChatMode(
 			session,
 			preferences,
 			deployment,
-			newChatModes(theme.featureFlags),
+			newChatModes(theme.chat.agentMode),
 		);
 		return {
 			mode: initialMode,
@@ -173,12 +146,11 @@ export const NewRoomPage = observer(() => {
 	// The agent the defaults picked: one the user can no longer open is
 	// dropped quietly, for Default Agent, rather than shown as an error.
 	const defaultAgentIdRef = useRef(initialChat.agentId);
-	// With modeFollowsAgent the agent picker decides the mode: a saved agent
-	// or Default Agent runs in agent mode, No Agent in chat mode. agentModeOnly
-	// is the same without No Agent, so every chat runs in agent mode.
-	const agentModeOnly = isAgentModeOnly(theme.featureFlags);
-	const modeFollowsAgent =
-		!agentModeOnly && !!theme.featureFlags?.modeFollowsAgent;
+	// With followsAgent the agent picker decides the mode: a saved agent or
+	// Default Agent runs in agent mode, No Agent in chat mode. agentOnly is the
+	// same without No Agent, so every chat runs in agent mode.
+	const agentModeOnly = isAgentModeOnly(theme.chat.agentMode);
+	const modeFollowsAgent = theme.chat.agentMode === "followsAgent";
 	const mode: "chat" | "agent" =
 		agentModeOnly || (modeFollowsAgent && selectedWorkspaceId)
 			? "agent"
@@ -269,17 +241,19 @@ export const NewRoomPage = observer(() => {
 	}, [newRoom]);
 
 	// On initial load, set the default options from the theme
+	// keyed on the saved theme, so switching light and dark keeps the draft's options
 	useEffect(() => {
+		const { chat, featureFlags } = theme.raw;
 		newRoom.setOptions({
 			instructions: "",
-			mcp: [...(theme.defaultTools || [])],
+			mcp: [...(chat.defaultTools || [])],
 			workspace: undefined,
 			predefinedPrompts: [],
-			temperature: theme.featureFlags?.enableTemperature
-				? (theme.defaultRoomSettings?.temperature ?? 0)
+			temperature: featureFlags.enableTemperature
+				? (chat.defaults?.temperature ?? 0)
 				: undefined,
 		});
-	}, [newRoom, theme]);
+	}, [newRoom, theme.raw]);
 
 	/**
 	 * Options shared by every room-creation path: current MCPs, the agent
@@ -302,11 +276,12 @@ export const NewRoomPage = observer(() => {
 		try {
 			await room.connectors.adopt(newRoom.connectors);
 		} catch (error) {
-			toast.error(
-				t("chatConnectors:connectors.adoptError", {
+			toast.add({
+				type: "error",
+				title: t("chatConnectors:connectors.adoptError", {
 					message: getErrorMessage(error, ""),
 				}),
-			);
+			});
 		}
 	};
 
@@ -326,11 +301,17 @@ export const NewRoomPage = observer(() => {
 			(sdkError.code === 403 || sdkError.code === 302)
 		) {
 			// User is unauthorized, likely due to expired session. Prompt them to log in again.
-			toast.error(t("chat:gracefulErrors.inactivity"));
+			toast.add({
+				type: "error",
+				title: t("chat:gracefulErrors.inactivity"),
+			});
 			return;
 		}
 
-		toast.error(t("room:errors.createRoom", { message: sdkError.message }));
+		toast.add({
+			type: "error",
+			title: t("room:errors.createRoom", { message: sdkError.message }),
+		});
 	};
 
 	/**
@@ -387,7 +368,10 @@ export const NewRoomPage = observer(() => {
 						});
 					} catch (e) {
 						if ((e as Error)?.name === "UploadError") {
-							toast.error(t("room:errors.fileInUse"));
+							toast.add({
+								type: "error",
+								title: t("room:errors.fileInUse"),
+							});
 						}
 						chat.removeOptimisticRoom(preparedRoom.roomId);
 					}
@@ -778,21 +762,7 @@ export const NewRoomPage = observer(() => {
 
 	return (
 		<div className="flex h-full w-full flex-col overflow-hidden">
-			{theme.banner ? (
-				<div
-					ref={bannerRef}
-					className="w-full shrink-0 px-4 py-2 text-center text-sm [&_a]:underline"
-					style={{
-						backgroundColor:
-							theme.bannerBackgroundColor || "var(--primary)",
-						color:
-							theme.bannerTextColor ||
-							"var(--primary-foreground)",
-					}}
-					// biome-ignore lint/security/noDangerouslySetInnerHtml: read from theme db we control
-					dangerouslySetInnerHTML={{ __html: theme.banner }}
-				/>
-			) : null}
+			<PlatformThemeBanner banner={theme.html.banner} />
 			<div className="min-h-0 flex-1">
 				<RoomLayout
 					isWorkbenchOpen={workbenchRoom.sidebar.isOpen}
@@ -882,24 +852,24 @@ export const NewRoomPage = observer(() => {
 							<img
 								src={landingSrc}
 								alt=""
-								className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+								className="pointer-events-none absolute inset-0 h-full w-full object-cover select-none"
 							/>
 						)}
-						<DropHighlight className="flex h-full flex-col items-center overflow-auto px-4 py-8 sm:px-6">
-							<div className="relative z-10 mx-auto my-auto flex w-full max-w-3xl flex-col gap-6 py-6">
-								{theme.landing ? (
+						<DropHighlight className="relative flex h-full flex-col items-center gap-5 overflow-auto px-4 pt-8 pb-16 sm:px-6 lg:px-24">
+							<div className="relative z-10 mx-auto my-auto flex w-full max-w-204 flex-col gap-5 py-6">
+								{theme.html.landing ? (
 									<div
 										className="mx-auto flex max-w-xl"
 										// biome-ignore lint/security/noDangerouslySetInnerHtml: read from theme db we control
 										dangerouslySetInnerHTML={{
 											__html:
-												theme?.altLandingKey &&
+												theme.home.altLandingKey &&
 												searchParams.has(
-													theme.altLandingKey,
+													theme.home.altLandingKey,
 												) &&
-												theme.altLanding
-													? theme.altLanding
-													: theme.landing,
+												theme.html.altLanding
+													? theme.html.altLanding
+													: theme.html.landing,
 										}}
 									/>
 								) : (
@@ -909,9 +879,9 @@ export const NewRoomPage = observer(() => {
 												name: userName,
 											})}
 										</H2>
-										{theme.description ? (
+										{theme.html.description ? (
 											<Muted className="text-center">
-												{theme.description}
+												{theme.html.description}
 											</Muted>
 										) : null}
 									</div>
@@ -937,64 +907,67 @@ export const NewRoomPage = observer(() => {
 										</Button>
 									</Alert>
 								)}
-								<RoomInput
-									predefinedPrompts={
-										newRoom.options.predefinedPrompts
-									}
-									className="max-h-72"
-									isLoading={isLoading || isPreparing}
-									isSubmitDisabled={agentOptionsPending}
-									initialValue={initialPrompt}
-									model={chat.models.selected}
-									room={newRoom}
-									setModel={(m) => {
-										chat.setSelectedModel(m);
-									}}
-									options={newRoom.options}
-									onMcpChange={(mcp) =>
-										newRoom.setOptions({
-											...newRoom.options,
-											mcp,
-										})
-									}
-									onWorkspaceChange={handleAgentChange}
-									onPrompt={createRoom}
-									excludeCommandIds={
-										canChooseAgentMode(theme.featureFlags)
-											? []
-											: ["agent-harness", "chat-mode"]
-									}
-									onSwitchToAgentHarness={() =>
-										setChosenMode("agent")
-									}
-									onExitAgentHarness={handleSelectChat}
-									onDefaultAgentChange={
-										modeFollowsAgent
-											? handleDefaultAgentChange
-											: undefined
-									}
-									// The new-room flow has no cancellable turn, so
-									// it's only ever busy (spinner) or idle (send).
-									sendState={
-										isLoading || isPreparing
-											? "loading"
-											: "send"
-									}
-									workbenchPanels={{
-										room: workbenchRoom,
-										newRoomPanels: newRoomPanels,
-									}}
-								/>
-								{newRoom.options.predefinedPrompts.length >
-								0 ? (
-									<div className="mx-auto flex w-full flex-col items-center gap-3">
+								{/* the board sets the prompt chips 12px under the composer, closer than the page's 20px rhythm */}
+								<div className="flex flex-col gap-3">
+									<RoomInput
+										predefinedPrompts={
+											newRoom.options.predefinedPrompts
+										}
+										className="max-h-72"
+										isLoading={isLoading || isPreparing}
+										isSubmitDisabled={agentOptionsPending}
+										initialValue={initialPrompt}
+										model={chat.models.selected}
+										room={newRoom}
+										setModel={(m) => {
+											chat.setSelectedModel(m);
+										}}
+										options={newRoom.options}
+										onMcpChange={(mcp) =>
+											newRoom.setOptions({
+												...newRoom.options,
+												mcp,
+											})
+										}
+										onWorkspaceChange={handleAgentChange}
+										onPrompt={createRoom}
+										excludeCommandIds={
+											canChooseAgentMode(
+												theme.chat.agentMode,
+											)
+												? []
+												: ["agent-harness", "chat-mode"]
+										}
+										onSwitchToAgentHarness={() =>
+											setChosenMode("agent")
+										}
+										onExitAgentHarness={handleSelectChat}
+										onDefaultAgentChange={
+											modeFollowsAgent
+												? handleDefaultAgentChange
+												: undefined
+										}
+										// The new-room flow has no cancellable turn, so
+										// it's only ever busy (spinner) or idle (send).
+										sendState={
+											isLoading || isPreparing
+												? "loading"
+												: "send"
+										}
+										workbenchPanels={{
+											room: workbenchRoom,
+											newRoomPanels: newRoomPanels,
+										}}
+									/>
+									{newRoom.options.predefinedPrompts.length >
+									0 ? (
 										<div className="flex w-full flex-wrap justify-center gap-2">
 											{previewPrompts.map((prompt) => {
 												return (
 													<Button
 														key={prompt.id}
 														variant="outline"
-														className="h-auto min-h-10 max-w-full gap-2 whitespace-normal rounded-xl px-4 py-2 text-start"
+														className="max-w-full"
 														disabled={
 															isLoading ||
 															isPreparing
@@ -1011,8 +984,8 @@ export const NewRoomPage = observer(() => {
 												);
 											})}
 										</div>
-									</div>
-								) : null}
+									) : null}
+								</div>
 							</div>
 						</DropHighlight>
 					</FileDragProvider>

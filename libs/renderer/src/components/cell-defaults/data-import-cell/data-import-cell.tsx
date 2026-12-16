@@ -1,19 +1,20 @@
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: TODO
 import { Pencil } from "lucide-react";
 import { observer } from "mobx-react-lite";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DATA_FRAME_TYPES } from "@semoss/sdk";
 import { usePixel } from "@semoss/sdk/react";
-import { EngineSubtypeIcon, MonacoEditor } from "@semoss/shared";
+import { EngineSubtypeIcon } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { CodeEditor, type CodeEditorMenuItem } from "@semoss/ui/code-editor";
+import { Input } from "@semoss/ui/input";
 import {
-	Button,
-	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { useBlocks } from "../../../hooks";
 import {
 	ActionMessages,
@@ -24,14 +25,6 @@ import { DataImportFormModal } from "../../shared/data-import-form-modal";
 
 const EDITOR_LINE_HEIGHT = 19;
 const EDITOR_MAX_HEIGHT = 500;
-const NOTEBOOK_PIXEL_THEME_LIGHT = "notebook-pixel-theme-light";
-const NOTEBOOK_PIXEL_THEME_DARK = "notebook-pixel-theme-dark";
-
-const getNotebookPixelTheme = () =>
-	typeof document !== "undefined" &&
-	document.documentElement.classList.contains("dark")
-		? NOTEBOOK_PIXEL_THEME_DARK
-		: NOTEBOOK_PIXEL_THEME_LIGHT;
 
 interface JoinObject {
 	id: string;
@@ -62,8 +55,8 @@ export const DataImportCell: CellComponent<DataImportCellDef> = observer(
 	(props) => {
 		// biome-ignore lint/suspicious/noExplicitAny: external API type
 		const editorRef = useRef<any>(null);
+		const [editorHeight, setEditorHeight] = useState(EDITOR_LINE_HEIGHT);
 		// biome-ignore lint/suspicious/noExplicitAny: external API type
-		const monacoRef = useRef<any>(null);
 		const [showStyledView, setShowStyledView] = useState(true);
 		const { cell, isExpanded } = props;
 		const { state } = useBlocks();
@@ -154,35 +147,50 @@ export const DataImportCell: CellComponent<DataImportCellDef> = observer(
 			}
 		}, [myDbs.status, myDbs.data]);
 
-		// biome-ignore lint/suspicious/noExplicitAny: external API type
-		const handleEditorMount = (editor: any, monaco: any) => {
-			editorRef.current = editor;
-			monacoRef.current = monaco;
-			let ignoreResize = false;
-			editor.onDidContentSizeChange(() => {
-				try {
-					if (ignoreResize) return;
-					ignoreResize = true;
-					resizeEditor();
-				} finally {
-					ignoreResize = false;
-				}
-			});
+		const resizeEditor = () => {
+			const editor = editorRef.current;
+			if (!editor) return;
+			setEditorHeight(
+				(isExpanded
+					? Math.min(editor.getContentHeight(), EDITOR_MAX_HEIGHT)
+					: 0) + EDITOR_LINE_HEIGHT,
+			);
+		};
 
-			editor.addAction({
+		// biome-ignore lint/suspicious/noExplicitAny: Monaco editor type
+		const handleEditorRef = (editor: any) => {
+			if (!editor) return;
+			editorRef.current = editor;
+			editor.onDidContentSizeChange(() => resizeEditor());
+			resizeEditor();
+		};
+
+		// biome-ignore lint/correctness/useExhaustiveDependencies: resize only when the cell expands or collapses
+		useEffect(() => {
+			resizeEditor();
+		}, [isExpanded]);
+
+		const editorMenuItems: CodeEditorMenuItem[] = [
+			{
 				id: "run",
 				label: "Run",
-				keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter],
-				// biome-ignore lint/suspicious/noExplicitAny: external API type
-				run: (editor: any) => {
-					const newValue = editor.getValue();
+				keybindings: (monaco) => {
+					// Pixel is a SEMOSS-only language: register it, then switch the model over.
+					monaco.languages.register({ id: "pixel" });
+					const model = editorRef.current?.getModel();
+					if (model && model.getLanguageId() !== "pixel") {
+						monaco.editor.setModelLanguage(model, "pixel");
+					}
+					return [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter];
+				},
+				onSelect: (editor) => {
 					state.dispatch({
 						message: ActionMessages.UPDATE_CELL,
 						payload: {
 							path: "parameters.selectQuery",
 							queryId: cell.query.id,
 							cellId: cell.id,
-							value: newValue,
+							value: editor.getValue(),
 						},
 					});
 					state.dispatch({
@@ -190,62 +198,8 @@ export const DataImportCell: CellComponent<DataImportCellDef> = observer(
 						payload: { queryId: cell.query.id, cellId: cell.id },
 					});
 				},
-			});
-
-			monaco.editor.defineTheme(NOTEBOOK_PIXEL_THEME_LIGHT, {
-				base: "vs",
-				inherit: true,
-				rules: [],
-				colors: { "editor.background": "#FAFAFA" },
-			});
-			monaco.editor.defineTheme(NOTEBOOK_PIXEL_THEME_DARK, {
-				base: "vs-dark",
-				inherit: true,
-				rules: [],
-				colors: { "editor.background": "#171717" },
-			});
-			monaco.editor.setTheme(getNotebookPixelTheme());
-			resizeEditor();
-		};
-
-		useEffect(() => {
-			const root =
-				typeof document !== "undefined"
-					? document.documentElement
-					: null;
-			if (!root) return;
-
-			const applyTheme = () => {
-				const monaco = monacoRef.current;
-				if (!monaco) return;
-				monaco.editor.setTheme(getNotebookPixelTheme());
-			};
-
-			applyTheme();
-			const observer = new MutationObserver(applyTheme);
-			observer.observe(root, {
-				attributes: true,
-				attributeFilter: ["class"],
-			});
-
-			return () => observer.disconnect();
-		}, []);
-
-		const resizeEditor = () => {
-			if (!editorRef.current) return;
-			let height = 0;
-			if (isExpanded) {
-				height = Math.min(
-					editorRef.current.getContentHeight(),
-					EDITOR_MAX_HEIGHT,
-				);
-			}
-			height += EDITOR_LINE_HEIGHT;
-			editorRef.current.layout({
-				width: editorRef.current.getContainerDomNode().clientWidth,
-				height,
-			});
-		};
+			},
+		];
 
 		const handleEditorChange = (newValue: string | undefined) => {
 			if (cell.isLoading || !newValue) return;
@@ -342,7 +296,7 @@ export const DataImportCell: CellComponent<DataImportCellDef> = observer(
 													<span className="truncate text-sm">
 														{selectedDatabase.name}
 													</span>
-													<span className="truncate text-muted-foreground text-xs">
+													<span className="text-muted-foreground truncate text-xs">
 														{selectedDatabase.id}
 													</span>
 												</div>
@@ -375,7 +329,7 @@ export const DataImportCell: CellComponent<DataImportCellDef> = observer(
 								<span className="text-muted-foreground text-xs">
 									Generated Query
 								</span>
-								<pre className="max-h-[200px] overflow-auto whitespace-pre-wrap break-words rounded-md border bg-muted/30 px-3 py-2 font-mono text-xs">
+								<pre className="bg-muted/30 max-h-[200px] overflow-auto rounded-md border px-3 py-2 font-mono text-xs break-words whitespace-pre-wrap">
 									{generatedQuery.status === "SUCCESS"
 										? typeof generatedQuery.data ===
 											"string"
@@ -394,9 +348,10 @@ export const DataImportCell: CellComponent<DataImportCellDef> = observer(
 					</div>
 				) : (
 					<div>
-						<Suspense fallback={<>...</>}>
-							<MonacoEditor
-								defaultValue={
+						<div style={{ height: editorHeight }}>
+							<CodeEditor
+								ref={handleEditorRef}
+								code={
 									cell.parameters.selectQuery
 										.slice(0, -1)
 										.replace(
@@ -405,36 +360,44 @@ export const DataImportCell: CellComponent<DataImportCellDef> = observer(
 										) +
 									` | Import ( frame = [ CreateFrame ( frameType = [ "${cell.parameters.frameType}" ] , override = [ true ] ) .as ( [ "${cell.parameters.frameVariableName}" ] ) ] ) ; Frame ( frame = [ "${cell.parameters.frameVariableName}" ] ) | QueryAll ( ) | Limit ( 20 ) | CollectAll ( ) ;`
 								}
+								disabled
 								language="pixel"
+								menuItems={editorMenuItems}
 								options={{
+									minimap: { enabled: false },
 									scrollbar: {
 										alwaysConsumeMouseWheel: false,
 									},
 									lineHeight: EDITOR_LINE_HEIGHT,
-									scrollBeyondLastLine: false,
+
 									overviewRulerBorder: false,
-									minimap: { enabled: false },
+
 									lineNumbersMinChars: 2,
-									automaticLayout: true,
+
 									glyphMargin: false,
 									lineNumbers: "on",
-									readOnly: true,
+
 									folding: false,
 								}}
 								onChange={handleEditorChange}
-								onMount={handleEditorMount}
 							/>
-						</Suspense>
+						</div>
 					</div>
 				)}
 
 				{isExpanded && (
-					<div className="flex flex-row flex-wrap items-end gap-3 overflow-hidden rounded-md border bg-muted/30 px-3 py-2">
-						<div className="flex min-w-[110px] max-w-[170px] flex-1 flex-col gap-1">
+					<div className="bg-muted/30 flex flex-row flex-wrap items-end gap-3 overflow-hidden rounded-md border px-3 py-2">
+						<div className="flex max-w-[170px] min-w-[110px] flex-1 flex-col gap-1">
 							<span className="text-muted-foreground text-xs">
 								Frame type
 							</span>
 							<Select
+								items={Object.values(DATA_FRAME_TYPES).map(
+									(frame) => ({
+										value: frame.value,
+										label: frame.display,
+									}),
+								)}
 								disabled={cell.isLoading}
 								value={cell.parameters.frameType}
 								onValueChange={(val) =>
@@ -448,7 +411,7 @@ export const DataImportCell: CellComponent<DataImportCellDef> = observer(
 									{Object.values(DATA_FRAME_TYPES).map(
 										(frame, i) => (
 											<SelectItem
-												key={`${i}-${cell.id}-${frame.value}`}
+												key={`${cell.id}-${frame.value}`}
 												value={frame.value}
 											>
 												{frame.display}
@@ -458,7 +421,7 @@ export const DataImportCell: CellComponent<DataImportCellDef> = observer(
 								</SelectContent>
 							</Select>
 						</div>
-						<div className="flex min-w-[140px] max-w-[170px] flex-1 flex-col gap-1 overflow-hidden">
+						<div className="flex max-w-[170px] min-w-[140px] flex-1 flex-col gap-1 overflow-hidden">
 							<span className="text-muted-foreground text-xs">
 								Variable name
 							</span>
@@ -477,7 +440,7 @@ export const DataImportCell: CellComponent<DataImportCellDef> = observer(
 								}
 							/>
 						</div>
-						<div className="flex min-w-[100px] max-w-[170px] flex-1 flex-col gap-1 overflow-hidden">
+						<div className="flex max-w-[170px] min-w-[100px] flex-1 flex-col gap-1 overflow-hidden">
 							<span className="text-muted-foreground text-xs">
 								Data limit
 							</span>

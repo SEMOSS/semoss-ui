@@ -1,6 +1,8 @@
 import { DownloadIcon, FileTextIcon } from "lucide-react";
 import { type ComponentProps, useContext, useId, useState } from "react";
-import { Button, cn, toast } from "@semoss/ui/next";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import { toast } from "@semoss/ui/toast";
+import { cn } from "@semoss/ui/utils";
 import { ToolWorkbenchContext } from "@/features/tools/tool-workbench.context";
 import { downloadRoomFile } from "../utils/download-room-file";
 import {
@@ -34,11 +36,13 @@ function RoomFileCard({
 		try {
 			await downloadRoomFile(insightId, file.path);
 		} catch (cause) {
-			toast.error(
-				cause instanceof Error
-					? cause.message
-					: "Could not download this file.",
-			);
+			toast.add({
+				type: "error",
+				title:
+					cause instanceof Error
+						? cause.message
+						: "Could not download this file.",
+			});
 		} finally {
 			setIsDownloading(false);
 		}
@@ -54,7 +58,7 @@ function RoomFileCard({
 				type="button"
 				data-testid="message-markdown-link-room-file"
 				variant="link"
-				className="h-auto min-w-0 p-0 text-left text-[length:inherit] leading-[inherit] break-all whitespace-normal"
+				className="h-auto min-w-0 p-0 text-left leading-[inherit] break-all whitespace-normal text-[length:inherit]"
 				title={title ?? `Open room file: ${file.name}`}
 				onClick={() => openFile(file.path, file.name)}
 			>
@@ -65,14 +69,14 @@ function RoomFileCard({
 				type="button"
 				data-testid="message-markdown-link-room-file-download"
 				variant="ghost"
-				size="icon"
-				className="size-6 shrink-0"
+				size="icon-xs"
+				className="shrink-0"
 				title={`Download ${file.name}`}
 				aria-label={`Download ${file.name}`}
 				disabled={isDownloading}
 				onClick={() => void download()}
 			>
-				<DownloadIcon aria-hidden="true" className="size-3.5" />
+				<DownloadIcon aria-hidden="true" />
 			</Button>
 		</span>
 	);
@@ -151,14 +155,17 @@ export function MessageMarkdownLink({
 	}
 	if (!href) return <span>{children}</span>;
 	return (
-		<Button
-			asChild
-			variant="link"
-			className={cn(LINK_CLASS_NAME, className)}
+		<a
+			{...props}
+			href={href}
+			target="_blank"
+			rel="noopener noreferrer"
+			className={cn(
+				buttonVariants({ variant: "link" }),
+				cn(LINK_CLASS_NAME, className),
+			)}
 		>
-			<a {...props} href={href} target="_blank" rel="noopener noreferrer">
-				{children}
-			</a>
-		</Button>
+			{children}
+		</a>
 	);
 }

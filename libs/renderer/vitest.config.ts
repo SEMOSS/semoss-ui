@@ -12,12 +12,7 @@ export default createViteConfig({
 	enableTailwind: false,
 	alias: [
 		{ find: "@/lib/utils", replacement: resolve(uiSrc, "lib/utils.ts") },
-		{ find: "@/next", replacement: resolve(uiSrc, "next") },
 		{ find: "@/hooks/use-mobile", replacement: resolve(uiSrc, "hooks") },
-		{
-			find: "@semoss/ui/next",
-			replacement: resolve(uiSrc, "next/index.ts"),
-		},
 		{ find: /^monaco-editor$/, replacement: monacoApi },
 	],
 	optimizeDeps: {
@@ -44,7 +39,7 @@ export default createViteConfig({
 		},
 		server: {
 			deps: {
-				external: ["@semoss/ui/next", "@semoss/sdk"],
+				external: ["@semoss/sdk"],
 			},
 		},
 	},

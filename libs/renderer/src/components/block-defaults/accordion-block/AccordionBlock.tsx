@@ -5,7 +5,7 @@ import {
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/accordion";
 import { useBlock } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 import { Slot } from "../../blocks";
@@ -44,15 +44,13 @@ export const AccordionBlock: BlockComponent = observer(({ id }) => {
 	return (
 		<Accordion
 			{...attrs}
-			type="single"
-			collapsible
 			style={{ ...data.style, overflow: "hidden" }}
 			className="m-0 rounded-xl p-0"
 		>
 			<AccordionItem value="item-1" className="border-0">
 				<AccordionTrigger
 					style={{ backgroundColor: data.triggerBgColor }}
-					className={`m-0 min-h-fit rounded-[inherit] p-0 data-[state=open]:rounded-bl-none data-[state=open]:rounded-br-none${data.showExpandIcon ? "" : "[&>svg]:hidden"}`}
+					className={`m-0 min-h-fit rounded-[inherit] p-0 data-panel-open:rounded-bl-none data-panel-open:rounded-br-none${data.showExpandIcon ? "" : "[&>svg]:hidden"}`}
 				>
 					<div className="w-full">
 						<Slot slot={slots.header} />

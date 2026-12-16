@@ -45,9 +45,9 @@ vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 }));
 
 const toastMock = vi.hoisted(() => vi.fn());
-vi.mock("@semoss/ui/next", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/ui/next")>()),
-	toast: toastMock,
+vi.mock("@semoss/ui/toast", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/ui/toast")>()),
+	toast: { add: toastMock },
 }));
 
 afterEach(() => {
@@ -131,13 +131,15 @@ it("offers Undo after Not mine and lists the step under Removed steps with a Put
 	await userEvent.click(
 		await screen.findByRole("button", { name: "More for: Book the room" }),
 	);
-	await userEvent.click(screen.getByRole("menuitem", { name: "Not mine" }));
+	await userEvent.click(
+		await screen.findByRole("menuitem", { name: "Not mine" }),
+	);
 	await waitFor(() => expect(toastMock).toHaveBeenCalled());
-	const options = toastMock.mock.calls[0][1] as {
-		action: { label: string; onClick: () => void };
+	const options = toastMock.mock.calls[0][0] as {
+		actionProps: { children: string; onClick: () => void };
 	};
-	expect(options.action.label).toBe("Undo");
-	options.action.onClick();
+	expect(options.actionProps.children).toBe("Undo");
+	options.actionProps.onClick();
 	await waitFor(() =>
 		expect(ran()).toContain(
 			'WorkUpdateStep(stepId=["s1"], status=["open"], note=[""]);',
@@ -180,8 +182,8 @@ it("offers Undo after the work item is marked done", async () => {
 	);
 	await waitFor(() => expect(toastMock).toHaveBeenCalled());
 	(
-		toastMock.mock.calls[0][1] as { action: { onClick: () => void } }
-	).action.onClick();
+		toastMock.mock.calls[0][0] as { actionProps: { onClick: () => void } }
+	).actionProps.onClick();
 	await waitFor(() =>
 		expect(ran()).toContain(
 			'WorkSaveWork(taskId=["t1"], status=["active"]);',

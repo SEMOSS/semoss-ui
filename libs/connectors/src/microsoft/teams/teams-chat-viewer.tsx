@@ -2,7 +2,7 @@ import { MessageCircleIcon, RefreshCwIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { ConnectorIconButton } from "../../components/connector-icon-button";
 import { ConnectorItemAvatar } from "../../components/connector-item-avatar";
 import { ConnectorItemRow } from "../../components/connector-item-row";

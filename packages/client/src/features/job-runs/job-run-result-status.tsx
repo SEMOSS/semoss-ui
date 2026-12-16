@@ -1,7 +1,8 @@
 import { CircleCheck, CircleX, SkipForward, Unplug } from "lucide-react";
 import type { ReactElement } from "react";
 import type { ScheduledJobRunResult } from "@semoss/sdk";
-import { cn, Spinner } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
+import { cn } from "@semoss/ui/utils";
 import { JOB_RUN_RESULT_LABELS } from "./job-run-metrics";
 
 /** How a run stands: how it ended, or that it is still going. */

@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { cn, Input } from "@semoss/ui/next";
+import { Input } from "@semoss/ui/input";
+import { cn } from "@semoss/ui/utils";
 
 interface RoomNameFieldProps {
 	/** The room's saved name, which the field starts from. */

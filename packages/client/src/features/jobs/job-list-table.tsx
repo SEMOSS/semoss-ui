@@ -1,21 +1,19 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 import type { ScheduledJob, ScheduledJobSort } from "@semoss/sdk";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Badge,
-	Button,
-	Checkbox,
-	cn,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { CopyableId } from "@/components/ui/copyable-id/copyable-id";
 import { getHumanReadableCronExpression } from "@/features/job-cron/job-cron";
 import { JobLastRun } from "@/features/job-status/job-last-run";
@@ -233,37 +231,35 @@ export const JobListTable = ({
 						</div>
 						{job.tags.length > 0 ? (
 							<Tooltip>
-								<TooltipTrigger asChild>
-									{/* a button, so every tag in full shows from the keyboard too */}
-									<button
-										type="button"
-										aria-label={`Tags: ${job.tags.join(", ")}`}
-										className="focus-visible:ring-ring flex min-w-0 grow basis-32 cursor-default flex-wrap gap-1 rounded-sm text-left focus-visible:ring-2 focus-visible:outline-none"
-									>
-										{job.tags
-											.slice(0, SHOWN_TAG_COUNT)
-											.map((tag) => (
-												<Badge
-													key={tag}
-													variant="secondary"
-													className="max-w-full"
-													style={getTagBadgeStyle(
-														tag,
-													)}
-												>
-													<span className="truncate">
-														{tag}
-													</span>
-												</Badge>
-											))}
-										{job.tags.length > SHOWN_TAG_COUNT ? (
-											<Badge variant="outline">
-												+
-												{job.tags.length -
-													SHOWN_TAG_COUNT}
+								{/* a button, so every tag in full shows from the keyboard too */}
+								<TooltipTrigger
+									render={
+										<button
+											type="button"
+											aria-label={`Tags: ${job.tags.join(", ")}`}
+											className="focus-visible:ring-ring flex min-w-0 grow basis-32 cursor-default flex-wrap gap-1 rounded-sm text-left focus-visible:ring-2 focus-visible:outline-none"
+										/>
+									}
+								>
+									{job.tags
+										.slice(0, SHOWN_TAG_COUNT)
+										.map((tag) => (
+											<Badge
+												key={tag}
+												variant="secondary"
+												className="max-w-full"
+												style={getTagBadgeStyle(tag)}
+											>
+												<span className="truncate">
+													{tag}
+												</span>
 											</Badge>
-										) : null}
-									</button>
+										))}
+									{job.tags.length > SHOWN_TAG_COUNT ? (
+										<Badge variant="outline">
+											+{job.tags.length - SHOWN_TAG_COUNT}
+										</Badge>
+									) : null}
 								</TooltipTrigger>
 								<TooltipContent className="max-w-xs break-words">
 									{job.tags.join(", ")}
@@ -320,7 +316,10 @@ export const JobListTable = ({
 					<TableHead className="w-10 pl-4">
 						<Checkbox
 							aria-label="Select every job on this page"
-							checked={getCheckedState(jobs)}
+							checked={getCheckedState(jobs) === true}
+							indeterminate={
+								getCheckedState(jobs) === "indeterminate"
+							}
 							onCheckedChange={(checked) =>
 								onToggleJobsSelected(jobs, checked === true)
 							}

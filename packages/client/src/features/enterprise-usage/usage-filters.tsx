@@ -1,21 +1,22 @@
 import { useId } from "react";
+import { Button } from "@semoss/ui/button";
+import { Field, FieldLabel } from "@semoss/ui/field";
 import {
-	Button,
-	Field,
-	FieldLabel,
 	Form,
 	FormField,
 	FormInput,
-	Muted,
+	useForm,
+	z,
+	zodResolver,
+} from "@semoss/ui/form";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Muted } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	defaultUsageFilters,
@@ -86,6 +87,12 @@ export function UsageFilters({ filters, onApply }: UsageFiltersProps) {
 							</FieldLabel>
 							<Select
 								value={field.value}
+								items={[
+									{ value: "7", label: "Last 7 Days" },
+									{ value: "30", label: "Last 30 Days" },
+									{ value: "90", label: "Last 90 Days" },
+									{ value: "custom", label: "Custom" },
+								]}
 								onValueChange={(value) => {
 									field.onChange(value);
 									if (value !== "custom") {
@@ -170,7 +177,7 @@ export function UsageFilters({ filters, onApply }: UsageFiltersProps) {
 				>
 					Reset Filters
 				</Button>
-				<output className="text-primary text-xs">
+				<output className="text-muted-foreground text-xs">
 					{hasChanges ? "Unapplied Changes" : ""}
 				</output>
 			</div>

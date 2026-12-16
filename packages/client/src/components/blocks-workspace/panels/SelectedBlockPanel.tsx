@@ -10,20 +10,13 @@ import {
 import { observer } from "mobx-react-lite";
 import { createElement, useEffect, useMemo, useState } from "react";
 import { ActionMessages, INPUT_BLOCK_TYPES, useBlocks } from "@semoss/renderer";
-import {
-	Button,
-	H3,
-	Input,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	Textarea,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { Textarea } from "@semoss/ui/textarea";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H3 } from "@semoss/ui/typography";
 import VariationIcon from "@/assets/img/VariationLogo.svg";
 import { SelectedMenuSection } from "@/components/designer/SelectedMenuSection";
 import { AddVariableModal } from "@/components/notebook/AddVariableModal";
@@ -171,9 +164,9 @@ export const SelectedBlockPanel = observer(() => {
 		try {
 			await navigator.clipboard.writeText(text);
 
-			toast.success("Successfully copied ID");
+			toast.add({ title: "Successfully copied ID", type: "success" });
 		} catch (_e) {
-			toast.error("Unable to copy ID");
+			toast.add({ title: "Unable to copy ID", type: "error" });
 		}
 	};
 
@@ -237,46 +230,50 @@ export const SelectedBlockPanel = observer(() => {
 								className="size-4 shrink-0"
 								alt=""
 							/>
-							<H3 className="min-w-0 break-words font-bold text-foreground text-sm capitalize">
+							<H3 className="text-foreground min-w-0 text-sm font-semibold break-words capitalize">
 								{getBlockDisplay()}
 							</H3>
 						</div>
 						<div className="flex shrink-0 items-center">
 							{variableName ? (
-								<Tooltip disableHoverableContent={false}>
-									<TooltipTrigger asChild>
-										<Button
-											aria-label={`Copy {{${variableName}}}`}
-											variant="ghost"
-											size="icon-sm"
-											onClick={() =>
-												copy(`{{${variableName}}}`)
-											}
-										>
-											<Copy
-												className="size-4"
-												aria-hidden="true"
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												aria-label={`Copy {{${variableName}}}`}
+												variant="ghost"
+												size="icon-sm"
+												onClick={() =>
+													copy(`{{${variableName}}}`)
+												}
 											/>
-										</Button>
+										}
+									>
+										<Copy
+											className="size-4"
+											aria-hidden="true"
+										/>
 									</TooltipTrigger>
 									<TooltipContent>{`Copy {{${variableName}}}`}</TooltipContent>
 								</Tooltip>
 							) : canVariabilize ? (
-								<Tooltip disableHoverableContent={false}>
-									<TooltipTrigger asChild>
-										<Button
-											aria-label="Add variable"
-											variant="ghost"
-											size="icon-sm"
-											onClick={() =>
-												setAddVariableModal(true)
-											}
-										>
-											<BookmarkPlus
-												className="size-4"
-												aria-hidden="true"
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												aria-label="Add variable"
+												variant="ghost"
+												size="icon-sm"
+												onClick={() =>
+													setAddVariableModal(true)
+												}
 											/>
-										</Button>
+										}
+									>
+										<BookmarkPlus
+											className="size-4"
+											aria-hidden="true"
+										/>
 									</TooltipTrigger>
 									<TooltipContent>
 										Add variable
@@ -286,64 +283,67 @@ export const SelectedBlockPanel = observer(() => {
 							{!menu && (
 								<>
 									{settingSection === "1" && (
-										<Tooltip
-											disableHoverableContent={false}
-										>
-											<TooltipTrigger asChild>
-												<Button
-													variant="ghost"
-													size="icon-sm"
-													aria-label="Edit style JSON"
-													aria-pressed={
-														showJsonEditor
-													}
-													onClick={() =>
-														setShowJsonEditor(
-															(value) => !value,
-														)
-													}
-												>
-													<Braces
-														className="size-4"
-														aria-hidden="true"
+										<Tooltip>
+											<TooltipTrigger
+												render={
+													<Button
+														variant="ghost"
+														size="icon-sm"
+														aria-label="Edit style JSON"
+														aria-pressed={
+															showJsonEditor
+														}
+														onClick={() =>
+															setShowJsonEditor(
+																(value) =>
+																	!value,
+															)
+														}
 													/>
-												</Button>
+												}
+											>
+												<Braces
+													className="size-4"
+													aria-hidden="true"
+												/>
 											</TooltipTrigger>
 											<TooltipContent>
 												Edit style JSON
 											</TooltipContent>
 										</Tooltip>
 									)}
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<Button
-												aria-label={
-													showSearch
-														? "Hide settings search"
-														: "Search settings"
-												}
-												aria-expanded={showSearch}
-												variant="ghost"
-												size="icon-sm"
-												onClick={() => {
-													setShowSearch(
-														(value) => !value,
-													);
-													setSearch("");
-												}}
-											>
-												{showSearch ? (
-													<SearchX
-														className="size-4"
-														aria-hidden="true"
-													/>
-												) : (
-													<Search
-														className="size-4"
-														aria-hidden="true"
-													/>
-												)}
-											</Button>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<Button
+													aria-label={
+														showSearch
+															? "Hide settings search"
+															: "Search settings"
+													}
+													aria-expanded={showSearch}
+													variant="ghost"
+													size="icon-sm"
+													onClick={() => {
+														setShowSearch(
+															(value) => !value,
+														);
+														setSearch("");
+													}}
+												/>
+											}
+										>
+											{showSearch ? (
+												<SearchX
+													className="size-4"
+													aria-hidden="true"
+												/>
+											) : (
+												<Search
+													className="size-4"
+													aria-hidden="true"
+												/>
+											)}
 										</TooltipTrigger>
 										<TooltipContent>
 											{showSearch
@@ -479,16 +479,18 @@ export const SelectedBlockPanel = observer(() => {
 																	value: parsed,
 																},
 															});
-															toast.success(
-																"Style updated!",
-															);
+															toast.add({
+																title: "Style updated!",
+																type: "success",
+															});
 															setShowJsonEditor(
 																false,
 															);
 														} catch (_err) {
-															toast.error(
-																"Invalid JSON",
-															);
+															toast.add({
+																title: "Invalid JSON",
+																type: "error",
+															});
 														}
 													}}
 												>

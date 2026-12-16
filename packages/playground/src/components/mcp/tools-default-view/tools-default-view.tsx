@@ -3,16 +3,16 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { runMcpTool, usePixel } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { toast } from "@semoss/ui/toast";
 import { ToolInspector } from "@/features/tool-inspector/tool-inspector";
 import { decideAgentToolAction } from "@/stores/message/agent-harness";
 import { ResponseMessageStore } from "@/stores/message/response-message.store";
@@ -247,7 +247,10 @@ export const ToolsDefaultView = observer(
 				try {
 					await decideAgentToolAction(tool, "submit", data);
 				} catch (error) {
-					toast.error((error as Error).toString());
+					toast.add({
+						type: "error",
+						title: (error as Error).toString(),
+					});
 				} finally {
 					setIsSubmitting(false);
 				}
@@ -502,8 +505,7 @@ export const ToolsDefaultView = observer(
 							<p className="text-sm font-medium">
 								{t("extension.stepsTitle")}
 							</p>
-							{/* biome-ignore lint/nursery/useTailwindSortedClasses: order is correct */}
-							<ol className="ms-2 list-inside list-decimal space-y-2 text-sm text-muted-foreground">
+							<ol className="text-muted-foreground ms-2 list-inside list-decimal space-y-2 text-sm">
 								<li>{t("extension.step1")}</li>
 								<li>{t("extension.step2")}</li>
 								<li>{t("extension.step3")}</li>
