@@ -13,7 +13,7 @@ function transport(output: unknown, operationType: string[] = []) {
 }
 
 describe("openRoutineRoom", () => {
-	it.each(["inbox-daily-brief", "weekly-meeting-agendas"] as const)(
+	it.each(["inbox-daily-brief", "executive-email-assistant"] as const)(
 		"opens the displayed %s run through one Pixel call",
 		async (routineId) => {
 			const { actions, run } = transport({ roomId: "routine-chat" });
@@ -67,7 +67,7 @@ describe("openRoutineRoom", () => {
 		const { actions, run } = transport(null);
 		run.mockRejectedValueOnce(new Error("Connection interrupted"));
 		await expect(
-			openRoutineRoom(actions, "weekly-meeting-agendas", startedAt),
+			openRoutineRoom(actions, "executive-email-assistant", startedAt),
 		).rejects.toThrow("Connection interrupted");
 	});
 });

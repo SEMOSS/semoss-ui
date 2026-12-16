@@ -168,5 +168,29 @@
 			"newest": "Newest",
 			"edited": "Recently Edited"
 		}
+	},
+	"routineSchedule": {
+		"saveWhileOff": "You can still save the schedule while this routine is off.",
+		"pauseToEdit": "Pause this routine to save schedule changes while setup is incomplete."
+	},
+	"executiveEmail": {
+		"title": "Executive Email Assistant",
+		"description": "Reviews the last 24 hours of Outlook mail and checks Sent Items. It drafts replies in your style only for messages that still need your response.",
+		"enable": "Enable Executive Email Assistant",
+		"hint": "Changes save automatically. Replies stay in Outlook Drafts with the original thread. Nothing is sent.",
+		"unavailable": "Connect your inbox and check service availability before enabling this routine.",
+		"report": "Latest Report",
+		"empty": "Your first report will appear here",
+		"scheduled": "After each run, see which messages needed a reply, which drafts were saved and which messages were skipped.",
+		"disabled": "Choose a schedule and enable the assistant to start reviewing your inbox.",
+		"running": "Reviewing your inbox and preparing reply drafts.",
+		"failed": "The inbox review could not be completed"
+	},
+	"personaSearch": {
+		"description": "Describe what this persona should know. Search Outlook, Teams chats, OneDrive and Teams files, then choose which results to add.",
+		"signIn": "Sign in to Microsoft 365 to search your selected sources.",
+		"searching": "Searching your {{source}}",
+		"messageFrom": "Message from",
+		"lastChangedBy": "Last changed by"
 	}
 }

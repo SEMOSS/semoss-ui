@@ -56,6 +56,7 @@ import { RoomRunStatus } from "./room-run-status";
 import { ROOM_SETTINGS_PANEL_TYPE } from "./room-settings-panel";
 import { RoomTopics } from "./room-topics";
 import { sourceStarterPrompts } from "./source-starter-prompts";
+import { useRoomContextUsage } from "./use-room-context-usage";
 
 const ROOM_WORKSPACE_LAYOUT_ID = "collaboration-room-workspace-v1";
 const CONVERSATION_PANEL_ID = "collaboration-room-conversation";
@@ -158,6 +159,15 @@ export function RoomWorkspace({
 	// /remember saves a memory as the owner's own, with no model call
 	const memorySession = useOptionalCollaborationSession();
 	const workbench = useToolWorkbench();
+	// how full the model's window is, with /compact; only a saved room has a conversation to measure
+	const contextUsage = useRoomContextUsage({
+		actions: roomSession?.insight.actions,
+		roomId: roomSnapshot?.roomId || undefined,
+		modelId: roomSnapshot?.modelId ?? "",
+		isRunning,
+		base: roomSnapshot?.contextUsage,
+		onCompacted: roomSession?.refreshHistory,
+	});
 	const { returnToBrowser } = useRoomConnectors();
 	const {
 		isOpen: isToolWorkbenchOpen,
@@ -439,6 +449,11 @@ export function RoomWorkspace({
 										</Button>
 									</output>
 								)}
+								{contextUsage.isCompacting && (
+									<output className="text-muted-foreground block animate-pulse px-5 py-2 text-sm">
+										Compacting the conversation...
+									</output>
+								)}
 								{roomSnapshot?.submissionNotice && (
 									<output className="block px-5 py-2 text-sm">
 										{roomSnapshot.submissionNotice}
@@ -463,6 +478,13 @@ export function RoomWorkspace({
 								extraCommands={
 									memorySession
 										? REMEMBER_COMMANDS
+										: undefined
+								}
+								contextUsage={contextUsage.usage}
+								isCompacting={contextUsage.isCompacting}
+								onCompact={
+									roomSession
+										? contextUsage.compact
 										: undefined
 								}
 								actionsTriggerId={actionsTriggerId}
@@ -603,14 +625,14 @@ export function RoomWorkspace({
 								}
 								onKeyDown={handleSidebarResizeKeyDown}
 								className={cn(
-									"hidden bg-transparent transition-colors focus-visible:bg-border data-[resize-handle-state=drag]:bg-border data-[resize-handle-state=hover]:bg-border",
+									"focus-visible:bg-border data-[resize-handle-state=drag]:bg-border data-[resize-handle-state=hover]:bg-border hidden bg-transparent transition-colors",
 									isToolWorkbenchOpen &&
 										(!isSidebarOnly ||
 											Boolean(sidebarWidth)) &&
 										"md:flex",
 									// the library's hit-area slop is off while disabled, so widen the grip over the dock
 									isSidebarOnly &&
-										"z-10 cursor-ew-resize after:w-3 hover:bg-border",
+										"hover:bg-border z-10 cursor-ew-resize after:w-3",
 								)}
 							/>
 							<ResizablePanel
@@ -637,7 +659,7 @@ export function RoomWorkspace({
 								<aside
 									hidden={!isToolWorkbenchOpen}
 									aria-label="Tool workbench"
-									className="relative size-full min-h-0 bg-background"
+									className="bg-background relative size-full min-h-0"
 								>
 									<ToolWorkbench
 										isSidebarOnly={isSidebarOnly}

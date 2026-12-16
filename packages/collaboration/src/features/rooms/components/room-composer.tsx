@@ -25,6 +25,7 @@ import {
 	Mail,
 	MailPlus,
 	Mic,
+	Minimize2,
 	Paperclip,
 	Plus,
 	Send,
@@ -76,6 +77,7 @@ import {
 import { EmailEditorPlugin } from "@/features/email/email-editor-plugin";
 import { EmailFormatToolbar } from "@/features/email/email-format-toolbar";
 import { emailLink } from "@/features/email/email-html";
+import type { RoomContextUsage } from "../api/room-context";
 import type { ComposerSubmission, RoomSettings } from "../types/room";
 import {
 	$hasChatTable,
@@ -106,6 +108,7 @@ import {
 	RoomComposerSlashPlugin,
 	type RoomSlashCommand,
 } from "./room-composer-slash-plugin";
+import { RoomContextIndicator } from "./room-context-indicator";
 import { RoomPromptPicker } from "./room-prompt-picker";
 import { RoomSettingsDialog } from "./room-settings-dialog";
 import { SharedFilePicker, sharedFilesQuestion } from "./shared-file-picker";
@@ -136,6 +139,10 @@ interface RoomComposerProps {
 	attachmentSummary?: ReactNode;
 	/** Optional host shortcuts, retaining the built-in upload and optimize commands. */
 	extraCommands?: readonly RoomSlashCommand[];
+	/** How full the model's context window is; with onCompact, adds the usage ring and /compact. */
+	contextUsage?: RoomContextUsage | null;
+	isCompacting?: boolean;
+	onCompact?: () => void;
 	/** Saved prompts already available to this conversation. */
 	prompts?: readonly ComposerPrompt[];
 	/** Files the agent holds, listed under + so one can be asked about. Picking one fills the editor; it never submits. */
@@ -308,6 +315,9 @@ export function RoomComposer({
 	attachmentContent,
 	attachmentSummary,
 	extraCommands = EMPTY_COMMANDS,
+	contextUsage,
+	isCompacting = false,
+	onCompact,
 	prompts = EMPTY_PROMPTS,
 	starterPrompts = EMPTY_PROMPTS,
 	sharedFiles = EMPTY_SHARED_FILES,
@@ -439,6 +449,7 @@ export function RoomComposer({
 				isModelSaving ||
 				isRunning ||
 				isSubmitting ||
+				isCompacting ||
 				isSendDisabled ||
 				submittingRef.current
 			) {
@@ -558,6 +569,7 @@ export function RoomComposer({
 			focusEditor,
 			isRunning,
 			isSendDisabled,
+			isCompacting,
 			isSubmitting,
 			isModelSaving,
 			modelId,
@@ -726,8 +738,28 @@ export function RoomComposer({
 				disabled: hasTable || !draft.trim() || !modelId || isOptimizing,
 				onSelect: (text) => void optimize(text),
 			},
+			...(onCompact
+				? [
+						{
+							id: "compact",
+							label: "/compact",
+							description:
+								"Summarize older turns to free up context",
+							icon: Minimize2,
+							disabled:
+								isRunning ||
+								isCompacting ||
+								!contextUsage?.canCompact,
+							onSelect: onCompact,
+						},
+					]
+				: []),
 		],
 		[
+			isRunning,
+			isCompacting,
+			contextUsage,
+			onCompact,
 			hasTable,
 			draft,
 			modelId,
@@ -748,6 +780,7 @@ export function RoomComposer({
 		(requiresModel && !modelId) ||
 		isSubmitting ||
 		isModelSaving ||
+		isCompacting ||
 		isSendDisabled;
 
 	return (
@@ -1103,6 +1136,14 @@ export function RoomComposer({
 						<div className="flex min-w-0 flex-1 items-center gap-2">
 							{children}
 							<div className="ms-auto flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 @md/composer:flex-nowrap">
+								{contextUsage && onCompact && (
+									<RoomContextIndicator
+										usage={contextUsage}
+										isRunning={isRunning}
+										isCompacting={isCompacting}
+										onCompact={onCompact}
+									/>
+								)}
 								{showModelSelector && (
 									<div className="min-w-24 flex-1 sm:max-w-52">
 										<EngineSelect

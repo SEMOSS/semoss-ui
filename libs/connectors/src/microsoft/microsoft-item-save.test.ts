@@ -197,6 +197,27 @@ it("downloads a file from the drive it is in, under the name it is given", async
 	expect(written).toContain("free name.docx");
 });
 
+it("downloads a Teams file from its channel drive and marks it in the Teams viewer", async () => {
+	const file = await saveMicrosoftItem("insight-1", {
+		kind: "teams-files",
+		itemId: "item-1",
+		driveId: "team-drive",
+		name: "Plan.docx",
+	});
+
+	expect(file).toMatchObject({
+		service: "teams-files",
+		itemKey: "item-1",
+		driveId: "team-drive",
+	});
+	const { fileName, written } = await saved();
+	expect(fileName).toBe("Plan.docx");
+	expect(written).toContain(
+		'MicrosoftTeamsDownloadFile(id=["item-1"], driveId=["team-drive"]',
+	);
+	expect(written).toContain("free name.docx");
+});
+
 it("saves the files attached to a thread's emails, and leaves out pictures in the text and files too large", async () => {
 	const opened: string[] = [];
 	run.mockImplementation(async (pixel) => {
