@@ -178,7 +178,7 @@ export const ModelChatComposer = () => {
 						disabled={!isReady}
 						placeholder="Ask this model a question"
 						aria-label="Message"
-						className="bg-card max-h-56 min-h-24 resize-none rounded-none border-0 px-4 py-4 shadow-none focus-visible:ring-0"
+						className="bg-card max-h-56 min-h-24 resize-none rounded-none border-0 px-4 py-4 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
 						data-testid="model-chat-composer-input"
 					/>
 					<div className="bg-card flex items-center gap-2 p-2">

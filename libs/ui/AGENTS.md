@@ -75,8 +75,11 @@ Every file is its own entry; there is no root `@semoss/ui` entry and no barrel.
   never copy their classes into a component. The frost stays light (`backdrop-blur-md`, `backdrop-blur-lg` for popups,
   `backdrop-saturate-140`): fix a legibility problem in the tokens, never by raising blur or opacity.
   Keyboard focus is `focusRing` (`ring-2 ring-ring ring-offset-2 ring-offset-background`); a hand-rolled ring spells the same
-  classes. `statusTint` is static (badges, alerts); add `statusTintHover` only on interactive
-  parts. `menuItem` targets Base UI's `data-highlighted`/`data-disabled`; cmdk items spell out
+  classes. A control that cancels the ring so its parent can draw it instead (`InputGroupInput`,
+  `InputGroupTextarea`) resets both `ring-0` and `ring-offset-0`: dropping only the ring width
+  leaves the 2px offset width in place, so the ring color still paints there. `statusTint` is
+  static (badges, alerts); add `statusTintHover` only on interactive parts. `menuItem` targets
+  Base UI's `data-highlighted`/`data-disabled`; cmdk items spell out
   `data-[selected=true]`/`data-[disabled=true]` themselves.
 - **One owner per piece of logic.** Shared code lives once in `src/lib/` and components import
   it from `@/lib/<file>` (there are no `@/lib` / `@/hooks` barrels):

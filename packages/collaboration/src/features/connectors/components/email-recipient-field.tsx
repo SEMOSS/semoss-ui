@@ -212,7 +212,7 @@ export function EmailRecipientField({
 						spellCheck={false}
 						inputMode="email"
 						className={cn(
-							"h-9 w-24 min-w-20 flex-1 rounded-none border-0 bg-transparent px-2 shadow-none focus-visible:ring-0 dark:bg-transparent pointer-coarse:min-h-11",
+							"h-9 w-24 min-w-20 flex-1 rounded-none border-0 bg-transparent px-2 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-transparent pointer-coarse:min-h-11",
 							isField && "h-7",
 						)}
 						onChange={(event) => {

@@ -119,7 +119,7 @@ export const BrowserToolbar: React.FC<BrowserToolbarProps> = ({
 					onKeyDown={(event) => event.key === "Enter" && submit()}
 					placeholder="https://example.com"
 					aria-label="Browser URL"
-					className="h-7 min-w-0 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0"
+					className="h-7 min-w-0 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
 				/>
 				<ToolbarTip label={isActive ? "Go" : "Start browser"}>
 					<Button

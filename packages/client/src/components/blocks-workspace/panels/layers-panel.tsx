@@ -722,7 +722,7 @@ export const LayersPanel = observer((): JSX.Element => {
 								<div className="flex flex-row items-center gap-1">
 									<Input
 										ref={inputRef}
-										className="border-ring text-muted-foreground focus-visible:border-ring h-5 w-full max-w-xs rounded border px-1 font-sans text-sm font-normal tracking-normal shadow-none focus-visible:ring-0 focus-visible:outline-none"
+										className="border-ring text-muted-foreground focus-visible:border-ring h-5 w-full max-w-xs rounded border px-1 font-sans text-sm font-normal tracking-normal shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none"
 										value={editBlockId}
 										onChange={(e) => {
 											const newVal = e.target.value;

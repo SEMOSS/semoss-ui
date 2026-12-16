@@ -725,6 +725,9 @@ importers:
       dayjs:
         specifier: ^1.11.14
         version: 1.11.21
+      dompurify:
+        specifier: ^3.5.0
+        version: 3.5.0
     devDependencies:
       '@semoss/config':
         specifier: workspace:*
@@ -1087,9 +1090,6 @@ importers:
       '@semoss/workbench':
         specifier: workspace:*
         version: link:../../libs/workbench
-      dompurify:
-        specifier: ^3.5.0
-        version: 3.5.0
       lexical:
         specifier: ^0.39.0
         version: 0.39.0

@@ -153,7 +153,11 @@ function InputGroupText({ className, ...props }: React.ComponentProps<"span">) {
 	);
 }
 
-/** The group's input: an `Input` with its shell removed, because the group draws the shell. */
+/**
+ * The group's input: an `Input` with its shell removed, because the group draws the shell.
+ * Cancels `fieldShell`'s own ring with both `ring-0` and `ring-offset-0`: dropping only the
+ * ring width leaves the 2px offset-width in place, so the ring color still paints there.
+ */
 function InputGroupInput({
 	className,
 	...props
@@ -162,7 +166,7 @@ function InputGroupInput({
 		<Input
 			data-slot="input-group-control"
 			className={cn(
-				"backdrop-filter-none flex-1 rounded-none border-0 bg-transparent shadow-none ring-0 focus-visible:ring-0 aria-invalid:ring-0",
+				"backdrop-filter-none flex-1 rounded-none border-0 bg-transparent shadow-none ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 aria-invalid:ring-0",
 				className,
 			)}
 			{...props}
@@ -172,7 +176,7 @@ function InputGroupInput({
 
 /**
  * The group's textarea: a `Textarea` with its shell removed, because the group draws the shell;
- * 10px sides to line up with the block addons.
+ * 10px sides to line up with the block addons. See `InputGroupInput` on cancelling the ring.
  */
 function InputGroupTextarea({
 	className,
@@ -182,7 +186,7 @@ function InputGroupTextarea({
 		<Textarea
 			data-slot="input-group-control"
 			className={cn(
-				"backdrop-filter-none flex-1 resize-none rounded-none border-0 bg-transparent px-2.5 pt-2 pb-2 shadow-none ring-0 focus-visible:ring-0 aria-invalid:ring-0",
+				"backdrop-filter-none flex-1 resize-none rounded-none border-0 bg-transparent px-2.5 pt-2 pb-2 shadow-none ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 aria-invalid:ring-0",
 				className,
 			)}
 			{...props}

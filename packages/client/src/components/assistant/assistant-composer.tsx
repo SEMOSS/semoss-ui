@@ -432,7 +432,7 @@ export const AssistantComposer = () => {
 					onChange={(event) => setDraft(event.target.value)}
 					onKeyDown={handleKeyDown}
 					onPaste={handlePaste}
-					className="bg-card max-h-56 min-h-24 w-full resize-none rounded-md border-0 px-4 py-3 shadow-none focus-visible:ring-0"
+					className="bg-card max-h-56 min-h-24 w-full resize-none rounded-md border-0 px-4 py-3 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
 				/>
 
 				<div className="bg-card flex items-center gap-2 p-2">
