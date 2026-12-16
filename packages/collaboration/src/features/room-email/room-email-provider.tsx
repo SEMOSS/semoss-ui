@@ -277,6 +277,43 @@ export function RoomEmailProvider({
 			store,
 		],
 	);
+	const forwardSource = useCallback(
+		(messageId: string): void => {
+			const message = sourceEmails.sourceMessages.find(
+				(item) => item.id === messageId && !item.excluded,
+			);
+			if (
+				!hasSourceEmail ||
+				!allowedSources.has(messageId) ||
+				!message ||
+				sourceEmails.isSourceLoading ||
+				sourceEmails.sourceError
+			) {
+				toast.error(
+					"This email is not available to forward. Reload the email and try again.",
+				);
+				return;
+			}
+			const draft = store.requestEmailDraft({
+				id: JSON.stringify(["source-forward", roomId, messageId]),
+				mode: "forward",
+				sourceUid: messageId,
+				subject: message.subject || source?.title || "",
+				body: "",
+			});
+			store.selectSourceMessage(messageId);
+			openDraft(draft.seed.id);
+		},
+		[
+			allowedSources,
+			hasSourceEmail,
+			openDraft,
+			roomId,
+			source?.title,
+			sourceEmails,
+			store,
+		],
+	);
 	return (
 		<RoomEmailContext.Provider
 			value={{
@@ -291,6 +328,7 @@ export function RoomEmailProvider({
 				openSource,
 				selectSourceMessage,
 				replyToSource,
+				forwardSource,
 				openDraft,
 				openItem,
 				requestSend: (draft) => {

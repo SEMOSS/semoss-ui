@@ -28,6 +28,7 @@ export function RoomEmailSourcePanel({ id }: WorkbenchPanelProps) {
 		sourceError,
 		reloadSource,
 		replyToSource,
+		forwardSource,
 		selectSourceMessage,
 	} = useRoomEmail();
 	const profile = useOptionalCollaborationSession()?.state.liveProfile;
@@ -57,6 +58,7 @@ export function RoomEmailSourcePanel({ id }: WorkbenchPanelProps) {
 			onRetry={reloadSource}
 			emptyText="No included email is available in this room."
 			onReply={replyToSource}
+			onForward={forwardSource}
 		/>
 	);
 }
