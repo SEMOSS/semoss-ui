@@ -2,18 +2,16 @@ import {
 	CircleX as Cancel,
 	CircleCheck as CheckCircleIcon,
 	Copy as CopyIcon,
-	ChevronDown as KeyboardArrowDownIcon,
-	ChevronRight as KeyboardArrowRightIcon,
-	FoldVertical as UnfoldLessIcon,
-	UnfoldVertical as UnfoldMoreIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
+import { SheetTitle } from "@semoss/ui/sheet";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { describeLoggedBilledTo } from "../model-usage-limit/usage-limit-labels";
 import {
 	type AccessDetail,
@@ -23,137 +21,9 @@ import {
 	isAccessVia,
 	readAccessDetails,
 } from "./access-reason";
+import { AuditLogsPayload } from "./audit-logs-payload";
 import type { EventData } from "./common";
 import { TimeDateFormatter } from "./common";
-
-interface JSONTreeViewProps {
-	data: unknown;
-	expandAll?: boolean;
-	isChild?: boolean;
-}
-
-const JSONTreeView = ({
-	data,
-	isChild = false,
-	expandAll,
-}: JSONTreeViewProps) => {
-	const [isExpanded, setIsExpanded] = useState(!isChild);
-	const hasNested = data !== null && typeof data === "object";
-
-	useEffect(() => {
-		if (expandAll !== undefined && hasNested && isChild) {
-			setIsExpanded(expandAll);
-		}
-	}, [expandAll, hasNested, isChild]);
-
-	const toggleExpand = () => {
-		setIsExpanded(!isExpanded);
-	};
-
-	/**
-	 * Returns a JSX element representing a value in a JSON tree view.
-	 * @param {unknown} value - The value to render.
-	 * @returns {React.ReactElement | null} - A JSX element representing the value, or null if the value is unknown.
-	 */
-	const renderValue = (value: unknown) => {
-		if (value === null)
-			return <span className="text-muted-foreground">null</span>;
-		if (typeof value === "string")
-			return (
-				<span className="text-destructive">&quot;{value}&quot;</span>
-			);
-		if (typeof value === "number")
-			return <span className="text-success">{value}</span>;
-		if (typeof value === "boolean")
-			return <span className="text-info">{value.toString()}</span>;
-		return null;
-	};
-
-	if (!hasNested) {
-		return <span>{renderValue(data)}</span>;
-	}
-
-	const isArray = Array.isArray(data);
-	const isEmpty = Object.keys(data as object).length === 0;
-
-	return (
-		<div className={isChild ? "ms-[3px]" : "ms-0"}>
-			<div className="flex items-center">
-				{isChild && (
-					// biome-ignore lint/a11y/noStaticElementInteractions: <need events to be handled>
-					// biome-ignore lint/a11y/useKeyWithClickEvents: <need onclick event, onkey events may not be appropriate>
-					<div
-						className="me-1 inline-flex cursor-pointer items-center px-1 [&>svg]:h-4 [&>svg]:w-4"
-						onClick={toggleExpand}
-					>
-						{isExpanded ? (
-							<KeyboardArrowDownIcon />
-						) : (
-							<KeyboardArrowRightIcon />
-						)}
-					</div>
-				)}
-				<span className="text-foreground">{isArray ? "[" : "{"}</span>
-				{!isExpanded && (
-					<span className="text-foreground">
-						{isEmpty
-							? isArray
-								? "]"
-								: "}"
-							: isArray
-								? "...]"
-								: "...}"}
-					</span>
-				)}
-			</div>
-			{isExpanded && (
-				<div>
-					{Object.entries(data).map(([key, value]) => (
-						<div key={key} className="ms-4">
-							{!isArray && (
-								<>
-									<span className="text-foreground">
-										"{key}"
-									</span>
-									:{" "}
-								</>
-							)}
-							<JSONTreeView
-								data={value}
-								isChild
-								expandAll={expandAll}
-							/>
-						</div>
-					))}
-				</div>
-			)}
-			{isExpanded && (
-				<span className="text-foreground">{isArray ? "]" : "}"}</span>
-			)}
-		</div>
-	);
-};
-
-/**
- * Returns true if the given data has expandable content.
- * Expandable content is content that is not null and is of type object.
- * This function is used to determine if a JSON tree view should be expanded or not.
- * @param {unknown} data - The data to check for expandable content.
- * @returns {boolean} - True if the data has expandable content, false otherwise.
- */
-const hasExpandableContent = (data: unknown): boolean => {
-	if (data === null || typeof data !== "object") {
-		return false;
-	}
-
-	for (const value of Object.values(data)) {
-		if (value !== null && typeof value === "object") {
-			return true;
-		}
-	}
-
-	return false;
-};
 
 //Matches the table/timeline: success is truthy and not the string "false".
 const isSuccessStatus = (status: unknown) =>
@@ -169,13 +39,12 @@ interface DetailFieldProps {
 //A single label/value pair in the detail grid.
 const DetailField = ({ label, value, mono = false }: DetailFieldProps) => (
 	<div className="flex min-w-0 flex-col gap-0.5">
-		<span className="text-muted-foreground text-xs leading-[1.66]">
-			{label}
-		</span>
+		<span className="text-muted-foreground text-xs leading-5">{label}</span>
 		<span
-			className={`text-foreground text-sm leading-[1.43] font-medium ${
-				mono ? "font-mono break-all" : ""
-			}`}
+			className={cn(
+				"text-foreground text-sm font-medium",
+				mono ? "font-mono break-all" : "wrap-break-word",
+			)}
 		>
 			{value === null || value === undefined || value === ""
 				? "-"
@@ -188,16 +57,12 @@ const DetailField = ({ label, value, mono = false }: DetailFieldProps) => (
 interface AuditLogsDetailDrawerProps {
 	/** The selected audit event; the drawer shows an empty state without one. */
 	logDetails: EventData | null;
-	/** Kept for callers that close the surrounding sheet themselves. */
-	handleDrawerClose?: () => void;
 }
 
 /**
- * A drawer component for displaying audit log details.
- *
- *
- * @param {logDetails} The audit log details object.
- * @returns {JSX.Element} A JSX element which is a side drwawer.
+ * The contents of the audit detail sheet: a header with the title and the copy action, over a
+ * scrolling body. It fills the `SheetContent` it is placed in, which owns the width, the surface,
+ * and the corners.
  */
 export const AuditLogsDetailDrawer = (props: AuditLogsDetailDrawerProps) => {
 	const { logDetails } = props;
@@ -226,52 +91,6 @@ export const AuditLogsDetailDrawer = (props: AuditLogsDetailDrawerProps) => {
 		}
 		return value;
 	};
-	const [_width, setWidth] = useState(500);
-	const [promptExpandAll, setPromptExpandAll] = useState<boolean | undefined>(
-		undefined,
-	);
-	const [responseExpandAll, setResponseExpandAll] = useState<
-		boolean | undefined
-	>(undefined);
-	const drawerRef = useRef(null);
-	const isDragging = useRef(false);
-	const startX = useRef(0);
-	const startWidth = useRef(0);
-
-	const handleMouseMove = useCallback((e: MouseEvent) => {
-		if (!isDragging.current) return;
-		const delta = startX.current - e.clientX;
-		const newWidth = Math.max(500, startWidth.current + delta);
-		setWidth(newWidth);
-	}, []);
-
-	const handleMouseUp = useCallback(() => {
-		isDragging.current = false;
-		document.removeEventListener("mousemove", handleMouseMove);
-		document.removeEventListener("mouseup", handleMouseUp);
-	}, [handleMouseMove]);
-
-	useEffect(() => {
-		return () => {
-			document.removeEventListener("mousemove", handleMouseMove);
-			document.removeEventListener("mouseup", handleMouseUp);
-		};
-	}, [handleMouseMove, handleMouseUp]);
-
-	/**
-	 * Toggle the prompt to expand/collapse.
-	 */
-	const handlePromptToggle = () => {
-		setPromptExpandAll((prev) => !prev);
-	};
-
-	/**
-	 * Toggle the response to expand/collapse.
-	 */
-	const handleResponseToggle = () => {
-		setResponseExpandAll((prev) => !prev);
-	};
-
 	/**
 	 * Copy the full audit log record as formatted JSON, so it can be pulled out
 	 * and compared (e.g. confirming two similar-looking rows have distinct
@@ -292,68 +111,25 @@ export const AuditLogsDetailDrawer = (props: AuditLogsDetailDrawerProps) => {
 		}
 	}, [logDetails, t]);
 
-	/**
-	 * Attempts to parse the request of an audit log into a JSON object.
-	 *
-	 * @returns {unknown|null} The parsed request JSON object, or null if the request is not JSON.
-	 */
-	const getPromptData = () => {
-		if (!logDetails) return null;
-		try {
-			return JSON.parse(logDetails.request);
-		} catch {
-			return null;
-		}
-	};
-
-	/**
-	 * Attempts to parse the response of an audit log into a JSON object.
-	 *
-	 * @returns {unknown|null} The parsed response JSON object, or null if the response is not JSON.
-	 */
-	const getResponseData = () => {
-		if (!logDetails) return null;
-		try {
-			return JSON.parse(logDetails.response);
-		} catch {
-			return null;
-		}
-	};
-
-	const promptData = logDetails ? getPromptData() : null; // request data in json or null
-	const responseData = logDetails ? getResponseData() : null; // response data in json or null
-	const showPromptExpandButton =
-		promptData && hasExpandableContent(promptData); //show request prompt expand button
-	const showResponseExpandButton =
-		responseData && hasExpandableContent(responseData); //show request prompt expand button
 	//if no logs, then display no details available
 	if (!logDetails)
-		return (
-			<span className="text-sm leading-[1.43] font-normal tracking-normal">
-				{t("detail.noDetails")}
-			</span>
-		);
+		return <SheetTitle className="p-4">{t("detail.noDetails")}</SheetTitle>;
 	return (
-		<div
-			ref={drawerRef}
-			className="bg-card end-0 top-20 flex h-full min-w-[500px] flex-col"
-		>
-			<div className="bg-muted/60 flex items-center justify-between gap-2 border-b py-2 ps-3 pe-12">
-				<span className="text-foreground text-base leading-normal font-normal">
-					{t("detail.title")}
-				</span>
+		<div className="flex min-h-0 flex-1 flex-col">
+			{/* The end padding keeps the copy action clear of the sheet's close button. */}
+			<div className="bg-muted/60 flex shrink-0 items-center justify-between gap-2 border-b py-3.5 ps-4 pe-12">
+				<SheetTitle>{t("detail.title")}</SheetTitle>
 				<Tooltip>
 					<TooltipTrigger
 						render={
 							<Button
-								aria-label={t("detail.copyJsonTooltip")}
 								size="sm"
 								variant="outline"
 								onClick={handleCopyJson}
 							/>
 						}
 					>
-						<CopyIcon className="h-4 w-4" />
+						<CopyIcon data-icon="inline-start" aria-hidden="true" />
 						{t("detail.copyJson")}
 					</TooltipTrigger>
 					<TooltipContent
@@ -366,7 +142,7 @@ export const AuditLogsDetailDrawer = (props: AuditLogsDetailDrawerProps) => {
 			</div>
 
 			{logDetails && (
-				<div className="bg-card flex-1 overflow-y-auto">
+				<div className="min-h-0 flex-1 overflow-y-auto">
 					{/* Title + status badge */}
 					<div className="flex items-start justify-between gap-3 border-b px-4 py-3">
 						<div className="flex min-w-0 flex-col">
@@ -499,77 +275,15 @@ export const AuditLogsDetailDrawer = (props: AuditLogsDetailDrawerProps) => {
 					</div>
 
 					{/* Request / Response payloads */}
-					<div className="px-4 py-3">
-						<div className="mb-1.5 flex items-center justify-between">
-							<span className="text-foreground font-semibold">
-								{t("detail.fields.request")}
-							</span>
-							{showPromptExpandButton && (
-								<Button
-									size="sm"
-									variant="outline"
-									onClick={handlePromptToggle}
-								>
-									{promptExpandAll ? (
-										<UnfoldLessIcon />
-									) : (
-										<UnfoldMoreIcon />
-									)}
-									{promptExpandAll
-										? t("detail.collapseAll")
-										: t("detail.expandAll")}
-								</Button>
-							)}
-						</div>
-						<div className="border-border mb-4 rounded-md border">
-							{promptData ? (
-								<div className="text-foreground overflow-x-auto rounded p-2 font-[inter] text-sm leading-[1.4]">
-									<JSONTreeView
-										data={promptData}
-										expandAll={promptExpandAll}
-									/>
-								</div>
-							) : (
-								<div className="text-foreground p-2 text-sm leading-relaxed break-words whitespace-pre-wrap">
-									{logDetails.request}
-								</div>
-							)}
-						</div>
-						<div className="mb-1.5 flex items-center justify-between">
-							<span className="text-foreground font-semibold">
-								{t("detail.fields.response")}
-							</span>
-							{showResponseExpandButton && (
-								<Button
-									size="sm"
-									variant="outline"
-									onClick={handleResponseToggle}
-								>
-									{responseExpandAll ? (
-										<UnfoldLessIcon />
-									) : (
-										<UnfoldMoreIcon />
-									)}
-									{responseExpandAll
-										? t("detail.collapseAll")
-										: t("detail.expandAll")}
-								</Button>
-							)}
-						</div>
-						<div className="border-border bg-muted/30 rounded-md border">
-							{responseData ? (
-								<div className="text-foreground overflow-x-auto rounded p-2 font-[inter] text-sm leading-[1.4]">
-									<JSONTreeView
-										data={responseData}
-										expandAll={responseExpandAll}
-									/>
-								</div>
-							) : (
-								<div className="text-foreground p-2 text-sm leading-relaxed break-words whitespace-pre-wrap">
-									{logDetails.response}
-								</div>
-							)}
-						</div>
+					<div className="flex flex-col gap-4 px-4 py-3">
+						<AuditLogsPayload
+							label={t("detail.fields.request")}
+							value={logDetails.request}
+						/>
+						<AuditLogsPayload
+							label={t("detail.fields.response")}
+							value={logDetails.response}
+						/>
 					</div>
 				</div>
 			)}

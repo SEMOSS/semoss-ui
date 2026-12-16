@@ -59,7 +59,7 @@ export const TeamPeopleSheet = ({
 				}
 			}}
 		>
-			<SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+			<SheetContent className="overflow-y-auto sm:max-w-lg">
 				<SheetHeader>
 					<div className="flex flex-wrap items-center gap-2 pe-8">
 						<SheetTitle className="min-w-0 wrap-break-word">

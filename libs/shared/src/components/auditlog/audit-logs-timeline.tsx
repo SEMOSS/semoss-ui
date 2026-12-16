@@ -19,14 +19,13 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@semoss/ui/select";
-import { Sheet, SheetContent, SheetTitle } from "@semoss/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import {
 	ACCESS_REASONS,
 	type AccessReason,
 	isAccessReason,
 } from "./access-reason";
-import { AuditLogsDetailDrawer } from "./audit-logs-detail-drawer";
+import { AuditLogsDetailSheet } from "./audit-logs-detail-sheet";
 import type { EventData } from "./common";
 import { TimeDateFormatter } from "./common";
 
@@ -707,11 +706,6 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 		});
 	};
 
-	const handleDrawerClose = () => {
-		setDrawerOpen(false);
-		setTimeout(() => setSelectedEvent(null), 300);
-	};
-
 	const header = (
 		<div className="flex flex-wrap items-center justify-between gap-2 p-4">
 			<span className="text-foreground text-lg font-medium">
@@ -927,21 +921,11 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 					/>
 				</div>
 			</Card>
-			<Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
-				<SheetContent
-					aria-describedby={undefined}
-					side="right"
-					className="w-full min-w-0 sm:max-w-xl"
-				>
-					<SheetTitle className="sr-only">
-						{t("detail.title")}
-					</SheetTitle>
-					<AuditLogsDetailDrawer
-						logDetails={selectedEvent}
-						handleDrawerClose={handleDrawerClose}
-					/>
-				</SheetContent>
-			</Sheet>
+			<AuditLogsDetailSheet
+				open={drawerOpen}
+				onOpenChange={setDrawerOpen}
+				logDetails={selectedEvent}
+			/>
 		</>
 	);
 };

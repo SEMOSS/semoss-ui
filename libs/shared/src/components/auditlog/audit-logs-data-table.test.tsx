@@ -125,3 +125,56 @@ describe("the activity log's Access column", () => {
 		expect(screen.getByText("accessVia.AGENT_RUN")).toBeTruthy();
 	});
 });
+
+describe("the activity log's recorded payloads", () => {
+	it("shows a JSON request as a tree and any other response as its text", () => {
+		render(
+			<AuditLogsDataTable
+				logs={[
+					event({
+						request: JSON.stringify({
+							messages: [{ role: "user" }],
+						}),
+						response: "plain answer",
+						methodName: "askRoom",
+					}),
+				]}
+				totalCount={1}
+				page={0}
+				rowsPerPage={50}
+				onPaginationChange={vi.fn()}
+			/>,
+		);
+
+		fireEvent.click(screen.getByText("askRoom"));
+
+		expect(screen.getByText('"messages"')).toBeTruthy();
+		// the request nests, the response does not, so only one can expand
+		expect(screen.getAllByText("detail.expandAll")).toHaveLength(1);
+		// once in the row, once in the details
+		expect(screen.getAllByText("plain answer")).toHaveLength(2);
+	});
+});
+
+describe("the activity log's footer", () => {
+	it("moves to the next page and stops at the first", () => {
+		const onPaginationChange = vi.fn();
+		render(
+			<AuditLogsDataTable
+				logs={[event({})]}
+				totalCount={88}
+				page={0}
+				rowsPerPage={50}
+				onPaginationChange={onPaginationChange}
+			/>,
+		);
+
+		const previous = screen.getByRole("button", {
+			name: "table.previousPage",
+		});
+		expect(previous.hasAttribute("disabled")).toBe(true);
+
+		fireEvent.click(screen.getByRole("button", { name: "table.nextPage" }));
+		expect(onPaginationChange).toHaveBeenCalledWith(1, 50);
+	});
+});

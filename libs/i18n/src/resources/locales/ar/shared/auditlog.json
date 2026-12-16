@@ -78,9 +78,10 @@
 		"event_one": "{{count}} حدث",
 		"event_other": "{{count}} حدثًا",
 		"groupMeta": "{{latency}}ms · {{tokens}} رمز",
-		"rowsPerPage": "الصفوف لكل صفحة:",
+		"rowsPerPage": "الصفوف لكل صفحة",
 		"pageRange": "{{first}} - {{last}} من {{total}}",
-		"showingResults": "عرض {{shown}} من {{total}} نتيجة"
+		"previousPage": "الصفحة السابقة",
+		"nextPage": "الصفحة التالية"
 	},
 	"timeline": {
 		"title": "سجل الأحداث",

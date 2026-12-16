@@ -33,7 +33,7 @@ export const UsageLimitGuideSheet = ({
 	...guide
 }: UsageLimitGuideSheetProps) => (
 	<Sheet open={open} onOpenChange={onOpenChange}>
-		<SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+		<SheetContent className="overflow-y-auto sm:max-w-xl">
 			<SheetHeader className="pb-0">
 				<SheetTitle className="pe-8">
 					{USAGE_LIMIT_GUIDE_TITLE}

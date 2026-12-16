@@ -477,7 +477,7 @@ export const LLMFeedbackPage = () => {
 					if (!open) setSelectedRow(null);
 				}}
 			>
-				<SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+				<SheetContent className="overflow-y-auto sm:max-w-xl">
 					<SheetHeader>
 						<SheetTitle className="text-base leading-6 font-medium">
 							Feedback Details

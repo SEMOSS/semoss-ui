@@ -103,7 +103,7 @@ export const JobDetailsSheet = ({
 
 	return (
 		<Sheet open={job !== null} onOpenChange={(open) => !open && onClose()}>
-			<SheetContent className="w-full gap-0 sm:max-w-3xl">
+			<SheetContent className="gap-0 sm:max-w-3xl">
 				{shownJob ? (
 					<Tabs
 						value={tab}

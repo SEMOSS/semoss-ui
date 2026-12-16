@@ -299,7 +299,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = (
 			<SheetContent
 				aria-describedby={undefined}
 				side="right"
-				className="m-2 flex h-[calc(100%-16px)] flex-col overflow-hidden rounded-lg sm:max-w-lg"
+				className="flex flex-col overflow-hidden rounded-lg sm:max-w-lg"
 			>
 				{/* Header */}
 				<div className="flex items-center justify-between px-3 py-1">

@@ -67,7 +67,8 @@ export const JsonViewer = ({
 				size="sm"
 				aria-expanded={isOpen}
 				aria-label={`${isOpen ? "Collapse" : "Expand"} ${name ?? (isArray ? "Array" : "Object")}`}
-				className="h-auto min-h-6 max-w-full justify-start gap-1 px-1 py-0.5 text-left font-mono text-xs whitespace-normal"
+				// Button fills while `aria-expanded`, as an open menu's trigger does; an open node stays plain.
+				className="aria-expanded:hover:bg-accent h-auto min-h-6 max-w-full justify-start gap-1 px-1 py-0.5 text-left font-mono text-xs whitespace-normal aria-expanded:bg-transparent"
 				onClick={() => setIsOpen((v) => !v)}
 			>
 				{isOpen ? (

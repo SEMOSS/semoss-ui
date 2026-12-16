@@ -64,7 +64,7 @@ export function ServedModelDetailsSheet({
 
 	return (
 		<Sheet open={open && model !== null} onOpenChange={onOpenChange}>
-			<SheetContent className="w-full gap-0 sm:max-w-2xl">
+			<SheetContent className="gap-0 sm:max-w-2xl">
 				<SheetHeader className="pr-12">
 					<SheetTitle className="break-all">{servedModel}</SheetTitle>
 					<SheetDescription>

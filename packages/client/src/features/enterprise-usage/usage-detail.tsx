@@ -190,7 +190,7 @@ export function UsageDetail({
 			}}
 		>
 			<SheetContent
-				className="w-full gap-3 overflow-y-auto sm:max-w-2xl"
+				className="gap-3 overflow-y-auto sm:max-w-2xl"
 				finalFocus={() => {
 					onReturnFocus();
 					return false;

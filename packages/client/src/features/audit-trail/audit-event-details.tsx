@@ -171,7 +171,7 @@ export const AuditEventDetails = ({
 				</TooltipContent>
 			</Tooltip>
 			<SheetContent
-				className="w-full sm:max-w-xl"
+				className="sm:max-w-xl"
 				aria-describedby={descriptionId}
 			>
 				<SheetHeader className="pr-12">

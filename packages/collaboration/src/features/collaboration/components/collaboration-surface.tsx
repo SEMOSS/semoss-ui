@@ -54,7 +54,7 @@ export function CollaborationSurface({
 									}
 								/>
 								<SheetContent
-									className="w-full overflow-y-auto sm:max-w-sm"
+									className="overflow-y-auto sm:max-w-sm"
 									aria-describedby={undefined}
 									finalFocus={sidebar.finalFocus}
 								>

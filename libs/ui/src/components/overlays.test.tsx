@@ -228,6 +228,23 @@ describe("Sheet", () => {
 		);
 		expect((await screen.findByRole("dialog")).dataset.side).toBe("right");
 	});
+
+	it.each(["left", "right"] as const)(
+		"takes the width its caller passes on the %s",
+		async (side) => {
+			render(
+				<Sheet defaultOpen>
+					<SheetContent side={side} className="w-72 sm:max-w-2xl">
+						<SheetTitle>Run details</SheetTitle>
+					</SheetContent>
+				</Sheet>,
+			);
+			const widths = (await screen.findByRole("dialog")).className
+				.split(" ")
+				.filter((name) => /(^|:)(max-)?w-/.test(name));
+			expect(widths).toEqual(["w-72", "sm:max-w-2xl"]);
+		},
+	);
 });
 
 describe("Drawer", () => {
