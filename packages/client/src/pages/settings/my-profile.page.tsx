@@ -1,15 +1,24 @@
-import {
-	ChevronDown,
-	ChevronUp,
-	Copy,
-	Download,
-	Plus,
-	Trash2,
-} from "lucide-react";
-import { useId, useState } from "react";
+import { Copy, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfig, useSession } from "@semoss/sdk/react";
+import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
+import {
+	Card,
+	CardAction,
+	CardContent,
+	CardHeader,
+	CardTitle,
+} from "@semoss/ui/card";
+import {
+	CodeBlock,
+	CodeBlockActions,
+	CodeBlockContent,
+	CodeBlockCopyButton,
+	CodeBlockHeader,
+	CodeBlockTitle,
+} from "@semoss/ui/code-block";
 import {
 	Dialog,
 	DialogContent,
@@ -21,30 +30,26 @@ import {
 import { Input } from "@semoss/ui/input";
 import { Label } from "@semoss/ui/label";
 import { Spinner } from "@semoss/ui/spinner";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableEmpty,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@semoss/ui/table";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { downloadBlob } from "@semoss/utility/browser";
 import { formatDateTimeWithRelativeDay } from "@semoss/utility/date";
-import { sanitizeFileNameStem } from "@semoss/utility/file";
-import {
-	createUserAccessKey,
-	deleteUserAccessKeys,
-	editMemberInfo,
-} from "@/api/auth";
+import { deleteUserAccessKeys, editMemberInfo } from "@/api/auth";
 import { MicrosoftSubscriptions } from "@/components/settings/microsoft-subscriptions";
-import { SdkBlock } from "@/components/shared/sdk-block";
 import { DefaultModelsCard } from "@/features/default-models/default-models-card";
 import { MyModelUsageCard } from "@/features/my-model-usage/my-model-usage-card";
+import { ProfileAccessKeyDialog } from "@/features/profile/profile-access-key-dialog";
 import { useAPI } from "@/hooks/use-api";
 import { getSDKSnippet } from "@/utility/general";
 import { ChangePasswordModal } from "./change-password-modal";
-
-interface CreateAccessKeyForm {
-	TOKENNAME: string;
-	TOKENDESCRIPTION?: string;
-	ACCESSKEY: string;
-	SECRETKEY: string;
-}
 
 interface EditUserInfoForm {
 	NAME: string;
@@ -59,7 +64,6 @@ interface EditUserInfoForm {
  * usage and Microsoft subscriptions.
  */
 export const MyProfilePage = () => {
-	const generateKeyFormId = useId();
 	const nativeRegistration = useConfig(
 		(state) => state.config?.nativeRegistration ?? false,
 	);
@@ -90,16 +94,6 @@ export const MyProfilePage = () => {
 	const microsoftLogin = (logins as unknown as { MICROSOFT?: string })
 		?.MICROSOFT;
 
-	const { control, reset, setValue, handleSubmit, watch } =
-		useForm<CreateAccessKeyForm>({
-			defaultValues: {
-				TOKENNAME: "",
-				TOKENDESCRIPTION: "",
-				ACCESSKEY: "",
-				SECRETKEY: "",
-			},
-		});
-
 	const {
 		control: userInfoControl,
 		reset: userInfoReset,
@@ -113,24 +107,6 @@ export const MyProfilePage = () => {
 			EMAIL: email,
 		},
 	});
-
-	const ACCESSKEY = watch("ACCESSKEY");
-	const SECRETKEY = watch("SECRETKEY");
-	const TOKENNAME = watch("TOKENNAME");
-	const isCreated = !!(ACCESSKEY && SECRETKEY);
-
-	const downloadAccessKeyJson = () => {
-		if (!ACCESSKEY || !SECRETKEY) return;
-		const slug = sanitizeFileNameStem(TOKENNAME) || "access-key";
-		const blob = new Blob(
-			[JSON.stringify({ ACCESSKEY, SECRETKEY }, null, 2)],
-			{ type: "application/json" },
-		);
-		downloadBlob(blob, `${slug}-credentials.json`);
-	};
-
-	const [isJsSdkOpen, setIsJsSdkOpen] = useState(false);
-	const [isPySdkOpen, setIsPySdkOpen] = useState(false);
 
 	const profileEditSubmit = async (data: EditUserInfoForm) => {
 		try {
@@ -172,22 +148,6 @@ export const MyProfilePage = () => {
 		}
 	};
 
-	const createAccessKey = async (data: CreateAccessKeyForm) => {
-		try {
-			const output = await createUserAccessKey(
-				data.TOKENNAME,
-				data.TOKENDESCRIPTION || "",
-			);
-			setValue("ACCESSKEY", output.ACCESSKEY);
-			setValue("SECRETKEY", output.SECRETKEY);
-			toast.add({ title: "Successfully created key", type: "success" });
-		} catch (e) {
-			if (e instanceof Error) {
-				toast.add({ title: e.message, type: "error" });
-			}
-		}
-	};
-
 	const [accessKeyToDelete, setAccessKeyToDelete] = useState<{
 		ACCESSKEY: string;
 		TOKENNAME?: string;
@@ -214,14 +174,6 @@ export const MyProfilePage = () => {
 		}
 	};
 
-	const closeModel = () => {
-		setAddModal(false);
-		if (isCreated) getUserAccessKeys.refresh();
-		reset({});
-		setIsJsSdkOpen(false);
-		setIsPySdkOpen(false);
-	};
-
 	const copy = async (text: string) => {
 		try {
 			await navigator.clipboard.writeText(text);
@@ -231,8 +183,9 @@ export const MyProfilePage = () => {
 		}
 	};
 
-	const pySnippet = getSDKSnippet("py", ACCESSKEY, SECRETKEY);
-	const jsSnippet = getSDKSnippet("js", ACCESSKEY, SECRETKEY);
+	// empty keys draw the placeholders the examples show before a key exists
+	const pySnippet = getSDKSnippet("py", "", "");
+	const jsSnippet = getSDKSnippet("js", "", "");
 
 	const watchedName = userInfoWatch("NAME");
 	const watchedEmail = userInfoWatch("EMAIL");
@@ -241,13 +194,11 @@ export const MyProfilePage = () => {
 	return (
 		<div className="my-profile-page flex flex-col gap-4">
 			{/* Profile Info */}
-			<div className="bg-card rounded-lg border px-6 py-5">
-				<div className="grid [grid-template-columns:1fr_2fr] gap-8">
+			<Card>
+				<CardContent className="grid gap-6 md:grid-cols-3">
 					{/* Left: account details */}
-					<div>
-						<h3 className="mb-3 text-base font-semibold">
-							Account Details
-						</h3>
+					<div className="flex flex-col gap-3">
+						<CardTitle>Account Details</CardTitle>
 						<div className="flex flex-col gap-4">
 							<div className="flex flex-col gap-1">
 								<Label className="text-muted-foreground text-xs">
@@ -282,12 +233,9 @@ export const MyProfilePage = () => {
 								{groups.length > 0 ? (
 									<div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto pt-0.5">
 										{groups.map((g) => (
-											<span
-												key={g}
-												className="rounded-full border px-2.5 py-0.5 text-xs font-medium"
-											>
+											<Badge key={g} variant="tag">
 												{g}
-											</span>
+											</Badge>
 										))}
 									</div>
 								) : (
@@ -299,12 +247,12 @@ export const MyProfilePage = () => {
 						</div>
 					</div>
 					{/* Right: edit form */}
-					<div className="border-l pl-8">
-						<h3 className="mb-3 text-base font-semibold">
+					<div className="flex flex-col gap-3 md:col-span-2">
+						<CardTitle>
 							{isNative
 								? "Edit profile information"
 								: "Profile Info"}
-						</h3>
+						</CardTitle>
 						{isNative ? (
 							<form
 								onSubmit={userInfoHandleSubmit(
@@ -356,15 +304,15 @@ export const MyProfilePage = () => {
 										/>
 									</div>
 									<div>
-										<button
+										<Button
 											type="button"
-											className="text-primary cursor-pointer text-sm font-medium underline"
+											variant="link"
 											onClick={() =>
 												setPasswordModal(true)
 											}
 										>
 											Change Password
-										</button>
+										</Button>
 									</div>
 									<div className="flex gap-2">
 										<Button
@@ -435,8 +383,8 @@ export const MyProfilePage = () => {
 							</div>
 						)}
 					</div>
-				</div>
-			</div>
+				</CardContent>
+			</Card>
 
 			<DefaultModelsCard />
 
@@ -447,105 +395,121 @@ export const MyProfilePage = () => {
 			/>
 
 			{/* JS SDK */}
-			<div className="bg-card rounded-lg border px-6 py-5">
-				<h3 className="mb-3 text-base font-semibold">Javascript SDK</h3>
-				<SdkBlock
-					label="javascript"
-					code={jsSnippet}
-					testId="myProfilePage-js-copy-btn"
-				/>
-			</div>
+			<Card>
+				<CardHeader>
+					<CardTitle>Javascript SDK</CardTitle>
+				</CardHeader>
+				<CardContent>
+					<CodeBlock>
+						<CodeBlockHeader>
+							<CodeBlockTitle>javascript</CodeBlockTitle>
+							<CodeBlockActions>
+								<CodeBlockCopyButton
+									value={jsSnippet}
+									data-testid="myProfilePage-js-copy-btn"
+								/>
+							</CodeBlockActions>
+						</CodeBlockHeader>
+						<CodeBlockContent>{jsSnippet}</CodeBlockContent>
+					</CodeBlock>
+				</CardContent>
+			</Card>
 
 			{/* Python SDK */}
-			<div className="bg-card rounded-lg border px-6 py-5">
-				<h3 className="mb-3 text-base font-semibold">Python SDK</h3>
-				<SdkBlock
-					label="python"
-					code={pySnippet}
-					testId="myProfilePage-py-copy-btn"
-				/>
-			</div>
+			<Card>
+				<CardHeader>
+					<CardTitle>Python SDK</CardTitle>
+				</CardHeader>
+				<CardContent>
+					<CodeBlock>
+						<CodeBlockHeader>
+							<CodeBlockTitle>python</CodeBlockTitle>
+							<CodeBlockActions>
+								<CodeBlockCopyButton
+									value={pySnippet}
+									data-testid="myProfilePage-py-copy-btn"
+								/>
+							</CodeBlockActions>
+						</CodeBlockHeader>
+						<CodeBlockContent>{pySnippet}</CodeBlockContent>
+					</CodeBlock>
+				</CardContent>
+			</Card>
 
 			{/* Personal Access Tokens */}
-			<div className="bg-card rounded-lg border px-6 py-5">
-				<div className="mb-2 flex flex-row items-center justify-between">
-					<h3 className="text-base font-semibold">
-						Personal Access Tokens
-					</h3>
-					<Button
-						onClick={() => setAddModal(true)}
-						data-testid="myProfilePage-new-key-btn"
-					>
-						<Plus className="mr-2 size-4" />
-						New Key
-					</Button>
-				</div>
-				<div className="mt-4 overflow-x-auto">
-					<table className="w-full text-sm">
-						<thead>
-							<tr className="bg-muted text-muted-foreground">
-								<th className="border-edge rounded-tl-xl border-b px-3 py-2 text-left font-medium">
-									Name
-								</th>
-								<th className="border-edge border-b px-3 py-2 text-left font-medium">
+			<Card>
+				<CardHeader>
+					<CardTitle>Personal Access Tokens</CardTitle>
+					<CardAction>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										aria-label="New Key"
+										size="icon"
+										onClick={() => setAddModal(true)}
+										data-testid="myProfilePage-new-key-btn"
+									/>
+								}
+							>
+								<Plus className="size-4" />
+							</TooltipTrigger>
+							<TooltipContent sideOffset={4}>
+								New Key
+							</TooltipContent>
+						</Tooltip>
+					</CardAction>
+				</CardHeader>
+				<CardContent>
+					<Table className="min-w-240 table-fixed">
+						<TableHeader>
+							<TableRow>
+								<TableHead className="w-1/6">Name</TableHead>
+								<TableHead className="w-1/5">
 									Description
-								</th>
-								<th className="border-edge border-b px-3 py-2 text-left font-medium">
+								</TableHead>
+								<TableHead className="w-1/6">
 									Date Created
-								</th>
-								<th className="border-edge border-b px-3 py-2 text-left font-medium">
-									Last Used Created
-								</th>
-								<th className="border-edge border-b px-3 py-2 text-left font-medium">
-									Access Key
-								</th>
-								<th className="border-edge rounded-tr-xl border-b px-3 py-2">
-									&nbsp;
-								</th>
-							</tr>
-						</thead>
-						<tbody>
+								</TableHead>
+								<TableHead className="w-1/6">
+									Last Used
+								</TableHead>
+								<TableHead>Access Key</TableHead>
+								<TableHead className="w-16">
+									<span className="sr-only">Actions</span>
+								</TableHead>
+							</TableRow>
+						</TableHeader>
+						<TableBody>
 							{(getUserAccessKeys.status === "INITIAL" ||
 								getUserAccessKeys.status === "LOADING") && (
-								<tr>
-									<td
-										colSpan={6}
-										className="py-8 text-center"
-									>
-										<div className="flex items-center justify-center gap-2">
-											<Spinner className="size-4" />
-											<span className="text-muted-foreground text-sm">
-												Loading keys...
-											</span>
-										</div>
-									</td>
-								</tr>
+								<TableEmpty colSpan={6}>
+									<Spinner className="size-4" />
+									Loading keys...
+								</TableEmpty>
 							)}
-							{getUserAccessKeys.status === "SUCCESS" &&
-							getUserAccessKeys.data?.length !== 0
+							{getUserAccessKeys.status === "SUCCESS"
 								? getUserAccessKeys.data?.map((k) => (
-										<tr key={k.TOKENNAME}>
-											<td className="px-3 py-2">
+										<TableRow key={k.TOKENNAME}>
+											<TableCell className="truncate">
 												{k.TOKENNAME}
-											</td>
-											<td className="px-3 py-2">
+											</TableCell>
+											<TableCell className="truncate">
 												{k.TOKENDESCRIPTION || ""}
-											</td>
-											<td className="px-3 py-2">
+											</TableCell>
+											<TableCell className="truncate">
 												{k.DATECREATED}
-											</td>
-											<td className="px-3 py-2">
+											</TableCell>
+											<TableCell className="truncate">
 												{k.LASTUSED}
-											</td>
-											<td className="px-3 py-2">
+											</TableCell>
+											<TableCell>
 												<div className="flex items-center gap-1">
 													<Tooltip>
 														<TooltipTrigger
 															render={
 																<Button
-																	aria-label={
-																		"Copy"
-																	}
+																	aria-label="Copy"
 																	variant="ghost"
 																	size="icon"
 																	className="size-6 shrink-0"
@@ -564,22 +528,20 @@ export const MyProfilePage = () => {
 															sideOffset={4}
 															className="max-w-xs break-words"
 														>
-															{"Copy"}
+															Copy
 														</TooltipContent>
 													</Tooltip>
-													<span className="font-mono text-xs">
+													<span className="truncate font-mono text-xs">
 														{k.ACCESSKEY}
 													</span>
 												</div>
-											</td>
-											<td className="px-3 py-2 text-right">
+											</TableCell>
+											<TableCell className="text-end">
 												<Tooltip>
 													<TooltipTrigger
 														render={
 															<Button
-																aria-label={
-																	"Delete"
-																}
+																aria-label="Delete"
 																variant="ghost"
 																size="icon"
 																onClick={() =>
@@ -602,209 +564,34 @@ export const MyProfilePage = () => {
 														sideOffset={4}
 														className="max-w-xs break-words"
 													>
-														{"Delete"}
+														Delete
 													</TooltipContent>
 												</Tooltip>
-											</td>
-										</tr>
+											</TableCell>
+										</TableRow>
 									))
 								: null}
-						</tbody>
-					</table>
-				</div>
-				{getUserAccessKeys.status === "SUCCESS" &&
-					getUserAccessKeys.data?.length === 0 && (
-						<div className="text-muted-foreground mx-auto my-[75px] block w-full text-center text-sm">
-							No Personal Access Tokens to display at this time
-							<br />
-							Click New Key to create a new Personal Access Token
-						</div>
-					)}
-			</div>
-
-			{/* Generate Key Modal */}
-			<Dialog
-				open={addModal}
-				onOpenChange={(open) => !open && closeModel()}
-			>
-				<DialogContent className="flex max-h-[90vh] max-w-3xl flex-col">
-					<DialogHeader className="shrink-0">
-						<DialogTitle className="text-base leading-6 font-medium">
-							Generate Key
-						</DialogTitle>
-						<DialogDescription>
-							Create a user key for API access. Do not share
-							tokens with other users.
-						</DialogDescription>
-					</DialogHeader>
-					<div className="min-h-0 flex-1 overflow-y-auto px-1 py-1">
-						<form
-							id={generateKeyFormId}
-							onSubmit={handleSubmit(createAccessKey)}
-							className="my-profile-page__generate-key-form"
-						>
-							<div className="flex flex-col gap-3">
-								<div className="border-primary/20 bg-primary/10 text-primary rounded-md border px-4 py-3 text-sm">
-									Note: Your private key will only be
-									generated once
-								</div>
-								<Controller
-									name="TOKENNAME"
-									control={control}
-									rules={{ required: true }}
-									render={({ field }) => (
-										<div className="flex flex-col gap-1">
-											<Label className="text-xs">
-												Name{" "}
-												<span className="text-destructive">
-													*
-												</span>
-											</Label>
-											<Input
-												value={field.value ?? ""}
-												disabled={isCreated}
-												onChange={field.onChange}
-												maxLength={255}
-												data-testid="myProfilePage-generate-key-name-txt"
-											/>
-										</div>
-									)}
-								/>
-								<Controller
-									name="TOKENDESCRIPTION"
-									control={control}
-									render={({ field }) => (
-										<div className="flex flex-col gap-1">
-											<Label className="text-xs">
-												Description
-											</Label>
-											<Input
-												value={field.value ?? ""}
-												disabled={isCreated}
-												onChange={field.onChange}
-												maxLength={500}
-												data-testid="myProfilePage-generate-key-description-txt"
-											/>
-										</div>
-									)}
-								/>
-								<div className="border-warning/30 bg-warning/10 text-warning rounded-md border px-3 py-2 text-sm">
-									One-time credentials are shown only once
-									after creation. Copy and store them now.
-								</div>
-								{isCreated && (
-									<div className="bg-background flex flex-col gap-3 rounded p-2">
-										<div className="flex flex-col gap-1.5">
-											<p className="text-sm font-medium">
-												Access Key
-											</p>
-											<SdkBlock
-												label="access key"
-												code={ACCESSKEY}
-												testId="myProfilePage-created-access-copy-btn"
-											/>
-										</div>
-										<div className="flex flex-col gap-1.5">
-											<p className="text-sm font-medium">
-												Secret Key
-											</p>
-											<SdkBlock
-												label="secret key"
-												code={SECRETKEY}
-												testId="myProfilePage-secret-key-copy-btn"
-											/>
-										</div>
-										<div className="myProfilePage_js-sdk-access flex flex-col gap-1.5">
-											<div className="flex items-center justify-between">
-												<p className="text-sm font-medium">
-													Javascript Example
-												</p>
-												<Button
-													type="button"
-													variant="ghost"
-													size="icon"
-													onClick={() =>
-														setIsJsSdkOpen(
-															!isJsSdkOpen,
-														)
-													}
-													data-testid="myProfilePage-js-toggle-btn"
-												>
-													{isJsSdkOpen ? (
-														<ChevronUp className="size-4" />
-													) : (
-														<ChevronDown className="size-4" />
-													)}
-												</Button>
-											</div>
-											{isJsSdkOpen && (
-												<SdkBlock
-													label="javascript"
-													code={jsSnippet}
-													testId="myProfilePage-js-sdk-copy-btn"
-												/>
-											)}
-										</div>
-										<div className="myProfilePage-py-sdk-access flex flex-col gap-1.5">
-											<div className="flex items-center justify-between">
-												<p className="text-sm font-medium">
-													Python Example
-												</p>
-												<Button
-													type="button"
-													variant="ghost"
-													size="icon"
-													onClick={() =>
-														setIsPySdkOpen(
-															!isPySdkOpen,
-														)
-													}
-													data-testid="myProfilePage-py-toggle-btn"
-												>
-													{isPySdkOpen ? (
-														<ChevronUp className="size-4" />
-													) : (
-														<ChevronDown className="size-4" />
-													)}
-												</Button>
-											</div>
-											{isPySdkOpen && (
-												<SdkBlock
-													label="python"
-													code={pySnippet}
-													testId="myProfilePage-py-sdk-copy-btn"
-												/>
-											)}
-										</div>
-									</div>
+							{getUserAccessKeys.status === "SUCCESS" &&
+								getUserAccessKeys.data?.length === 0 && (
+									<TableEmpty colSpan={6}>
+										No personal access tokens yet. Select
+										New Key to create one.
+									</TableEmpty>
 								)}
-							</div>
-						</form>
-					</div>
-					<DialogFooter className="shrink-0">
-						{isCreated ? (
-							<Button
-								variant="default"
-								className="gap-2"
-								onClick={downloadAccessKeyJson}
-								data-testid="myProfilePage-download-key-btn"
-							>
-								<Download className="size-4" />
-								Download JSON
-							</Button>
-						) : (
-							<Button
-								type="submit"
-								form={generateKeyFormId}
-								variant="default"
-								data-testid="myProfilePage-generate-btn"
-							>
-								Create
-							</Button>
-						)}
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+						</TableBody>
+					</Table>
+				</CardContent>
+			</Card>
+
+			<ProfileAccessKeyDialog
+				open={addModal}
+				onClose={(created) => {
+					setAddModal(false);
+					if (created) {
+						getUserAccessKeys.refresh();
+					}
+				}}
+			/>
 
 			<ChangePasswordModal
 				open={passwordModal}

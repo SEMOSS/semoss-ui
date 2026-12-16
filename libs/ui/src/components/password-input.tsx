@@ -24,7 +24,8 @@ type PasswordInputProps = Omit<React.ComponentProps<"input">, "type"> & {
  * A password field: the board's InputGroup with a lock addon at the start and an `icon-xs`
  * InputGroupButton 4px from the end that shows or hides the text (eye and eye-off). The toggle's label
  * names the action it takes, so it carries no `aria-pressed` (a changing name plus a pressed
- * state reads twice). Every `<input>` prop (`value`,
+ * state reads twice). The lock and the toggle draw in `foreground`, not the addon's muted tone,
+ * which left them too faint to read on glass. Every `<input>` prop (`value`,
  * `onChange`, `autoComplete`, `aria-*`, `ref`) lands on the input. Use it instead of a bare
  * `<input type="password">`.
  */
@@ -45,7 +46,10 @@ function PasswordInput({
 			className={cn(className)}
 		>
 			{showIcon && (
-				<InputGroupAddon align="inline-start">
+				<InputGroupAddon
+					align="inline-start"
+					className="text-foreground"
+				>
 					<LockIcon aria-hidden="true" />
 				</InputGroupAddon>
 			)}
@@ -59,6 +63,7 @@ function PasswordInput({
 			<InputGroupAddon align="inline-end" className="pe-1">
 				<InputGroupButton
 					size="icon-xs"
+					className="text-foreground"
 					aria-label={visible ? hideLabel : showLabel}
 					disabled={disabled}
 					onClick={() => setVisible((v) => !v)}

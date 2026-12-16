@@ -7,6 +7,14 @@ import { Button } from "@semoss/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@semoss/ui/card";
 import { Checkbox } from "@semoss/ui/checkbox";
 import {
+	CodeBlock,
+	CodeBlockActions,
+	CodeBlockContent,
+	CodeBlockCopyButton,
+	CodeBlockHeader,
+	CodeBlockTitle,
+} from "@semoss/ui/code-block";
+import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -43,7 +51,6 @@ import { downloadBlob } from "@semoss/utility/browser";
 import { getErrorMessage } from "@semoss/utility/error";
 import { sanitizeFileNameStem } from "@semoss/utility/file";
 import { createAPIUser, deleteMember } from "@/api";
-import { SdkBlock } from "@/components/shared/sdk-block";
 import { useAPI, useServerPagination, useSettings } from "@/hooks";
 import { UserAddOverlay } from "./user-add-overlay";
 import { UserPopover } from "./user-popover";
@@ -744,12 +751,22 @@ export const ServiceAccountsTable = (props: ServiceAccountsTableProps) => {
 								{createdServiceAccountEntries.length > 0 ? (
 									createdServiceAccountEntries.map(
 										([entryKey, entryValue]) => (
-											<SdkBlock
-												key={entryKey}
-												label={entryKey.toLowerCase()}
-												code={entryValue}
-												testId={`serviceAccount-${entryKey}-copy-btn`}
-											/>
+											<CodeBlock key={entryKey}>
+												<CodeBlockHeader>
+													<CodeBlockTitle>
+														{entryKey.toLowerCase()}
+													</CodeBlockTitle>
+													<CodeBlockActions>
+														<CodeBlockCopyButton
+															value={entryValue}
+															data-testid={`serviceAccount-${entryKey}-copy-btn`}
+														/>
+													</CodeBlockActions>
+												</CodeBlockHeader>
+												<CodeBlockContent>
+													{entryValue}
+												</CodeBlockContent>
+											</CodeBlock>
 										),
 									)
 								) : (

@@ -1,267 +1,243 @@
-import { CircleCheck, Eye, EyeOff, Lock } from "lucide-react";
-import { useMemo, useState } from "react";
+import { CircleCheck } from "lucide-react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
 import {
 	Dialog,
 	DialogContent,
+	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 } from "@semoss/ui/dialog";
-import { Input } from "@semoss/ui/input";
+import {
+	Form,
+	FormPasswordInput,
+	useForm,
+	z,
+	zodResolver,
+} from "@semoss/ui/form";
 import { Separator } from "@semoss/ui/separator";
+import { Spinner } from "@semoss/ui/spinner";
 import { toast } from "@semoss/ui/toast";
+import { getErrorMessage } from "@semoss/utility/error";
 import { changePassword } from "@/api/auth";
 
-interface PasswordFieldProps {
-	label: string;
-	value: string;
-	setValue: (val: string) => void;
-	show: boolean;
-	setShow: (val: boolean) => void;
-	isError?: boolean;
-	errorMessage?: string;
+/** The rules a new password must meet, in the order the list shows them. */
+const PASSWORD_RULES = [
+	{ key: "length", label: "8 or more characters", test: /.{8,}/ },
+	{ key: "upper", label: "At least 1 uppercase letter", test: /[A-Z]/ },
+	{ key: "lower", label: "At least 1 lowercase letter", test: /[a-z]/ },
+	{ key: "number", label: "At least 1 number", test: /[0-9]/ },
+	{
+		key: "special",
+		label: "At least 1 special character",
+		test: /[^A-Za-z0-9]/,
+	},
+] as const;
+
+/** The form's rules; the rule list below the fields shows the same checks live. */
+const schema = z
+	.object({
+		currentPassword: z.string().min(1, "Current password is required"),
+		newPassword: z
+			.string()
+			.min(1, "New password is required")
+			.refine(
+				(value) =>
+					PASSWORD_RULES.every((rule) => rule.test.test(value)),
+				"New password does not meet every rule below",
+			),
+		confirmPassword: z.string().min(1, "Confirm the new password"),
+	})
+	.refine((values) => values.newPassword !== values.currentPassword, {
+		path: ["newPassword"],
+		message: "New password cannot be the same as the current password",
+	})
+	.refine((values) => values.newPassword === values.confirmPassword, {
+		path: ["confirmPassword"],
+		message: "The passwords do not match",
+	});
+
+type ChangePasswordValues = z.infer<typeof schema>;
+
+interface ChangePasswordModalProps {
+	/** Whether the dialog is open */
+	open: boolean;
+	/** Called when the dialog closes, after a change or on cancel */
+	onClose: () => void;
 }
 
-const PasswordField = ({
-	label,
-	value,
-	setValue,
-	show,
-	setShow,
-	isError,
-	errorMessage,
-}: PasswordFieldProps) => (
-	<div className="flex flex-col gap-1">
-		<span className="text-muted-foreground text-sm">{label}</span>
-		{/* Hidden dummy fields to prevent Chrome autofill */}
-		<input type="text" autoComplete="off" className="hidden" />
-		<input type="password" autoComplete="new-password" className="hidden" />
-		<div className="relative">
-			<Lock className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-			<Input
-				type={show ? "text" : "password"}
-				value={value}
-				onChange={(e) => setValue(e.target.value)}
-				className={`pr-9 pl-9 ${isError ? "border-destructive" : ""}`}
-				autoComplete="new-password"
-			/>
-			<Button
-				variant="ghost"
-				size="icon"
-				className="absolute top-1/2 right-1 size-7 -translate-y-1/2"
-				onClick={() => setShow(!show)}
-				type="button"
-			>
-				{show ? (
-					<Eye className="size-4" />
-				) : (
-					<EyeOff className="size-4" />
-				)}
-			</Button>
-		</div>
-		{isError && errorMessage && (
-			<span className="text-destructive text-xs">{errorMessage}</span>
-		)}
-	</div>
-);
-
-const ValidationItem = ({
+/** One rule of the password, ticked once the new password meets it. */
+const PasswordRuleItem = ({
 	label,
 	isValid,
 }: {
 	label: string;
 	isValid: boolean;
 }) => (
-	<div className="text-muted-foreground mb-3 flex items-center gap-2 text-sm">
+	<li className="text-muted-foreground flex items-center gap-2 text-sm">
 		<CircleCheck
+			aria-hidden="true"
 			className={`size-4 shrink-0 ${isValid ? "text-success" : "text-muted-foreground"}`}
 		/>
 		{label}
-	</div>
+		<span className="sr-only">{isValid ? "(met)" : "(not met)"}</span>
+	</li>
 );
 
-export const ChangePasswordModal = ({ open, onClose }) => {
-	const [currentPassword, setCurrentPassword] = useState("");
-	const [newPassword, setNewPassword] = useState("");
-	const [confirmPassword, setConfirmPassword] = useState("");
+/**
+ * Changes the signed-in user's password. The dialog stays open, with the
+ * entered values, when the backend refuses the change. It resets when it
+ * closes, so reopening starts empty.
+ */
+export const ChangePasswordModal = ({
+	open,
+	onClose,
+}: ChangePasswordModalProps) => {
+	const form = useForm<ChangePasswordValues>({
+		resolver: zodResolver(schema),
+		defaultValues: {
+			currentPassword: "",
+			newPassword: "",
+			confirmPassword: "",
+		},
+	});
+	const { errors, isSubmitting } = form.formState;
+	const newPassword = form.watch("newPassword");
 
-	const [showCurrent, setShowCurrent] = useState(false);
-	const [showNew, setShowNew] = useState(false);
-	const [showConfirm, setShowConfirm] = useState(false);
+	const rulesPassed = PASSWORD_RULES.filter((rule) =>
+		rule.test.test(newPassword),
+	).length;
+	const strengthColor =
+		rulesPassed === PASSWORD_RULES.length
+			? "bg-success"
+			: rulesPassed >= 3
+				? "bg-warning"
+				: "bg-destructive";
 
-	const [loading, setLoading] = useState(false);
-
-	const confirmError =
-		confirmPassword.length > 0 && newPassword !== confirmPassword;
-	const sameAsCurrent =
-		newPassword.length > 0 && currentPassword === newPassword;
-
-	const validations = {
-		length: newPassword.length >= 8,
-		upper: /[A-Z]/.test(newPassword),
-		lower: /[a-z]/.test(newPassword),
-		number: /[0-9]/.test(newPassword),
-		special: /[^A-Za-z0-9]/.test(newPassword),
-		match:
-			newPassword === confirmPassword &&
-			newPassword.length > 0 &&
-			!sameAsCurrent,
-	};
-
-	const onCancel = () => {
-		setCurrentPassword("");
-		setNewPassword("");
-		setConfirmPassword("");
-		setShowCurrent(false);
-		setShowNew(false);
-		setShowConfirm(false);
+	const close = () => {
+		form.reset();
 		onClose();
 	};
 
-	const onChangePassword = async () => {
-		setLoading(true);
+	const handleSubmit = async (
+		values: ChangePasswordValues,
+	): Promise<void> => {
+		let message: string;
 		try {
-			const message = await changePassword(currentPassword, newPassword);
-
-			toast.add({ title: message, type: "success" });
-			setCurrentPassword("");
-			setNewPassword("");
-			setConfirmPassword("");
-			setShowCurrent(false);
-			setShowNew(false);
-			setShowConfirm(false);
-			onClose();
-		} catch (e) {
-			toast.add({
-				title: e.message || "Network error. Please try again.",
-				type: "error",
+			message = await changePassword(
+				values.currentPassword,
+				values.newPassword,
+			);
+		} catch (e: unknown) {
+			form.setError("root.server", {
+				type: "server",
+				message: getErrorMessage(
+					e,
+					"Could not change the password. Please try again.",
+				),
 			});
-		} finally {
-			setLoading(false);
+			return;
 		}
-	};
-
-	const allValid =
-		validations.length &&
-		validations.upper &&
-		validations.lower &&
-		validations.number &&
-		validations.special &&
-		validations.match;
-
-	const rulesPassed = useMemo(() => {
-		const rules = {
-			length: newPassword.length >= 8,
-			upper: /[A-Z]/.test(newPassword),
-			lower: /[a-z]/.test(newPassword),
-			number: /[0-9]/.test(newPassword),
-			special: /[^A-Za-z0-9]/.test(newPassword),
-		};
-		return Object.values(rules).filter(Boolean).length;
-	}, [newPassword]);
-
-	const getBarColor = (index: number) => {
-		if (index >= rulesPassed) return "var(--border)";
-		if (rulesPassed === 5) return "green";
-		if (rulesPassed >= 3) return "orange";
-		return "red";
+		toast.add({ title: message || "Password changed", type: "success" });
+		close();
 	};
 
 	return (
-		<Dialog open={open} onOpenChange={(val) => !val && onCancel()}>
-			<DialogContent aria-describedby={undefined} className="max-w-md">
-				<DialogHeader>
-					<DialogTitle className="text-base leading-6 font-medium">
-						Change Password
-					</DialogTitle>
-				</DialogHeader>
+		<Dialog
+			open={open}
+			onOpenChange={(isOpen) => {
+				if (!isOpen && !isSubmitting) {
+					close();
+				}
+			}}
+		>
+			<DialogContent className="max-w-md">
+				<Form
+					form={form}
+					onSubmit={handleSubmit}
+					noValidate
+					aria-busy={isSubmitting}
+					className="flex flex-col gap-6"
+				>
+					<DialogHeader>
+						<DialogTitle className="text-base leading-6 font-medium">
+							Change Password
+						</DialogTitle>
+						<DialogDescription>
+							Your new password must be different from previously
+							used passwords.
+						</DialogDescription>
+					</DialogHeader>
 
-				<div className="flex flex-col gap-4">
-					<p className="text-muted-foreground text-sm">
-						Your new password must be different from previously used
-						passwords.
-					</p>
-
-					<PasswordField
-						label="Current Password"
-						value={currentPassword}
-						setValue={setCurrentPassword}
-						show={showCurrent}
-						setShow={setShowCurrent}
-					/>
-					<PasswordField
-						label="New Password"
-						value={newPassword}
-						setValue={setNewPassword}
-						show={showNew}
-						setShow={setShowNew}
-						isError={sameAsCurrent}
-						errorMessage="New password cannot be the same as current password"
-					/>
-					<PasswordField
-						label="Confirm New Password"
-						value={confirmPassword}
-						setValue={setConfirmPassword}
-						show={showConfirm}
-						setShow={setShowConfirm}
-						isError={confirmError}
-						errorMessage="The passwords do not match"
-					/>
-
-					{/* Password Strength Indicator */}
-					<div className="flex gap-1 py-2">
-						{["length", "upper", "lower", "number", "special"].map(
-							(rule, i) => (
-								<div
-									key={rule}
-									className="h-1 flex-1 rounded-full transition-colors duration-300"
-									style={{ backgroundColor: getBarColor(i) }}
-								/>
-							),
-						)}
+					<div className="flex flex-col gap-4">
+						<FormPasswordInput
+							name="currentPassword"
+							label="Current Password"
+							autoComplete="current-password"
+							required
+						/>
+						<FormPasswordInput
+							name="newPassword"
+							label="New Password"
+							autoComplete="new-password"
+							required
+						/>
+						<FormPasswordInput
+							name="confirmPassword"
+							label="Confirm New Password"
+							autoComplete="new-password"
+							required
+						/>
 					</div>
 
-					{/* Validations */}
-					<div>
-						<p className="mb-3 text-sm font-medium">
+					<div className="flex flex-col gap-3">
+						<div aria-hidden="true" className="flex gap-1">
+							{PASSWORD_RULES.map((rule, index) => (
+								<div
+									key={rule.key}
+									className={`h-1 flex-1 rounded-full transition-colors duration-300 ${index < rulesPassed ? strengthColor : "bg-border"}`}
+								/>
+							))}
+						</div>
+						<p className="text-sm font-medium">
 							Password must contain:
 						</p>
-						<ValidationItem
-							label="8 or more characters"
-							isValid={validations.length}
-						/>
-						<ValidationItem
-							label="At least 1 uppercase letter"
-							isValid={validations.upper}
-						/>
-						<ValidationItem
-							label="At least 1 lowercase letter"
-							isValid={validations.lower}
-						/>
-						<ValidationItem
-							label="At least 1 number"
-							isValid={validations.number}
-						/>
-						<ValidationItem
-							label="At least 1 special character"
-							isValid={validations.special}
-						/>
+						<ul className="flex flex-col gap-2">
+							{PASSWORD_RULES.map((rule) => (
+								<PasswordRuleItem
+									key={rule.key}
+									label={rule.label}
+									isValid={rule.test.test(newPassword)}
+								/>
+							))}
+						</ul>
 					</div>
-				</div>
 
-				<Separator />
-				<DialogFooter>
-					<Button variant="ghost" onClick={onCancel}>
-						Cancel
-					</Button>
-					<Button
-						disabled={!allValid || loading}
-						onClick={onChangePassword}
-					>
-						{loading ? "Changing..." : "Change Password"}
-					</Button>
-				</DialogFooter>
+					{errors.root?.server?.message ? (
+						<Alert variant="destructive">
+							<AlertDescription>
+								{errors.root.server.message}
+							</AlertDescription>
+						</Alert>
+					) : null}
+
+					<Separator />
+					<DialogFooter>
+						<Button
+							type="button"
+							variant="outline"
+							disabled={isSubmitting}
+							onClick={close}
+						>
+							Cancel
+						</Button>
+						<Button type="submit" disabled={isSubmitting}>
+							{isSubmitting ? <Spinner /> : null}
+							{isSubmitting ? "Changing..." : "Change Password"}
+						</Button>
+					</DialogFooter>
+				</Form>
 			</DialogContent>
 		</Dialog>
 	);
