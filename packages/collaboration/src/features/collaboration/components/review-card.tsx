@@ -18,6 +18,7 @@ import { topicChoiceCandidates } from "../state/collaboration.selectors";
 import type { ReviewEntry } from "../state/collaboration.types";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 import { topicTone } from "../topic-tone";
+import { ignoreThread } from "../work-item-actions";
 
 /** Resolves review intentions by record identity, independently of button copy. */
 export function ReviewCard({
@@ -54,6 +55,9 @@ export function ReviewCard({
 	const [mergeTarget, setMergeTarget] = useState(
 		review.candidate?.mergeCandidate ?? "",
 	);
+	// picks stay local until Confirm saves them
+	const [picked, setPicked] = useState<string[]>([]);
+	const [added, setAdded] = useState<string[]>([]);
 	const actionClassName = compact ? "h-7 px-2.5" : undefined;
 	const choices =
 		review.kind === "topic_choice" && thread
@@ -64,6 +68,18 @@ export function ReviewCard({
 					return topic ? [topic] : [];
 				})
 			: [];
+	const addedTopics = state.topics.filter(
+		(topic) => added.includes(topic.id) && topic.status === "active",
+	);
+	const quickTopics = [
+		...choices,
+		...addedTopics.filter(
+			(topic) => !choices.some((choice) => choice.id === topic.id),
+		),
+	];
+	const _pickedTopics = quickTopics.filter((topic) =>
+		picked.includes(topic.id),
+	);
 	// any other topic in use: the question's candidates are not the only answer
 	const otherTopics =
 		review.kind === "topic_choice" && thread
@@ -71,7 +87,7 @@ export function ReviewCard({
 					(topic) =>
 						topic.status === "active" &&
 						topic.isSample === thread.isSample &&
-						!choices.some((choice) => choice.id === topic.id),
+						!quickTopics.some((choice) => choice.id === topic.id),
 				)
 			: [];
 	// who is on the conversation, so "Quick question" can be answered without opening it
@@ -90,28 +106,19 @@ export function ReviewCard({
 				)
 				.filter((name): name is string => !!name)
 		: [];
-	const fileElsewhere = (topicId: string): void => {
-		if (!thread) return;
-		dispatch({
-			type: "review.resolve",
-			reviewId: review.id,
-			decision: "dismiss",
-		});
-		dispatch({
-			type: "thread.link",
-			threadId: thread.id,
-			topicId,
-			operation: "add",
-		});
-		dispatch({
-			type: "thread.link",
-			threadId: thread.id,
-			topicId,
-			operation: "primary",
-		});
+	const togglePick = (topicId: string): void =>
+		setPicked((current) =>
+			current.includes(topicId)
+				? current.filter((id) => id !== topicId)
+				: [...current, topicId],
+		);
+	// a topic added from the list is offered and picked, so it files with the rest
+	const addTopic = (topicId: string): void => {
+		setAdded((current) => [...current, topicId]);
+		setPicked((current) => [...current, topicId]);
 	};
 	const resolve = (
-		decision: "accept" | "dismiss" | "both" | "merge",
+		decision: "accept" | "dismiss" | "both" | "confirm" | "merge",
 		targetTopicId?: string,
 	): void =>
 		dispatch({
@@ -120,17 +127,34 @@ export function ReviewCard({
 			decision,
 			targetTopicId,
 		});
+	// the picks are saved first; then send confirm to file to all selected topics
+	const confirm = (): void => {
+		if (!thread) return;
+		for (const topicId of picked)
+			dispatch({
+				type: "thread.link",
+				threadId: thread.id,
+				topicId,
+				operation: "add",
+			});
+		resolve("confirm", undefined, picked);
+	};
+	const ignore = (): void => {
+		if (!thread) return;
+		resolve("dismiss");
+		ignoreThread(dispatch, thread, review.id);
+	};
 	return (
 		<article
 			className={cn(
 				"border-border border-b",
 				compact
 					? "px-4 py-3 last:border-0"
-					: "flex items-start gap-3 px-4 py-4 transition-colors hover:bg-muted/30 md:gap-4 md:px-6",
+					: "hover:bg-muted/30 flex items-start gap-3 px-4 py-4 transition-colors md:gap-4 md:px-6",
 			)}
 		>
 			{!compact && (
-				<div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+				<div className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-xl">
 					<Icon className="size-4" aria-hidden="true" />
 				</div>
 			)}
@@ -150,7 +174,7 @@ export function ReviewCard({
 						</span>
 						<Badge
 							variant="secondary"
-							className="font-normal text-xs"
+							className="text-xs font-normal"
 						>
 							{kindLabel}
 						</Badge>
@@ -158,7 +182,7 @@ export function ReviewCard({
 				)}
 				<P
 					className={cn(
-						"break-words text-sm leading-6",
+						"text-sm leading-6 break-words",
 						!compact && "font-semibold",
 					)}
 				>
@@ -175,12 +199,12 @@ export function ReviewCard({
 					)}
 				</P>
 				{review.detail && (
-					<Small className="font-normal text-muted-foreground text-xs leading-5">
+					<Small className="text-muted-foreground text-xs leading-5 font-normal">
 						{review.detail}
 					</Small>
 				)}
 				{review.kind === "topic_choice" && thread && !compact && (
-					<Small className="block font-normal text-muted-foreground text-xs leading-5">
+					<Small className="text-muted-foreground block text-xs leading-5 font-normal">
 						{[
 							who.length
 								? `With ${who.slice(0, 3).join(", ")}${who.length > 3 ? ` and ${who.length - 3} more` : ""}`
@@ -196,7 +220,7 @@ export function ReviewCard({
 				{review.kind === "topic_choice" &&
 					thread?.summary &&
 					!compact && (
-						<P className="line-clamp-2 text-muted-foreground text-xs leading-5">
+						<P className="text-muted-foreground line-clamp-2 text-xs leading-5">
 							{thread.summary}
 						</P>
 					)}
@@ -204,41 +228,52 @@ export function ReviewCard({
 					<div className="flex flex-wrap gap-2 pt-1">
 						{review.kind === "topic_choice" && thread ? (
 							<>
-								{choices.map((topic) => (
-									<Button
-										key={topic.id}
-										variant="outline"
-										size="sm"
-										className={actionClassName}
-										onClick={() =>
-											resolve("accept", topic.id)
-										}
-									>
-										<span
-											aria-hidden="true"
+								{quickTopics.map((topic) => {
+									const on = picked.includes(topic.id);
+									return (
+										<Button
+											key={topic.id}
+											variant="outline"
+											size="sm"
+											aria-pressed={on}
 											className={cn(
-												"size-2 shrink-0 rounded-xs",
-												topicTone(topic.id),
+												actionClassName,
+												on &&
+													"border-primary bg-primary/5",
 											)}
-										/>
-										{choices.length === 1
-											? `File under ${topic.short}`
-											: topic.short}
-									</Button>
-								))}
-								{choices.length > 1 && (
-									<Button
-										variant="outline"
-										size="sm"
-										className={cn(
-											actionClassName,
-											"font-normal",
-										)}
-										onClick={() => resolve("both")}
-									>
-										Both
-									</Button>
-								)}
+											onClick={() => togglePick(topic.id)}
+										>
+											<span
+												aria-hidden="true"
+												className={cn(
+													"size-2 shrink-0 rounded-xs",
+													topicTone(topic.id),
+												)}
+											/>
+											{topic.short}
+										</Button>
+									);
+								})}
+								<Button
+									variant="outline"
+									size="sm"
+									className={actionClassName}
+									disabled={picked.length === 0}
+									onClick={confirm}
+								>
+									Confirm
+								</Button>
+								<Button
+									variant="ghost"
+									size="sm"
+									className={cn(
+										actionClassName,
+										"text-muted-foreground font-normal",
+									)}
+									onClick={ignore}
+								>
+									Ignore
+								</Button>
 							</>
 						) : review.kind === "unassigned" ? (
 							<Button
@@ -310,7 +345,7 @@ export function ReviewCard({
 							</div>
 						)}
 						{otherTopics.length > 0 && (
-							<Select value="" onValueChange={fileElsewhere}>
+							<Select value="" onValueChange={addTopic}>
 								<SelectTrigger
 									aria-label={`Another topic for ${thread?.subject ?? "this conversation"}`}
 									size="sm"
@@ -330,21 +365,19 @@ export function ReviewCard({
 								</SelectContent>
 							</Select>
 						)}
-						<Button
-							variant="ghost"
-							size="sm"
-							className={cn(
-								actionClassName,
-								"font-normal text-muted-foreground",
-							)}
-							onClick={() => resolve("dismiss")}
-						>
-							{review.kind !== "topic_choice" || !thread
-								? "Dismiss"
-								: choices.length > 1
-									? "Neither"
-									: "Not this topic"}
-						</Button>
+						{(review.kind !== "topic_choice" || !thread) && (
+							<Button
+								variant="ghost"
+								size="sm"
+								className={cn(
+									actionClassName,
+									"text-muted-foreground font-normal",
+								)}
+								onClick={() => resolve("dismiss")}
+							>
+								Dismiss
+							</Button>
+						)}
 					</div>
 				)}
 				{review.status !== "open" &&
@@ -356,7 +389,7 @@ export function ReviewCard({
 								size="sm"
 								className={cn(
 									actionClassName,
-									"font-normal text-muted-foreground",
+									"text-muted-foreground font-normal",
 								)}
 								onClick={() =>
 									dispatch({

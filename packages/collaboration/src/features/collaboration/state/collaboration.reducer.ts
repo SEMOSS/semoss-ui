@@ -602,7 +602,7 @@ export function collaborationReducer(
 			const review = state.reviews.find(
 				(candidate) => candidate.id === command.reviewId,
 			);
-			if (!review || review.status !== "open") break;
+			if (review?.status !== "open") break;
 			if (command.decision === "dismiss") {
 				review.status = "dismissed";
 				review.resolvedAt = now;
@@ -674,23 +674,50 @@ export function collaborationReducer(
 							? { ...link, source: "confirmed" }
 							: link,
 					);
-				else {
-					const topicId = command.targetTopicId;
-					if (!topicId || !candidates.includes(topicId)) break;
+				else if (
+					command.decision === "confirm" &&
+					command.pickedTopicIds
+				) {
+					// File only the picked topics, remove other suggested candidates
 					thread.topicLinks = thread.topicLinks
 						.filter(
 							(link) =>
 								link.source !== "suggested" ||
-								link.topicId === topicId ||
+								command.pickedTopicIds?.includes(
+									link.topicId,
+								) ||
 								!candidates.includes(link.topicId),
 						)
 						.map((link) => ({
 							...link,
-							source:
-								link.topicId === topicId
-									? "confirmed"
-									: link.source,
+							source: command.pickedTopicIds?.includes(
+								link.topicId,
+							)
+								? "confirmed"
+								: link.source,
 						}));
+				} else {
+					// For confirm without picked topics, skip to status update
+					if (command.decision === "confirm") {
+						// Just mark needsTopicChoice as resolved; topics already synced
+					} else {
+						const topicId = command.targetTopicId;
+						if (!topicId || !candidates.includes(topicId)) break;
+						thread.topicLinks = thread.topicLinks
+							.filter(
+								(link) =>
+									link.source !== "suggested" ||
+									link.topicId === topicId ||
+									!candidates.includes(link.topicId),
+							)
+							.map((link) => ({
+								...link,
+								source:
+									link.topicId === topicId
+										? "confirmed"
+										: link.source,
+							}));
+					}
 				}
 				thread.needsTopicChoice = false;
 				syncThreadItems(state, thread.id);
