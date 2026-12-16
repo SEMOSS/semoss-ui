@@ -265,7 +265,7 @@ export const WorkspaceChatList = ({
 		<>
 			<div className="flex flex-col gap-3">
 				{/* Search */}
-				<InputGroup className="bg-background">
+				<InputGroup>
 					<InputGroupInput
 						placeholder={t("chat.searchPlaceholder", {
 							defaultValue: "Search chats",

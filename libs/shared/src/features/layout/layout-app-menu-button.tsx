@@ -27,7 +27,7 @@ export function LayoutAppMenuButton({
 				data-slot="layout-app-menu-button"
 				variant="secondary"
 				size="icon"
-				className="shrink-0 rounded-full"
+				className="shrink-0 rounded-full pointer-coarse:size-11"
 				onClick={onOpen}
 				onMouseOver={onOpen}
 				aria-label={label}

@@ -15,6 +15,7 @@ import {
 	AgentDefinition,
 	type AgentWorkspace,
 	AppCatalogAvatar,
+	LayoutEntityHeader,
 	MembersTable,
 } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
@@ -125,78 +126,80 @@ export const WorkspaceDetailPage = observer(() => {
 	return (
 		<div className="@container h-full w-full overflow-y-auto">
 			<div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6">
-				{/* Sticky header so New Chat / Edit / Delete stay reachable while scrolling */}
-				<div className="bg-background sticky top-0 z-20 -mx-4 -mt-6 flex flex-wrap items-center gap-3 border-b px-4 py-4 sm:-mx-6 sm:px-6">
-					<AppCatalogAvatar
-						projectId={workspaceId}
-						name={workspace.name}
-						className="size-10 shrink-0 rounded-md text-base"
-					/>
-					<div className="min-w-0 flex-1">
-						<div className="text-foreground text-2xl leading-tight font-semibold break-words">
-							{workspace.name}
+				<LayoutEntityHeader
+					icon={
+						<AppCatalogAvatar
+							projectId={workspaceId}
+							name={workspace.name}
+							className="h-full w-full rounded-lg text-xl"
+						/>
+					}
+					name={workspace.name}
+					id={workspaceId}
+					actions={
+						<div className="flex shrink-0 items-center gap-2">
+							{canEdit && (
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												variant="outline"
+												size="icon"
+												aria-label={t(
+													"workspace:actions.edit",
+												)}
+												onClick={() =>
+													navigate(
+														`/agent/${workspaceId}/edit`,
+													)
+												}
+												data-testid="workspace-detail-page--edit-btn"
+											/>
+										}
+									>
+										<PencilIcon />
+									</TooltipTrigger>
+									<TooltipContent>
+										{t("workspace:actions.edit")}
+									</TooltipContent>
+								</Tooltip>
+							)}
+							{canDelete && (
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												variant="outline"
+												size="icon"
+												aria-label={t(
+													"workspace:actions.delete",
+												)}
+												onClick={() =>
+													setDeleteModal(true)
+												}
+												data-testid="workspace-detail-page--delete-btn"
+											/>
+										}
+									>
+										<Trash2Icon />
+									</TooltipTrigger>
+									<TooltipContent>
+										{t("workspace:actions.delete")}
+									</TooltipContent>
+								</Tooltip>
+							)}
+							<Button
+								onClick={() =>
+									navigate(`/new?workspaceId=${workspaceId}`)
+								}
+								data-testid="workspace-detail-page--new-chat-btn"
+							>
+								<PlusIcon />
+								{t("workspace:actions.newChat")}
+							</Button>
 						</div>
-					</div>
-					<div className="flex shrink-0 items-center gap-2">
-						{canEdit && (
-							<Tooltip>
-								<TooltipTrigger
-									render={
-										<Button
-											variant="outline"
-											size="icon"
-											aria-label={t(
-												"workspace:actions.edit",
-											)}
-											onClick={() =>
-												navigate(
-													`/agent/${workspaceId}/edit`,
-												)
-											}
-											data-testid="workspace-detail-page--edit-btn"
-										/>
-									}
-								>
-									<PencilIcon />
-								</TooltipTrigger>
-								<TooltipContent>
-									{t("workspace:actions.edit")}
-								</TooltipContent>
-							</Tooltip>
-						)}
-						{canDelete && (
-							<Tooltip>
-								<TooltipTrigger
-									render={
-										<Button
-											variant="outline"
-											size="icon"
-											aria-label={t(
-												"workspace:actions.delete",
-											)}
-											onClick={() => setDeleteModal(true)}
-											data-testid="workspace-detail-page--delete-btn"
-										/>
-									}
-								>
-									<Trash2Icon />
-								</TooltipTrigger>
-								<TooltipContent>
-									{t("workspace:actions.delete")}
-								</TooltipContent>
-							</Tooltip>
-						)}
-						<Button
-							onClick={() =>
-								navigate(`/new?workspaceId=${workspaceId}`)
-							}
-							data-testid="workspace-detail-page--new-chat-btn"
-						>
-							<PlusIcon />
-							{t("workspace:actions.newChat")}
-						</Button>
-					</div>
-				</div>
+					}
+				/>
 
 				{/* Body — flows naturally; outer container scrolls */}
 				<div className="flex flex-col gap-8">

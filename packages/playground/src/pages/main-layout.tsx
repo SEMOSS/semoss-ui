@@ -17,7 +17,7 @@ import {
 	usePlatformTheme,
 } from "@semoss/shared";
 import { useCacheState } from "@semoss/ui/hooks/use-cache-state";
-import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
+import { useMediaQuery } from "@semoss/ui/hooks/use-media-query";
 import { cn } from "@semoss/ui/utils";
 import { GlobalDialog } from "@/components/common/global-dialog";
 import { GlobalFooter } from "@/components/common/global-footer";
@@ -36,6 +36,9 @@ import { useNavigationBrand } from "@/features/navigation/use-navigation-brand";
 import { SettingsDialogProvider } from "@/features/settings/settings-dialog-provider";
 import { ChatStore } from "@/stores/chat/chat.store";
 
+/** The drawer pins beside the page only from this width, matching Collaboration; below it, it opens over the page. */
+const PINNED_NAVIGATION_QUERY = "(min-width: 64rem)";
+
 /**
  * The playground's shell: the navigation drawer, pinned beside the page or opening over it, then
  * the transparent app bar above the routed page. A room puts its title and Workbench toggle in
@@ -45,7 +48,7 @@ export const MainLayout = observer(() => {
 	const { t } = useTranslation("sidebar");
 	const theme = usePlatformTheme<"playground">();
 	const brand = useNavigationBrand();
-	const isMobile = useIsMobile();
+	const canPinNavigation = useMediaQuery(PINNED_NAVIGATION_QUERY, true);
 	const { pathname, key: locationKey } = useLocation();
 	const [isTourOpen, setIsTourOpen] = useState(false);
 	const [pendingTour, setPendingTour] = useState(false);
@@ -94,9 +97,10 @@ export const MainLayout = observer(() => {
 		isPinnedPreferred,
 		setIsPinnedPreferred,
 	);
-	// A phone has no room beside the page, so its drawer always opens over it.
+	// Narrower than a laptop there is no room beside the page, so the drawer always opens over it.
 	// The tour points at the drawer's items, so it shows them pinned meanwhile.
-	const isPinned = (navigation.isNavigationOpen || isTourOpen) && !isMobile;
+	const isPinned =
+		(navigation.isNavigationOpen || isTourOpen) && canPinNavigation;
 	// The overlay is open for the location it was opened at, so following one
 	// of its links dismisses it.
 	const [drawerOpenAt, setDrawerOpenAt] = useState<string | null>(null);
@@ -225,6 +229,7 @@ export const MainLayout = observer(() => {
 							<div className="flex h-dvh w-full overflow-hidden">
 								<GlobalNav
 									pinned={isPinned}
+									canPin={canPinNavigation}
 									open={isDrawerOpen}
 									onOpenChange={setDrawerOpen}
 									onPinnedChange={

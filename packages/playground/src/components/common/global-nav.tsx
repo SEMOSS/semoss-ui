@@ -102,6 +102,8 @@ export interface GlobalNavProps {
 	onOpenChange: (open: boolean) => void;
 	/** Pins or unpins the drawer. */
 	onPinnedChange: (pinned: boolean) => void;
+	/** Whether the viewport has room to pin the drawer; when false the pin button is hidden. Defaults to true. */
+	canPin?: boolean;
 }
 
 /**
@@ -110,7 +112,13 @@ export interface GlobalNavProps {
  * the foot. The main layout owns the pinned and open state.
  */
 export const GlobalNav = observer(
-	({ pinned, open, onOpenChange, onPinnedChange }: GlobalNavProps) => {
+	({
+		pinned,
+		open,
+		onOpenChange,
+		onPinnedChange,
+		canPin = true,
+	}: GlobalNavProps) => {
 		const { t } = useTranslation("sidebar");
 		const brand = useNavigationBrand();
 
@@ -459,16 +467,19 @@ export const GlobalNav = observer(
 									/>
 								</div>
 							}
-							<SidebarPinButton
-								pinned={pinned}
-								labels={labels}
-								onPinnedChange={(next) => {
-									onPinnedChange(next);
-									// unpinning drops the drawer back to closed, unless a menu holds it
-									if (!next && !holdOpen) onOpenChange(false);
-								}}
-								data-testid="sidebar-pin-btn"
-							/>
+							{canPin && (
+								<SidebarPinButton
+									pinned={pinned}
+									labels={labels}
+									onPinnedChange={(next) => {
+										onPinnedChange(next);
+										// unpinning drops the drawer back to closed, unless a menu holds it
+										if (!next && !holdOpen)
+											onOpenChange(false);
+									}}
+									data-testid="sidebar-pin-btn"
+								/>
+							)}
 						</div>
 					</SidebarHeader>
 					<SidebarContent data-testid="sidebar-content">

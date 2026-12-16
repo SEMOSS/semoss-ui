@@ -465,7 +465,7 @@ export const DocumentLibrary = () => {
 						<TabsContent value={libraryTab}>
 							<div className="flex w-full flex-col gap-3">
 								<div className="flex w-full flex-row flex-wrap items-center gap-2">
-									<InputGroup className="bg-background min-w-0 flex-1 basis-full sm:basis-auto">
+									<InputGroup className="min-w-0 flex-1 basis-full sm:basis-auto">
 										<InputGroupInput
 											aria-label={t(
 												"common:buttons.search",

@@ -1,7 +1,8 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { ErrorState } from "./error-state";
 
-interface ErrorBoundaryProps {
+/** Props for {@link ErrorBoundary}. */
+export interface ErrorBoundaryProps {
 	/**
 	 * Title of the boundary
 	 **/
@@ -25,6 +26,11 @@ interface ErrorBoundaryState {
 	hasError: boolean;
 }
 
+/**
+ * Catches render errors below it and shows an {@link ErrorState} with the
+ * error message, or `fallback` when given (`null` renders nothing). It is a
+ * class because React offers error boundaries only as classes.
+ */
 export class ErrorBoundary extends Component<
 	ErrorBoundaryProps,
 	ErrorBoundaryState

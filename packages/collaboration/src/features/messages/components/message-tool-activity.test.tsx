@@ -54,8 +54,12 @@ function tools(...statuses: ConversationTool["status"][]) {
 beforeEach(() => {
 	vi.stubGlobal(
 		"matchMedia",
-		vi.fn(() => ({
-			matches: false,
+		vi.fn((query: string) => ({
+			// a max-width query follows the test's window width, as the browser's would
+			get matches() {
+				const max = /max-width:\s*(\d+)px/.exec(query)?.[1];
+				return max ? window.innerWidth <= Number(max) : false;
+			},
 			addEventListener: vi.fn(),
 			removeEventListener: vi.fn(),
 		})),

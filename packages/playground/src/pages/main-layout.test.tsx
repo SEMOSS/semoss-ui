@@ -45,16 +45,21 @@ vi.mock("@/components/common/landing-tour", () => ({
 	LandingTour: () => null,
 }));
 
-beforeEach(() => {
-	localStorage.clear();
+/** Stubs the viewport: wide enough to pin the drawer (1024px and up), or not. */
+function stubViewport(isWide: boolean) {
 	vi.stubGlobal(
 		"matchMedia",
 		vi.fn(() => ({
-			matches: false,
+			matches: isWide,
 			addEventListener: vi.fn(),
 			removeEventListener: vi.fn(),
 		})),
 	);
+}
+
+beforeEach(() => {
+	localStorage.clear();
+	stubViewport(true);
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -107,4 +112,18 @@ test("unpinned, the bar's menu button opens the drawer over the page", async () 
 		screen.getByRole("button", { name: "actions.openNavigation" }),
 	);
 	expect(nav).toHaveAttribute("data-open", "true");
+});
+
+test("below 1024px the navigation opens over the page instead of pinning", () => {
+	theme.current = DEFAULT_PLATFORM_THEME.playground;
+	stubViewport(false);
+	render(
+		<MemoryRouter>
+			<MainLayout />
+		</MemoryRouter>,
+	);
+	expect(screen.getByTestId("global-nav")).toHaveAttribute(
+		"data-pinned",
+		"false",
+	);
 });

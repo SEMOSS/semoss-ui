@@ -1,28 +1,27 @@
-import { SearchIcon } from "lucide-react";
+import { ArrowUpDownIcon, ListFilterIcon } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "@semoss/i18n";
 import { useSessionIteratorPixel } from "@semoss/sdk/react";
 import { usePlatformTheme } from "@semoss/shared";
+import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
-import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { Checkbox } from "@semoss/ui/checkbox";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuTrigger,
+} from "@semoss/ui/dropdown-menu";
 import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
-import {
-	InputGroup,
-	InputGroupAddon,
-	InputGroupInput,
-} from "@semoss/ui/input-group";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@semoss/ui/select";
+import { Label } from "@semoss/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { SearchInput } from "@semoss/ui/search-input";
 import { Spinner } from "@semoss/ui/spinner";
 import { toast } from "@semoss/ui/toast";
-import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { H2, Muted } from "@semoss/ui/typography";
 import { WorkspaceCard } from "@/components/workspace/workspace-card";
 import { useChat } from "@/hooks/use-chat";
@@ -52,9 +51,6 @@ const SORT_OPTIONS = {
 type SortOption = keyof typeof SORT_OPTIONS;
 
 const PAGE_SIZE = 25;
-
-const isAgentFilter = (value: string): value is AgentFilter =>
-	AGENT_FILTERS.some((filter) => filter === value);
 
 const isSortOption = (value: string): value is SortOption =>
 	value in SORT_OPTIONS;
@@ -121,8 +117,8 @@ export const WorkspacePage = observer(() => {
 
 	const [filters, setFilters] = useState<AgentFilter[]>([]);
 	const [sort, setSort] = useState<SortOption>("name");
+	// SearchInput waits for typing to pause before it reports, so this is already debounced
 	const [search, setSearch] = useState("");
-	const debouncedSearch = useDebouncedValue(search);
 	const { chat } = useChat();
 
 	/**
@@ -130,7 +126,7 @@ export const WorkspacePage = observer(() => {
 	 */
 	const getWorkspaces = useSessionIteratorPixel<App[], App>(
 		(limit, offset) =>
-			buildCatalogPixel(filters, debouncedSearch, sort, limit, offset),
+			buildCatalogPixel(filters, search, sort, limit, offset),
 		(response) => {
 			// if its less than the limit, we know its the end
 			if (response.length < PAGE_SIZE) {
@@ -145,7 +141,7 @@ export const WorkspacePage = observer(() => {
 		{
 			limit: PAGE_SIZE,
 		},
-		[filters, debouncedSearch, sort],
+		[filters, search, sort],
 	);
 
 	/**
@@ -166,7 +162,7 @@ export const WorkspacePage = observer(() => {
 			className="@container h-full w-full overflow-y-auto"
 		>
 			<div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6">
-				<div className="flex flex-wrap items-start justify-between gap-4 border-b pb-6">
+				<div className="flex flex-wrap items-start justify-between gap-4">
 					<div className="min-w-0 flex-1">
 						<H2 className="text-2xl">
 							{t("workspace:catalog.title")}
@@ -188,68 +184,119 @@ export const WorkspacePage = observer(() => {
 				</div>
 
 				<div className="flex flex-col gap-4">
-					<div className="flex flex-col gap-2 @md:flex-row">
-						<InputGroup className="bg-background flex-1">
-							<InputGroupInput
-								aria-label={t("common:buttons.search")}
-								placeholder={t("common:buttons.search")}
-								value={search}
-								onChange={(e) => setSearch(e.target.value)}
-							/>
-							<InputGroupAddon>
-								<SearchIcon />
-							</InputGroupAddon>
-						</InputGroup>
-						<Select
-							items={(
-								Object.keys(SORT_OPTIONS) as SortOption[]
-							).map((option) => ({
-								value: option,
-								label: t(`workspace:catalog.sort.${option}`),
-							}))}
-							value={sort}
-							onValueChange={(value) => {
-								if (value && isSortOption(value)) {
-									setSort(value);
-								}
-							}}
-						>
-							<SelectTrigger
-								aria-label={t("workspace:catalog.sort.label")}
-								className="w-full @md:w-48"
-							>
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								{(
-									Object.keys(SORT_OPTIONS) as SortOption[]
-								).map((option) => (
-									<SelectItem key={option} value={option}>
-										{t(`workspace:catalog.sort.${option}`)}
-									</SelectItem>
+					<div className="flex items-center gap-2">
+						<SearchInput
+							aria-label={t("common:buttons.search")}
+							placeholder={t("common:buttons.search")}
+							value={search}
+							onValueChange={setSearch}
+							className="min-w-0 flex-1"
+						/>
+						<Popover>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<PopoverTrigger
+											render={
+												<Button
+													variant="outline"
+													size={
+														filters.length > 0
+															? "default"
+															: "icon"
+													}
+													aria-label={t(
+														"workspace:catalog.filters.label",
+													)}
+												/>
+											}
+										/>
+									}
+								>
+									<ListFilterIcon />
+									{filters.length > 0 && (
+										<Badge>{filters.length}</Badge>
+									)}
+								</TooltipTrigger>
+								<TooltipContent>
+									{t("workspace:catalog.filters.label")}
+								</TooltipContent>
+							</Tooltip>
+							<PopoverContent align="end" className="w-56">
+								{AGENT_FILTERS.map((filter) => (
+									<Label
+										key={filter}
+										className="flex items-center gap-2"
+									>
+										<Checkbox
+											checked={filters.includes(filter)}
+											onCheckedChange={(checked) =>
+												setFilters((current) =>
+													checked
+														? [...current, filter]
+														: current.filter(
+																(f) =>
+																	f !==
+																	filter,
+															),
+												)
+											}
+										/>
+										{t(
+											`workspace:catalog.filters.${filter}`,
+										)}
+									</Label>
 								))}
-							</SelectContent>
-						</Select>
+							</PopoverContent>
+						</Popover>
+						<DropdownMenu>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<DropdownMenuTrigger
+											render={
+												<Button
+													variant="outline"
+													size="icon"
+													aria-label={t(
+														"workspace:catalog.sort.label",
+													)}
+												/>
+											}
+										/>
+									}
+								>
+									<ArrowUpDownIcon />
+								</TooltipTrigger>
+								<TooltipContent>
+									{t("workspace:catalog.sort.label")}
+								</TooltipContent>
+							</Tooltip>
+							<DropdownMenuContent align="end">
+								<DropdownMenuRadioGroup
+									value={sort}
+									onValueChange={(value) => {
+										if (isSortOption(value)) setSort(value);
+									}}
+								>
+									{(
+										Object.keys(
+											SORT_OPTIONS,
+										) as SortOption[]
+									).map((option) => (
+										<DropdownMenuRadioItem
+											key={option}
+											value={option}
+										>
+											{t(
+												`workspace:catalog.sort.${option}`,
+											)}
+										</DropdownMenuRadioItem>
+									))}
+								</DropdownMenuRadioGroup>
+							</DropdownMenuContent>
+						</DropdownMenu>
 					</div>
-
-					<ToggleGroup
-						multiple
-						variant="outline"
-						size="sm"
-						spacing={2}
-						className="flex-wrap"
-						aria-label={t("workspace:catalog.filters.label")}
-						value={filters}
-						onValueChange={(values) =>
-							setFilters(values.filter(isAgentFilter))
-						}
-					>
-						{AGENT_FILTERS.map((filter) => (
-							<ToggleGroupItem key={filter} value={filter}>
-								{t(`workspace:catalog.filters.${filter}`)}
-							</ToggleGroupItem>
-						))}
-					</ToggleGroup>
 
 					{getWorkspaces.isLoading &&
 					getWorkspaces.data.length === 0 ? (

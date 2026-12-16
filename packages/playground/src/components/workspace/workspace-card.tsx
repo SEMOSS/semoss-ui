@@ -4,8 +4,15 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "@semoss/i18n";
 import { AppCatalogAvatar } from "@semoss/shared";
+import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
-import { Card, CardContent, CardDescription, CardTitle } from "@semoss/ui/card";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardFooter,
+	CardTitle,
+} from "@semoss/ui/card";
 import {
 	Dialog,
 	DialogContent,
@@ -14,7 +21,6 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@semoss/ui/dialog";
-import { Separator } from "@semoss/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { parseTimestampWithUtcDefault } from "@semoss/utility/date";
 import type { Workspace } from "@/types";
@@ -24,9 +30,10 @@ interface WorkspaceCardProps {
 	onDeleteClick: () => void;
 	/**
 	 * The viewing user's permission on this workspace. Gates the Edit
-	 * (EDIT/OWNER) and Delete (OWNER) buttons, and surfaces as a small
-	 * label in the card metadata row. When omitted, both icons render
-	 * (backward compatible) and no permission label is shown.
+	 * (EDIT/OWNER) and Delete (OWNER) buttons. A badge in the metadata row
+	 * names the role only when it is not OWNER, since owning is the default
+	 * and a label on every owned agent is noise. When omitted, both icons
+	 * render (backward compatible) and no badge is shown.
 	 */
 	permission?: "OWNER" | "EDIT" | "READ_ONLY";
 	/**
@@ -63,13 +70,12 @@ export const WorkspaceCard = observer(
 
 		const [deleteModal, setDeleteModal] = useState(false);
 
-		const permissionLabel = permission
-			? permission === "OWNER"
-				? t("workspace:members.owner")
-				: permission === "EDIT"
-					? t("workspace:members.editor")
-					: t("workspace:members.readOnly")
-			: null;
+		const permissionLabel =
+			permission === "EDIT"
+				? t("workspace:members.editor")
+				: permission === "READ_ONLY"
+					? t("workspace:members.readOnly")
+					: null;
 
 		const createdLabel = (() => {
 			if (!dateCreated) return null;
@@ -83,19 +89,19 @@ export const WorkspaceCard = observer(
 		return (
 			<>
 				<Card
-					className="bg-card cursor-pointer gap-0 p-0"
+					className="h-full cursor-pointer"
 					onClick={() => {
 						navigate(`/agent/${workspace.workspace_id}`);
 					}}
 				>
-					<CardContent className="flex flex-col gap-2 p-6">
+					<CardContent>
 						<div className="flex min-w-0 items-center gap-3">
 							<AppCatalogAvatar
 								projectId={workspace.workspace_id}
 								name={workspace.name}
 								className="size-9 shrink-0 rounded-md text-base"
 							/>
-							<CardTitle className="line-clamp-2 min-w-0 flex-1 leading-normal">
+							<CardTitle className="line-clamp-2 min-w-0 flex-1">
 								{workspace.name}
 							</CardTitle>
 						</div>
@@ -106,19 +112,17 @@ export const WorkspaceCard = observer(
 						)}
 						{hasMetadata && (
 							<div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-								{permissionLabel && (
-									<span className="border-border bg-muted inline-flex items-center rounded-full border px-2 py-0.5 font-medium">
-										{permissionLabel}
-									</span>
-								)}
 								{createdLabel && <span>{createdLabel}</span>}
+								{permissionLabel && (
+									<Badge variant="secondary">
+										{permissionLabel}
+									</Badge>
+								)}
 							</div>
 						)}
 					</CardContent>
 
-					<Separator />
-
-					<CardContent className="flex flex-nowrap items-center gap-2 px-6 py-4">
+					<CardFooter className="mt-auto gap-2">
 						<Button
 							size="sm"
 							onClick={(e) => {
@@ -143,7 +147,7 @@ export const WorkspaceCard = observer(
 											render={
 												<Button
 													variant="ghost"
-													size="icon"
+													size="icon-sm"
 													aria-label={t(
 														"workspace:actions.edit",
 													)}
@@ -169,7 +173,7 @@ export const WorkspaceCard = observer(
 											render={
 												<Button
 													variant="ghost"
-													size="icon"
+													size="icon-sm"
 													aria-label={t(
 														"workspace:actions.delete",
 													)}
@@ -189,7 +193,7 @@ export const WorkspaceCard = observer(
 								)}
 							</div>
 						)}
-					</CardContent>
+					</CardFooter>
 				</Card>
 				<Dialog open={deleteModal} onOpenChange={setDeleteModal}>
 					<DialogContent>

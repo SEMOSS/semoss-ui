@@ -94,7 +94,7 @@ test("a signed in session renders its route", () => {
 	expect(screen.getByRole("heading", { name: "Home" })).toBeVisible();
 });
 
-test("renders the root route error boundary with home and refresh", async () => {
+test("renders the root route error boundary with refresh", async () => {
 	const router = createMemoryRouter([
 		{ path: "/home", element: <h1>Home</h1> },
 		{
@@ -117,10 +117,12 @@ test("renders the root route error boundary with home and refresh", async () => 
 	expect(
 		screen.getByRole("button", { name: "studio.refresh" }),
 	).toBeEnabled();
+	// the route that failed is the home page, so there is nowhere to go back to
 	expect(
-		screen.getByRole("button", { name: "studio.backHome" }),
-	).toBeEnabled();
-	expect(container.querySelector("img")).toBeNull();
+		screen.queryByRole("button", { name: "studio.backHome" }),
+	).toBeNull();
+	// no theme illustration, so the shared built-in light and dark drawings show
+	expect(container.querySelectorAll("img")).toHaveLength(2);
 });
 
 test.each(["light", "dark"] as const)(
