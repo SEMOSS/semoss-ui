@@ -299,7 +299,7 @@ export const ConnectorCalendar = <T,>({
 					/>
 				</div>
 			) : (
-				<ScrollArea className="min-h-0 flex-1 [&>div>div]:block!">
+				<ScrollArea className="min-h-0 flex-1">
 					{isGridOpen && isCanvasAvailable ? (
 						<div id={gridId}>
 							<ConnectorCalendarMonth

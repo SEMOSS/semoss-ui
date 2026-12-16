@@ -106,9 +106,7 @@ export const ConnectorList = <T,>({
 
 	return (
 		<>
-			{/* block, not the scroll area's table, so a long title truncates
-			    instead of pushing its row's actions out of view */}
-			<ScrollArea className="min-h-0 flex-1 [&>div>div]:block!">
+			<ScrollArea className="min-h-0 flex-1">
 				<div ref={bodyRef} tabIndex={-1} className="outline-none">
 					{query.status === "ready" ? (
 						items.length === 0 ? (

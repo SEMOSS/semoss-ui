@@ -68,6 +68,7 @@
 	},
 	"fileExplorer": {
 		"search": "検索",
+		"clearSearch": "検索をクリア",
 		"name": "名前",
 		"dateModified": "更新日",
 		"pathLabel": "パス: {{path}}",
@@ -192,7 +193,9 @@
 				"directoryCreated": "ディレクトリを作成しました",
 				"anError": "エラーが発生しました"
 			}
-		}
+		},
+		"emptyFolder": "空のフォルダ",
+		"noResults": "結果が見つかりません"
 	},
 	"cellOutput": {
 		"panels": {

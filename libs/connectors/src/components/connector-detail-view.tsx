@@ -85,9 +85,7 @@ export const ConnectorDetailView = ({
 					{actions}
 				</div>
 			) : null}
-			{/* block, not the scroll area's table, so long text wraps to the
-			    panel's width instead of widening it */}
-			<ScrollArea className="min-h-0 flex-1 [&>div>div]:block!">
+			<ScrollArea className="min-h-0 flex-1">
 				<div className="flex flex-col gap-4 p-3">
 					{shownFields.length > 0 ? (
 						<dl className="flex flex-col gap-1 text-sm">

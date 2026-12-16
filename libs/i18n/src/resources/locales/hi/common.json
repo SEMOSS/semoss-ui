@@ -68,6 +68,7 @@
 	},
 	"fileExplorer": {
 		"search": "खोजें",
+		"clearSearch": "खोज साफ़ करें",
 		"name": "नाम",
 		"dateModified": "संशोधन की तारीख",
 		"pathLabel": "पथ: {{path}}",
@@ -192,7 +193,9 @@
 				"directoryCreated": "निर्देशिका सफलतापूर्वक बनाई गई",
 				"anError": "एक त्रुटि हुई"
 			}
-		}
+		},
+		"emptyFolder": "खाली फ़ोल्डर",
+		"noResults": "कोई परिणाम नहीं मिला"
 	},
 	"cellOutput": {
 		"panels": {

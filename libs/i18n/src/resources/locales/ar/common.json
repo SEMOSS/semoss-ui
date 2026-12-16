@@ -68,6 +68,7 @@
 	},
 	"fileExplorer": {
 		"search": "بحث",
+		"clearSearch": "مسح البحث",
 		"name": "الاسم",
 		"dateModified": "تاريخ التعديل",
 		"pathLabel": "المسار: {{path}}",
@@ -192,7 +193,9 @@
 				"directoryCreated": "تم إنشاء المجلد بنجاح",
 				"anError": "حدث خطأ"
 			}
-		}
+		},
+		"emptyFolder": "مجلد فارغ",
+		"noResults": "لم يتم العثور على نتائج"
 	},
 	"cellOutput": {
 		"panels": {

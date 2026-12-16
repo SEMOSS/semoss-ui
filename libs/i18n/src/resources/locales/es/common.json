@@ -68,6 +68,7 @@
 	},
 	"fileExplorer": {
 		"search": "Buscar",
+		"clearSearch": "Borrar búsqueda",
 		"name": "Nombre",
 		"dateModified": "Fecha de modificación",
 		"pathLabel": "Ruta: {{path}}",
@@ -192,7 +193,9 @@
 				"directoryCreated": "Directorio creado correctamente",
 				"anError": "Ocurrió un error"
 			}
-		}
+		},
+		"emptyFolder": "Carpeta vacía",
+		"noResults": "No se encontraron resultados"
 	},
 	"cellOutput": {
 		"panels": {

@@ -68,6 +68,7 @@
 	},
 	"fileExplorer": {
 		"search": "Zoeken",
+		"clearSearch": "Zoekopdracht wissen",
 		"name": "Naam",
 		"dateModified": "Wijzigingsdatum",
 		"pathLabel": "Pad: {{path}}",
@@ -192,7 +193,9 @@
 				"directoryCreated": "Map succesvol aangemaakt",
 				"anError": "Er is een fout opgetreden"
 			}
-		}
+		},
+		"emptyFolder": "Lege map",
+		"noResults": "Geen resultaten gevonden"
 	},
 	"cellOutput": {
 		"panels": {

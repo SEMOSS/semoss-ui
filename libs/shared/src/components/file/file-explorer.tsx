@@ -22,6 +22,7 @@ import {
 	getFileExplorerTestIdSegment,
 } from "./file-explorer.utils";
 import { FileExplorerContextMenu } from "./file-explorer-context-menu";
+import { FileExplorerEmpty } from "./file-explorer-empty";
 import { FileExplorerItem } from "./file-explorer-item";
 
 export interface FileExplorerProps {
@@ -92,7 +93,7 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
 }) => {
 	const { t } = useTranslation("common");
 	const { capabilities, commands, dnd, newFile, tree } = explorer;
-	const { path, search } = explorer.header;
+	const { path } = explorer.header;
 
 	// a search's debounce reloads `tree.items` on every keystroke; a full-page
 	// spinner would otherwise blank the list between them, so it only takes
@@ -226,7 +227,7 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
 					<span aria-hidden className="w-7 shrink-0" />
 				</div>
 
-				<ScrollArea className="h-full min-h-0 w-full flex-1 [&>div>div]:block!">
+				<ScrollArea className="h-full min-h-0 w-full flex-1">
 					{showFullSpinner && (
 						<div className="flex items-center justify-center py-16">
 							<Spinner />
@@ -284,13 +285,13 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
 					)}
 
 					{showTree && tree.items.length === 0 && (
-						<div className="flex items-center justify-center py-8">
-							<Muted>
-								{search
-									? t("fileExplorer.noResults")
-									: t("fileExplorer.emptyFolder")}
-							</Muted>
-						</div>
+						<FileExplorerEmpty
+							explorer={explorer}
+							canCreate={
+								NewFileOverlayComponent !== null &&
+								canCreateItems(capabilities)
+							}
+						/>
 					)}
 
 					{rootNote ? (
