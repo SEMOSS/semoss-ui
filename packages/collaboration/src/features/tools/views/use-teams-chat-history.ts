@@ -20,6 +20,8 @@ export interface ChatHistoryMessage {
 	at: string;
 	body: string;
 	html?: string;
+	/** Names of the files attached to the message. */
+	files: string[];
 	/** Pictures pasted into the message, by their hosted content id. */
 	imageIds: string[];
 	isOwn: boolean;
@@ -139,6 +141,12 @@ export function useTeamsChatHistory(
 						message.displayBody?.contentType === "html"
 							? hostedImageIds(message.displayBody.content)
 							: [],
+					files: (message.attachments ?? [])
+						.filter(
+							(attachment) =>
+								attachment.isFile && attachment.name,
+						)
+						.map((attachment) => attachment.name as string),
 					isOwn:
 						id === SELF_CHAT_ID ||
 						(Boolean(ownId) && message.fromId === ownId) ||

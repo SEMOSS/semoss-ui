@@ -52,22 +52,45 @@ function MessageContent({
 					className="max-h-60 max-w-full rounded"
 				/>
 			))}
-			{!hasText && pictures.length === 0 && (
-				<span className="text-muted-foreground">
-					{message.imageIds.length ? "[image]" : "No message text."}
-				</span>
+			{message.files.length > 0 && (
+				<ul className="flex flex-wrap gap-1.5">
+					{message.files.map((name) => (
+						<li
+							key={name}
+							className="bg-muted/50 flex max-w-full items-center gap-1 rounded border px-2 py-0.5 text-xs"
+						>
+							<Paperclip
+								aria-hidden="true"
+								className="size-3 shrink-0"
+							/>
+							<span className="truncate">{name}</span>
+						</li>
+					))}
+				</ul>
 			)}
+			{!hasText &&
+				pictures.length === 0 &&
+				message.files.length === 0 && (
+					<span className="text-muted-foreground">
+						{message.imageIds.length
+							? "[image]"
+							: "No message text."}
+					</span>
+				)}
 		</div>
 	);
 }
 
 /** The conversation, filling the panel with the newest message at the bottom, as Teams lays it out. */
-function RecentMessages({
+export function RecentMessages({
 	history,
 	images,
+	sentId,
 }: {
 	history: ChatHistory;
 	images: Record<string, string[]>;
+	/** The message just sent, which is marked. */
+	sentId?: string;
 }) {
 	const list = useRef<HTMLDivElement>(null);
 	const count = history.messages.length;
@@ -108,6 +131,7 @@ function RecentMessages({
 								? dateLabel(message.at)
 								: undefined,
 							isOwn: message.isOwn,
+							badge: message.id === sentId ? "Sent" : undefined,
 							children: (
 								<MessageContent
 									message={message}

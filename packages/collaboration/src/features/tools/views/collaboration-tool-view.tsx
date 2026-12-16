@@ -21,6 +21,7 @@ import {
 	type CollaborationToolName,
 } from "./collaboration-tool-catalog";
 import { TeamsSendApproval } from "./teams-send-approval";
+import { TeamsSentMessage } from "./teams-sent-message";
 import {
 	parseToolResult,
 	resultCollection,
@@ -70,18 +71,24 @@ export function CollaborationToolView(props: ToolViewProps) {
 	const isActive = call.status === "pending" || call.status === "running";
 	// a Teams send fills the panel like a chat window, with its message box at the bottom
 	const isTeamsSend = mode === "approval" && name === "SendChatMessage";
+	const isTeamsSent =
+		mode !== "approval" &&
+		name === "SendChatMessage" &&
+		call.status === "succeeded" &&
+		Boolean(record?.chatId);
+	const fillsPanel = isTeamsSend || isTeamsSent;
 	return (
 		<section
 			aria-label={definition.title}
 			className={
-				isTeamsSend
+				fillsPanel
 					? "flex h-full min-h-0 min-w-0 flex-col"
 					: "flex min-w-0 flex-col gap-4 p-3"
 			}
 		>
 			<div
 				className={
-					isTeamsSend
+					fillsPanel
 						? "flex min-w-0 shrink-0 items-center gap-2 px-3 py-2"
 						: "flex min-w-0 items-center gap-2"
 				}
@@ -105,6 +112,10 @@ export function CollaborationToolView(props: ToolViewProps) {
 						tool={tools[call.id]}
 					/>
 				)
+			) : isTeamsSent ? (
+				<div className="min-h-0 flex-1">
+					<TeamsSentMessage {...props} />
+				</div>
 			) : call.status === "failed" ? (
 				<Alert variant="destructive">
 					<AlertDescription>
