@@ -84,15 +84,13 @@ export const UserAccessTable = ({
 			// scroll container there.
 			className="border-edge max-h-[360px] min-h-0 flex-1 overflow-y-auto rounded-2xl border lg:max-h-none"
 		>
-			<Table className="[&_td]:py-1.5 [&_th]:h-9">
+			<Table>
 				<TableHeader className="bg-card sticky top-0 z-10">
 					<TableRow>
 						<TableHead>Name</TableHead>
 						{showType ? <TableHead>Type</TableHead> : null}
-						<TableHead className="w-[160px]">Permission</TableHead>
-						<TableHead className="w-[80px] text-right">
-							Actions
-						</TableHead>
+						<TableHead className="w-40">Permission</TableHead>
+						<TableHead className="w-20 text-end">Actions</TableHead>
 					</TableRow>
 				</TableHeader>
 				<TableBody>
@@ -108,7 +106,7 @@ export const UserAccessTable = ({
 						<TableRow>
 							<TableCell
 								colSpan={columnCount}
-								className="text-muted-foreground h-24 text-center text-sm"
+								className="text-muted-foreground h-24 text-center"
 							>
 								{emptyMessage}
 							</TableCell>
@@ -173,7 +171,7 @@ export const UserAccessTable = ({
 										</SelectContent>
 									</Select>
 								</TableCell>
-								<TableCell className="text-right">
+								<TableCell className="text-end">
 									<Button
 										variant="ghost"
 										size="icon-sm"

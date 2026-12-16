@@ -354,11 +354,9 @@ export const ImportEditMetamodel: React.FC<ImportEditMetamodelProps> = ({
 								<Table>
 									<TableHeader className="bg-muted/50 sticky top-0">
 										<TableRow>
-											<TableHead className="h-10 font-medium">
-												Name
-											</TableHead>
+											<TableHead>Name</TableHead>
 											{!readOnly && (
-												<TableHead className="h-10 w-16 text-center font-medium">
+												<TableHead className="w-16 text-center">
 													Action
 												</TableHead>
 											)}
@@ -369,7 +367,7 @@ export const ImportEditMetamodel: React.FC<ImportEditMetamodelProps> = ({
 											<TableRow>
 												<TableCell
 													colSpan={readOnly ? 1 : 2}
-													className="text-muted-foreground h-20 text-center text-sm"
+													className="text-muted-foreground h-20 text-center"
 												>
 													No logical names added
 												</TableCell>
@@ -380,11 +378,11 @@ export const ImportEditMetamodel: React.FC<ImportEditMetamodelProps> = ({
 													key={item.id}
 													data-testid={`engineMetadata-logicalname-${item.id}-row`}
 												>
-													<TableCell className="py-2">
+													<TableCell>
 														{item.name}
 													</TableCell>
 													{!readOnly && (
-														<TableCell className="border-border border-s py-1 text-center">
+														<TableCell className="border-border border-s text-center">
 															<Button
 																variant="ghost"
 																size="icon"

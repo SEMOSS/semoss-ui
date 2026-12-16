@@ -322,10 +322,10 @@ export const ColumnEditModal = ({
 									<Table data-testid="logical-names-table">
 										<TableHeader>
 											<TableRow>
-												<TableHead className="bg-secondary w-[95%]">
+												<TableHead className="w-[95%]">
 													Name
 												</TableHead>
-												<TableHead className="bg-secondary w-[5%]" />
+												<TableHead className="w-[5%]" />
 											</TableRow>
 										</TableHeader>
 										<TableBody>
@@ -340,12 +340,11 @@ export const ColumnEditModal = ({
 															data-testid={`logical-name-row-${index}`}
 														>
 															<TableCell
-																className="border-b p-2"
 																data-testid={`logical-name-cell-${index}`}
 															>
 																{name}
 															</TableCell>
-															<TableCell className="border-b p-2">
+															<TableCell>
 																<Button
 																	variant="ghost"
 																	size="icon"
@@ -366,7 +365,7 @@ export const ColumnEditModal = ({
 												<TableRow>
 													<TableCell
 														colSpan={2}
-														className="text-muted-foreground p-4 text-center text-sm"
+														className="text-muted-foreground p-4 text-center"
 														data-testid="logical-names-empty-state"
 													>
 														No logical names added

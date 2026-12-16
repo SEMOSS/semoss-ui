@@ -289,9 +289,11 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 							}}
 							className="flex min-h-0 flex-1 flex-col gap-3"
 						>
+							{/* Triggers stay one 28px line: labels truncate, and the
+							    icons and counts drop below sm so phones keep the words. */}
 							<TabsList
 								className={cn(
-									"grid h-auto w-full p-1",
+									"grid w-full",
 									agentEditable
 										? "grid-cols-3"
 										: "grid-cols-2",
@@ -300,13 +302,13 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 								{agentEditable && (
 									<TabsTrigger
 										value="AGENT"
-										className="relative h-full min-w-0 flex-wrap gap-1 py-2 whitespace-normal sm:gap-2"
+										className="relative min-w-0 gap-1 sm:gap-2"
 									>
 										<Bot
 											aria-hidden="true"
 											className="hidden size-4 sm:block"
 										/>
-										<span className="min-w-0 break-words">
+										<span className="min-w-0 truncate">
 											{t("overlay.tabAgent")}
 										</span>
 										{/* Absolutely positioned so the centered label
@@ -320,31 +322,37 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 								)}
 								<TabsTrigger
 									value="KNOWLEDGE"
-									className="h-full min-w-0 flex-wrap gap-1 py-2 whitespace-normal sm:gap-2"
+									className="min-w-0 gap-1 sm:gap-2"
 								>
 									<BookOpenIcon
 										aria-hidden="true"
 										className="hidden size-4 sm:block"
 									/>
-									<span className="min-w-0 break-words">
+									<span className="min-w-0 truncate">
 										{t("overlay.tabKnowledge")}
 									</span>
-									<Badge variant="outline" className="ms-1">
+									<Badge
+										variant="outline"
+										className="shrink-0 max-sm:hidden"
+									>
 										{knowledge.length}
 									</Badge>
 								</TabsTrigger>
 								<TabsTrigger
 									value="TOOLBOX"
-									className="h-full min-w-0 flex-wrap gap-1 py-2 whitespace-normal sm:gap-2"
+									className="min-w-0 gap-1 sm:gap-2"
 								>
 									<HammerIcon
 										aria-hidden="true"
 										className="hidden size-4 sm:block"
 									/>
-									<span className="min-w-0 break-words">
+									<span className="min-w-0 truncate">
 										{t("overlay.tabToolbox")}
 									</span>
-									<Badge variant="outline" className="ms-1">
+									<Badge
+										variant="outline"
+										className="shrink-0 max-sm:hidden"
+									>
 										{toolbox.length}
 									</Badge>
 								</TabsTrigger>

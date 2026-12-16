@@ -171,7 +171,7 @@ export function ResourceAuditTrail({
 									>
 										{column.sort ? (
 											<Button
-												size="sm"
+												size="xs"
 												variant="ghost"
 												disabled={isLoading}
 												onClick={() =>
@@ -183,21 +183,12 @@ export function ResourceAuditTrail({
 												{query.sort === column.sort ? (
 													query.direction ===
 													"DESC" ? (
-														<ArrowDown
-															aria-hidden="true"
-															className="size-4"
-														/>
+														<ArrowDown aria-hidden="true" />
 													) : (
-														<ArrowUp
-															aria-hidden="true"
-															className="size-4"
-														/>
+														<ArrowUp aria-hidden="true" />
 													)
 												) : (
-													<ArrowUpDown
-														aria-hidden="true"
-														className="size-4"
-													/>
+													<ArrowUpDown aria-hidden="true" />
 												)}
 											</Button>
 										) : (
@@ -210,7 +201,7 @@ export function ResourceAuditTrail({
 						<TableBody>
 							{events.map((event) => (
 								<TableRow key={event.EVENT_ID}>
-									<TableCell className="text-sm whitespace-nowrap">
+									<TableCell>
 										{formatAuditTime(event.EVENT_TIME)}
 									</TableCell>
 									<TableCell className="max-w-56">

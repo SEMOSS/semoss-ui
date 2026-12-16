@@ -110,7 +110,7 @@ export const JobListTable = ({
 		className: string,
 	): ReactNode => (
 		<TableHead
-			className={cn(className, "text-muted-foreground")}
+			className={className}
 			aria-sort={
 				order.sort === sort
 					? order.direction === "ASC"
@@ -122,20 +122,20 @@ export const JobListTable = ({
 			<Button
 				type="button"
 				variant="ghost"
-				size="sm"
-				className="-ms-2.5"
+				size="xs"
+				className="-ms-2"
 				onClick={() => onSort(sort)}
 			>
 				{label}
 				{order.sort !== sort ? (
 					<ArrowUpDown
-						className="text-muted-foreground size-4"
+						className="text-muted-foreground"
 						aria-hidden
 					/>
 				) : order.direction === "ASC" ? (
-					<ArrowUp className="size-4" aria-hidden />
+					<ArrowUp aria-hidden />
 				) : (
-					<ArrowDown className="size-4" aria-hidden />
+					<ArrowDown aria-hidden />
 				)}
 			</Button>
 		</TableHead>
@@ -188,9 +188,8 @@ export const JobListTable = ({
 			<TableRow
 				key={`${job.group}:${job.id}`}
 				data-state={selectedIds.has(job.id) ? "selected" : undefined}
-				className="*:py-3"
 			>
-				<TableCell className="w-10 pl-4 align-top">
+				<TableCell className="w-10 align-top">
 					<Checkbox
 						aria-label={`Select ${job.name}`}
 						checked={selectedIds.has(job.id)}
@@ -297,7 +296,7 @@ export const JobListTable = ({
 					<JobNextRun job={job} />
 				</TableCell>
 				{/* the actions center on the whole row */}
-				<TableCell className="w-24 pr-4 align-middle">
+				<TableCell className="w-24">
 					<JobListRowMenu
 						job={job}
 						isPending={pendingIds.has(job.id)}
@@ -311,9 +310,9 @@ export const JobListTable = ({
 
 	return (
 		<Table>
-			<TableHeader className="bg-muted">
-				<TableRow className="hover:bg-transparent">
-					<TableHead className="w-10 pl-4">
+			<TableHeader>
+				<TableRow>
+					<TableHead className="w-10">
 						<Checkbox
 							aria-label="Select every job on this page"
 							checked={getCheckedState(jobs) === true}
@@ -326,10 +325,10 @@ export const JobListTable = ({
 						/>
 					</TableHead>
 					{sortHeader("Job", "NAME", "max-w-0")}
-					<TableHead className="text-muted-foreground hidden w-56 @4xl:table-cell">
+					<TableHead className="hidden w-56 @4xl:table-cell">
 						Project
 					</TableHead>
-					<TableHead className="text-muted-foreground hidden w-56 @6xl:table-cell">
+					<TableHead className="hidden w-56 @6xl:table-cell">
 						Schedule
 					</TableHead>
 					{sortHeader(
@@ -342,7 +341,7 @@ export const JobListTable = ({
 						"NEXT_RUN",
 						"hidden w-44 @md:table-cell",
 					)}
-					<TableHead className="w-24 pr-4">
+					<TableHead className="w-24">
 						<span className="sr-only">Actions</span>
 					</TableHead>
 				</TableRow>

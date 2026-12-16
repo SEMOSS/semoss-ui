@@ -238,11 +238,7 @@ export const TeamAccessManagement = ({
 						{TEAM_ROLES.map((item) => {
 							const changes = countPeopleChanges(edits[item]);
 							return (
-								<TabsTrigger
-									key={item}
-									value={item}
-									className="px-3"
-								>
+								<TabsTrigger key={item} value={item}>
 									{TEAM_ROLE_COPY[item].title}
 									{/* the changes staged in a list stay in sight from the other */}
 									{changes > 0 ? (

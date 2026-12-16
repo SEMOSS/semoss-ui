@@ -28,7 +28,6 @@ import { useCollaborationSession } from "../state/collaboration-session.context"
 import { isListed, MEMORY_MAX_CHARS, refLabel } from "../state/memory";
 import { CollaborationPageHeader } from "./collaboration-page-header";
 import { CollaborationSurface } from "./collaboration-surface";
-import { collaborationTabsStyles } from "./collaboration-tabs.styles";
 import { MemoryRow } from "./memory-list";
 import { Section } from "./section";
 
@@ -185,14 +184,12 @@ export function BrainMemory() {
 						value={filter}
 						onValueChange={(value) => setFilter(value as Filter)}
 					>
-						<TabsList
-							className={`${collaborationTabsStyles.list} flex-wrap`}
-						>
+						<TabsList className="max-w-full flex-wrap">
 							{FILTERS.map(({ id, label }) => (
 								<TabsTrigger
 									key={id}
 									value={id}
-									className={collaborationTabsStyles.trigger}
+									className="pointer-coarse:min-h-11"
 								>
 									{label} (
 									{

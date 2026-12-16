@@ -315,23 +315,10 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = (
 						onValueChange={handleTabChange}
 						className="h-9 min-h-9 overflow-hidden rounded-xl border"
 					>
-						<TabsList className="h-9 p-[3px]">
-							<TabsTrigger
-								value="all"
-								className="h-[calc(100%-1px)]"
-							>
-								All
-							</TabsTrigger>
-							<TabsTrigger
-								value="read"
-								className="h-[calc(100%-1px)]"
-							>
-								Read
-							</TabsTrigger>
-							<TabsTrigger
-								value="unread"
-								className="h-[calc(100%-1px)]"
-							>
+						<TabsList>
+							<TabsTrigger value="all">All</TabsTrigger>
+							<TabsTrigger value="read">Read</TabsTrigger>
+							<TabsTrigger value="unread">
 								Unread
 								{unreadCount ? `(${unreadCount})` : ""}
 							</TabsTrigger>

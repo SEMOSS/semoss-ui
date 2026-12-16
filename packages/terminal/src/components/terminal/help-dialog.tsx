@@ -230,7 +230,7 @@ const UsagePane = ({
 					</p>
 				)}
 
-				<TabsList className="h-auto flex-wrap justify-start">
+				<TabsList className="flex-wrap justify-start">
 					{documented.map(([key, entry]) => (
 						<TabsTrigger key={key} value={key}>
 							{getChannelTitle(key, entry)}

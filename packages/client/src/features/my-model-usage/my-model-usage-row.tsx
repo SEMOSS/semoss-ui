@@ -59,14 +59,14 @@ export const MyModelUsageRow = ({ model, onOpen }: MyModelUsageRowProps) => {
 					<ChevronRight className="size-3.5 shrink-0" aria-hidden />
 				</Button>
 			</TableCell>
-			<TableCell className="min-w-36 text-sm whitespace-normal">
+			<TableCell className="min-w-36 whitespace-normal">
 				{applied ? (
 					getUsageSourceLabel(applied.limitType, applied.id)
 				) : (
 					<span className="text-muted-foreground">No Limit</span>
 				)}
 			</TableCell>
-			<TableCell className="min-w-56 text-sm whitespace-normal">
+			<TableCell className="min-w-56 whitespace-normal">
 				{tightest ? (
 					<div className="flex flex-col gap-1">
 						<span>

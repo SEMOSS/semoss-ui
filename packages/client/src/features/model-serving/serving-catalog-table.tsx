@@ -144,9 +144,7 @@ export function ServingCatalogTable({
 							<TableHead>Licence and Origin</TableHead>
 							<TableHead>Approved</TableHead>
 							<TableHead>In the Cluster</TableHead>
-							<TableHead className="text-right">
-								Actions
-							</TableHead>
+							<TableHead className="text-end">Actions</TableHead>
 						</TableRow>
 					</TableHeader>
 					<TableBody>
@@ -251,7 +249,7 @@ export function ServingCatalogTable({
 										</div>
 									)}
 								</TableCell>
-								<TableCell className="text-right">
+								<TableCell className="text-end">
 									<Button
 										size="sm"
 										variant="outline"

@@ -52,16 +52,16 @@ type PaginationLinkProps = {
 	React.ComponentProps<"a">;
 
 /**
- * A page link: a `ghost` pill in `text-sm`, at least 32px square (`min-w-8`, `px-1.5`) so a
- * three-digit page widens instead of clipping. The current page (`isActive`) sits on `control`
- * with a `border` edge and no blur, as the board draws it, and carries `aria-current="page"`. It
+ * A page link: a 28px `ghost` pill (`icon-sm`; the Button base gives `text-sm font-medium`), `min-w-7 px-1.5` so a
+ * three-digit page widens instead of clipping. The current page (`isActive`) is the board's raised
+ * pill: an `accent` fill, an inset `edge` ring and `shadow-xs`; it carries `aria-current="page"`. It
  * is a plain anchor styled with `buttonVariants` rather than `Button` with `render`, which would
  * announce the link as a button.
  */
 function PaginationLink({
 	className,
 	isActive,
-	size = "icon",
+	size = "icon-sm",
 	...props
 }: PaginationLinkProps) {
 	return (
@@ -71,8 +71,9 @@ function PaginationLink({
 			data-active={isActive}
 			className={cn(
 				buttonVariants({ variant: "ghost", size }),
-				size === "icon" && "w-auto min-w-8 px-1.5",
-				isActive && "border-border bg-control hover:bg-control",
+				size === "icon-sm" && "w-auto min-w-7 px-1.5",
+				isActive &&
+					"bg-accent hover:bg-accent inset-ring-edge shadow-xs inset-ring",
 				className,
 			)}
 			{...props}
@@ -80,7 +81,7 @@ function PaginationLink({
 	);
 }
 
-/** The `sm` (28px) ghost "Previous" link; its label hides on small screens. */
+/** The `sm` (28px) ghost "Previous" link (`px-2`, 14px chevron); its label hides on small screens. */
 function PaginationPrevious({
 	className,
 	text = "Previous",
@@ -90,7 +91,7 @@ function PaginationPrevious({
 		<PaginationLink
 			aria-label="Go to previous page"
 			size="sm"
-			className={cn("ps-2", className)}
+			className={className}
 			{...props}
 		>
 			<ChevronLeftIcon
@@ -102,7 +103,7 @@ function PaginationPrevious({
 	);
 }
 
-/** The `sm` (28px) ghost "Next" link; its label hides on small screens. */
+/** The `sm` (28px) ghost "Next" link (`px-2`, 14px chevron at the Button's trailing-icon 70%); its label hides on small screens. */
 function PaginationNext({
 	className,
 	text = "Next",
@@ -112,7 +113,7 @@ function PaginationNext({
 		<PaginationLink
 			aria-label="Go to next page"
 			size="sm"
-			className={cn("pe-2", className)}
+			className={className}
 			{...props}
 		>
 			<span className="hidden sm:block">{text}</span>
@@ -124,7 +125,7 @@ function PaginationNext({
 	);
 }
 
-/** Stands in for skipped pages. */
+/** Stands in for skipped pages: a 28px slot, the same width as a page link. */
 function PaginationEllipsis({
 	className,
 	...props
@@ -134,7 +135,7 @@ function PaginationEllipsis({
 			aria-hidden
 			data-slot="pagination-ellipsis"
 			className={cn(
-				"text-muted-foreground flex size-8 items-center justify-center [&_svg:not([class*='size-'])]:size-4",
+				"text-muted-foreground flex size-7 items-center justify-center [&_svg:not([class*='size-'])]:size-4",
 				className,
 			)}
 			{...props}

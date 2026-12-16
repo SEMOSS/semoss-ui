@@ -264,7 +264,7 @@ export const GridDynamicFrameBlock: BlockComponent = observer(({ id }) => {
 				<div className="relative flex-1 overflow-hidden [&_[data-slot=table-container]]:h-full">
 					<Table className="min-w-full">
 						<TableHeader>
-							<TableRow className="hover:bg-transparent">
+							<TableRow>
 								{data.columns.map((col) => (
 									<TableHead
 										key={col.name}

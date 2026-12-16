@@ -152,20 +152,14 @@ export function ToolApprovalPanel({ tool, action }: ToolApprovalPanelProps) {
 				className="min-h-0 flex-1 gap-0"
 			>
 				<div className="border-b px-4 py-3">
-					<TabsList>
+					<TabsList size="sm">
 						{isEmail && (
-							<TabsTrigger value="email" className="text-xs">
-								Email
-							</TabsTrigger>
+							<TabsTrigger value="email">Email</TabsTrigger>
 						)}
 						{action.uiUrl && (
-							<TabsTrigger value="tool" className="text-xs">
-								Tool UI
-							</TabsTrigger>
+							<TabsTrigger value="tool">Tool UI</TabsTrigger>
 						)}
-						<TabsTrigger value="inputs" className="text-xs">
-							Inputs
-						</TabsTrigger>
+						<TabsTrigger value="inputs">Inputs</TabsTrigger>
 					</TabsList>
 				</div>
 				{isEmail && (

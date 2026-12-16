@@ -30,25 +30,25 @@ export const ModelLimitRow = ({
 
 	return (
 		<TableRow className="bg-secondary">
-			<TableCell className="pl-6">
+			<TableCell>
 				<AccessIdentity
 					category={isTotal ? "MODEL" : "PUBLIC"}
 					type=""
 					name={isTotal ? "Model Total" : "Public Use Limit"}
 				/>
 			</TableCell>
-			<TableCell className="text-muted-foreground text-sm">-</TableCell>
-			<TableCell className="text-sm">
+			<TableCell className="text-muted-foreground">-</TableCell>
+			<TableCell>
 				{isTotal ? "Everyone Together" : isPublic ? "Everyone" : "-"}
 			</TableCell>
-			<TableCell className="text-muted-foreground min-w-40 text-sm whitespace-normal">
+			<TableCell className="text-muted-foreground min-w-40 whitespace-normal">
 				{isTotal
 					? "A ceiling on every call to this model"
 					: isPublic
 						? "This model is public"
 						: "Applies while this model is public"}
 			</TableCell>
-			<TableCell className="min-w-40 text-sm whitespace-normal">
+			<TableCell className="min-w-40 whitespace-normal">
 				{isTotal ? (
 					<span className="text-muted-foreground">
 						Always Checked
@@ -57,7 +57,7 @@ export const ModelLimitRow = ({
 					"Public Use Limit"
 				)}
 			</TableCell>
-			<TableCell className="min-w-52 text-sm whitespace-normal">
+			<TableCell className="min-w-52 whitespace-normal">
 				<ModelUsageLimitRules
 					limit={usageLimit}
 					source={isTotal ? "MODEL_TOTAL" : "PUBLIC"}

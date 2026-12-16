@@ -174,9 +174,7 @@ export function RunaiTemplatesTable({
 							<TableHead>Image</TableHead>
 							<TableHead>GPUs</TableHead>
 							<TableHead>Scope</TableHead>
-							<TableHead className="text-right">
-								Actions
-							</TableHead>
+							<TableHead className="text-end">Actions</TableHead>
 						</TableRow>
 					</TableHeader>
 					<TableBody>
@@ -206,7 +204,7 @@ export function RunaiTemplatesTable({
 										<Muted className="text-xs">—</Muted>
 									)}
 								</TableCell>
-								<TableCell className="tabular-nums">
+								<TableCell>
 									{tpl.requestedGpus !== null
 										? `${formatGpuCount(tpl.requestedGpus)} GPU`
 										: "—"}

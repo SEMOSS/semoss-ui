@@ -231,7 +231,7 @@ export function RoutinesWorkspace() {
 							</Lead>
 						</header>
 						{/* four tabs are wider than a phone, so there they sit two by two, each tall enough for a finger */}
-						<TabsList className="grid h-auto w-full grid-cols-2 sm:inline-flex sm:h-9 sm:w-fit max-sm:*:pointer-coarse:min-h-11">
+						<TabsList className="grid w-full grid-cols-2 sm:inline-flex sm:w-fit max-sm:*:pointer-coarse:min-h-11">
 							<TabsTrigger value="system">
 								System routines
 							</TabsTrigger>

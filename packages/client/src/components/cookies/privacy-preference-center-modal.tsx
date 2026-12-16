@@ -41,15 +41,14 @@ export const PrivacyPreferenceCenterModal = (
 					<Tabs
 						value={selectedTab}
 						onValueChange={(val) => setTab(val)}
-						className="flex flex-col"
+						orientation="vertical"
 					>
-						<TabsList className="flex h-auto flex-col items-stretch gap-1 bg-transparent p-0">
+						<TabsList className="w-full">
 							{policies.map(({ name }, idx) => (
 								<TabsTrigger
 									value={String(idx)}
 									// biome-ignore lint/suspicious/noArrayIndexKey: no stable key available
 									key={`tab-${name}-${idx}`}
-									className="justify-start"
 								>
 									{name}
 								</TabsTrigger>

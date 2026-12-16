@@ -1340,21 +1340,15 @@ const BenchmarksSection = ({
 
 			<Table>
 				<TableHeader>
-					<TableRow className="hover:bg-transparent">
-						<TableHead className="text-muted-foreground h-auto px-0 pb-2 text-xs font-medium tracking-wide uppercase">
-							Benchmark
-						</TableHead>
-						<TableHead className="text-muted-foreground h-auto px-2 pb-2 text-xs font-medium tracking-wide uppercase">
-							Metric
-						</TableHead>
+					<TableRow>
+						<TableHead>Benchmark</TableHead>
+						<TableHead>Metric</TableHead>
 						{/* The score-bar column has no heading of its own. */}
 						<TableHead
-							className="hidden h-auto px-2 pb-2 md:table-cell"
+							className="hidden md:table-cell"
 							aria-hidden
 						/>
-						<TableHead className="text-muted-foreground h-auto px-0 pb-2 text-end text-xs font-medium tracking-wide uppercase">
-							Score
-						</TableHead>
+						<TableHead className="text-end">Score</TableHead>
 					</TableRow>
 				</TableHeader>
 				<TableBody>
@@ -1374,13 +1368,13 @@ const BenchmarksSection = ({
 								key={`${benchmark.name}-${detail}-${index}`}
 								className="hover:bg-transparent"
 							>
-								<TableCell className="px-0 font-medium whitespace-normal">
+								<TableCell className="font-medium whitespace-normal">
 									{benchmark.name}
 								</TableCell>
-								<TableCell className="text-muted-foreground px-2 text-xs whitespace-normal">
+								<TableCell className="text-muted-foreground text-xs whitespace-normal">
 									{detail}
 								</TableCell>
-								<TableCell className="hidden w-1/3 px-2 md:table-cell">
+								<TableCell className="hidden w-1/3 md:table-cell">
 									{barValue !== null && (
 										<Progress
 											value={barValue}
@@ -1388,7 +1382,7 @@ const BenchmarksSection = ({
 										/>
 									)}
 								</TableCell>
-								<TableCell className="px-0 text-end font-semibold tabular-nums">
+								<TableCell className="text-end font-semibold">
 									{benchmark.score.toLocaleString(undefined, {
 										maximumFractionDigits: 2,
 									})}
@@ -1426,23 +1420,17 @@ const PricingSection = ({ pricing }: { pricing: ModelPricing[] }) => {
 			</div>
 			<Table>
 				<TableHeader>
-					<TableRow className="hover:bg-transparent">
-						<TableHead className="text-muted-foreground h-auto px-0 pb-2 text-xs font-medium tracking-wide uppercase">
-							Provider
-						</TableHead>
-						<TableHead className="text-muted-foreground h-auto px-2 pb-2 text-end text-xs font-medium tracking-wide uppercase">
-							Input
-						</TableHead>
-						<TableHead className="text-muted-foreground h-auto px-2 pb-2 text-end text-xs font-medium tracking-wide uppercase">
-							Output
-						</TableHead>
+					<TableRow>
+						<TableHead>Provider</TableHead>
+						<TableHead className="text-end">Input</TableHead>
+						<TableHead className="text-end">Output</TableHead>
 						{hasCacheRead && (
-							<TableHead className="text-muted-foreground h-auto px-2 pb-2 text-end text-xs font-medium tracking-wide uppercase">
+							<TableHead className="text-end">
 								Cache read
 							</TableHead>
 						)}
 						{hasCacheWrite && (
-							<TableHead className="text-muted-foreground h-auto px-2 pb-2 text-end text-xs font-medium tracking-wide uppercase">
+							<TableHead className="text-end">
 								Cache write
 							</TableHead>
 						)}
@@ -1458,24 +1446,24 @@ const PricingSection = ({ pricing }: { pricing: ModelPricing[] }) => {
 							key={`${entry.servingProvider}-${entry.modelId ?? ""}-${index}`}
 							className="hover:bg-transparent"
 						>
-							<TableCell className="px-0 whitespace-normal">
+							<TableCell className="whitespace-normal">
 								{formatPricingProviderLabel(
 									entry.servingProvider,
 								)}
 							</TableCell>
-							<TableCell className="px-2 text-end tabular-nums">
+							<TableCell className="text-end">
 								{rate(entry.input)}
 							</TableCell>
-							<TableCell className="px-2 text-end tabular-nums">
+							<TableCell className="text-end">
 								{rate(entry.output)}
 							</TableCell>
 							{hasCacheRead && (
-								<TableCell className="px-2 text-end tabular-nums">
+								<TableCell className="text-end">
 									{rate(entry.cache_read)}
 								</TableCell>
 							)}
 							{hasCacheWrite && (
-								<TableCell className="px-2 text-end tabular-nums">
+								<TableCell className="text-end">
 									{rate(entry.cache_write)}
 								</TableCell>
 							)}

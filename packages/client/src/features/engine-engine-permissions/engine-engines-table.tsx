@@ -185,18 +185,14 @@ export const EngineEnginesTable = ({
 				<Table aria-labelledby={headingId}>
 					<TableHeader>
 						<TableRow>
-							<TableHead className="pr-4 pl-6">Engine</TableHead>
-							<TableHead className="px-4">Permission</TableHead>
+							<TableHead>Engine</TableHead>
+							<TableHead>Permission</TableHead>
 							{hasLimits ? (
-								<TableHead className="px-4">
-									Usage Limit
-								</TableHead>
+								<TableHead>Usage Limit</TableHead>
 							) : null}
-							{hasEndDates ? (
-								<TableHead className="px-4">Ends</TableHead>
-							) : null}
+							{hasEndDates ? <TableHead>Ends</TableHead> : null}
 							{canChangeEngines ? (
-								<TableHead className="w-px px-4 text-center whitespace-nowrap">
+								<TableHead className="w-px text-center">
 									Actions
 								</TableHead>
 							) : null}
@@ -211,7 +207,7 @@ export const EngineEnginesTable = ({
 									<TableRow
 										key={`${grantee.subject.type}:${grantee.subject.id}`}
 									>
-										<TableCell className="pr-4 pl-6">
+										<TableCell>
 											<GrantResource
 												type={grantee.subject.type}
 												id={grantee.subject.id}
@@ -221,7 +217,7 @@ export const EngineEnginesTable = ({
 												}
 											/>
 										</TableCell>
-										<TableCell className="px-4">
+										<TableCell>
 											<GrantLevelCell
 												resourceType="ENGINE"
 												level={changes.levelOf(row)}
@@ -238,7 +234,7 @@ export const EngineEnginesTable = ({
 											/>
 										</TableCell>
 										{hasLimits ? (
-											<TableCell className="px-4 text-sm">
+											<TableCell>
 												<GrantUsageLimitCell
 													limit={
 														grantee.access
@@ -263,7 +259,7 @@ export const EngineEnginesTable = ({
 											</TableCell>
 										) : null}
 										{hasEndDates ? (
-											<TableCell className="px-4">
+											<TableCell>
 												<GrantEndDate
 													endDate={
 														grantee.access.endDate
@@ -272,7 +268,7 @@ export const EngineEnginesTable = ({
 											</TableCell>
 										) : null}
 										{canChangeEngines ? (
-											<TableCell className="px-4 text-center">
+											<TableCell className="text-center">
 												<Tooltip>
 													<TooltipTrigger
 														render={

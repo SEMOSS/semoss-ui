@@ -447,7 +447,7 @@ export const EngineModelPrices = ({
 											: null;
 									return (
 										<TableRow key={row.key}>
-											<TableCell className="text-sm">
+											<TableCell>
 												<span className="flex flex-col items-start gap-0.5">
 													<span>{provider}</span>
 													{modelId ? (
@@ -474,10 +474,7 @@ export const EngineModelPrices = ({
 														rate.key,
 													) !== null;
 												return (
-													<TableCell
-														key={rate.key}
-														className="text-sm"
-													>
+													<TableCell key={rate.key}>
 														{isOwner ? (
 															<Input
 																inputMode="decimal"
@@ -516,7 +513,7 @@ export const EngineModelPrices = ({
 												);
 											})}
 											{isOwner ? (
-												<TableCell className="pr-3">
+												<TableCell>
 													{canRemove(row) ? (
 														<Button
 															type="button"

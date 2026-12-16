@@ -120,18 +120,12 @@ export const AccessToEnginesTable = ({
 				<Table aria-labelledby={headingId}>
 					<TableHeader>
 						<TableRow>
-							<TableHead className="pr-4 pl-6">
-								Engine or Project
-							</TableHead>
-							<TableHead className="px-4">Permission</TableHead>
+							<TableHead>Engine or Project</TableHead>
+							<TableHead>Permission</TableHead>
 							{hasLimits ? (
-								<TableHead className="px-4">
-									Usage Limit
-								</TableHead>
+								<TableHead>Usage Limit</TableHead>
 							) : null}
-							{hasEndDates ? (
-								<TableHead className="px-4">Ends</TableHead>
-							) : null}
+							{hasEndDates ? <TableHead>Ends</TableHead> : null}
 						</TableRow>
 					</TableHeader>
 					<TableBody>
@@ -140,7 +134,7 @@ export const AccessToEnginesTable = ({
 								<TableRow
 									key={`${target.resourceType}:${target.type}:${target.id}`}
 								>
-									<TableCell className="pr-4 pl-6">
+									<TableCell>
 										<GrantResource
 											type={target.type}
 											id={target.id}
@@ -148,7 +142,7 @@ export const AccessToEnginesTable = ({
 											subtype={target.subtype}
 										/>
 									</TableCell>
-									<TableCell className="px-4">
+									<TableCell>
 										<GrantLevelCell
 											resourceType={target.resourceType}
 											level={access.level}
@@ -156,7 +150,7 @@ export const AccessToEnginesTable = ({
 										/>
 									</TableCell>
 									{hasLimits ? (
-										<TableCell className="px-4 text-sm">
+										<TableCell>
 											<GrantUsageLimitCell
 												limit={access.usageLimit}
 												source={limitSource}
@@ -169,7 +163,7 @@ export const AccessToEnginesTable = ({
 										</TableCell>
 									) : null}
 									{hasEndDates ? (
-										<TableCell className="px-4">
+										<TableCell>
 											<GrantEndDate
 												endDate={access.endDate}
 											/>

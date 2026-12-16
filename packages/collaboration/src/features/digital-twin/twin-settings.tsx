@@ -272,18 +272,18 @@ export function TwinSettings() {
 				>
 					<TabsList
 						aria-label="Persona settings"
-						className="min-h-10 w-full sm:w-fit pointer-coarse:min-h-12"
+						className="w-full sm:w-fit"
 					>
 						<TabsTrigger
 							value="profile"
-							className="px-4 pointer-coarse:min-h-11"
+							className="pointer-coarse:min-h-11"
 						>
 							<SlidersHorizontal aria-hidden="true" />
 							Profile
 						</TabsTrigger>
 						<TabsTrigger
 							value="people"
-							className="px-4 pointer-coarse:min-h-11"
+							className="pointer-coarse:min-h-11"
 						>
 							<Users aria-hidden="true" />
 							People

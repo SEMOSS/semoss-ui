@@ -40,7 +40,6 @@ import { topicTone } from "../topic-tone";
 import { CollaborationPage } from "./collaboration-page";
 import { CollaborationPageHeader } from "./collaboration-page-header";
 import { CollaborationSurface } from "./collaboration-surface";
-import { collaborationTabsStyles } from "./collaboration-tabs.styles";
 import { MemoryList } from "./memory-list";
 import { PersonAvatar } from "./person-avatar";
 import { PersonGlobalBadges } from "./person-global-badges";
@@ -308,37 +307,29 @@ export function TopicDetail() {
 							<div className="flex flex-wrap items-center gap-3 border-b px-4 py-3 md:px-5">
 								<TabsList
 									aria-label="Topic sections"
-									className={collaborationTabsStyles.list}
+									className="max-w-full flex-wrap"
 								>
 									<TabsTrigger
 										value="work"
-										className={
-											collaborationTabsStyles.trigger
-										}
+										className="pointer-coarse:min-h-11"
 									>
 										Work items
 									</TabsTrigger>
 									<TabsTrigger
 										value="threads"
-										className={
-											collaborationTabsStyles.trigger
-										}
+										className="pointer-coarse:min-h-11"
 									>
 										Threads
 									</TabsTrigger>
 									<TabsTrigger
 										value="sessions"
-										className={
-											collaborationTabsStyles.trigger
-										}
+										className="pointer-coarse:min-h-11"
 									>
 										{lexicon.chats}
 									</TabsTrigger>
 									<TabsTrigger
 										value="files"
-										className={
-											collaborationTabsStyles.trigger
-										}
+										className="pointer-coarse:min-h-11"
 									>
 										Files
 									</TabsTrigger>

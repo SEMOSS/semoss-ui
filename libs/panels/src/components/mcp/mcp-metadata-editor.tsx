@@ -189,17 +189,14 @@ export const MCPMetadataEditor = ({
 					Metadata
 				</Label>
 				<Tabs value={view} onValueChange={handleViewChange}>
-					<TabsList className="h-7">
+					<TabsList size="sm">
 						<TabsTrigger
 							value="fields"
 							disabled={Boolean(jsonError)}
-							className="px-2 text-xs"
 						>
 							Fields
 						</TabsTrigger>
-						<TabsTrigger value="json" className="px-2 text-xs">
-							JSON
-						</TabsTrigger>
+						<TabsTrigger value="json">JSON</TabsTrigger>
 					</TabsList>
 				</Tabs>
 			</div>

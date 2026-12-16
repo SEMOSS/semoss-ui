@@ -217,7 +217,7 @@ export function RunNodeDataViewer({
 								{headers.map((header) => (
 									<TableHead
 										key={header}
-										className="bg-muted sticky top-0 z-10 h-auto py-1.5"
+										className="bg-muted sticky top-0 z-10"
 									>
 										{header}
 									</TableHead>
@@ -233,7 +233,7 @@ export function RunNodeDataViewer({
 									{headers.map((header, columnIndex) => (
 										<TableCell
 											key={header}
-											className="max-w-80 py-1.5 align-top whitespace-normal"
+											className="max-w-80 align-top whitespace-normal"
 										>
 											<span className="line-clamp-4 break-words">
 												{formatCell(row[columnIndex])}

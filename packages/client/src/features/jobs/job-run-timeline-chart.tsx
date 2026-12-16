@@ -259,12 +259,9 @@ export const JobRunTimelineChart = ({
 							className="focus-visible:outline-ring mt-2 max-h-64 overflow-auto rounded-md border focus-visible:outline-2 focus-visible:-outline-offset-2"
 						>
 							<Table>
-								<TableHeader className="bg-muted sticky top-0">
-									<TableRow className="hover:bg-transparent">
-										<TableHead
-											scope="col"
-											className="text-muted-foreground pl-3"
-										>
+								<TableHeader className="sticky top-0">
+									<TableRow>
+										<TableHead scope="col">
 											{slotName}
 										</TableHead>
 										{JOB_RUN_TIMELINE_SERIES.map(
@@ -272,7 +269,7 @@ export const JobRunTimelineChart = ({
 												<TableHead
 													key={series.key}
 													scope="col"
-													className="text-muted-foreground text-right"
+													className="text-end"
 												>
 													{series.label}
 												</TableHead>
@@ -283,7 +280,7 @@ export const JobRunTimelineChart = ({
 								<TableBody>
 									{timeline.map((slot) => (
 										<TableRow key={slot.start}>
-											<TableCell className="pl-3">
+											<TableCell>
 												{formatJobRunTimelineSlot(
 													slot.start,
 													slotUnit,
@@ -294,7 +291,7 @@ export const JobRunTimelineChart = ({
 												(series) => (
 													<TableCell
 														key={series.key}
-														className="text-right tabular-nums"
+														className="text-end"
 													>
 														{slot[series.key]}
 													</TableCell>

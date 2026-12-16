@@ -135,7 +135,7 @@ export function UsageLog({ source, filters }: UsageLogProps) {
 						tabIndex={0}
 						className="focus-visible:outline-ring overflow-x-auto focus-visible:outline-2"
 					>
-						<Table className="text-xs [&_td]:py-1 [&_th]:h-8">
+						<Table>
 							<TableHeader>
 								<TableRow>
 									{[
@@ -253,7 +253,7 @@ export function UsageLog({ source, filters }: UsageLogProps) {
 														),
 													)}
 												</TableCell>
-												<TableCell className="tabular-nums">
+												<TableCell>
 													{row.MESSAGE_TYPE ===
 													"RESPONSE"
 														? formatCost(

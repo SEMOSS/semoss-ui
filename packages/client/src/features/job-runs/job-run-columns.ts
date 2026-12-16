@@ -31,7 +31,7 @@ export interface JobRunColumnClasses {
 export const getJobRunColumnClasses = (
 	showJob: boolean,
 ): JobRunColumnClasses => ({
-	toggle: "w-10 pl-2",
+	toggle: "w-10",
 	job: showJob ? "max-w-0" : null,
 	started: showJob ? "hidden w-44 @lg:table-cell" : "w-80",
 	duration: showJob

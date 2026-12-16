@@ -801,7 +801,7 @@ export const ExcelDataSelection = ({
 																	Name
 																</P>
 															</TableHead>
-															<TableHead className="w-[20%]">
+															<TableHead className="w-1/5">
 																<P className="text-foreground text-sm font-semibold">
 																	Data Type
 																</P>
@@ -819,7 +819,7 @@ export const ExcelDataSelection = ({
 																	data-testid={`column-row-${column}-${index}`}
 																>
 																	{/* Name */}
-																	<TableCell className="py-2 pr-6 pl-4">
+																	<TableCell>
 																		<Input
 																			value={
 																				state
@@ -859,7 +859,7 @@ export const ExcelDataSelection = ({
 																	</TableCell>
 
 																	{/* Data Type */}
-																	<TableCell className="py-2 pr-6 pl-4 text-center">
+																	<TableCell className="text-center">
 																		<Tooltip>
 																			<TooltipTrigger
 																				render={
@@ -900,7 +900,7 @@ export const ExcelDataSelection = ({
 																	</TableCell>
 
 																	{/* Edit */}
-																	<TableCell className="py-2 pr-6 pl-4">
+																	<TableCell>
 																		<Button
 																			variant="ghost"
 																			size="icon"
@@ -923,7 +923,7 @@ export const ExcelDataSelection = ({
 																	</TableCell>
 
 																	{/* Toggle */}
-																	<TableCell className="py-2 pr-6 pl-4">
+																	<TableCell>
 																		<Button
 																			variant="ghost"
 																			size="icon"

@@ -77,7 +77,7 @@ function TabsList({
 }
 
 /**
- * One tab, on Base UI's `Tab`: h-7 `px-2.5` pill in `text-sm font-medium` (h-6 `px-2 text-xs` in a
+ * One tab, on Base UI's `Tab`: h-7 `px-2.5` borderless pill in `text-sm font-medium` with 14px icons (h-6 `px-2 text-xs` in a
  * `sm` list). The active tab turns `font-semibold` in both variants, as the board draws it. In the
  * `default` track it is the board's selected pill (`accent` fill, inset `edge` ring, `shadow-sm`);
  * `accent` rather than `popover` because the dark board draws the pill as a white 14% lift, not
@@ -89,7 +89,7 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
 		<TabsPrimitive.Tab
 			data-slot="tabs-trigger"
 			className={cn(
-				"text-foreground focus-visible:ring-ring focus-visible:ring-offset-background relative inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded-full border border-transparent px-2.5 text-sm font-medium whitespace-nowrap transition-[color,background-color,box-shadow] outline-none group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start group-data-[size=sm]/tabs-list:h-6 group-data-[size=sm]/tabs-list:px-2 group-data-[size=sm]/tabs-list:text-xs focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:font-semibold [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+				"text-foreground focus-visible:ring-ring focus-visible:ring-offset-background relative inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm font-medium whitespace-nowrap transition-[color,background-color,box-shadow] outline-none group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start group-data-[size=sm]/tabs-list:h-6 group-data-[size=sm]/tabs-list:px-2 group-data-[size=sm]/tabs-list:text-xs focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:font-semibold [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
 				// The selected pill (`accent` fill, `shadow-sm`) plus the inset `edge` ring, scoped to the `default` track. Spelled out
 				// because Tailwind only scans literal class names.
 				"group-data-[variant=default]/tabs-list:data-active:bg-accent group-data-[variant=default]/tabs-list:data-active:text-foreground group-data-[variant=default]/tabs-list:data-active:inset-ring-edge group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=default]/tabs-list:data-active:inset-ring",

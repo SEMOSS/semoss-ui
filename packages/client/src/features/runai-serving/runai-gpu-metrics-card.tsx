@@ -236,13 +236,13 @@ export function RunaiGpuMetricsCard({
 							<TableHeader>
 								<TableRow>
 									<TableHead>Metric</TableHead>
-									<TableHead className="text-right">
+									<TableHead className="text-end">
 										Min
 									</TableHead>
-									<TableHead className="text-right">
+									<TableHead className="text-end">
 										Avg
 									</TableHead>
-									<TableHead className="text-right">
+									<TableHead className="text-end">
 										Latest
 									</TableHead>
 								</TableRow>
@@ -269,17 +269,17 @@ export function RunaiGpuMetricsCard({
 									return (
 										<TableRow key={s.type}>
 											<TableCell>{meta.label}</TableCell>
-											<TableCell className="text-right tabular-nums">
+											<TableCell className="text-end">
 												{min !== null
 													? meta.format(min)
 													: "—"}
 											</TableCell>
-											<TableCell className="text-right tabular-nums">
+											<TableCell className="text-end">
 												{avg !== null
 													? meta.format(avg)
 													: "—"}
 											</TableCell>
-											<TableCell className="text-right tabular-nums">
+											<TableCell className="text-end">
 												{s.latest !== null
 													? meta.format(s.latest)
 													: "—"}

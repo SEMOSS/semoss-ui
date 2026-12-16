@@ -336,17 +336,17 @@ export const DataSelection = ({
 									<Table>
 										<TableHeader>
 											<TableRow>
-												<TableHead className="py-2 pl-3">
+												<TableHead>
 													<P className="text-foreground text-xs font-semibold tracking-wide uppercase">
 														Name
 													</P>
 												</TableHead>
-												<TableHead className="w-px py-2 text-center">
+												<TableHead className="w-px text-center">
 													<P className="text-foreground text-xs font-semibold tracking-wide uppercase">
 														Data Type
 													</P>
 												</TableHead>
-												<TableHead className="w-9 py-2" />
+												<TableHead className="w-9" />
 											</TableRow>
 										</TableHeader>
 										<TableBody>
@@ -357,7 +357,6 @@ export const DataSelection = ({
 														data-testid={`table-row-${fileIdx}-${index}`}
 													>
 														<TableCell
-															className="py-1.5 pr-2 pl-3"
 															data-testid={`table-cell-name-${fileIdx}-${index}`}
 														>
 															<Input
@@ -386,7 +385,6 @@ export const DataSelection = ({
 															/>
 														</TableCell>
 														<TableCell
-															className="py-1.5 pr-1"
 															data-testid={`table-cell-datatype-${fileIdx}-${index}`}
 														>
 															<div className="flex items-center justify-center gap-1">
@@ -454,7 +452,7 @@ export const DataSelection = ({
 															</div>
 														</TableCell>
 														<TableCell
-															className="w-9 py-1.5 pr-2 pl-0"
+															className="w-9"
 															data-testid={`table-cell-toggle-${fileIdx}-${index}`}
 														>
 															<Button

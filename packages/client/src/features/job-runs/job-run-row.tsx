@@ -138,9 +138,7 @@ export const JobRunRow = ({
 
 	return (
 		<>
-			<TableRow
-				className={cn("*:py-3", isOpen && "bg-muted/50 border-b-0")}
-			>
+			<TableRow className={isOpen ? "bg-muted/50 border-b-0" : undefined}>
 				<TableCell className={columns.toggle}>
 					<Button
 						type="button"

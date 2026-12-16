@@ -226,7 +226,7 @@ export const AuditTrail = () => {
 						<TableBody>
 							{events.map((event: AuditEvent) => (
 								<TableRow key={String(event.EVENT_ID)}>
-									<TableCell className="text-sm whitespace-nowrap">
+									<TableCell>
 										{formatAuditTime(event.EVENT_TIME)}
 									</TableCell>
 									<TableCell className="max-w-56">

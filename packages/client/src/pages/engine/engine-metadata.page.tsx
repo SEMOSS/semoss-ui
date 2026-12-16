@@ -1485,17 +1485,17 @@ Error ${getErrorMessage(e, "Unknown error")}
 								<div
 									className={`border-edge bg-secondary min-h-[120px] overflow-auto rounded-xl border ${columnTableViewportClass}`}
 								>
-									<Table className="text-sm">
+									<Table>
 										<TableHeader className="bg-card sticky top-0 z-10">
 											<TableRow>
-												<TableHead className="h-10 w-12 px-2" />
-												<TableHead className="text-muted-foreground h-10 min-w-[220px] px-3 text-xs font-semibold tracking-wide uppercase">
+												<TableHead className="w-12" />
+												<TableHead className="min-w-55">
 													Name
 												</TableHead>
-												<TableHead className="text-muted-foreground h-10 min-w-[220px] px-3 text-xs font-semibold tracking-wide uppercase">
+												<TableHead className="min-w-55">
 													Logical Names
 												</TableHead>
-												<TableHead className="text-muted-foreground h-10 min-w-[260px] px-3 text-xs font-semibold tracking-wide uppercase">
+												<TableHead className="min-w-65">
 													Description
 												</TableHead>
 											</TableRow>
@@ -1505,7 +1505,7 @@ Error ${getErrorMessage(e, "Unknown error")}
 												<TableRow>
 													<TableCell
 														colSpan={4}
-														className="text-muted-foreground py-8 text-center text-sm"
+														className="text-muted-foreground py-8 text-center"
 													>
 														No columns found.
 													</TableCell>
@@ -1564,11 +1564,11 @@ Error ${getErrorMessage(e, "Unknown error")}
 																: isMetadataMatch ||
 																		isColumnSearchMatch
 																	? "border-border/50 bg-primary/10"
-																	: "border-border/50 hover:bg-muted/40"
+																	: "border-border/50"
 														}
 														data-testid={`column-row-${property.id}`}
 													>
-														<TableCell className="w-12 px-2 align-top">
+														<TableCell className="w-12 align-top">
 															<Button
 																variant="ghost"
 																size="icon"
@@ -1613,7 +1613,7 @@ Error ${getErrorMessage(e, "Unknown error")}
 																<Pencil className="size-4" />
 															</Button>
 														</TableCell>
-														<TableCell className="min-w-[220px] px-3 py-2.5 align-top">
+														<TableCell className="min-w-55 align-top">
 															<div className="flex flex-wrap items-center gap-2">
 																<span
 																	className={
@@ -1635,7 +1635,7 @@ Error ${getErrorMessage(e, "Unknown error")}
 																</Badge>
 															</div>
 														</TableCell>
-														<TableCell className="min-w-[220px] px-3 py-2.5 align-top">
+														<TableCell className="min-w-55 align-top">
 															<div className="flex flex-wrap gap-1.5">
 																{logic.length >
 																0 ? (
@@ -1663,7 +1663,7 @@ Error ${getErrorMessage(e, "Unknown error")}
 																)}
 															</div>
 														</TableCell>
-														<TableCell className="min-w-[260px] px-3 py-2.5 align-top">
+														<TableCell className="min-w-65 align-top">
 															<P className="text-muted-foreground max-w-[420px] text-xs leading-5 wrap-break-word">
 																{desc || "-"}
 															</P>

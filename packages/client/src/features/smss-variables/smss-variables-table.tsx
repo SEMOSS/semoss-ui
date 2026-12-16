@@ -159,10 +159,10 @@ export const SmssVariablesTable = ({
 			<Table aria-label="SMSS Variables">
 				<TableHeader>
 					<TableRow>
-						<TableHead className="w-1/3 pr-4 pl-4">Key</TableHead>
-						<TableHead className="px-4">Value</TableHead>
-						<TableHead className="px-4">Stored In</TableHead>
-						<TableHead className="pr-4 pl-4">
+						<TableHead className="w-1/3">Key</TableHead>
+						<TableHead>Value</TableHead>
+						<TableHead>Stored In</TableHead>
+						<TableHead>
 							<span className="sr-only">Actions</span>
 						</TableHead>
 					</TableRow>

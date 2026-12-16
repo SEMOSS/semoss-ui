@@ -178,12 +178,8 @@ export const Jobs = (): ReactElement => {
 			>
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					<TabsList>
-						<TabsTrigger value="jobs" className="px-4">
-							Jobs
-						</TabsTrigger>
-						<TabsTrigger value="runs" className="px-4">
-							Runs
-						</TabsTrigger>
+						<TabsTrigger value="jobs">Jobs</TabsTrigger>
+						<TabsTrigger value="runs">Runs</TabsTrigger>
 					</TabsList>
 					<Button
 						type="button"

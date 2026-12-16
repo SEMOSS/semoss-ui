@@ -375,9 +375,9 @@ describe("Pagination", () => {
 		expect(
 			screen.getByRole("link", { name: "Go to next page" }),
 		).toBeTruthy();
-		expect(current.className).toContain("bg-control");
+		expect(current.className).toContain("inset-ring-edge");
 		expect(screen.getByRole("link", { name: "1" }).className).not.toContain(
-			"bg-control",
+			"inset-ring-edge",
 		);
 	});
 

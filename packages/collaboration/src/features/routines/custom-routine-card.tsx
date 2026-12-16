@@ -4,7 +4,6 @@ import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Card } from "@semoss/ui/card";
 import { Form, useForm, zodResolver } from "@semoss/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { collaborationTabsStyles } from "@/features/collaboration/components/collaboration-tabs.styles";
 import { manageCustomRoutine, saveCustomRoutine } from "./custom-routine-api";
 import { CustomRoutineFields } from "./custom-routine-fields";
 import { CustomRoutineHeader } from "./custom-routine-header";
@@ -157,22 +156,22 @@ export function CustomRoutineCard({
 								<AlertDescription>{runError}</AlertDescription>
 							</Alert>
 						)}
-						<TabsList className={collaborationTabsStyles.list}>
+						<TabsList className="max-w-full flex-wrap">
 							<TabsTrigger
 								value="result"
-								className={collaborationTabsStyles.trigger}
+								className="pointer-coarse:min-h-11"
 							>
 								Latest result
 							</TabsTrigger>
 							<TabsTrigger
 								value="setup"
-								className={collaborationTabsStyles.trigger}
+								className="pointer-coarse:min-h-11"
 							>
 								Setup
 							</TabsTrigger>
 							<TabsTrigger
 								value="history"
-								className={collaborationTabsStyles.trigger}
+								className="pointer-coarse:min-h-11"
 							>
 								History
 							</TabsTrigger>

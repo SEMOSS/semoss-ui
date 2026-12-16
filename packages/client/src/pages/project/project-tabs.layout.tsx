@@ -226,7 +226,7 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 				{visibleTabs.length > 0 && (
 					<Tabs value={activeTab?.path ?? ""}>
 						<div className="w-full overflow-x-auto">
-							<TabsList size="sm">
+							<TabsList>
 								{visibleTabs.map((tab) => (
 									<TabsTrigger
 										key={tab.name}

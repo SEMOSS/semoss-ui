@@ -1458,14 +1458,8 @@ export const DataImportFormModal = observer(
 								>
 									<div className="flex flex-wrap items-center justify-between gap-2">
 										<div className="flex flex-wrap items-center gap-3">
-											<TabsList
-												aria-label="Query data"
-												className="h-8"
-											>
-												<TabsTrigger
-													value="columns"
-													className="px-3"
-												>
+											<TabsList aria-label="Query data">
+												<TabsTrigger value="columns">
 													Columns
 												</TabsTrigger>
 												<Tooltip>
@@ -1486,7 +1480,6 @@ export const DataImportFormModal = observer(
 															disabled={Boolean(
 																disabledReason,
 															)}
-															className="px-3"
 														>
 															Preview
 														</TabsTrigger>
@@ -1655,14 +1648,14 @@ export const DataImportFormModal = observer(
 																>
 																	<Table className="min-w-xl table-fixed">
 																		<TableHeader>
-																			<TableRow className="hover:bg-transparent">
-																				<TableHead className="text-muted-foreground h-8 w-2/5 px-3 text-xs">
+																			<TableRow>
+																				<TableHead className="w-2/5">
 																					Column
 																				</TableHead>
-																				<TableHead className="text-muted-foreground h-8 w-2/5 px-3 text-xs">
+																				<TableHead className="w-2/5">
 																					Alias
 																				</TableHead>
-																				<TableHead className="text-muted-foreground h-8 w-1/5 px-3 text-xs">
+																				<TableHead className="w-1/5">
 																					Type
 																				</TableHead>
 																			</TableRow>
@@ -1701,7 +1694,7 @@ export const DataImportFormModal = observer(
 																								column.id
 																							}
 																						>
-																							<TableCell className="px-3 py-1">
+																							<TableCell>
 																								<div className="flex min-w-0 items-center gap-2">
 																									<Controller
 																										name={`tables.${tableIndex}.columns.${columnIndex}.checked`}
@@ -1744,7 +1737,7 @@ export const DataImportFormModal = observer(
 																									</Label>
 																								</div>
 																							</TableCell>
-																							<TableCell className="px-3 py-1">
+																							<TableCell>
 																								<Controller
 																									name={`tables.${tableIndex}.columns.${columnIndex}.userAlias`}
 																									control={
@@ -1799,7 +1792,7 @@ export const DataImportFormModal = observer(
 																									</p>
 																								)}
 																							</TableCell>
-																							<TableCell className="text-muted-foreground px-3 py-1 text-xs break-all whitespace-normal">
+																							<TableCell className="text-muted-foreground text-xs break-all whitespace-normal">
 																								{
 																									column.columnType
 																								}
@@ -1836,7 +1829,7 @@ export const DataImportFormModal = observer(
 												className="border-border focus-visible:outline-ring overflow-x-auto rounded-md border focus-visible:outline-2 [&_[data-slot=table-container]]:overflow-visible"
 											>
 												<Table>
-													<TableHeader className="bg-muted/40">
+													<TableHeader>
 														<TableRow>
 															{databaseTableHeaders.map(
 																(header) => (
@@ -1844,7 +1837,6 @@ export const DataImportFormModal = observer(
 																		key={
 																			header
 																		}
-																		className="h-8 px-3 text-xs"
 																	>
 																		{header}
 																	</TableHead>
@@ -1869,7 +1861,6 @@ export const DataImportFormModal = observer(
 																			<TableCell
 																				// biome-ignore lint/suspicious/noArrayIndexKey: cells are positional and header names can repeat
 																				key={`${databaseTableHeaders[columnIndex]}-${columnIndex}`}
-																				className="px-3 py-1.5"
 																			>
 																				{
 																					value

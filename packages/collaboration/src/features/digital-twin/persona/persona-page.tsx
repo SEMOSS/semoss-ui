@@ -272,13 +272,13 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 				>
 					<TabsList
 						aria-label={lexicon.style}
-						className="min-h-10 w-full sm:w-fit pointer-coarse:min-h-12"
+						className="w-full sm:w-fit"
 					>
 						<TabsTrigger
 							value="persona"
 							ref={personaTab}
 							disabled={wanted !== undefined || isDeleting}
-							className="sm:px-4 pointer-coarse:min-h-11"
+							className="pointer-coarse:min-h-11"
 						>
 							<Fingerprint aria-hidden="true" />
 							Style
@@ -286,7 +286,7 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 						<TabsTrigger
 							value="usage"
 							disabled={!persona}
-							className="sm:px-4 pointer-coarse:min-h-11"
+							className="pointer-coarse:min-h-11"
 						>
 							<SlidersHorizontal aria-hidden="true" />
 							Usage

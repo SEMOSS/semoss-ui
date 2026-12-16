@@ -106,7 +106,7 @@ export function RunaiModelsTable({
 					<TableHead>Resources</TableHead>
 					<TableHead>Endpoint</TableHead>
 					<TableHead>Engines</TableHead>
-					<TableHead className="text-right">Actions</TableHead>
+					<TableHead className="text-end">Actions</TableHead>
 				</TableRow>
 			</TableHeader>
 			<TableBody>

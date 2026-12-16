@@ -501,7 +501,7 @@ export const MembersList = ({
 										: "Date Added"}
 								</TableHead>
 								{showSelectionAndActions && (
-									<TableHead className="w-px whitespace-nowrap">
+									<TableHead className="w-px">
 										Actions
 									</TableHead>
 								)}
@@ -668,7 +668,7 @@ export const MembersList = ({
 											</TableCell>
 										)}
 										{type === "MODEL" && (
-											<TableCell className="min-w-52 text-sm whitespace-normal">
+											<TableCell className="min-w-52 whitespace-normal">
 												<ModelUsageLimitRules
 													limit={user.usage_limit}
 													source="DIRECT"

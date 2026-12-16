@@ -588,7 +588,7 @@ export const ServiceAccountsTable = (props: ServiceAccountsTableProps) => {
 							</TableBody>
 							<TableFooter>
 								<TableRow>
-									<TableCell colSpan={5} className="py-3">
+									<TableCell colSpan={5}>
 										<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 											<div className="flex items-center gap-2 text-sm">
 												<span className="text-muted-foreground">

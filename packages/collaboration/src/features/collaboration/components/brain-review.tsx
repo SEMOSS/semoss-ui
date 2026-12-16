@@ -9,7 +9,6 @@ import { learnedMemories, suggestedMemories } from "../state/memory";
 import { BrainOverview } from "./brain-overview";
 import { CollaborationPageHeader } from "./collaboration-page-header";
 import { CollaborationSurface } from "./collaboration-surface";
-import { collaborationTabsStyles } from "./collaboration-tabs.styles";
 import { MemoryRow } from "./memory-list";
 import { ReviewCard } from "./review-card";
 
@@ -53,16 +52,16 @@ export function BrainReview() {
 		>
 			<Tabs value={tab} onValueChange={setTab} className="gap-0">
 				<div className="border-b p-4 md:px-6">
-					<TabsList className={collaborationTabsStyles.list}>
+					<TabsList className="max-w-full flex-wrap">
 						<TabsTrigger
 							value="needs"
-							className={collaborationTabsStyles.trigger}
+							className="pointer-coarse:min-h-11"
 						>
 							Needs you ({open.length + suggestions.length})
 						</TabsTrigger>
 						<TabsTrigger
 							value="learned"
-							className={collaborationTabsStyles.trigger}
+							className="pointer-coarse:min-h-11"
 						>
 							Learned recently
 						</TabsTrigger>

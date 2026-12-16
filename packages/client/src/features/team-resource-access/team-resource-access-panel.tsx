@@ -44,7 +44,6 @@ import {
 } from "@semoss/ui/table";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { cn } from "@semoss/ui/utils";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	editTeamResourceAccess,
@@ -292,7 +291,7 @@ export const TeamResourceAccessPanel = ({
 							<TableHeader>
 								<TableRow>
 									{readOnly ? null : (
-										<TableHead className="w-10 pl-4">
+										<TableHead className="w-10">
 											<Checkbox
 												aria-label={`Select every ${nouns.singular} on this page`}
 												checked={isAllSelected}
@@ -301,13 +300,7 @@ export const TeamResourceAccessPanel = ({
 											/>
 										</TableHead>
 									)}
-									<TableHead
-										className={
-											readOnly ? "pl-4" : undefined
-										}
-									>
-										Name
-									</TableHead>
+									<TableHead>Name</TableHead>
 									<TableHead className="hidden md:table-cell">
 										Type
 									</TableHead>
@@ -330,7 +323,7 @@ export const TeamResourceAccessPanel = ({
 										return (
 											<TableRow key={resource.id}>
 												{readOnly ? null : (
-													<TableCell className="pl-4">
+													<TableCell>
 														<Checkbox
 															aria-label={`Select ${resource.name}`}
 															checked={selectedIds.has(
@@ -344,12 +337,7 @@ export const TeamResourceAccessPanel = ({
 														/>
 													</TableCell>
 												)}
-												<TableCell
-													className={cn(
-														"max-w-0",
-														readOnly && "pl-4",
-													)}
-												>
+												<TableCell className="max-w-0">
 													<div className="flex items-center gap-3">
 														{kind === "ENGINE" ? (
 															<EngineSubtypeIcon
@@ -457,7 +445,7 @@ export const TeamResourceAccessPanel = ({
 													)}
 												</TableCell>
 												{readOnly ? null : (
-													<TableCell className="w-12 pr-4 text-right">
+													<TableCell className="w-12 text-end">
 														<Tooltip>
 															<TooltipTrigger
 																render={

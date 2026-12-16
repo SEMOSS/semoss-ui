@@ -455,24 +455,18 @@ export const TeamsTable = ({
 										Name
 									</div>
 								</TableHead>
-								<TableHead className="px-4">
-									Members From
-								</TableHead>
+								<TableHead>Members From</TableHead>
 								<TableHead className="p-0">
 									<div className="px-4 py-3 text-left">
 										Permission
 									</div>
 								</TableHead>
 								{hasLimits ? (
-									<TableHead className="px-4">
-										Usage Limit
-									</TableHead>
+									<TableHead>Usage Limit</TableHead>
 								) : null}
-								<TableHead className="px-4">
-									Permission Date
-								</TableHead>
+								<TableHead>Permission Date</TableHead>
 								{hasActions ? (
-									<TableHead className="w-px px-4 text-center whitespace-nowrap">
+									<TableHead className="w-px text-center">
 										Actions
 									</TableHead>
 								) : null}
@@ -482,13 +476,11 @@ export const TeamsTable = ({
 							{visibleTeams.length > 0 ? (
 								visibleTeams.map((team) => (
 									<TableRow key={team.key}>
-										<TableCell className="pr-4 pl-6">
-											{team.id}
-										</TableCell>
-										<TableCell className="px-4">
+										<TableCell>{team.id}</TableCell>
+										<TableCell>
 											<TeamTypeBadge type={team.type} />
 										</TableCell>
-										<TableCell className="px-4">
+										<TableCell>
 											{canManage && team.permission ? (
 												<Select
 													items={GROUP_ACCESS_LEVELS}
@@ -532,7 +524,7 @@ export const TeamsTable = ({
 											)}
 										</TableCell>
 										{hasLimits ? (
-											<TableCell className="px-4 text-sm">
+											<TableCell>
 												<TeamUsageLimitCell
 													teamName={team.id}
 													grant={getTeamGrant(team)}
@@ -554,11 +546,9 @@ export const TeamsTable = ({
 												/>
 											</TableCell>
 										) : null}
-										<TableCell className="px-4">
-											{team.dateAdded}
-										</TableCell>
+										<TableCell>{team.dateAdded}</TableCell>
 										{hasActions ? (
-											<TableCell className="px-4">
+											<TableCell>
 												<div className="flex items-center justify-center gap-1">
 													{canViewPeople &&
 													team.type ===
@@ -670,10 +660,7 @@ export const TeamsTable = ({
 						</TableBody>
 						<TableFooter>
 							<TableRow>
-								<TableCell
-									colSpan={columnCount}
-									className="px-6"
-								>
+								<TableCell colSpan={columnCount}>
 									<TablePagination
 										startRow={startRow}
 										endRow={endRow}

@@ -71,7 +71,7 @@ export function ServedModelsTable({
 					<TableHead>Endpoint</TableHead>
 					<TableHead>Engines</TableHead>
 					<TableHead>Last Change</TableHead>
-					<TableHead className="text-right">Actions</TableHead>
+					<TableHead className="text-end">Actions</TableHead>
 				</TableRow>
 			</TableHeader>
 			<TableBody>

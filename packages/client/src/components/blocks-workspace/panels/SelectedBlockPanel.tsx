@@ -376,10 +376,13 @@ export const SelectedBlockPanel = observer(() => {
 							onValueChange={(val) => setSettingSection(val)}
 							className="w-full"
 						>
-							<TabsList className="grid w-full grid-cols-2 gap-0.5">
+							<TabsList
+								size="sm"
+								className="grid w-full grid-cols-2 gap-0.5"
+							>
 								<TabsTrigger
 									value="0"
-									className="w-full text-xs"
+									className="w-full"
 									data-testid={
 										"selectedBlockPanel-settings-toggle"
 									}
@@ -388,7 +391,7 @@ export const SelectedBlockPanel = observer(() => {
 								</TabsTrigger>
 								<TabsTrigger
 									value="1"
-									className="w-full text-xs"
+									className="w-full"
 									data-testid={
 										"selectedBlockPanel-appearance-toggle"
 									}

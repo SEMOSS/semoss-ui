@@ -138,7 +138,7 @@ export const TeamList = ({
 					<Table>
 						<TableHeader>
 							<TableRow>
-								<TableHead className="pl-4">Team</TableHead>
+								<TableHead>Team</TableHead>
 								{shows("type") ? (
 									<TableHead>Members From</TableHead>
 								) : null}
@@ -166,7 +166,7 @@ export const TeamList = ({
 							{rows.length > 0 ? (
 								rows.map((team) => (
 									<TableRow key={`${team.type}:${team.id}`}>
-										<TableCell className="max-w-0 pl-4">
+										<TableCell className="max-w-0">
 											<Link
 												to={getTeamPath(team)}
 												className="text-foreground block truncate font-medium hover:underline focus-visible:underline"
@@ -186,7 +186,7 @@ export const TeamList = ({
 											</TableCell>
 										) : null}
 										{shows("members") ? (
-											<TableCell className="w-32 whitespace-nowrap">
+											<TableCell className="w-32">
 												{team.memberCount === null ? (
 													<span className="text-muted-foreground">
 														-
@@ -209,19 +209,19 @@ export const TeamList = ({
 											</TableCell>
 										) : null}
 										{shows("created") ? (
-											<TableCell className="text-muted-foreground hidden w-36 whitespace-nowrap md:table-cell">
+											<TableCell className="text-muted-foreground hidden w-36 md:table-cell">
 												{formatTeamDate(team.dateAdded)}
 											</TableCell>
 										) : null}
 										{shows("managerSince") ? (
-											<TableCell className="text-muted-foreground hidden w-36 whitespace-nowrap sm:table-cell">
+											<TableCell className="text-muted-foreground hidden w-36 sm:table-cell">
 												{formatTeamDate(
 													team.managerSince,
 												)}
 											</TableCell>
 										) : null}
 										{renderRowActions ? (
-											<TableCell className="w-12 pr-4 text-right">
+											<TableCell className="w-12 text-end">
 												{renderRowActions(team)}
 											</TableCell>
 										) : null}

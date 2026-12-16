@@ -224,7 +224,7 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 						}
 					>
 						<div className="w-full overflow-x-auto">
-							<TabsList size="sm">
+							<TabsList>
 								{visibleTabs.map((t) => (
 									<TabsTrigger
 										key={t.path}

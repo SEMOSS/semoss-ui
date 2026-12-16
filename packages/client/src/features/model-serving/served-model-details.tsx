@@ -255,9 +255,7 @@ export function ServedModelDetails({
 							<TableRow>
 								<TableHead>Step</TableHead>
 								<TableHead>Started</TableHead>
-								<TableHead className="text-right">
-									Took
-								</TableHead>
+								<TableHead className="text-end">Took</TableHead>
 							</TableRow>
 						</TableHeader>
 						<TableBody>
@@ -278,7 +276,7 @@ export function ServedModelDetails({
 											/>
 										) : null}
 									</TableCell>
-									<TableCell className="text-right">
+									<TableCell className="text-end">
 										{span.seconds !== null
 											? formatServingDuration(
 													span.seconds,

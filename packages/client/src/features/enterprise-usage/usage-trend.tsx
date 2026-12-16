@@ -366,7 +366,7 @@ export function UsageTrend({
 						tabIndex={0}
 						className="focus-visible:outline-ring max-h-64 overflow-auto focus-visible:outline-2"
 					>
-						<Table className="text-xs [&_td]:py-1 [&_th]:h-8">
+						<Table>
 							<TableHeader>
 								<TableRow>
 									<TableHead scope="col">Date</TableHead>

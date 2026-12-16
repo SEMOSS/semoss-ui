@@ -61,7 +61,7 @@ export const AgentRoomTable = ({
 							{column.header}
 						</TableHead>
 					))}
-					<TableHead className="text-right">Runs</TableHead>
+					<TableHead className="text-end">Runs</TableHead>
 					<TableHead>Status</TableHead>
 					<TableHead>Last activity</TableHead>
 				</TableRow>
@@ -100,7 +100,7 @@ export const AgentRoomTable = ({
 								{column.cell(room)}
 							</TableCell>
 						))}
-						<TableCell className="text-right tabular-nums">
+						<TableCell className="text-end">
 							{room.runCount}
 						</TableCell>
 						<TableCell>
@@ -111,7 +111,7 @@ export const AgentRoomTable = ({
 							/>
 						</TableCell>
 						<TableCell
-							className="text-muted-foreground text-sm whitespace-nowrap"
+							className="text-muted-foreground"
 							title={room.lastActivityAt ?? undefined}
 						>
 							{room.lastActivityAt

@@ -322,7 +322,7 @@ export const MicrosoftSubscriptions = ({
 												)
 											: "Unknown"}
 									</TableCell>
-									<TableCell className="text-right">
+									<TableCell className="text-end">
 										<Button
 											variant="ghost"
 											size="icon"

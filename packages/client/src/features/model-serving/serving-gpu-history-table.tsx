@@ -66,12 +66,12 @@ export function ServingGpuHistoryTable({
 					<TableRow>
 						<TableHead>Time</TableHead>
 						{SERVING_GPU_METRICS.map((metric) => (
-							<TableHead key={metric} className="text-right">
+							<TableHead key={metric} className="text-end">
 								{GPU_METRIC_LABELS[metric]}
 							</TableHead>
 						))}
 						{hasMemory ? (
-							<TableHead className="text-right">
+							<TableHead className="text-end">
 								Memory in use
 							</TableHead>
 						) : null}
@@ -80,15 +80,13 @@ export function ServingGpuHistoryTable({
 				<TableBody>
 					{rows.map((row) => (
 						<TableRow key={row.time}>
-							<TableCell className="tabular-nums">
-								{formatPointTime(row.time)}
-							</TableCell>
+							<TableCell>{formatPointTime(row.time)}</TableCell>
 							{SERVING_GPU_METRICS.map((metric) => {
 								const value = row.values[metric];
 								return (
 									<TableCell
 										key={metric}
-										className="text-right tabular-nums"
+										className="text-end"
 									>
 										{value === null
 											? NO_READING
@@ -97,7 +95,7 @@ export function ServingGpuHistoryTable({
 								);
 							})}
 							{hasMemory ? (
-								<TableCell className="text-right tabular-nums">
+								<TableCell className="text-end">
 									{row.memory === null
 										? NO_READING
 										: formatMemory(row.memory)}

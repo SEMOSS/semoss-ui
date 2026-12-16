@@ -371,7 +371,7 @@ export const EffectivePermissions = ({
 						<Table className="bg-background">
 							<TableHeader>
 								<TableRow>
-									<TableHead className="pl-6">Name</TableHead>
+									<TableHead>Name</TableHead>
 									<TableHead>Login Type</TableHead>
 									<TableHead>Access</TableHead>
 									<TableHead>From</TableHead>
@@ -418,7 +418,7 @@ export const EffectivePermissions = ({
 									<TableRow>
 										<TableCell
 											colSpan={columnCount}
-											className="text-muted-foreground py-6 text-center"
+											className="text-muted-foreground text-center"
 										>
 											{people.length === 0 &&
 											unlistedTeams.length === 0 ? (
@@ -463,7 +463,7 @@ export const EffectivePermissions = ({
 											<TableRow
 												key={`${row.subject.type}:${row.subject.id}`}
 											>
-												<TableCell className="pl-6">
+												<TableCell>
 													<PersonIdentity
 														name={label}
 														type={row.subject.type}
@@ -507,7 +507,7 @@ export const EffectivePermissions = ({
 												</TableCell>
 												{isModel ? (
 													<>
-														<TableCell className="min-w-40 text-sm whitespace-normal">
+														<TableCell className="min-w-40 whitespace-normal">
 															<div className="flex flex-col gap-0.5">
 																<span
 																	className={
@@ -536,7 +536,7 @@ export const EffectivePermissions = ({
 																)}
 															</div>
 														</TableCell>
-														<TableCell className="min-w-52 text-sm whitespace-normal">
+														<TableCell className="min-w-52 whitespace-normal">
 															<ModelUsageLimitRules
 																limit={
 																	effectiveLimit.limit
@@ -547,7 +547,7 @@ export const EffectivePermissions = ({
 																emptyLabel="No Limit"
 															/>
 														</TableCell>
-														<TableCell className="pr-4">
+														<TableCell>
 															<Tooltip>
 																<TooltipTrigger
 																	render={

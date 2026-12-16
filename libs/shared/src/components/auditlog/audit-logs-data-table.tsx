@@ -157,10 +157,10 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 	) => (
 		<TableRow
 			key={`Log-${event.requestId ?? event.endTime}-${index}`}
-			className="hover:bg-accent/60 cursor-pointer"
+			className="cursor-pointer"
 			onClick={() => handleRowClick(event)}
 		>
-			<TableCell className={indent ? "pl-8" : undefined}>
+			<TableCell className={indent ? "ps-8" : undefined}>
 				<span title={event.userId} className="text-sm">
 					{ellipsed(event.userName || event.userId, 23)}
 				</span>
@@ -316,7 +316,7 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 				<div className="border-b p-4">
 					<Table>
 						<TableHeader>
-							<TableRow className="bg-accent/50">
+							<TableRow>
 								<TableHead>
 									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
 										{t("table.columns.user")}

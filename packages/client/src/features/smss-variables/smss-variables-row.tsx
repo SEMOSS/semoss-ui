@@ -49,7 +49,7 @@ export const SmssVariablesRow = ({
 
 	return (
 		<TableRow data-testid={`smssVariables-row-${key}`}>
-			<TableCell className="pr-4 pl-4 align-top whitespace-normal">
+			<TableCell className="align-top whitespace-normal">
 				<div className="flex flex-wrap items-center gap-2">
 					<span
 						className={cn(
@@ -64,7 +64,7 @@ export const SmssVariablesRow = ({
 					) : null}
 				</div>
 			</TableCell>
-			<TableCell className="px-4 align-top whitespace-normal">
+			<TableCell className="align-top whitespace-normal">
 				<SmssVariablesValue
 					isSecret={entry?.secret === true}
 					value={value}
@@ -72,7 +72,7 @@ export const SmssVariablesRow = ({
 					isRemoved={isRemoved}
 				/>
 			</TableCell>
-			<TableCell className="px-4 align-top">
+			<TableCell className="align-top">
 				{entry ? (
 					<Badge variant="outline">
 						{entry.storedIn === "SECRET_STORE"
@@ -83,7 +83,7 @@ export const SmssVariablesRow = ({
 					<Muted>Not saved yet</Muted>
 				)}
 			</TableCell>
-			<TableCell className="pr-4 pl-4 align-top">
+			<TableCell className="align-top">
 				{isLocked ? (
 					<span className="text-muted-foreground flex items-center justify-end gap-1 text-xs">
 						<LockIcon className="size-3" aria-hidden="true" />

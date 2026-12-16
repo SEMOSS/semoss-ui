@@ -189,20 +189,14 @@ export const GrantedAppsTable = ({
 				<Table aria-labelledby={headingId}>
 					<TableHeader>
 						<TableRow>
-							<TableHead className="pr-4 pl-6">
-								App or Agent
-							</TableHead>
-							<TableHead className="px-4">Permission</TableHead>
+							<TableHead>App or Agent</TableHead>
+							<TableHead>Permission</TableHead>
 							{hasLimits ? (
-								<TableHead className="px-4">
-									Usage Limit
-								</TableHead>
+								<TableHead>Usage Limit</TableHead>
 							) : null}
-							{hasEndDates ? (
-								<TableHead className="px-4">Ends</TableHead>
-							) : null}
+							{hasEndDates ? <TableHead>Ends</TableHead> : null}
 							{canChangeEngines ? (
-								<TableHead className="w-px px-4 text-center whitespace-nowrap">
+								<TableHead className="w-px text-center">
 									Actions
 								</TableHead>
 							) : null}
@@ -215,7 +209,7 @@ export const GrantedAppsTable = ({
 								const row = { target, grantee: app };
 								return (
 									<TableRow key={appId}>
-										<TableCell className="pr-4 pl-6">
+										<TableCell>
 											<GrantResource
 												type={app.subject.type}
 												id={appId}
@@ -223,7 +217,7 @@ export const GrantedAppsTable = ({
 												subtype={app.subject.subtype}
 											/>
 										</TableCell>
-										<TableCell className="px-4">
+										<TableCell>
 											<GrantLevelCell
 												resourceType={
 													target.resourceType
@@ -242,7 +236,7 @@ export const GrantedAppsTable = ({
 											/>
 										</TableCell>
 										{hasLimits ? (
-											<TableCell className="px-4 text-sm">
+											<TableCell>
 												<GrantUsageLimitCell
 													limit={
 														app.access.usageLimit
@@ -266,14 +260,14 @@ export const GrantedAppsTable = ({
 											</TableCell>
 										) : null}
 										{hasEndDates ? (
-											<TableCell className="px-4">
+											<TableCell>
 												<GrantEndDate
 													endDate={app.access.endDate}
 												/>
 											</TableCell>
 										) : null}
 										{canChangeEngines ? (
-											<TableCell className="px-4 text-center">
+											<TableCell className="text-center">
 												<Tooltip>
 													<TooltipTrigger
 														render={

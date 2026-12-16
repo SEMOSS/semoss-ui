@@ -4,16 +4,8 @@ import {
 	ChevronsLeft,
 	ChevronsRight,
 } from "lucide-react";
-import { useId } from "react";
 import { Button } from "@semoss/ui/button";
-import { Label } from "@semoss/ui/label";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@semoss/ui/select";
+import { PaginationPageSize } from "@semoss/ui/pagination";
 import { cn } from "@semoss/ui/utils";
 
 /** Page sizes offered when a table does not choose its own */
@@ -45,8 +37,8 @@ interface TablePaginationProps {
 }
 
 /**
- * The footer under a paged table: the page size, which rows are shown, and
- * buttons to move between pages.
+ * The footer under a paged table: the kit's `PaginationPageSize`, which rows are shown, and
+ * buttons to move between pages, in the board's `text-xs muted-foreground`.
  */
 export const TablePagination = ({
 	startRow,
@@ -61,51 +53,23 @@ export const TablePagination = ({
 	disabled = false,
 	className,
 }: TablePaginationProps) => {
-	const rowsPerPageId = useId();
 	const isFirstPage = page <= 0;
 	const isLastPage = page >= totalPages - 1;
 
 	return (
 		<div
 			className={cn(
-				"text-muted-foreground flex flex-wrap items-center justify-between gap-3 text-sm",
+				"text-muted-foreground flex flex-wrap items-center justify-between gap-3 text-xs",
 				className,
 			)}
 		>
-			<div className="flex items-center gap-2">
-				<Label
-					htmlFor={rowsPerPageId}
-					className="text-muted-foreground font-normal"
-				>
-					Rows Per Page
-				</Label>
-				<Select
-					items={rowsPerPageOptions.map((option) => ({
-						value: String(option),
-						label: option,
-					}))}
-					value={String(rowsPerPage)}
-					onValueChange={(value) =>
-						onRowsPerPageChange(Number(value))
-					}
-					disabled={disabled}
-				>
-					<SelectTrigger
-						id={rowsPerPageId}
-						size="sm"
-						className="w-20"
-					>
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent>
-						{rowsPerPageOptions.map((option) => (
-							<SelectItem key={option} value={String(option)}>
-								{option}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-			</div>
+			<PaginationPageSize
+				label="Rows Per Page"
+				options={rowsPerPageOptions}
+				value={rowsPerPage}
+				onValueChange={onRowsPerPageChange}
+				disabled={disabled}
+			/>
 			<div className="flex items-center gap-3">
 				<span aria-live="polite">
 					{startRow}-{endRow} of {totalCount}
@@ -118,7 +82,7 @@ export const TablePagination = ({
 						disabled={disabled || isFirstPage}
 						onClick={() => onPageChange(0)}
 					>
-						<ChevronsLeft className="size-4" aria-hidden />
+						<ChevronsLeft aria-hidden />
 					</Button>
 					<Button
 						variant="outline"
@@ -127,7 +91,7 @@ export const TablePagination = ({
 						disabled={disabled || isFirstPage}
 						onClick={() => onPageChange(page - 1)}
 					>
-						<ChevronLeft className="size-4" aria-hidden />
+						<ChevronLeft aria-hidden />
 					</Button>
 					<Button
 						variant="outline"
@@ -136,7 +100,7 @@ export const TablePagination = ({
 						disabled={disabled || isLastPage}
 						onClick={() => onPageChange(page + 1)}
 					>
-						<ChevronRight className="size-4" aria-hidden />
+						<ChevronRight aria-hidden />
 					</Button>
 					<Button
 						variant="outline"
@@ -145,7 +109,7 @@ export const TablePagination = ({
 						disabled={disabled || isLastPage}
 						onClick={() => onPageChange(totalPages - 1)}
 					>
-						<ChevronsRight className="size-4" aria-hidden />
+						<ChevronsRight aria-hidden />
 					</Button>
 				</div>
 			</div>

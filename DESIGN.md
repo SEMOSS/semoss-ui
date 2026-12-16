@@ -143,7 +143,7 @@ The material each component uses. Follow it when swapping or adding a component.
 | `popover` over `scrim` | Dialog, Alert Dialog, Sheet, Drawer, Command Dialog |
 | `popover` | Popover, Hover Card, menus, Select and Combobox popups, Toast, Color Picker panel, Date Picker and Date Range Picker calendars |
 | `card` | Card, Item, Empty, Alert, Code Block, Calendar (flattened inside a popover), Attachment and File Dropzone chips, flow canvas and nodes, the Navigation Menu bar |
-| `control` | Input, Input Group, Textarea, Select and Combobox triggers, the Combobox chips field, Combobox Search (flat, inside the popup), Color Picker, Date, Date Range, Time and Date Time Pickers, Password Input, Search Input, File Dropzone and Image Picker wells, Field, Button Group, Pagination |
+| `control` | Input, Input Group, Textarea, Select and Combobox triggers, the Combobox chips field, Combobox Search (flat, inside the popup), Color Picker, Date, Date Range, Time and Date Time Pickers, Password Input, Search Input, File Dropzone and Image Picker wells, Field, Button Group |
 | `secondary` (flat, no edge or blur) | secondary Button (an `edge` border on hover and open), secondary Badge, Combobox chips, the file input's button, the app shell's menu button |
 | `sidebar` | Sidebar (`sidebar-border` edge), the app shell's drawer, Menubar (no lift) |
 | `panel` (`sidebar`, unblurred) | Workbench rails, open panel bodies, and tabsets |
@@ -151,7 +151,7 @@ The material each component uses. Follow it when swapping or adding a component.
 | `track` | Tabs list (`p-0.5` inset) |
 | `primary` | The default Button and checked controls |
 | `foreground` (inverted) | Tooltip |
-| `accent` | Highlighted, active, and pressed items |
+| `accent` | Highlighted, active, and pressed items; selected Table rows (hover at 55%); the current Pagination page and selected Tabs pill (inset `edge` ring, `shadow-xs` and `shadow-sm`) |
 | Status tints | Status Badges, Alert, Field error, Toast types, destructive Button |
 | `muted`, `rounded-md` | `tag` Badge: topics and categories, with room for a leading swatch |
 | `border` | Separator, Table, Resizable, scrollbar thumbs |

@@ -112,7 +112,7 @@ export function EnterpriseUsage() {
 			<Tabs value={tab} onValueChange={setTab} className="min-w-0">
 				<TabsList
 					aria-label="Enterprise Usage Views"
-					className="h-auto flex-wrap justify-start"
+					className="flex-wrap justify-start"
 				>
 					<TabsTrigger value="overview">Overview</TabsTrigger>
 					<TabsTrigger value="tokens">Token Consumption</TabsTrigger>

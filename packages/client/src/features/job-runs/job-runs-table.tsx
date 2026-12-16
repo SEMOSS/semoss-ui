@@ -196,43 +196,23 @@ export const JobRunsTable = ({
 					aria-busy={isLoading}
 				>
 					<Table>
-						<TableHeader className="bg-muted">
-							<TableRow className="hover:bg-transparent">
+						<TableHeader>
+							<TableRow>
 								<TableHead className={columns.toggle}>
 									<span className="sr-only">Details</span>
 								</TableHead>
 								{columns.job !== null ? (
-									<TableHead
-										className={cn(
-											columns.job,
-											"text-muted-foreground",
-										)}
-									>
+									<TableHead className={columns.job}>
 										Job
 									</TableHead>
 								) : null}
-								<TableHead
-									className={cn(
-										columns.started,
-										"text-muted-foreground",
-									)}
-								>
+								<TableHead className={columns.started}>
 									Started
 								</TableHead>
-								<TableHead
-									className={cn(
-										columns.duration,
-										"text-muted-foreground",
-									)}
-								>
+								<TableHead className={columns.duration}>
 									Duration
 								</TableHead>
-								<TableHead
-									className={cn(
-										columns.summary,
-										"text-muted-foreground",
-									)}
-								>
+								<TableHead className={columns.summary}>
 									Summary
 								</TableHead>
 							</TableRow>

@@ -184,21 +184,15 @@ export const GrantSection = ({
 				<Table className="rounded-3xl" aria-labelledby={headingId}>
 					<TableHeader>
 						<TableRow>
-							<TableHead className="pr-4 pl-6">
-								{grantee.noun}
-							</TableHead>
-							<TableHead className="px-4">Can Use</TableHead>
-							<TableHead className="px-4">Permission</TableHead>
+							<TableHead>{grantee.noun}</TableHead>
+							<TableHead>Can Use</TableHead>
+							<TableHead>Permission</TableHead>
 							{hasLimits ? (
-								<TableHead className="px-4">
-									Usage Limit
-								</TableHead>
+								<TableHead>Usage Limit</TableHead>
 							) : null}
-							{hasEndDates ? (
-								<TableHead className="px-4">Ends</TableHead>
-							) : null}
+							{hasEndDates ? <TableHead>Ends</TableHead> : null}
 							{canChangeAny ? (
-								<TableHead className="w-px px-4 text-center whitespace-nowrap">
+								<TableHead className="w-px text-center">
 									Actions
 								</TableHead>
 							) : null}
@@ -216,7 +210,7 @@ export const GrantSection = ({
 											grant.subject,
 										)}
 									>
-										<TableCell className="pr-4 pl-6">
+										<TableCell>
 											<GrantResource
 												type={grant.subject.type}
 												id={grant.subject.id}
@@ -224,7 +218,7 @@ export const GrantSection = ({
 												subtype={grant.subject.subtype}
 											/>
 										</TableCell>
-										<TableCell className="px-4">
+										<TableCell>
 											<GrantResource
 												type={grant.target.type}
 												id={grant.target.id}
@@ -232,7 +226,7 @@ export const GrantSection = ({
 												subtype={grant.target.subtype}
 											/>
 										</TableCell>
-										<TableCell className="px-4">
+										<TableCell>
 											<GrantLevelCell
 												resourceType={
 													grant.target.resourceType
@@ -252,7 +246,7 @@ export const GrantSection = ({
 											/>
 										</TableCell>
 										{hasLimits ? (
-											<TableCell className="px-4 text-sm">
+											<TableCell>
 												<GrantUsageLimitCell
 													limit={
 														grant.access.usageLimit
@@ -277,7 +271,7 @@ export const GrantSection = ({
 											</TableCell>
 										) : null}
 										{hasEndDates ? (
-											<TableCell className="px-4">
+											<TableCell>
 												<GrantEndDate
 													endDate={
 														grant.access.endDate
@@ -286,7 +280,7 @@ export const GrantSection = ({
 											</TableCell>
 										) : null}
 										{canChangeAny ? (
-											<TableCell className="px-4 text-center">
+											<TableCell className="text-center">
 												{grant.canChange ? (
 													<Tooltip>
 														<TooltipTrigger

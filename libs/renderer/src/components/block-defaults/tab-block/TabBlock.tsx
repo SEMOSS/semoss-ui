@@ -73,7 +73,7 @@ export const TabBlock: BlockComponent = observer(({ id }) => {
 				orientation={data.tabOrientation}
 				className={isVertical ? "flex w-full flex-row" : "w-full"}
 			>
-				<TabsList className={isVertical ? "flex h-auto flex-col" : ""}>
+				<TabsList>
 					{data.tabLabels.map((label, index) => (
 						<TabsTrigger
 							// biome-ignore lint/suspicious/noArrayIndexKey: tabs are positional slots whose identity is their 1-based index; labels may repeat

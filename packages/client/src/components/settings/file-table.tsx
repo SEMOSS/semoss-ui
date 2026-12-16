@@ -556,7 +556,7 @@ export const FileTable = (props: FileTableProps) => {
 	const renderLoadingRows = () => {
 		return (
 			<TableRow>
-				<TableCell colSpan={5} className="h-[200px]">
+				<TableCell colSpan={5} className="h-50">
 					<div className="flex flex-col items-center justify-center gap-2">
 						<Spinner className="text-muted-foreground size-8" />
 						<P className="text-muted-foreground text-sm">
@@ -575,7 +575,7 @@ export const FileTable = (props: FileTableProps) => {
 		const isFiltered = searchFilter.length > 0;
 		return (
 			<TableRow>
-				<TableCell colSpan={5} className="h-[200px]">
+				<TableCell colSpan={5} className="h-50">
 					<div className="flex flex-col items-center justify-center gap-2 text-center">
 						<Upload className="text-muted-foreground h-12 w-12" />
 						<P className="text-foreground font-medium">
@@ -866,9 +866,8 @@ export const FileTable = (props: FileTableProps) => {
 									<TableHead key={cell.id}>
 										<Button
 											variant="ghost"
-											size="sm"
+											size="xs"
 											onClick={createSortHandler(cell.id)}
-											className="h-8 gap-1"
 											data-testid={`sort-${cell.id}`}
 										>
 											{cell.label}

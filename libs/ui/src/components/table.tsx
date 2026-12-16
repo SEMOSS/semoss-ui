@@ -25,12 +25,15 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
 	);
 }
 
-/** The table's header rows; each row gets a bottom rule. */
+/** The table's header rows; each row gets a bottom rule and, unlike body rows, no hover wash. */
 function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
 	return (
 		<thead
 			data-slot="table-header"
-			className={cn("[&_tr]:border-b", className)}
+			className={cn(
+				"[&_tr]:border-b [&_tr]:hover:bg-transparent",
+				className,
+			)}
 			{...props}
 		/>
 	);
@@ -47,13 +50,13 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
 	);
 }
 
-/** The table's footer: a `muted` totals row in `font-medium`, per the board. */
+/** The table's footer: a totals row in `font-medium` under a top rule, with no fill, per the board. */
 function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
 	return (
 		<tfoot
 			data-slot="table-footer"
 			className={cn(
-				"bg-muted border-t font-medium [&>tr]:last:border-b-0",
+				"border-t font-medium [&>tr]:last:border-b-0",
 				className,
 			)}
 			{...props}
@@ -61,13 +64,13 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
 	);
 }
 
-/** A row. Hover is a half-strength `accent` wash; `data-state="selected"` fills it with `accent`. */
+/** A row. Hover is `accent` at 55%, as the board draws it; `data-state="selected"` fills it with `accent`. */
 function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
 	return (
 		<tr
 			data-slot="table-row"
 			className={cn(
-				"hover:bg-accent/50 has-aria-expanded:bg-accent/50 data-[state=selected]:bg-accent border-b transition-colors",
+				"hover:bg-accent/55 has-aria-expanded:bg-accent/55 data-[state=selected]:bg-accent border-b transition-colors",
 				className,
 			)}
 			{...props}
@@ -76,16 +79,19 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
 }
 
 /**
- * A header cell: `text-xs font-medium text-muted-foreground`, `px-3 py-2.5`, per the board. A
- * checkbox column keeps the same padding. The sorted column (`aria-sort` ascending or descending)
- * reads in `foreground`.
+ * A header cell: `text-xs font-medium text-muted-foreground`, `px-2.5 py-2`, per the board. `h-10`
+ * is a floor, not a fixed size: a table cell's `height` grows to fit its content, while
+ * `min-height` does nothing on a cell. It keeps the header from reading as a thin strip above
+ * rows of controls. A sort control in the header is an `xs` ghost Button so the row stays 40px.
+ * A checkbox column keeps the same padding. The sorted column (`aria-sort` ascending or
+ * descending) reads in `foreground`.
  */
 function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 	return (
 		<th
 			data-slot="table-head"
 			className={cn(
-				"text-muted-foreground aria-[sort=ascending]:text-foreground aria-[sort=descending]:text-foreground px-3 py-2.5 text-start align-middle text-xs font-medium whitespace-nowrap *:[[role=checkbox]]:translate-y-0.5",
+				"text-muted-foreground aria-[sort=ascending]:text-foreground aria-[sort=descending]:text-foreground h-10 px-2.5 py-2 text-start align-middle text-xs font-medium whitespace-nowrap *:[[role=checkbox]]:translate-y-0.5",
 				className,
 			)}
 			{...props}
@@ -93,13 +99,13 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 	);
 }
 
-/** A body cell: `text-sm`, `px-3 py-2.5`, per the board; a checkbox column keeps the same padding. */
+/** A body cell: `text-sm` (inherited from `Table`), `px-2.5 py-2`, per the board; a checkbox column keeps the same padding. */
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
 	return (
 		<td
 			data-slot="table-cell"
 			className={cn(
-				"px-3 py-2.5 align-middle whitespace-nowrap *:[[role=checkbox]]:translate-y-0.5",
+				"px-2.5 py-2 align-middle whitespace-nowrap *:[[role=checkbox]]:translate-y-0.5",
 				className,
 			)}
 			{...props}

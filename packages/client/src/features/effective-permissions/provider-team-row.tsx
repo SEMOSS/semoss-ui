@@ -35,7 +35,7 @@ export const ProviderTeamRow = ({
 
 	return (
 		<TableRow className="bg-secondary">
-			<TableCell className="pl-6">
+			<TableCell>
 				<div className="flex items-center gap-2">
 					<Avatar className="bg-muted text-muted-foreground items-center justify-center">
 						<UsersRound className="size-4" aria-hidden />
@@ -70,7 +70,7 @@ export const ProviderTeamRow = ({
 			</TableCell>
 			{isModel ? (
 				<>
-					<TableCell className="min-w-40 text-sm whitespace-normal">
+					<TableCell className="min-w-40 whitespace-normal">
 						{team.usageLimit ? (
 							getUsageSourceLabel("TEAM", team.id)
 						) : (
@@ -79,7 +79,7 @@ export const ProviderTeamRow = ({
 							</span>
 						)}
 					</TableCell>
-					<TableCell className="min-w-52 text-sm whitespace-normal">
+					<TableCell className="min-w-52 whitespace-normal">
 						<ModelUsageLimitRules
 							limit={team.usageLimit}
 							source="TEAM"

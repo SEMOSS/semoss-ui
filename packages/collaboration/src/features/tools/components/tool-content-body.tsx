@@ -171,18 +171,14 @@ export function ToolContentBody({ toolId }: { toolId: string }) {
 					className="min-h-0 flex-1 gap-0"
 				>
 					<div className="border-b px-3 py-2">
-						<TabsList>
+						<TabsList size="sm">
 							{(view || tool.uiUrl) && (
-								<TabsTrigger value="tool" className="text-xs">
+								<TabsTrigger value="tool">
 									{view ? "Overview" : "Tool UI"}
 								</TabsTrigger>
 							)}
-							<TabsTrigger value="inputs" className="text-xs">
-								Inputs
-							</TabsTrigger>
-							<TabsTrigger value="output" className="text-xs">
-								Output
-							</TabsTrigger>
+							<TabsTrigger value="inputs">Inputs</TabsTrigger>
+							<TabsTrigger value="output">Output</TabsTrigger>
 						</TabsList>
 					</div>
 					{(view || tool.uiUrl) && (

@@ -320,10 +320,13 @@ export const BlocksMenuPanel = observer((props: AddBlocksMenuProps) => {
 						}}
 						className="w-full"
 					>
-						<TabsList className="grid w-full grid-cols-2 gap-0.5">
+						<TabsList
+							size="sm"
+							className="grid w-full grid-cols-2 gap-0.5"
+						>
 							<TabsTrigger
 								value="SYSTEM"
-								className="w-full max-w-full min-w-0 flex-none px-1 text-xs"
+								className="w-full max-w-full min-w-0 flex-none"
 							>
 								<span
 									className="block w-full overflow-hidden text-center text-ellipsis whitespace-nowrap"
@@ -334,7 +337,7 @@ export const BlocksMenuPanel = observer((props: AddBlocksMenuProps) => {
 							</TabsTrigger>
 							<TabsTrigger
 								value="COMMUNITY"
-								className="w-full max-w-full min-w-0 flex-none px-1 text-xs"
+								className="w-full max-w-full min-w-0 flex-none"
 							>
 								<span
 									className="block w-full overflow-hidden text-center text-ellipsis whitespace-nowrap"

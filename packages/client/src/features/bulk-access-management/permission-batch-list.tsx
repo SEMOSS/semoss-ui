@@ -280,7 +280,7 @@ export const PermissionBatchList = ({
 					<TableHeader>
 						<TableRow>
 							{canSelect ? (
-								<TableHead className="w-10 pl-4">
+								<TableHead className="w-10">
 									<Checkbox
 										checked={isAllSelected}
 										indeterminate={
@@ -292,11 +292,7 @@ export const PermissionBatchList = ({
 									/>
 								</TableHead>
 							) : null}
-							<TableHead
-								className={canSelect ? undefined : "pl-6"}
-							>
-								Name
-							</TableHead>
+							<TableHead>Name</TableHead>
 							<TableHead>Access</TableHead>
 							{showModelLimits ? (
 								<TableHead>Usage Limit</TableHead>
@@ -325,20 +321,14 @@ export const PermissionBatchList = ({
 											className="bg-secondary"
 										>
 											{canSelect ? <TableCell /> : null}
-											<TableCell
-												className={
-													canSelect
-														? undefined
-														: "pl-6"
-												}
-											>
+											<TableCell>
 												<AccessIdentity
 													category={entry.category}
 													type=""
 													name={name}
 												/>
 											</TableCell>
-											<TableCell className="text-sm">
+											<TableCell>
 												{entry.category === "MODEL" ? (
 													"Everyone Together"
 												) : isPublic ? (
@@ -350,7 +340,7 @@ export const PermissionBatchList = ({
 													</span>
 												)}
 											</TableCell>
-											<TableCell className="text-sm">
+											<TableCell>
 												{canSetLimits ? (
 													<UsageLimitEditButton
 														context={name}
@@ -392,7 +382,7 @@ export const PermissionBatchList = ({
 												)}
 											</TableCell>
 											<TableCell />
-											<TableCell className="pr-4">
+											<TableCell>
 												{isChanged ? (
 													<div className="flex items-center justify-end gap-2">
 														<Badge
@@ -444,7 +434,7 @@ export const PermissionBatchList = ({
 							<TableRow>
 								<TableCell
 									colSpan={columnCount}
-									className="text-muted-foreground py-6 text-center"
+									className="text-muted-foreground text-center"
 								>
 									{entries.length === 0
 										? "No one has access yet"
@@ -500,7 +490,7 @@ export const PermissionBatchList = ({
 										}
 									>
 										{canSelect ? (
-											<TableCell className="w-10 pl-4">
+											<TableCell className="w-10">
 												<Checkbox
 													checked={selected.has(
 														entry.key,
@@ -518,11 +508,7 @@ export const PermissionBatchList = ({
 												/>
 											</TableCell>
 										) : null}
-										<TableCell
-											className={
-												canSelect ? undefined : "pl-6"
-											}
-										>
+										<TableCell>
 											<AccessIdentity
 												category={
 													entry.subject.category
@@ -622,7 +608,7 @@ export const PermissionBatchList = ({
 											) : null}
 										</TableCell>
 										{showModelLimits ? (
-											<TableCell className="text-sm">
+											<TableCell>
 												{limitBlockReason === null ? (
 													<UsageLimitEditButton
 														context={`Usage limit for ${label}`}
@@ -646,14 +632,14 @@ export const PermissionBatchList = ({
 												)}
 											</TableCell>
 										) : null}
-										<TableCell className="text-sm">
+										<TableCell>
 											{endDate ?? (
 												<span className="text-muted-foreground">
 													Never
 												</span>
 											)}
 										</TableCell>
-										<TableCell className="pr-4">
+										<TableCell>
 											<div className="flex items-center justify-end gap-2">
 												{badge ? (
 													<Badge

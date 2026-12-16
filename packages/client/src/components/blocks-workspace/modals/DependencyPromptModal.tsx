@@ -315,14 +315,12 @@ export const DependencyPromptModal = (props: DependencyPromptModalProps) => {
 											<col style={{ width: "40%" }} />
 										</colgroup>
 										<TableHeader className="bg-muted sticky top-0 z-10">
-											<TableRow className="border-border border-b">
-												<TableHead className="text-muted-foreground px-4 py-3 text-left text-sm font-medium">
+											<TableRow>
+												<TableHead>
 													Block Type
 												</TableHead>
-												<TableHead className="text-muted-foreground px-4 py-3 text-left text-sm font-medium">
-													Block ID
-												</TableHead>
-												<TableHead className="text-muted-foreground px-4 py-3 text-left text-sm font-medium">
+												<TableHead>Block ID</TableHead>
+												<TableHead>
 													Replace With
 												</TableHead>
 											</TableRow>
@@ -333,15 +331,14 @@ export const DependencyPromptModal = (props: DependencyPromptModalProps) => {
 												return (
 													<TableRow
 														key={block.blockId}
-														className="border-border border-b"
 													>
-														<TableCell className="text-foreground px-4 py-3 text-sm">
+														<TableCell className="text-foreground">
 															{block.blockType}
 														</TableCell>
-														<TableCell className="text-foreground px-4 py-3 text-sm">
+														<TableCell className="text-foreground">
 															{block.blockId}
 														</TableCell>
-														<TableCell className="px-4 py-3">
+														<TableCell>
 															<div className="flex w-full">
 																<Select
 																	items={[

@@ -195,7 +195,7 @@ describe("data display", () => {
 		).toContain("bg-accent");
 	});
 
-	it("Table marks the sorted header and draws a caption and muted footer", () => {
+	it("Table marks the sorted header and draws a caption and unfilled footer", () => {
 		const { container } = render(
 			<Table>
 				<TableCaption>4 of 128 items</TableCaption>
@@ -228,18 +228,19 @@ describe("data display", () => {
 			"aria-[sort=ascending]:text-foreground",
 		);
 		expect(sorted.className).toContain("font-medium");
+		expect(sorted.className).toContain("h-10");
 		expect(
 			screen.getByText("312", { selector: "tbody td" }).className,
 		).toContain("py-2");
 		expect(
 			container.querySelector("[data-slot=table-footer]")?.className,
-		).toContain("bg-muted");
+		).not.toContain("bg-muted");
 		expect(
 			container.querySelector("[data-slot=table-caption]")?.className,
 		).toContain("text-xs");
 		expect(
 			container.querySelector("[data-slot=table-row]")?.className,
-		).toContain("hover:bg-accent/50");
+		).toContain("hover:bg-accent/55");
 	});
 
 	it("Calendar selects a day", () => {

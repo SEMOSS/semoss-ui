@@ -185,7 +185,7 @@ export const EngineUsagePage = () => {
 					defaultValue={documented[0].value}
 					className="min-w-0 gap-4"
 				>
-					<TabsList className="h-auto flex-wrap justify-start">
+					<TabsList className="flex-wrap justify-start">
 						{documented.map((section) => (
 							<TabsTrigger
 								key={section.value}

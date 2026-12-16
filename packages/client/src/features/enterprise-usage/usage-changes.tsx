@@ -172,7 +172,7 @@ export function UsageChanges({ filters }: UsageChangesProps) {
 						tabIndex={0}
 						className="focus-visible:outline-ring overflow-x-auto focus-visible:outline-2"
 					>
-						<Table className="text-xs [&_td]:py-1 [&_th]:h-8">
+						<Table>
 							<TableHeader>
 								<TableRow>
 									{[
@@ -203,7 +203,7 @@ export function UsageChanges({ filters }: UsageChangesProps) {
 									const eventId = auditText(row.EVENT_ID);
 									return (
 										<TableRow key={eventId}>
-											<TableCell className="whitespace-nowrap">
+											<TableCell>
 												{formatAuditTime(
 													row.EVENT_TIME ?? null,
 												)}
