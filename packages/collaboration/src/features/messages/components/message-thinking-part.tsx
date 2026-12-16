@@ -81,7 +81,9 @@ export function MessageThinkingPart({
 					/>
 				)}
 				<Muted className="min-w-0 flex-1 text-sm wrap-anywhere">
-					{heading ? `Thinking \u00b7 ${heading}` : "Thinking"}
+					{heading && heading !== "Thinking"
+						? `Thinking \u00b7 ${heading}`
+						: "Thinking"}
 				</Muted>
 				<ChevronDown
 					aria-hidden="true"

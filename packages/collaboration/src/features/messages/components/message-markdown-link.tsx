@@ -54,7 +54,7 @@ function RoomFileCard({
 				type="button"
 				data-testid="message-markdown-link-room-file"
 				variant="link"
-				className="h-auto min-w-0 p-0 text-left text-[length:inherit] leading-[inherit] break-all whitespace-normal"
+				className="h-auto min-w-0 p-0 text-left leading-[inherit] break-all whitespace-normal text-[length:inherit]"
 				title={title ?? `Open room file: ${file.name}`}
 				onClick={() => openFile(file.path, file.name)}
 			>
