@@ -85,6 +85,7 @@ export {
 	OneDriveViewer,
 	type OneDriveViewerProps,
 } from "./microsoft/onedrive/onedrive-viewer";
+export type { TeamsFilesSelectAll } from "./microsoft/teams/api/teams-file-selection";
 export {
 	TeamsChannelViewer,
 	type TeamsChannelViewerProps,
