@@ -367,7 +367,10 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 		// Refs for DOM elements and Lexical editor
 		const ref = useRef<HTMLDivElement>(null);
 		const editorRef = useRef<LexicalEditor>(null);
-		const isSubmittingRef = useRef(false);
+		// onPrompt stays pending for the whole run. Only a queue request
+		// in flight should block sending another message to that run.
+		const isPromptPendingRef = useRef(false);
+		const isQueuePendingRef = useRef(false);
 		const contentEditableRef = useRef<HTMLDivElement>(null);
 		const scrollViewportRef = useRef<HTMLElement | null>(null);
 
@@ -546,17 +549,14 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 		// Core Functions
 		// ========================================================================
 
-		/**
-		 * Submit the current prompt to the AI model
-		 *
-		 * Behavior:
-		 * - Extracts text from editor and captures files
-		 * - Clears editor optimistically before sending
-		 * - On success: clears files
-		 * - On failure: restores editor content and files for retry
-		 */
+		/** Start a turn or queue the draft for the working agent. */
 		const promptModel = async (delivery: AgentRunDelivery = "steer") => {
-			if (isSubmittingRef.current) return;
+			if (
+				isQueuePendingRef.current ||
+				(!onQueue && isPromptPendingRef.current)
+			) {
+				return;
+			}
 			// Extract current text from Lexical editor, one line per paragraph.
 			let userInput = "";
 			editorRef.current?.getEditorState().read(() => {
@@ -575,7 +575,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 				if (!userInput || isSubmitDisabled) {
 					return;
 				}
-				isSubmittingRef.current = true;
+				isQueuePendingRef.current = true;
 				setIsQueuing(true);
 				editorRef.current?.setEditable(false);
 				try {
@@ -599,7 +599,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 								: getGracefulErrorMessage(e as Error),
 					});
 				} finally {
-					isSubmittingRef.current = false;
+					isQueuePendingRef.current = false;
 					setIsQueuing(false);
 					editorRef.current?.setEditable(true);
 					editorRef.current?.focus();
@@ -618,7 +618,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 			}
 
 			try {
-				isSubmittingRef.current = true;
+				isPromptPendingRef.current = true;
 				editorRef.current?.dispatchCommand(
 					RESET_PROMPT_HISTORY_COMMAND,
 					undefined,
@@ -664,32 +664,26 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 					}
 				});
 			} finally {
-				isSubmittingRef.current = false;
+				isPromptPendingRef.current = false;
 			}
 		};
 
-		// Button appearance is fully decided by sendState (computed by the
-		// parent from the turn + cancel state); only the idle "send" case needs
-		// the local editor/tool signals to decide enablement + tooltip.
-		// While the agent works (onQueue) the button always sends, and
-		// Stop is a button of its own beside it.
-		const primaryButtonState: SendButtonState = onQueue
-			? isQueuing
-				? "loading"
-				: "send"
-			: sendState;
-		const queueDisabled = isEmpty || isSubmitDisabled || isQueuing;
-		const sendDisabled = onQueue
-			? queueDisabled
-			: sendState === "loading" ||
-				(sendState === "send" &&
-					(isEmpty || isSubmitDisabled || hasOutstandingTools));
+		// A queue request can outlast the run. Keep its draft locked until
+		// the server accepts or rejects it, even if onQueue goes away.
+		const primaryButtonState: SendButtonState = isQueuing
+			? "loading"
+			: onQueue
+				? "send"
+				: sendState;
+		const draftDisabled = isEmpty || isSubmitDisabled || isQueuing;
+		const sendDisabled =
+			primaryButtonState === "loading" ||
+			(primaryButtonState === "send" &&
+				(draftDisabled || (!onQueue && hasOutstandingTools)));
 		const handleSendClick = () => {
-			if (onQueue) {
-				promptModel("steer");
-			} else if (sendState === "stop") {
+			if (primaryButtonState === "stop") {
 				onStop?.();
-			} else if (sendState === "send") {
+			} else if (primaryButtonState === "send") {
 				promptModel();
 			}
 		};
@@ -1208,7 +1202,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 													variant="outline"
 													size="sm"
 													aria-keyshortcuts="Alt+Enter"
-													disabled={queueDisabled}
+													disabled={draftDisabled}
 													onClick={() =>
 														promptModel("after")
 													}

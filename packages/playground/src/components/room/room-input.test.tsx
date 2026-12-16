@@ -835,7 +835,7 @@ test("connector attachments stay visible and removable without an uploaded file"
 const renderWorking = (onQueue: () => Promise<void>) => {
 	const onStop = vi.fn();
 	const onPrompt = vi.fn(() => Promise.resolve(true));
-	render(
+	const { rerender } = render(
 		<RoomInput
 			{...defaultProps}
 			isLoading={true}
@@ -845,8 +845,56 @@ const renderWorking = (onQueue: () => Promise<void>) => {
 			onQueue={onQueue}
 		/>,
 	);
-	return { onStop: onStop, onPrompt: onPrompt };
+	return { onStop, onPrompt, rerender };
 };
+
+test("the composer that started the run can steer it and queue the next turn", async () => {
+	let finish: (result: boolean) => void = () => {};
+	const onPrompt = vi.fn(
+		() =>
+			new Promise<boolean>((resolve) => {
+				finish = resolve;
+			}),
+	);
+	const onQueue = vi.fn(() => Promise.resolve());
+	const { rerender } = render(
+		<RoomInput {...defaultProps} onPrompt={onPrompt} />,
+	);
+	setEditorText("Compare revenue");
+	fireEvent.keyDown(document, { key: "Enter" });
+
+	// The same composer gets the queue once RunAgent returns a run id.
+	// The original prompt stays pending until the entire run finishes.
+	rerender(
+		<RoomInput
+			{...defaultProps}
+			isLoading
+			sendState="stop"
+			onPrompt={onPrompt}
+			onQueue={onQueue}
+		/>,
+	);
+	setEditorText("Use the 2026 numbers");
+	await act(async () => {
+		fireEvent.keyDown(document, { key: "Enter" });
+	});
+	expect(onQueue).toHaveBeenCalledExactlyOnceWith(
+		"Use the 2026 numbers",
+		[],
+		"steer",
+	);
+
+	setEditorText("Then chart it");
+	await act(async () => {
+		fireEvent.click(
+			screen.getByRole("button", { name: "queue.sendAfter" }),
+		);
+	});
+	expect(onQueue).toHaveBeenCalledTimes(2);
+	expect(onQueue).toHaveBeenLastCalledWith("Then chart it", [], "after");
+	expect(onPrompt).toHaveBeenCalledExactlyOnceWith("Compare revenue", []);
+	await act(async () => finish(true));
+});
 
 test("keeps Send, Send After and Stop usable while the agent works", () => {
 	const onQueue = vi.fn(() => Promise.resolve());
@@ -870,7 +918,7 @@ test("Enter hands the message to the working agent and keeps the draft until the
 				finish = resolve;
 			}),
 	);
-	const { onPrompt } = renderWorking(onQueue);
+	const { onPrompt, rerender } = renderWorking(onQueue);
 	setEditorText("Use the 2026 numbers");
 
 	fireEvent.keyDown(document, { key: "Enter" });
@@ -885,6 +933,12 @@ test("Enter hands the message to the working agent and keeps the draft until the
 	expect(screen.getByLabelText("Ask the AI")).toBeDisabled();
 	fireEvent.keyDown(document, { key: "Enter" });
 	expect(onQueue).toHaveBeenCalledTimes(1);
+
+	// The run can end while the queue request is still awaiting acceptance.
+	// The same draft must not be sent again as an ordinary prompt.
+	rerender(<RoomInput {...defaultProps} onPrompt={onPrompt} />);
+	expect(screen.getByLabelText("Ask the AI")).toBeDisabled();
+	fireEvent.keyDown(document, { key: "Enter" });
 
 	await act(async () => finish());
 	expect(fakeEditorText).toBe("");
