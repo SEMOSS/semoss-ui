@@ -19,6 +19,7 @@ import type {
 	TeamsMessage,
 	TeamsTeam,
 } from "../microsoft.types";
+import { teamsImageRequests } from "./teams-image-request";
 import { TeamsMessageItem } from "./teams-message-item";
 
 /** Props for {@link TeamsThreadDetail}. */
@@ -140,6 +141,15 @@ export const TeamsThreadDetail = ({
 						saver={saver}
 						serviceName={serviceName}
 						getAttachmentRequest={attachmentRequests(message)}
+						getImageRequest={teamsImageRequests(
+							{
+								teamId: team.id,
+								channelId: channel.id,
+								threadId: thread.id,
+							},
+							message,
+							t("teams.pastedImageFileName"),
+						)}
 					/>
 				))}
 			</div>

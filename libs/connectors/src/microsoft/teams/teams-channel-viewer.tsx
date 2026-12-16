@@ -153,11 +153,18 @@ export const TeamsChannelViewer = (props: TeamsChannelViewerProps) => {
 						const isBusy = saver.isBusy(request.key);
 						const title = thread.isDeleted
 							? t("teams.deleted")
-							: teamsMessageTitle(thread) || t("teams.noText");
+							: teamsMessageTitle(thread) ||
+								(thread.images.length > 0
+									? t("teams.pastedImages", {
+											count: thread.images.length,
+										})
+									: t("teams.noText"));
 						const author = thread.fromName ?? t("teams.someone");
-						const hasFiles = thread.attachments.some(
-							(attachment) => attachment.isFile,
-						);
+						const hasFiles =
+							thread.images.length > 0 ||
+							thread.attachments.some(
+								(attachment) => attachment.isFile,
+							);
 						return (
 							<ConnectorItemRow
 								key={thread.id}
@@ -255,7 +262,7 @@ export const TeamsChannelViewer = (props: TeamsChannelViewerProps) => {
 				) : null}
 				{choice.teamsQuery.status === "ready" &&
 				(choice.teamsQuery.data?.length ?? 0) > 0 ? (
-					<div className="flex items-center gap-2 border-border border-b bg-muted/10 px-3 py-2">
+					<div className="border-border bg-muted/10 flex items-center gap-2 border-b px-3 py-2">
 						<TeamsViewLabel label={t("teams.postsLabel")} />
 						<div className="min-w-0 flex-1">
 							<TeamsChannelPicker

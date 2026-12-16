@@ -21,6 +21,7 @@ import type {
 	TeamsChat,
 	TeamsMessage,
 } from "../microsoft.types";
+import { teamsImageRequests } from "./teams-image-request";
 import { TeamsMessageItem } from "./teams-message-item";
 
 /** How many of a chat's newest messages are read. */
@@ -172,6 +173,11 @@ export const TeamsChatDetail = ({
 								serviceName={serviceName}
 								getAttachmentRequest={attachmentRequests(
 									message,
+								)}
+								getImageRequest={teamsImageRequests(
+									{ chatId: chat.id },
+									message,
+									t("teams.pastedImageFileName"),
 								)}
 								isMatch={message.id === matchedMessageId}
 							/>

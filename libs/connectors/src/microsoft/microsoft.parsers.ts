@@ -15,6 +15,7 @@ import type {
 	TeamsAttachment,
 	TeamsChannel,
 	TeamsChat,
+	TeamsImage,
 	TeamsMessage,
 	TeamsMessageSearchHit,
 	TeamsMessageSearchPage,
@@ -184,6 +185,26 @@ const parseTeamsAttachment = (entry: unknown): TeamsAttachment | null => {
 };
 
 /**
+ * The images pasted into a message, from the hosted content the backend lists
+ * for it. An entry without an id cannot be downloaded and is dropped, and an id
+ * the message lists twice is kept once.
+ *
+ * @param value - The message's `hostedContents`.
+ * @return The images, in the order listed; empty when there are none.
+ */
+const parseTeamsImages = (value: unknown): TeamsImage[] => {
+	const images: TeamsImage[] = [];
+	for (const entry of parseEach(value, (hosted) =>
+		isRecord(hosted) ? (readNonBlankString(hosted.id) ?? null) : null,
+	)) {
+		if (!images.some((image) => image.id === entry)) {
+			images.push({ id: entry });
+		}
+	}
+	return images;
+};
+
+/**
  * Oldest first, by when each message was written.
  *
  * @param messages - Messages to sort; not mutated.
@@ -225,6 +246,7 @@ const parseTeamsMessage = (entry: unknown): TeamsMessage | null => {
 		body: readBody(entry.body, entry.bodyTruncated === true) ?? "",
 		isBodyTruncated: entry.bodyTruncated === true,
 		attachments: parseEach(entry.attachments, parseTeamsAttachment),
+		images: parseTeamsImages(entry.hostedContents),
 		replyCount: readNumber(entry.replyCount),
 		replies: sortOldestFirst(parseEach(entry.replies, parseTeamsMessage)),
 	};
