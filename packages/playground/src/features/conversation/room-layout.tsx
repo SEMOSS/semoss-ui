@@ -286,8 +286,10 @@ export function RoomLayout({
 									}
 								}}
 								keepMounted
-								// side by side, both panes show; the Tabs value only hides one when tabbed
-								hidden={hasTabs ? undefined : false}
+								// each pane's ResizablePanel owns visibility (`hidden` class); Tabs only
+								// drives the tab list, so Base UI never hides or inerts a panel itself
+								hidden={false}
+								inert={false}
 								value="conversation"
 								// the app bar lies over the conversation's top
 								className={cn(
@@ -338,7 +340,8 @@ export function RoomLayout({
 								ref={workbenchRef}
 								id={`${id}-workbench-panel`}
 								keepMounted
-								hidden={hasTabs ? undefined : false}
+								hidden={false}
+								inert={false}
 								value="workbench"
 								className="h-full min-h-0"
 								role={hasTabs ? "tabpanel" : "region"}

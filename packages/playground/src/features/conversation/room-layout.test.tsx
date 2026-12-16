@@ -220,3 +220,22 @@ test("the Workspace opens on its share of the row", () => {
 	}).parentElement;
 	expect(Number(workspacePane?.style.flexGrow)).toBeCloseTo(65);
 });
+
+test("side by side, the conversation takes input while the Workspace is open", () => {
+	stubWidth();
+	render(
+		<RoomLayout isWorkbenchOpen workbench={<p>Work</p>}>
+			<input aria-label="Draft" />
+		</RoomLayout>,
+	);
+	// Base UI marks the inactive tab panel inert; side by side both panes must stay usable
+	expect(
+		screen.getByRole("region", { name: "studio.chat" }),
+	).not.toHaveAttribute("inert");
+	expect(
+		screen.getByRole("region", { name: "studio.workspace" }),
+	).not.toHaveAttribute("inert");
+	const draft = screen.getByLabelText("Draft");
+	draft.focus();
+	expect(draft).toHaveFocus();
+});
