@@ -63,8 +63,10 @@ export const TablePagination = ({
 				className,
 			)}
 		>
+			{/* the page size reads like the outline page buttons beside it, clear over the card, and is named for screen readers only */}
 			<PaginationPageSize
-				label="Rows Per Page"
+				className="[&_[data-slot=select-trigger]]:border-border [&_[data-slot=select-trigger]]:hover:bg-accent [&_[data-slot=select-trigger]]:backdrop-filter-none gap-0 [&_[data-slot=select-trigger]]:h-7 [&_[data-slot=select-trigger]]:bg-transparent [&_[data-slot=select-trigger]]:shadow-none"
+				label={<span className="sr-only">Rows Per Page</span>}
 				options={rowsPerPageOptions}
 				value={rowsPerPage}
 				onValueChange={onRowsPerPageChange}

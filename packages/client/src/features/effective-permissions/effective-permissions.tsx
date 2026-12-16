@@ -7,7 +7,7 @@ import type {
 } from "@semoss/sdk";
 import {
 	describeBilledTo,
-	LoginTypeLabel,
+	getLoginTypeName,
 	ModelUsageLimitRules,
 	PersonIdentity,
 	UsageLimitGuideButton,
@@ -33,6 +33,7 @@ import {
 	Table,
 	TableBody,
 	TableCell,
+	TableEmpty,
 	TableHead,
 	TableHeader,
 	TableRow,
@@ -223,15 +224,23 @@ export const EffectivePermissions = ({
 								}
 							/>
 						) : null}
-						<Button
-							type="button"
-							variant="outline"
-							disabled={isLoading}
-							onClick={refresh}
-						>
-							<RefreshCw className="size-4" aria-hidden />
-							Refresh
-						</Button>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										aria-label="Refresh"
+										disabled={isLoading}
+										onClick={refresh}
+									/>
+								}
+							>
+								<RefreshCw className="size-4" aria-hidden />
+							</TooltipTrigger>
+							<TooltipContent>Refresh</TooltipContent>
+						</Tooltip>
 					</>
 				}
 			/>
@@ -259,14 +268,14 @@ export const EffectivePermissions = ({
 			) : null}
 
 			{isLoading && !access ? (
-				<output className="text-muted-foreground flex items-center justify-center gap-2 py-12 text-sm">
+				<output className="bg-card border-edge text-muted-foreground flex items-center justify-center gap-2 rounded-3xl border py-12 text-sm shadow-xs">
 					{/* the output announces the text, so the spinner is not a second status */}
 					<Spinner className="size-4" aria-hidden />
 					Loading who can use this...
 				</output>
 			) : access ? (
-				<div className="flex flex-col gap-3">
-					<div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+				<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
+					<div className="flex flex-col gap-3 px-6 py-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
 						<InputGroup className="w-full lg:max-w-sm">
 							<InputGroupAddon>
 								<Search className="size-4" aria-hidden />
@@ -282,8 +291,9 @@ export const EffectivePermissions = ({
 							/>
 						</InputGroup>
 						<div className="flex flex-wrap items-center gap-3">
+							{/* the segmented control: the chosen filter sits raised in the track */}
 							<ToggleGroup
-								variant="outline"
+								spacing={0}
 								value={[filter]}
 								onValueChange={([value]) => {
 									const option = ORIGIN_FILTERS.find(
@@ -367,8 +377,9 @@ export const EffectivePermissions = ({
 						</div>
 					</div>
 
-					<div className="border-edge overflow-x-auto rounded-xl border">
-						<Table className="bg-background">
+					{/* below min-w-4xl the grid scrolls instead of squashing */}
+					<div className="border-edge overflow-x-auto border-t">
+						<Table className="min-w-4xl [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6">
 							<TableHeader>
 								<TableRow>
 									<TableHead>Name</TableHead>
@@ -415,30 +426,25 @@ export const EffectivePermissions = ({
 									</>
 								) : null}
 								{pageRows.length === 0 ? (
-									<TableRow>
-										<TableCell
-											colSpan={columnCount}
-											className="text-muted-foreground text-center"
-										>
-											{people.length === 0 &&
-											unlistedTeams.length === 0 ? (
-												"No one can use this yet"
-											) : (
-												<div className="flex flex-col items-center gap-2">
-													No one matches the search or
-													filter
-													<Button
-														type="button"
-														variant="outline"
-														size="sm"
-														onClick={clearFilters}
-													>
-														Show Everyone
-													</Button>
-												</div>
-											)}
-										</TableCell>
-									</TableRow>
+									<TableEmpty colSpan={columnCount}>
+										{people.length === 0 &&
+										unlistedTeams.length === 0 ? (
+											"No one can use this yet"
+										) : (
+											<div className="flex flex-col items-center gap-2">
+												No one matches the search or
+												filter
+												<Button
+													type="button"
+													variant="outline"
+													size="sm"
+													onClick={clearFilters}
+												>
+													Show Everyone
+												</Button>
+											</div>
+										)}
+									</TableEmpty>
 								) : (
 									pageRows.map((entry) => {
 										if (entry.rowType === "TEAM") {
@@ -471,15 +477,19 @@ export const EffectivePermissions = ({
 														email={
 															row.subject.email
 														}
+														// one detail line, so every row keeps one height
+														isCompact
 													/>
 												</TableCell>
 												<TableCell>
-													<LoginTypeLabel
-														type={row.subject.type}
-														className="text-sm"
-													/>
+													{/* the avatar's badge carries the login's logo, so the name stands alone here */}
+													<span className="text-sm">
+														{getLoginTypeName(
+															row.subject.type,
+														)}
+													</span>
 												</TableCell>
-												<TableCell className="font-medium">
+												<TableCell>
 													{getLevelLabel(row.level)}
 												</TableCell>
 												<TableCell>
@@ -544,7 +554,6 @@ export const EffectivePermissions = ({
 																source={
 																	effectiveLimit.source
 																}
-																emptyLabel="No Limit"
 															/>
 														</TableCell>
 														<TableCell>

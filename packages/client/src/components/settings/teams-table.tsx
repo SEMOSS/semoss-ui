@@ -33,7 +33,6 @@ import {
 	TableBody,
 	TableCell,
 	TableEmpty,
-	TableFooter,
 	TableHead,
 	TableHeader,
 	TableRow,
@@ -425,6 +424,7 @@ export const TeamsTable = ({
 						<H4>Teams</H4>
 						{hasLimits ? (
 							<UsageLimitGuideButton
+								isIconOnly
 								section="teams"
 								viewer={{
 									canSetModelLimits:
@@ -447,7 +447,8 @@ export const TeamsTable = ({
 						</Button>
 					) : null}
 				</div>
-				<div className="overflow-x-auto">
+				{/* a long page scrolls inside the kit's table container, which scrolls sideways already; sticky rows would show the rows through the glass, so the pager sits under the box instead */}
+				<div className="w-full [&>[data-slot=table-container]]:max-h-100">
 					{/* column fractions line this table up with the others on the access control page and the last column takes the rest; below min-w-4xl the grid scrolls instead of squashing */}
 					<Table className="min-w-4xl table-fixed [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6">
 						<TableHeader>
@@ -663,24 +664,20 @@ export const TeamsTable = ({
 								</TableEmpty>
 							)}
 						</TableBody>
-						<TableFooter>
-							<TableRow>
-								<TableCell colSpan={columnCount}>
-									<TablePagination
-										startRow={startRow}
-										endRow={endRow}
-										totalCount={totalTeams}
-										page={page}
-										totalPages={totalPages}
-										rowsPerPage={rowsPerPage}
-										onPageChange={setPage}
-										onRowsPerPageChange={setRowsPerPage}
-										disabled={isLoading}
-									/>
-								</TableCell>
-							</TableRow>
-						</TableFooter>
 					</Table>
+				</div>
+				<div className="border-edge border-t px-6 py-2 font-medium">
+					<TablePagination
+						startRow={startRow}
+						endRow={endRow}
+						totalCount={totalTeams}
+						page={page}
+						totalPages={totalPages}
+						rowsPerPage={rowsPerPage}
+						onPageChange={setPage}
+						onRowsPerPageChange={setRowsPerPage}
+						disabled={isLoading}
+					/>
 				</div>
 			</div>
 

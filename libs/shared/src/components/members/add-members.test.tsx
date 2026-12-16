@@ -325,7 +325,8 @@ describe("AddMembersOverlay on a model", () => {
 		);
 
 		expect(
-			await screen.findByRole("button", {
+			// the limit's modes are choice cards, each a radio
+			await screen.findByRole("radio", {
 				name: "usageLimit.modes.rules",
 			}),
 		).toBeTruthy();

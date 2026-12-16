@@ -365,16 +365,19 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 							className="text-muted-foreground truncate text-sm"
 							data-testid="pending-requests-count"
 						>
-							{`${pendingCount} pending request${pendingCount === 1 ? "" : "s"}`}
+							<span className="sr-only">{`${pendingCount} pending request${pendingCount === 1 ? "" : "s"}`}</span>
+							<span aria-hidden>{pendingCount}</span>
 						</span>
 					) : null}
 				</div>
 				<div className="flex items-center gap-2">
-					{hasPending && selectedCount > 0 ? (
+					{hasPending ? (
 						<>
 							<Button
 								variant="outline"
 								size="sm"
+								// shown with any request, usable once one is selected
+								disabled={selectedCount === 0}
 								onClick={() =>
 									denyPendingMembers(selectedPending)
 								}
@@ -384,6 +387,7 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 							</Button>
 							<Button
 								size="sm"
+								disabled={selectedCount === 0}
 								onClick={() =>
 									approvePendingMembers(selectedPending)
 								}

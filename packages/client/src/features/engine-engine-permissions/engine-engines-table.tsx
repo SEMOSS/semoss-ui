@@ -151,6 +151,7 @@ export const EngineEnginesTable = ({
 							</H4>
 							{hasLimits ? (
 								<UsageLimitGuideButton
+									isIconOnly
 									section="rules"
 									viewer={{
 										canSetModelLimits:

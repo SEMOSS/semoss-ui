@@ -28,8 +28,9 @@ export const ModelLimitRow = ({
 }: ModelLimitRowProps) => {
 	const isTotal = limitType === "MODEL_TOTAL";
 
+	// a quiet tint marks the model-wide limits pinned above the people
 	return (
-		<TableRow className="bg-secondary">
+		<TableRow className="bg-muted/40">
 			<TableCell>
 				<AccessIdentity
 					category={isTotal ? "MODEL" : "PUBLIC"}

@@ -156,6 +156,7 @@ export const GrantedAppsTable = ({
 							</H4>
 							{hasLimits ? (
 								<UsageLimitGuideButton
+									isIconOnly
 									section="rules"
 									viewer={{
 										canSetModelLimits:

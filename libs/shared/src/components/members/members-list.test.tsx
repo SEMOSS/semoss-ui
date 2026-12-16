@@ -42,30 +42,9 @@ vi.mock("@semoss/ui/toast", async (importOriginal) => {
 	};
 });
 
-/** The list's load-more observer, so a test can scroll to the end */
-let reachEnd: IntersectionObserverCallback = () => {};
-
-/** Stands in for the observer jsdom lacks, keeping its callback */
-class FakeIntersectionObserver {
-	constructor(callback: IntersectionObserverCallback) {
-		reachEnd = callback;
-	}
-	observe() {}
-	unobserve() {}
-	disconnect() {}
-	takeRecords(): IntersectionObserverEntry[] {
-		return [];
-	}
-}
-
-/** Scroll the list to its end, which loads the next page */
-const scrollToEnd = () =>
-	act(() =>
-		reachEnd(
-			[{ isIntersecting: true } as IntersectionObserverEntry],
-			{} as IntersectionObserver,
-		),
-	);
+/** Go to the next page with the footer pager */
+const nextPage = () =>
+	fireEvent.click(screen.getByRole("button", { name: "Next page" }));
 
 /** A member as a host's source lists them */
 const member = (id: string, name: string): MemberUser => ({
@@ -104,7 +83,6 @@ const makeSource = (
 
 describe("MembersList with a host source", () => {
 	beforeEach(() => {
-		vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
 		vi.spyOn(console, "error").mockImplementation(() => {});
 	});
 
@@ -157,7 +135,7 @@ describe("MembersList with a host source", () => {
 		render(<MembersList source={makeSource(load)} />);
 
 		expect(await screen.findByText("No managers found")).toBeTruthy();
-		expect(screen.getByText("0 of 0 managers")).toBeTruthy();
+		expect(screen.getByText("0-0 of 0")).toBeTruthy();
 	});
 
 	it("reloads from the first page with nothing selected when the source changes", async () => {
@@ -170,13 +148,16 @@ describe("MembersList with a host source", () => {
 		);
 		await screen.findByText("Ada Lovelace");
 
-		scrollToEnd();
+		nextPage();
 
 		expect(await screen.findByText("Alan Turing")).toBeTruthy();
 		expect(firstLoad).toHaveBeenLastCalledWith("", 50, 50);
+		// a page replaces the rows rather than adding to them
+		expect(screen.queryByText("Ada Lovelace")).toBeNull();
+		expect(screen.getByText("51-51 of 60")).toBeTruthy();
 
 		fireEvent.click(
-			screen.getByRole("checkbox", { name: "Select Ada Lovelace" }),
+			screen.getByRole("checkbox", { name: "Select Alan Turing" }),
 		);
 		expect(screen.getByText("1 user selected")).toBeTruthy();
 
@@ -185,9 +166,7 @@ describe("MembersList with a host source", () => {
 			.mockResolvedValue({ members: [GRACE], total: 1 });
 		rerender(<MembersList source={makeSource(secondLoad)} />);
 
-		await waitFor(() =>
-			expect(screen.getByText("1 of 1 manager")).toBeTruthy(),
-		);
+		await waitFor(() => expect(screen.getByText("1-1 of 1")).toBeTruthy());
 		// the new source is read once, from the first page, never at the old offset
 		expect(secondLoad).toHaveBeenCalledTimes(1);
 		expect(secondLoad).toHaveBeenCalledWith("", 50, 0);
@@ -211,18 +190,39 @@ describe("MembersList with a host source", () => {
 		const { rerender } = render(<MembersList source={source} search="" />);
 		await screen.findByText("Ada Lovelace");
 
-		scrollToEnd();
+		nextPage();
 		expect(await screen.findByText("Alan Turing")).toBeTruthy();
 		expect(load).toHaveBeenLastCalledWith("", 50, 50);
 		load.mockClear();
 
 		rerender(<MembersList source={source} search="ada" />);
 
-		await waitFor(() =>
-			expect(screen.getByText("1 of 1 manager")).toBeTruthy(),
-		);
+		await waitFor(() => expect(screen.getByText("1-1 of 1")).toBeTruthy());
 		expect(load).toHaveBeenCalledTimes(1);
 		expect(load).toHaveBeenCalledWith("ada", 50, 0);
+	});
+
+	it("drops the selection on a new page and stops at the last one", async () => {
+		const load = vi
+			.fn<MembersListSource["load"]>()
+			.mockResolvedValueOnce({ members: [ADA, GRACE], total: 60 })
+			.mockResolvedValue({ members: [ALAN], total: 60 });
+		render(<MembersList source={makeSource(load)} />);
+		await screen.findByText("Ada Lovelace");
+
+		fireEvent.click(
+			screen.getByRole("checkbox", { name: "Select Ada Lovelace" }),
+		);
+		expect(screen.getByText("1 user selected")).toBeTruthy();
+
+		nextPage();
+		expect(await screen.findByText("Alan Turing")).toBeTruthy();
+		expect(screen.queryByText("1 user selected")).toBeNull();
+		expect(
+			screen
+				.getByRole("button", { name: "Next page" })
+				.hasAttribute("disabled"),
+		).toBe(true);
 	});
 
 	it("names each delete button by its member", async () => {

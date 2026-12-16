@@ -104,6 +104,7 @@ export const AccessToEnginesTable = ({
 						</H4>
 						{hasLimits ? (
 							<UsageLimitGuideButton
+								isIconOnly
 								section="rules"
 								viewer={{
 									canSetModelLimits: false,
