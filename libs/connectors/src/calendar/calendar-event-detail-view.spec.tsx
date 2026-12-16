@@ -230,6 +230,7 @@ it("preserves complete-summary tool details and their inline actions", async () 
 					saveLabel: "Save",
 					isBusy: () => false,
 					savedLabel: () => undefined,
+					unsaveOf: () => ({}),
 					save: vi.fn(),
 					addToContext: vi.fn(),
 				}}

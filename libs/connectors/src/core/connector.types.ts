@@ -65,6 +65,18 @@ export interface ConnectorSavedItems {
 	 * `In This Persona`.
 	 */
 	label: string;
+	/**
+	 * Lets the host take a held item out again. Given, a held item's mark
+	 * turns into a remove button when the pointer is over it or it has focus,
+	 * and the item's right-click menu offers it too. The host says how it
+	 * went, such as in a toast; the viewer only shows the item as busy.
+	 */
+	unsave?: {
+		/** Names the action, such as `Remove from Persona`. */
+		label: string;
+		/** Takes the held item with this `itemKey` out of the host. */
+		run: (itemKey: string) => void | Promise<void>;
+	};
 }
 
 /** What a host can also give a viewer that marks the items the host holds. */

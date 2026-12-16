@@ -42,6 +42,7 @@ const saver = {
 	saveLabel: "Save",
 	isBusy: () => false,
 	savedLabel: (): string | undefined => undefined,
+	unsaveOf: () => ({}),
 	save: vi.fn(),
 };
 let root: Root;

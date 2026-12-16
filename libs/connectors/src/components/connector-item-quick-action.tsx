@@ -6,7 +6,7 @@ import {
 import { useTranslation } from "@semoss/i18n";
 import { ConnectorIconButton } from "./connector-icon-button";
 import type { ConnectorItemActions } from "./connector-item-actions";
-import { ConnectorSavedMark } from "./connector-saved-mark";
+import { ConnectorSavedToggle } from "./connector-saved-toggle";
 
 /** Props for {@link ConnectorItemQuickAction}. */
 interface ConnectorItemQuickActionProps {
@@ -31,6 +31,8 @@ export const ConnectorItemQuickAction = ({
 		onSave,
 		saveLabel,
 		savedLabel,
+		onUnsave,
+		unsaveLabel,
 		isBusy = false,
 	} = actions;
 
@@ -48,18 +50,13 @@ export const ConnectorItemQuickAction = ({
 	}
 	if (savedLabel) {
 		return (
-			// as wide as the button it stands in for, so the rows' dates stay in line
-			<span
-				role="img"
-				aria-label={t("actions.named", {
-					action: savedLabel,
-					name: itemName,
-				})}
-				title={savedLabel}
-				className="flex size-8 shrink-0 items-center justify-center [@media(pointer:coarse)]:size-9"
-			>
-				<ConnectorSavedMark />
-			</span>
+			<ConnectorSavedToggle
+				savedLabel={savedLabel}
+				itemName={itemName}
+				onUnsave={onUnsave}
+				unsaveLabel={unsaveLabel}
+				isBusy={isBusy}
+			/>
 		);
 	}
 	if (onSave) {

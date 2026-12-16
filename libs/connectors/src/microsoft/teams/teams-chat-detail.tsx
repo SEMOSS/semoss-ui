@@ -141,6 +141,7 @@ export const TeamsChatDetail = ({
 						serviceName={serviceName}
 						saveLabel={saver.saveLabel}
 						savedLabel={saver.savedLabel(chat.id)}
+						{...saver.unsaveOf(chat.id)}
 						webUrl={shownChat.webUrl}
 						isBusy={saver.isBusy(chat.id)}
 						onAddToContext={

@@ -154,6 +154,27 @@ export const saveMicrosoftItem = async (
 	};
 };
 
+/**
+ * The ids of the emails of an Outlook thread, from every folder. An attachment
+ * saved from the thread is known by its email's id, a colon, and its own, so a
+ * host that holds attachments can tell which belong to the thread.
+ *
+ * @param insightId - The insight to read with.
+ * @param conversationId - The thread.
+ * @throws when the thread could not be read.
+ */
+export const readMailThreadIds = async (
+	insightId: string,
+	conversationId: string,
+): Promise<string[]> =>
+	(
+		await readConversation(
+			MAIL_APPS.microsoft,
+			(pixel) => runConnectorPixel(pixel, insightId),
+			conversationId,
+		)
+	).map((message) => message.id);
+
 /** The largest attachment {@link saveMailAttachments} takes: 25 MB. */
 const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 

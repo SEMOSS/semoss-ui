@@ -146,12 +146,12 @@ export const TeamsChatViewer = (props: TeamsChatViewerProps) => {
 						{refreshButton}
 					</ConnectorViewerHeader>
 				) : (
-					<div className="flex shrink-0 items-center justify-between gap-2 border-border border-b bg-muted/10 px-3 py-1">
+					<div className="border-border bg-muted/10 flex shrink-0 items-center justify-between gap-2 border-b px-3 py-1">
 						<TeamsViewLabel label={t("teams.chatsLabel")} />
 						{refreshButton}
 					</div>
 				)}
-				<div className="shrink-0 border-border border-b px-3 py-2">
+				<div className="border-border shrink-0 border-b px-3 py-2">
 					<ConnectorSearchField
 						value={search}
 						placeholder={t("teams.searchMessages")}
@@ -271,6 +271,7 @@ export const TeamsChatViewer = (props: TeamsChatViewerProps) => {
 											savedLabel: saver.savedLabel(
 												request.key,
 											),
+											...saver.unsaveOf(request.key),
 											isBusy: isBusy,
 											onAddToContext: saver.addToContext
 												? () =>

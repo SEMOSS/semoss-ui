@@ -26,6 +26,7 @@ import type {
 	ConnectorSaver,
 } from "../core/use-connector-saver";
 import { ConnectorSavedMark } from "./connector-saved-mark";
+import { ConnectorSavedRemoveIcon } from "./connector-saved-toggle";
 import { ConnectorViewerStatus } from "./connector-viewer-status";
 
 /**
@@ -175,14 +176,19 @@ export const ConnectorFileExplorer = ({
 			};
 		}
 		const { addToContext } = saver;
-		// a file the host already holds says so in place of its save button
+		// a file the host already holds says so in place of its save button, and can be taken out again
 		const savedLabel =
 			request && !addToContext
 				? saver.savedLabel(request.key)
 				: undefined;
+		const { onUnsave, unsaveLabel } =
+			request && savedLabel ? saver.unsaveOf(request.key) : {};
+		const canUnsave = !!savedLabel && !!onUnsave && !!unsaveLabel;
 		const icon =
 			request && saver.isBusy(request.key) ? (
 				<Spinner aria-hidden />
+			) : canUnsave ? (
+				<ConnectorSavedRemoveIcon />
 			) : savedLabel ? (
 				<ConnectorSavedMark />
 			) : addToContext ? (
@@ -197,7 +203,9 @@ export const ConnectorFileExplorer = ({
 					? {
 							name: savedLabel
 								? t("actions.named", {
-										action: savedLabel,
+										action: canUnsave
+											? unsaveLabel
+											: savedLabel,
 										name: item.name,
 									})
 								: addToContext
@@ -207,13 +215,16 @@ export const ConnectorFileExplorer = ({
 									: saver.saveLabel,
 							icon: icon,
 							tooltip:
-								savedLabel ??
+								(canUnsave ? unsaveLabel : savedLabel) ??
 								(addToContext
 									? t("actions.addToContext")
 									: saver.saveLabel),
 							action: async () => {
-								// the explorer's rows take a button here; a held file's does nothing
-								if (savedLabel) return;
+								// the explorer's rows take a button here; a held file's takes it out, where the host allows
+								if (savedLabel) {
+									if (canUnsave) onUnsave();
+									return;
+								}
 								if (addToContext) {
 									addToContext(request);
 								} else {
@@ -238,6 +249,14 @@ export const ConnectorFileExplorer = ({
 							name: saver.saveLabel,
 							action: async () => {
 								saver.save(request);
+							},
+						}
+					: null,
+				canUnsave
+					? {
+							name: unsaveLabel,
+							action: async () => {
+								onUnsave();
 							},
 						}
 					: null,

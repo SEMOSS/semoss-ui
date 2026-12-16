@@ -157,6 +157,8 @@ export const CalendarEventView = ({
 					<ConnectorActionBar
 						serviceName={t(app.appNameKey)}
 						saveLabel={saver.saveLabel}
+						savedLabel={saver.savedLabel(summary.id)}
+						{...saver.unsaveOf(summary.id)}
 						webUrl={onControlsChange ? undefined : webUrl}
 						isBusy={isEventBusy}
 						onAddToContext={

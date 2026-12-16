@@ -40,6 +40,8 @@ vi.mock("../core/use-connector-query", () => ({
 vi.mock("../core/use-connector-saver", () => ({
 	useConnectorSaver: () => ({
 		isBusy: () => false,
+		savedLabel: () => undefined,
+		unsaveOf: () => ({}),
 		save: vi.fn(),
 		saveLabel: "Save a Copy",
 	}),

@@ -181,6 +181,7 @@ export const MailMessageView = ({
 						webUrl={onControlsChange ? undefined : webUrl}
 						saveLabel={saver.saveLabel}
 						savedLabel={saver.savedLabel(saveKey)}
+						{...saver.unsaveOf(saveKey)}
 						isBusy={isMessageBusy}
 						onAddToContext={
 							!onControlsChange && addToContext

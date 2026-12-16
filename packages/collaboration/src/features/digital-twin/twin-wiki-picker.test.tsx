@@ -64,7 +64,15 @@ it("lists compiled personal wiki pages, excludes system logs by default, and cop
 	});
 
 	const user = userEvent.setup();
-	render(<TwinWikiPicker twinId="twin-1" onAdded={onAdded} />);
+	render(
+		<TwinWikiPicker
+			twinId="twin-1"
+			files={[]}
+			isHeld={() => false}
+			onAdded={onAdded}
+			onUnsave={vi.fn()}
+		/>,
+	);
 
 	expect(await screen.findByText("FDIC RFI")).toBeVisible();
 	expect(screen.queryByText("log.md")).not.toBeInTheDocument();

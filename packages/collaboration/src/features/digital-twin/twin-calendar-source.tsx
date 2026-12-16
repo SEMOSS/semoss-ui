@@ -2,6 +2,7 @@ import { Captions } from "lucide-react";
 import { useCallback } from "react";
 import {
 	CalendarAgendaView,
+	type ConnectorSavedItemsProps,
 	type ConnectorViewerProps,
 	useCalendarWindow,
 } from "@semoss/connectors";
@@ -15,8 +16,8 @@ import { TwinMeetingTranscript } from "./twin-meeting-transcript";
 import { useTwinRead } from "./use-twin-read";
 
 interface TwinCalendarSourceProps {
-	/** What every viewer on the page is given: where it saves, and how to sign in. */
-	viewer: ConnectorViewerProps;
+	/** What every viewer on the page is given: where it saves, how to sign in, and which meetings the persona holds. */
+	viewer: ConnectorViewerProps & ConnectorSavedItemsProps;
 	/**
 	 * Copies what was said in a meeting into the twin. Given only where the
 	 * server can read transcripts, which is where meetings say whether they
