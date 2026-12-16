@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { readDisplayBody } from "@/features/email/message-body";
 import { replyRecipientsSchema } from "./reply-recipients";
 
@@ -38,6 +38,7 @@ const recipientLine = z
 		addresses.length > 0 ? addresses.join(", ") : undefined,
 	);
 
+/** Validates one Outlook message as the backend returns it. */
 export const mailSchema = z
 	.object({
 		displayBody: z.unknown().transform(readDisplayBody).optional(),
@@ -61,12 +62,15 @@ export const mailSchema = z
 		uid: id,
 		messageId: internetMessageId,
 	}));
+/** One Outlook message. */
 export type OutlookMail = z.infer<typeof mailSchema>;
+/** Validates a page of Outlook messages. */
 export const mailListSchema = z.object({
 	folder: z.string(),
 	count: z.number().int().nonnegative(),
 	messages: z.array(mailSchema),
 });
+/** Validates the Outlook folder list. */
 export const foldersSchema = z.object({
 	count: z.number().int().nonnegative(),
 	folders: z.array(
@@ -79,6 +83,7 @@ export const foldersSchema = z.object({
 		}),
 	),
 });
+/** One Outlook folder. */
 export type OutlookFolder = z.infer<typeof foldersSchema>["folders"][number];
 
 const chatSchema = z.object({
@@ -97,11 +102,14 @@ const chatSchema = z.object({
 		)
 		.default([]),
 });
+/** One Teams chat. */
 export type TeamsChat = z.infer<typeof chatSchema>;
+/** Validates the Teams chat list. */
 export const chatsSchema = z.object({
 	count: z.number().int().nonnegative(),
 	chats: z.array(chatSchema),
 });
+/** Validates the messages of one Teams chat. */
 export const chatMessagesSchema = z.object({
 	chatId: z.string().min(1),
 	count: z.number().int().nonnegative(),
@@ -120,6 +128,7 @@ export const chatMessagesSchema = z.object({
 	),
 });
 
+/** Validates one calendar event. */
 export const eventSchema = z.object({
 	id: z.string().min(1),
 	subject: optionalText,
@@ -143,7 +152,9 @@ export const eventSchema = z.object({
 		)
 		.default([]),
 });
+/** One calendar event. */
 export type CalendarEvent = z.infer<typeof eventSchema>;
+/** Validates a list of calendar events. */
 export const eventsSchema = z.object({
 	count: z.number().int().nonnegative(),
 	events: z.array(eventSchema),
@@ -161,6 +172,7 @@ export const recentFilesSchema = z.object({
 		}),
 	),
 });
+/** One recently used OneDrive file. */
 export type RecentFile = z.infer<typeof recentFilesSchema>["files"][number];
 
 // A saved draft answers with `draft: true` and the draft's own id, which is what
@@ -170,6 +182,7 @@ export const newDraftReceiptSchema = z.object({
 	id: z.string().min(1),
 	webLink: optionalText,
 });
+/** Validates the receipt returned after a reply draft is saved. */
 export const replyDraftReceiptSchema = z.object({
 	draft: z.literal(true),
 	id: z.string().min(1),
@@ -177,12 +190,14 @@ export const replyDraftReceiptSchema = z.object({
 	...replyRecipientsSchema.shape,
 	webLink: optionalText,
 });
+/** Validates the receipt returned after a forward draft is saved. */
 export const forwardDraftReceiptSchema = z.object({
 	draft: z.literal(true),
 	id: z.string().min(1),
 	forwarded: z.string().min(1),
 	webLink: optionalText,
 });
+/** Validates an attachment staged for a draft in the insight. */
 export const stagedAttachmentSchema = z.object({
 	success: z.literal(true),
 	id: z.string().min(1),

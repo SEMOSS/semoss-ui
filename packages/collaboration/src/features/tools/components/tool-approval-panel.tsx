@@ -1,21 +1,17 @@
 import { useState } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Form,
 	FormField,
 	FormTextarea,
-	Muted,
-	Spinner,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { Muted } from "@semoss/ui/typography";
 import type { ConversationTool } from "@/features/messages/types/message";
 import type { PendingToolApproval } from "@/features/rooms/types/room";
 import {
@@ -155,7 +151,7 @@ export function ToolApprovalPanel({ tool, action }: ToolApprovalPanelProps) {
 				}
 				className="min-h-0 flex-1 gap-0"
 			>
-				<div className="border-b px-3 py-2">
+				<div className="border-b px-4 py-3">
 					<TabsList>
 						{isEmail && (
 							<TabsTrigger value="email" className="text-xs">
@@ -307,10 +303,10 @@ export function ToolApprovalPanel({ tool, action }: ToolApprovalPanelProps) {
 				</Alert>
 			)}
 
-			<footer className="flex flex-wrap justify-end gap-2 border-t p-3">
+			<footer className="flex flex-wrap justify-end gap-2 border-t px-4 py-3">
 				<Button
 					type="button"
-					variant="outline"
+					variant="secondary"
 					size="sm"
 					disabled={isUpdating}
 					onClick={handleReject}

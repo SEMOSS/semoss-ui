@@ -15,7 +15,7 @@ import {
 	type SmssEntry,
 	updateEngineSmssValues,
 } from "@semoss/sdk";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { SmssVariablesTable } from "./smss-variables-table";
 
 vi.mock("@semoss/sdk", async (importOriginal) => ({
@@ -23,14 +23,11 @@ vi.mock("@semoss/sdk", async (importOriginal) => ({
 	updateEngineSmssValues: vi.fn(),
 }));
 
-vi.mock("@semoss/ui/next", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@semoss/ui/next")>();
+vi.mock("@semoss/ui/toast", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@semoss/ui/toast")>();
 	return {
 		...actual,
-		toast: Object.assign(vi.fn(), {
-			success: vi.fn(),
-			error: vi.fn(),
-		}),
+		toast: { add: vi.fn() },
 	};
 });
 
@@ -171,7 +168,10 @@ test("saves the staged changes in order and clears them", async () => {
 		smssHash: "hash-1",
 		admin: false,
 	});
-	expect(toast.success).toHaveBeenCalledOnce();
+	expect(toast.add).toHaveBeenCalledOnce();
+	expect(toast.add).toHaveBeenCalledWith(
+		expect.objectContaining({ type: "success" }),
+	);
 	expect(screen.queryByTestId("smssVariables-row-TEMPERATURE")).toBeNull();
 });
 
@@ -203,6 +203,6 @@ test("hands a save refused because the smss changed to the page", async () => {
 
 	await waitFor(() => expect(onConflict).toHaveBeenCalledOnce());
 	expect(onSaved).not.toHaveBeenCalled();
-	expect(toast.error).not.toHaveBeenCalled();
+	expect(toast.add).not.toHaveBeenCalled();
 	expect(within(row("MODEL")).getByText("Changed")).toBeVisible();
 });

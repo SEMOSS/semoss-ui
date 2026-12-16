@@ -6,21 +6,21 @@ import {
 	SearchIcon,
 	X,
 } from "lucide-react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupButton,
 	InputGroupInput,
+} from "@semoss/ui/input-group";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 
 interface SortOption {
 	value: string;
@@ -60,8 +60,8 @@ interface CatalogSearchBarProps {
 }
 
 /**
- * Catalog Search Bar Component
- * Provides search input with sort controls following the engine-index-page style
+ * The catalog toolbar: the search pill (an `InputGroup`, `rounded-full px-3 gap-2`) with the
+ * board's 180px (`w-45`) sort select and the sort and view controls beside it.
  */
 export const CatalogSearchBar = ({
 	search,
@@ -77,9 +77,9 @@ export const CatalogSearchBar = ({
 }: CatalogSearchBarProps) => {
 	return (
 		<div className="flex w-full min-w-0 flex-wrap items-end gap-2 md:flex-nowrap">
-			<InputGroup className="flex-1">
+			<InputGroup className="flex-1 gap-2 px-3">
 				<InputGroupAddon>
-					<SearchIcon className="size-4 text-muted-foreground" />
+					<SearchIcon className="text-muted-foreground size-4" />
 				</InputGroupAddon>
 				<InputGroupInput
 					placeholder={placeholder}
@@ -100,18 +100,16 @@ export const CatalogSearchBar = ({
 					</InputGroupAddon>
 				)}
 			</InputGroup>
-			<div className="flex w-auto shrink-0 items-center gap-1">
-				<div className="w-[136px] sm:w-[148px]">
+			<div className="flex w-full items-center gap-2 md:w-auto md:shrink-0">
+				<div className="min-w-0 flex-1 md:w-45 md:flex-none">
 					<Select
+						items={sortOptions}
 						value={sortValue}
 						onValueChange={(value) =>
 							onSortChange(value, sortOrder)
 						}
 					>
-						<SelectTrigger
-							className="h-9 w-full"
-							aria-label="Sort By"
-						>
+						<SelectTrigger className="w-full" aria-label="Sort By">
 							<SelectValue placeholder="Name" />
 						</SelectTrigger>
 						<SelectContent>
@@ -126,20 +124,25 @@ export const CatalogSearchBar = ({
 						</SelectContent>
 					</Select>
 				</div>
-				<div className="flex shrink-0 items-center gap-1">
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								variant={
-									sortOrder === "ASC" ? "default" : "outline"
-								}
-								size="icon-sm"
-								className="h-9 w-9"
-								aria-label="Ascending Order"
-								onClick={() => onSortChange(sortValue, "ASC")}
-							>
-								<ArrowUp className="size-4" />
-							</Button>
+				<div className="flex shrink-0 items-center gap-2">
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									variant={
+										sortOrder === "ASC"
+											? "default"
+											: "outline"
+									}
+									size="icon"
+									aria-label="Ascending Order"
+									onClick={() =>
+										onSortChange(sortValue, "ASC")
+									}
+								/>
+							}
+						>
+							<ArrowUp className="size-4" />
 						</TooltipTrigger>
 						<TooltipContent
 							sideOffset={4}
@@ -148,19 +151,24 @@ export const CatalogSearchBar = ({
 							{"Ascending Order"}
 						</TooltipContent>
 					</Tooltip>
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								variant={
-									sortOrder === "DESC" ? "default" : "outline"
-								}
-								size="icon-sm"
-								className="h-9 w-9"
-								aria-label="Descending Order"
-								onClick={() => onSortChange(sortValue, "DESC")}
-							>
-								<ArrowDown className="size-4" />
-							</Button>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									variant={
+										sortOrder === "DESC"
+											? "default"
+											: "outline"
+									}
+									size="icon"
+									aria-label="Descending Order"
+									onClick={() =>
+										onSortChange(sortValue, "DESC")
+									}
+								/>
+							}
+						>
+							<ArrowDown className="size-4" />
 						</TooltipTrigger>
 						<TooltipContent
 							sideOffset={4}
@@ -171,22 +179,25 @@ export const CatalogSearchBar = ({
 					</Tooltip>
 				</div>
 				{showGridStyle && (
-					<div className="flex shrink-0 items-center gap-1">
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<Button
-									variant={
-										gridStyle === "LIST"
-											? "secondary"
-											: "outline"
-									}
-									size="icon-sm"
-									className="h-9 w-9"
-									aria-label="List view"
-									onClick={() => onGridStyleChange("LIST")}
-								>
-									<List className="size-4" />
-								</Button>
+					<div className="flex shrink-0 items-center gap-2">
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										variant={
+											gridStyle === "LIST"
+												? "secondary"
+												: "outline"
+										}
+										size="icon"
+										aria-label="List view"
+										onClick={() =>
+											onGridStyleChange("LIST")
+										}
+									/>
+								}
+							>
+								<List className="size-4" />
 							</TooltipTrigger>
 							<TooltipContent
 								sideOffset={4}
@@ -195,21 +206,24 @@ export const CatalogSearchBar = ({
 								{"List view"}
 							</TooltipContent>
 						</Tooltip>
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<Button
-									variant={
-										gridStyle === "CARD"
-											? "secondary"
-											: "outline"
-									}
-									size="icon-sm"
-									className="h-9 w-9"
-									aria-label="Grid view"
-									onClick={() => onGridStyleChange("CARD")}
-								>
-									<LayoutGrid className="size-4" />
-								</Button>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										variant={
+											gridStyle === "CARD"
+												? "secondary"
+												: "outline"
+										}
+										size="icon"
+										aria-label="Grid view"
+										onClick={() =>
+											onGridStyleChange("CARD")
+										}
+									/>
+								}
+							>
+								<LayoutGrid className="size-4" />
 							</TooltipTrigger>
 							<TooltipContent
 								sideOffset={4}

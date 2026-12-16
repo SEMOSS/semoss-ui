@@ -1,28 +1,21 @@
 import { MoveDownIcon, MoveUpIcon, TriangleAlertIcon } from "lucide-react";
 import { observer } from "mobx-react-lite";
-import React, { useCallback, useContext, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import type { MCPToolResponse } from "@semoss/sdk";
 import { ChatGeneratingIndicator } from "@semoss/shared";
-import {
-	Button,
-	cn,
-	Muted,
-	P,
-	ScrollArea,
-	Separator,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Separator } from "@semoss/ui/separator";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { Muted, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { useStoreSelector } from "@semoss/utility/react/use-store-selector";
 import { InputMessage } from "@/components/message/input-message";
 import { ResponseMessage } from "@/components/message/response-message";
 import { RoomInput, type SendButtonState } from "@/components/room/room-input";
 import { useFileDrag } from "@/contexts/file-drag-context";
 import { AgentQueueSteerMessage } from "@/features/agent-queue/agent-queue-steer-message";
-import { ConversationScrollContext } from "@/features/conversation/conversation-scroll.context";
 import { ModelRouterAttribution } from "@/features/conversation/model-router-attribution";
 import { useChat } from "@/hooks/use-chat";
 import { useGracefulErrors } from "@/hooks/use-graceful-errors";
@@ -101,17 +94,20 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 		try {
 			const result = await room.compactMessages(strategy);
 			if (result === "skipped") {
-				toast.info(t("settings.compactSkipped"));
+				toast.add({
+					type: "info",
+					title: t("settings.compactSkipped"),
+				});
 			} else {
-				toast.success(t("settings.compactSuccess"));
+				toast.add({
+					type: "success",
+					title: t("settings.compactSuccess"),
+				});
 			}
 		} catch {
-			toast.error(t("settings.compactError"));
+			toast.add({ type: "error", title: t("settings.compactError") });
 		}
 	};
-
-	// the room header floats over the conversation and blurs once it scrolls
-	const reportConversationScrolled = useContext(ConversationScrollContext);
 
 	/**
 	 * Handle scroll events to detect user scrolling
@@ -119,8 +115,6 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 	const handleScroll = useCallback(() => {
 		// the effect that calls this only does so once the element exists
 		if (!scrollEle) return;
-
-		reportConversationScrolled?.(scrollEle.scrollTop > 0);
 
 		// show scroll up if near the top
 		if (scrollEle.scrollTop > SCROLL_THRESHOLD) {
@@ -146,7 +140,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 			// Lock scroll when user scrolls away from bottom
 			setIsScrollLocked(true);
 		}
-	}, [scrollEle, reportConversationScrolled]);
+	}, [scrollEle]);
 
 	/**
 	 * Scroll to target position based on direction
@@ -178,7 +172,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 			}>,
 		) => {
 			try {
-				if (!event.data || event.data.type !== "SMSS_EXEC_TOOL") {
+				if (event.data?.type !== "SMSS_EXEC_TOOL") {
 					return;
 				}
 
@@ -494,15 +488,15 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 	return (
 		<div
 			className={cn(
-				"bg-background @container flex h-full w-full min-w-0 flex-col border-2 border-transparent",
-				isDragging && "border-primary",
+				"@container flex h-full w-full min-w-0 flex-col border-2 border-transparent",
+				isDragging && "border-ring",
 			)}
 		>
 			<div className="relative w-full flex-1 overflow-hidden">
-				<ScrollArea
-					// Force Radix's table-display viewport wrapper to block so wide content can't push the column past the viewport width
-					className="h-full w-full overflow-hidden [&_[data-slot=scroll-area-viewport]>div]:block!"
-					viewportRef={(ele) => {
+				<div
+					data-slot="room-scroll-viewport"
+					className="h-full w-full scrollbar-thin overflow-x-hidden overflow-y-auto"
+					ref={(ele) => {
 						setScrollEle(ele);
 					}}
 				>
@@ -511,7 +505,13 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 							setContentEle(ele);
 						}}
 					>
-						<div className="mx-auto box-content flex max-w-3xl flex-col gap-4 px-4 pt-20 pb-6 md:pt-17 @md:px-6">
+						<div
+							className={cn(
+								"mx-auto box-content flex max-w-204 flex-col gap-3 pt-6 pb-6",
+								// a narrow column beside an open Workspace pads px-5
+								room.sidebar.isOpen ? "px-5" : "px-4 @md:px-8",
+							)}
+						>
 							{room.agentGreeting && (
 								<RoomGreeting
 									room={room}
@@ -539,11 +539,13 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 									return (
 										<React.Fragment key={m.key}>
 											{showModelName && (
-												<div className="relative mb-4 flex flex-col items-center justify-center">
-													<Muted className="bg-background z-10 px-2 text-xs leading-normal">
+												// the rules stop at the label, so it needs no fill over the scene
+												<div className="mb-4 flex items-center gap-2">
+													<Separator className="flex-1" />
+													<Muted className="text-xs leading-normal">
 														{m.ornaments.modelName}
 													</Muted>
-													<Separator className="absolute top-1/2" />
+													<Separator className="flex-1" />
 												</div>
 											)}
 											{steers.map((steer) => (
@@ -617,12 +619,12 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 									}
 								/>
 							</div>
-							{room.theme.featureFlags?.enableSuggestions && (
+							{room.theme.featureFlags.enableSuggestions && (
 								<RoomSuggestions room={room} />
 							)}
 						</div>
 						{room.error ? (
-							<div className="border-destructive/50 bg-destructive/5 text-destructive mx-auto flex w-full max-w-3xl items-center gap-3 rounded-lg border p-3 text-sm shadow-sm">
+							<div className="border-destructive/50 bg-destructive/5 text-destructive mx-auto flex w-full max-w-204 items-center gap-3 rounded-lg border p-3 text-sm shadow-sm">
 								<div className="flex h-10 w-10 items-center justify-center rounded-full">
 									<TriangleAlertIcon
 										aria-hidden="true"
@@ -633,22 +635,24 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 							</div>
 						) : null}
 					</div>
-				</ScrollArea>
+				</div>
 
 				{showScrollup && (
 					<Tooltip>
-						<TooltipTrigger asChild>
-							<span className="absolute end-4 top-16 z-50 md:top-14">
-								<Button
-									size="icon-sm"
-									variant={"outline"}
-									onClick={() => scrollToTarget(0)}
-									aria-label={t("content.scrollToTop")}
-									className="shadow-lg"
-								>
-									<MoveUpIcon aria-hidden="true" />
-								</Button>
-							</span>
+						<TooltipTrigger
+							render={
+								<span className="absolute end-4 top-4 z-50" />
+							}
+						>
+							<Button
+								size="icon-sm"
+								variant={"outline"}
+								onClick={() => scrollToTarget(0)}
+								aria-label={t("content.scrollToTop")}
+								className="shadow-lg"
+							>
+								<MoveUpIcon aria-hidden="true" />
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent>
 							{t("content.scrollToTop")}
@@ -658,20 +662,22 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 
 				{showScrolldown && (
 					<Tooltip>
-						<TooltipTrigger asChild>
-							<span className="absolute end-4 bottom-4 z-50">
-								<Button
-									size="icon-sm"
-									variant={"outline"}
-									onClick={() => {
-										scrollToTarget(contentHeight);
-									}}
-									aria-label={t("content.scrollToBottom")}
-									className="shadow-lg"
-								>
-									<MoveDownIcon aria-hidden="true" />
-								</Button>
-							</span>
+						<TooltipTrigger
+							render={
+								<span className="absolute end-4 bottom-4 z-50" />
+							}
+						>
+							<Button
+								size="icon-sm"
+								variant={"outline"}
+								onClick={() => {
+									scrollToTarget(contentHeight);
+								}}
+								aria-label={t("content.scrollToBottom")}
+								className="shadow-lg"
+							>
+								<MoveDownIcon aria-hidden="true" />
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent>
 							{t("content.scrollToBottom")}
@@ -679,8 +685,13 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 					</Tooltip>
 				)}
 			</div>
-			<div className="flex w-full shrink-0 flex-col px-4 py-4 @md:px-6">
-				<div className="mx-auto flex w-full max-w-3xl flex-col">
+			<div
+				className={cn(
+					"flex w-full shrink-0 flex-col pt-3 pb-5",
+					room.sidebar.isOpen ? "px-5" : "px-4 @md:px-8",
+				)}
+			>
+				<div className="mx-auto flex w-full max-w-204 flex-col">
 					<RoomInput
 						predefinedPrompts={room.options.predefinedPrompts}
 						className="max-h-72 min-h-24"

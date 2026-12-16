@@ -136,7 +136,7 @@ describe("tab block", () => {
 		expect(tabsList).toBeInTheDocument();
 
 		const activeTrigger = basicContainer.querySelector(
-			"[data-slot='tabs-trigger'][data-state='active']",
+			"[data-slot='tabs-trigger'][data-active]",
 		) as HTMLElement;
 		expect(activeTrigger).toBeInTheDocument();
 	});
@@ -147,13 +147,13 @@ describe("tab block", () => {
 		});
 
 		const activeTrigger = container.querySelector(
-			"[data-slot='tabs-trigger'][data-state='active']",
+			"[data-slot='tabs-trigger'][data-active]",
 		) as HTMLElement;
 		expect(activeTrigger).toBeInTheDocument();
 		expect(activeTrigger.textContent).toBe("Tab 1");
 
 		const activeContent = container.querySelector(
-			"[data-slot='tabs-content'][data-state='active']",
+			"[data-slot='tabs-content']:not([data-hidden])",
 		) as HTMLElement;
 		expect(activeContent).toBeInTheDocument();
 	});

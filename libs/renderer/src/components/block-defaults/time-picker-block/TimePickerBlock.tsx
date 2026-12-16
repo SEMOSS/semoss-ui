@@ -2,7 +2,9 @@ import dayjs from "dayjs";
 import { X } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { type CSSProperties, useEffect } from "react";
-import { Button, cn, Input } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { cn } from "@semoss/ui/utils";
 import { useBlock } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 
@@ -60,7 +62,7 @@ export const TimePickerBlock: BlockComponent = observer(({ id }) => {
 			className={cn("flex flex-col gap-1 p-0.5")}
 		>
 			{data.label && (
-				<p className="font-semibold text-sm">{data.label}</p>
+				<p className="text-sm font-semibold">{data.label}</p>
 			)}
 			<div
 				className={cn(

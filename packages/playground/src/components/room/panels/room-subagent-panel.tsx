@@ -1,7 +1,8 @@
 import { BotIcon } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "@semoss/i18n";
-import { cn, ScrollArea } from "@semoss/ui/next";
+import { ScrollArea } from "@semoss/ui/scroll-area";
+import { cn } from "@semoss/ui/utils";
 import type {
 	WorkbenchPanelConfig,
 	WorkbenchPanelProps,
@@ -33,7 +34,7 @@ const RoomSubagentPanel = observer(({ id }: WorkbenchPanelProps) => {
 
 	if (!subagent) {
 		return (
-			<div className="p-4 text-muted-foreground text-sm">
+			<div className="text-muted-foreground p-4 text-sm">
 				{t("subagent.notFound")}
 			</div>
 		);
@@ -60,7 +61,7 @@ const RoomSubagentPanel = observer(({ id }: WorkbenchPanelProps) => {
 						{state.icon}
 					</div>
 					<div className="flex min-w-0 flex-col">
-						<span className="truncate font-medium text-foreground text-sm">
+						<span className="text-foreground truncate text-sm font-medium">
 							{subagent.alias || t("subagent.title")}
 						</span>
 						<span className="text-muted-foreground text-xs">
@@ -70,10 +71,10 @@ const RoomSubagentPanel = observer(({ id }: WorkbenchPanelProps) => {
 				</div>
 
 				<div className="flex flex-col gap-1">
-					<span className="font-medium text-foreground text-xs">
+					<span className="text-foreground text-xs font-medium">
 						{t("form.result")}
 					</span>
-					<p className="whitespace-pre-wrap text-muted-foreground text-sm">
+					<p className="text-muted-foreground text-sm whitespace-pre-wrap">
 						{body}
 					</p>
 				</div>

@@ -4,14 +4,11 @@ import {
 	getUsageSourceLabel,
 	getUsedPercent,
 } from "@semoss/shared";
-import {
-	Badge,
-	Button,
-	cn,
-	Progress,
-	TableCell,
-	TableRow,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Progress } from "@semoss/ui/progress";
+import { TableCell, TableRow } from "@semoss/ui/table";
+import { cn } from "@semoss/ui/utils";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import {
 	describeTightestDetail,
@@ -62,14 +59,14 @@ export const MyModelUsageRow = ({ model, onOpen }: MyModelUsageRowProps) => {
 					<ChevronRight className="size-3.5 shrink-0" aria-hidden />
 				</Button>
 			</TableCell>
-			<TableCell className="min-w-36 whitespace-normal text-sm">
+			<TableCell className="min-w-36 text-sm whitespace-normal">
 				{applied ? (
 					getUsageSourceLabel(applied.limitType, applied.id)
 				) : (
 					<span className="text-muted-foreground">No Limit</span>
 				)}
 			</TableCell>
-			<TableCell className="min-w-56 whitespace-normal text-sm">
+			<TableCell className="min-w-56 text-sm whitespace-normal">
 				{tightest ? (
 					<div className="flex flex-col gap-1">
 						<span>

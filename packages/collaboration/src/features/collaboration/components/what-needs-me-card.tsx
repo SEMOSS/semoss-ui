@@ -1,22 +1,20 @@
 import { Check, Plus, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
 import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
-	Card,
-	H3,
-	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { H3, P } from "@semoss/ui/typography";
 import { sanitizeErrorMessage } from "@/features/dashboard/dashboard-resource-status";
 import {
 	scanWhatNeedsMe,
@@ -28,11 +26,11 @@ import { useWorkChanged } from "../state/collaboration-session.context";
 
 const URGENCY_BADGE: Record<
 	WhatNeedsMeAsk["urgency"],
-	{ label: string; variant: "destructive" | "secondary" | "outline" }
+	{ label: string; variant: "destructive" | "warning" | "secondary" }
 > = {
 	high: { label: "High", variant: "destructive" },
-	medium: { label: "Medium", variant: "secondary" },
-	low: { label: "Low", variant: "outline" },
+	medium: { label: "Medium", variant: "warning" },
+	low: { label: "Low", variant: "secondary" },
 };
 
 const askKey = (ask: WhatNeedsMeAsk) =>
@@ -88,9 +86,15 @@ export function WhatNeedsMeCard({
 			await trackWhatNeedsMeAsk(actions, ask);
 			setTrackedKeys((prev) => new Set(prev).add(key));
 			markWorkChanged();
-			toast.success("Added to Work", { description: ask.what });
+			toast.add({
+				type: "success",
+				title: "Added to Work",
+				description: ask.what,
+			});
 		} catch (cause) {
-			toast.error("Could not track this item.", {
+			toast.add({
+				type: "error",
+				title: "Could not track this item.",
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 		} finally {
@@ -111,8 +115,8 @@ export function WhatNeedsMeCard({
 		<Card
 			className={
 				compact
-					? "min-w-0 gap-3 overflow-hidden p-4 shadow-none"
-					: "min-w-0 gap-4 overflow-hidden p-5 shadow-none"
+					? "min-w-0 overflow-hidden px-4"
+					: "min-w-0 gap-4 overflow-hidden px-(--card-spacing)"
 			}
 		>
 			<div className="flex flex-wrap items-center justify-between gap-3">
@@ -120,7 +124,7 @@ export function WhatNeedsMeCard({
 					<H3 className="flex items-center gap-2 text-base font-medium">
 						<Sparkles
 							aria-hidden="true"
-							className="text-primary size-4 shrink-0"
+							className="text-info size-4 shrink-0"
 						/>
 						What needs me?
 					</H3>
@@ -131,6 +135,12 @@ export function WhatNeedsMeCard({
 				</div>
 				<div className="flex flex-wrap items-center gap-2">
 					<Select
+						items={[
+							{ value: "1", label: "Last 24h" },
+							{ value: "2", label: "Last 2 days" },
+							{ value: "3", label: "Last 3 days" },
+							{ value: "7", label: "Last 7 days" },
+						]}
 						value={days}
 						onValueChange={setDays}
 						disabled={isScanning}
@@ -138,7 +148,7 @@ export function WhatNeedsMeCard({
 						<SelectTrigger
 							aria-label="Scan window"
 							size="sm"
-							className="w-auto min-w-32"
+							className="w-37.5"
 						>
 							<SelectValue />
 						</SelectTrigger>
@@ -152,7 +162,7 @@ export function WhatNeedsMeCard({
 					<Button
 						type="button"
 						size="sm"
-						variant={result ? "outline" : "default"}
+						variant={result ? "secondary" : "default"}
 						disabled={isScanning}
 						onClick={() => void scan()}
 					>

@@ -2,9 +2,12 @@ import type { ReactNode } from "react";
 import type { ToolsRead } from "../use-tools-read";
 import { ToolListStatus } from "./tool-list-status";
 
-/** The bordered list every section's rows sit in. */
+/**
+ * The list every section's rows sit in: each row is its own card, the board's outline Item
+ * (`rounded-2xl`, `control` fill and `edge` border), so a row's own list inside it keeps its dividers.
+ */
 const TOOL_LIST_CLASS_NAME =
-	"flex flex-col divide-y divide-border overflow-hidden rounded-md border border-border";
+	"flex flex-col gap-2 *:overflow-hidden *:rounded-2xl *:border *:border-edge *:bg-control *:backdrop-blur-xl *:backdrop-saturate-150";
 
 /**
  * A list inside a group row, indented so its rows' chevrons sit under the

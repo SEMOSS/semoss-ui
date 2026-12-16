@@ -24,7 +24,7 @@ export const SettingsVersionFooter = () => {
 	}
 
 	return (
-		<footer className="flex shrink-0 flex-col gap-0.5 border-border border-t px-6 py-2 text-muted-foreground text-xs sm:h-10 sm:flex-row sm:items-center sm:gap-3 sm:py-0">
+		<footer className="border-border text-muted-foreground flex shrink-0 flex-col gap-0.5 border-t px-6 py-2 text-xs sm:h-10 sm:flex-row sm:items-center sm:gap-3 sm:py-0">
 			{version ? (
 				<span className="truncate">
 					{t("settings.general.version", { version })}
@@ -33,7 +33,7 @@ export const SettingsVersionFooter = () => {
 			{version && builtAt ? (
 				<span
 					aria-hidden
-					className="hidden h-3 w-px shrink-0 bg-border sm:block"
+					className="bg-border hidden h-3 w-px shrink-0 sm:block"
 				/>
 			) : null}
 			{builtAt ? <span className="truncate">{builtAt}</span> : null}

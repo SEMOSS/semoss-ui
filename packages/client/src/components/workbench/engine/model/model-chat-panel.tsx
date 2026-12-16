@@ -1,5 +1,6 @@
 import { MessageSquareIcon } from "lucide-react";
-import { Alert, AlertDescription, cn } from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { cn } from "@semoss/ui/utils";
 import type {
 	WorkbenchComponent,
 	WorkbenchPanelConfig,
@@ -29,16 +30,16 @@ const ModelChatPanel: WorkbenchComponent = ({ id }) => {
 
 	return (
 		<div
-			className="flex h-full min-h-0 w-full flex-col bg-background"
+			className="flex h-full min-h-0 w-full flex-col"
 			data-testid="model-chat-panel"
 		>
 			<header
 				className={cn(
-					"flex shrink-0 items-center gap-2 border-border border-b px-3",
+					"border-border flex shrink-0 items-center gap-1 border-b px-2",
 					WORKBENCH_STYLES.borderHeader,
 				)}
 			>
-				<h2 className="min-w-0 flex-1 truncate font-medium text-sm">
+				<h2 className="text-muted-foreground min-w-0 flex-1 truncate text-xs">
 					{roomName || "New conversation"}
 				</h2>
 			</header>

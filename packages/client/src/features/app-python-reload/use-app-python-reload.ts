@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { reloadApp } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 
 /** What {@link useAppPythonReload} gives its caller. */
@@ -30,9 +30,10 @@ export const useAppPythonReload = (appId: string): UseAppPythonReloadResult => {
 		try {
 			({ success, warnings } = await reloadApp(appId, insightId));
 		} catch (e: unknown) {
-			toast.error(
-				getErrorMessage(e, "Could not reload the python files"),
-			);
+			toast.add({
+				type: "error",
+				title: getErrorMessage(e, "Could not reload the python files"),
+			});
 			setIsReloading(false);
 			return;
 		}
@@ -40,12 +41,12 @@ export const useAppPythonReload = (appId: string): UseAppPythonReloadResult => {
 		// a reload that failed everywhere reports only its warnings
 		const [message] = success;
 		if (message) {
-			toast.success(message);
+			toast.add({ type: "success", title: message });
 		} else if (warnings.length === 0) {
-			toast.success("Reloaded the python files");
+			toast.add({ type: "success", title: "Reloaded the python files" });
 		}
 		for (const warning of warnings) {
-			toast.warning(warning);
+			toast.add({ type: "warning", title: warning });
 		}
 	};
 

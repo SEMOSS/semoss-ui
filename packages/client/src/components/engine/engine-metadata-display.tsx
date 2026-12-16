@@ -1,19 +1,19 @@
 import dayjs from "dayjs";
 import { CheckIcon, TriangleAlert, XIcon } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Progress } from "@semoss/ui/progress";
+import { Separator } from "@semoss/ui/separator";
 import {
-	Badge,
-	Button,
-	cn,
-	Progress,
-	Separator,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { cn } from "@semoss/ui/utils";
 import { isRecord } from "@semoss/utility/object";
 import { readNonBlankString } from "@semoss/utility/text";
 import type { BuiltinToolSelection } from "@/api/engines";
@@ -927,7 +927,7 @@ export const buildReasoningConfigPayload = (
  * and off are unmistakable without filling the button.
  */
 export const TOGGLE_ON_CLASS =
-	"data-[state=on]:border-primary data-[state=on]:bg-transparent data-[state=on]:text-primary data-[state=on]:ring-1 data-[state=on]:ring-primary data-[state=on]:hover:bg-primary/10 data-[state=on]:hover:text-primary";
+	"data-pressed:border-primary data-pressed:bg-transparent data-pressed:text-primary data-pressed:ring-1 data-pressed:ring-primary data-pressed:hover:bg-primary/10 data-pressed:hover:text-primary";
 
 /**
  * Advisory note under a field. Purely informational - nothing is disabled and
@@ -955,8 +955,8 @@ export const SettingsWarning = ({
 			className={cn(
 				"flex items-start gap-1.5 text-xs",
 				tone === "danger"
-					? "font-medium text-destructive"
-					: "text-amber-600 dark:text-amber-400",
+					? "text-destructive font-medium"
+					: "text-warning",
 			)}
 			data-testid={testId}
 		>
@@ -980,7 +980,7 @@ export const SettingsEntry = ({
 	className,
 }: React.PropsWithChildren<{ label: string; className?: string }>) => (
 	<div className={`flex flex-col gap-1.5 ${className || ""}`}>
-		<span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+		<span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
 			{label}
 		</span>
 		<div>{children}</div>
@@ -989,15 +989,13 @@ export const SettingsEntry = ({
 
 /**
  * Tinted outline-badge palettes. Kept to a short list on purpose: each one is
- * a low-alpha fill plus a readable text colour picked per theme, since the
- * mid-tone hues fail contrast against the dark card background.
+ * a low-alpha status or chart token fill, so it follows the theme.
  */
 const BADGE_TONES = {
-	blue: "border-blue-500/40 bg-blue-500/10 text-blue-700 dark:border-blue-400/40 dark:bg-blue-400/10 dark:text-blue-300",
-	violet: "border-violet-500/40 bg-violet-500/10 text-violet-700 dark:border-violet-400/40 dark:bg-violet-400/10 dark:text-violet-300",
-	teal: "border-teal-500/40 bg-teal-500/10 text-teal-700 dark:border-teal-400/40 dark:bg-teal-400/10 dark:text-teal-300",
-	emerald:
-		"border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-400/10 dark:text-emerald-300",
+	blue: "border-info/40 bg-info/10 text-info",
+	violet: "border-chart-5/40 bg-chart-5/10 text-foreground",
+	teal: "border-chart-3/40 bg-chart-3/10 text-foreground",
+	emerald: "border-success/40 bg-success/10 text-success",
 } as const;
 
 type BadgeTone = keyof typeof BADGE_TONES;
@@ -1066,7 +1064,7 @@ export const ModelMetadataFields = ({
 	<>
 		<SettingsEntry label="Model ID" className="sm:col-span-2">
 			{modelId ? (
-				<span className="break-all font-mono text-sm">{modelId}</span>
+				<span className="font-mono text-sm break-all">{modelId}</span>
 			) : (
 				<EmptyValue />
 			)}
@@ -1190,12 +1188,12 @@ const OverviewStatStrip = ({ stats }: { stats: OverviewStatItem[] }) => (
 		{stats.map((stat) => (
 			<div
 				key={stat.label}
-				className="flex flex-col gap-1 xl:flex-1 xl:px-6 xl:last:pr-0 xl:first:pl-0"
+				className="flex flex-col gap-1 xl:flex-1 xl:px-6 xl:first:pl-0 xl:last:pr-0"
 			>
-				<span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+				<span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
 					{stat.label}
 				</span>
-				<span className="font-semibold text-2xl tabular-nums">
+				<span className="text-2xl font-semibold tabular-nums">
 					{stat.value}
 				</span>
 				<span className="text-muted-foreground text-xs">
@@ -1220,7 +1218,7 @@ const SpecRow = ({
 	children,
 }: React.PropsWithChildren<{ label: string }>) => (
 	<div className="grid gap-1.5 sm:grid-cols-[11rem_1fr] sm:items-center sm:gap-4">
-		<span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+		<span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
 			{label}
 		</span>
 		<div>{children}</div>
@@ -1343,10 +1341,10 @@ const BenchmarksSection = ({
 			<Table>
 				<TableHeader>
 					<TableRow className="hover:bg-transparent">
-						<TableHead className="h-auto px-0 pb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
+						<TableHead className="text-muted-foreground h-auto px-0 pb-2 text-xs font-medium tracking-wide uppercase">
 							Benchmark
 						</TableHead>
-						<TableHead className="h-auto px-2 pb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
+						<TableHead className="text-muted-foreground h-auto px-2 pb-2 text-xs font-medium tracking-wide uppercase">
 							Metric
 						</TableHead>
 						{/* The score-bar column has no heading of its own. */}
@@ -1354,7 +1352,7 @@ const BenchmarksSection = ({
 							className="hidden h-auto px-2 pb-2 md:table-cell"
 							aria-hidden
 						/>
-						<TableHead className="h-auto px-0 pb-2 text-end font-medium text-muted-foreground text-xs uppercase tracking-wide">
+						<TableHead className="text-muted-foreground h-auto px-0 pb-2 text-end text-xs font-medium tracking-wide uppercase">
 							Score
 						</TableHead>
 					</TableRow>
@@ -1372,13 +1370,14 @@ const BenchmarksSection = ({
 								// Benchmarks have no id and the same name
 								// repeats across harnesses, so the rendered
 								// position is part of the key.
+								// biome-ignore lint/suspicious/noArrayIndexKey: benchmarks have no id and repeat, so the position is part of the key
 								key={`${benchmark.name}-${detail}-${index}`}
 								className="hover:bg-transparent"
 							>
-								<TableCell className="whitespace-normal px-0 font-medium">
+								<TableCell className="px-0 font-medium whitespace-normal">
 									{benchmark.name}
 								</TableCell>
-								<TableCell className="whitespace-normal px-2 text-muted-foreground text-xs">
+								<TableCell className="text-muted-foreground px-2 text-xs whitespace-normal">
 									{detail}
 								</TableCell>
 								<TableCell className="hidden w-1/3 px-2 md:table-cell">
@@ -1428,22 +1427,22 @@ const PricingSection = ({ pricing }: { pricing: ModelPricing[] }) => {
 			<Table>
 				<TableHeader>
 					<TableRow className="hover:bg-transparent">
-						<TableHead className="h-auto px-0 pb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
+						<TableHead className="text-muted-foreground h-auto px-0 pb-2 text-xs font-medium tracking-wide uppercase">
 							Provider
 						</TableHead>
-						<TableHead className="h-auto px-2 pb-2 text-end font-medium text-muted-foreground text-xs uppercase tracking-wide">
+						<TableHead className="text-muted-foreground h-auto px-2 pb-2 text-end text-xs font-medium tracking-wide uppercase">
 							Input
 						</TableHead>
-						<TableHead className="h-auto px-2 pb-2 text-end font-medium text-muted-foreground text-xs uppercase tracking-wide">
+						<TableHead className="text-muted-foreground h-auto px-2 pb-2 text-end text-xs font-medium tracking-wide uppercase">
 							Output
 						</TableHead>
 						{hasCacheRead && (
-							<TableHead className="h-auto px-2 pb-2 text-end font-medium text-muted-foreground text-xs uppercase tracking-wide">
+							<TableHead className="text-muted-foreground h-auto px-2 pb-2 text-end text-xs font-medium tracking-wide uppercase">
 								Cache read
 							</TableHead>
 						)}
 						{hasCacheWrite && (
-							<TableHead className="h-auto px-2 pb-2 text-end font-medium text-muted-foreground text-xs uppercase tracking-wide">
+							<TableHead className="text-muted-foreground h-auto px-2 pb-2 text-end text-xs font-medium tracking-wide uppercase">
 								Cache write
 							</TableHead>
 						)}
@@ -1455,10 +1454,11 @@ const PricingSection = ({ pricing }: { pricing: ModelPricing[] }) => {
 							// Providers can repeat across rows, so the
 							// rendered position is part of the key, matching
 							// BenchmarksSection.
+							// biome-ignore lint/suspicious/noArrayIndexKey: providers repeat across rows, so the position is part of the key
 							key={`${entry.servingProvider}-${entry.modelId ?? ""}-${index}`}
 							className="hover:bg-transparent"
 						>
-							<TableCell className="whitespace-normal px-0">
+							<TableCell className="px-0 whitespace-normal">
 								{formatPricingProviderLabel(
 									entry.servingProvider,
 								)}

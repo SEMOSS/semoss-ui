@@ -1,15 +1,11 @@
 import { LogInIcon, TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	cn,
-	Muted,
-	Skeleton,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { ConnectorAccount } from "../core/connector.types";
 import { getConnectorErrorKey } from "../core/connector-pixel";
 import type { ConnectorQuery } from "../core/use-connector-query";
@@ -100,10 +96,10 @@ export const ConnectorViewerStatus = ({
 			<div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
 				<LogInIcon
 					aria-hidden
-					className="size-8 text-muted-foreground"
+					className="text-muted-foreground size-8"
 				/>
 				<div className="flex max-w-xs flex-col gap-1">
-					<span className="font-medium text-sm">
+					<span className="text-sm font-medium">
 						{t("status.signInTitle", { account: accountName })}
 					</span>
 					<Muted>

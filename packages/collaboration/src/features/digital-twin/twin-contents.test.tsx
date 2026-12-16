@@ -20,7 +20,7 @@ import type {
 	MailSelectAll,
 } from "@semoss/connectors";
 import { I18nBuilder, playgroundResources } from "@semoss/i18n";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
 import { CollaborationSessionProvider } from "@/features/collaboration/state/collaboration-session.context";
 import type { RoutineDocumentsDock } from "@/features/routines/routine-documents-dock";
@@ -245,6 +245,10 @@ function renderContents(
 	return { router, user: userEvent.setup() };
 }
 
+/** The toasts of one type that were raised, each as its argument list. */
+const toastsOf = (type: string) =>
+	vi.mocked(toast.add).mock.calls.filter(([item]) => item.type === type);
+
 beforeAll(async () => {
 	await new I18nBuilder(playgroundResources, { lockToEnglish: true }).ready;
 });
@@ -273,10 +277,7 @@ beforeEach(() => {
 			],
 		};
 	});
-	vi.spyOn(toast, "success").mockImplementation(() => "");
-	vi.spyOn(toast, "error").mockImplementation(() => "");
-	vi.spyOn(toast, "warning").mockImplementation(() => "");
-	vi.spyOn(toast, "info").mockImplementation(() => "");
+	vi.spyOn(toast, "add").mockImplementation(() => "");
 });
 afterEach(() => {
 	cleanup();
@@ -304,7 +305,7 @@ it("lists the copies that wait under Updates, counts them in the rail, and reads
 	const { user } = renderContents("updates");
 
 	expect(
-		await screen.findByRole("heading", { level: 2, name: "Updates" }),
+		await screen.findByRole("heading", { level: 3, name: "Updates" }),
 	).toBeVisible();
 	const rail = screen.getByRole("navigation", { name: "What to list" });
 	expect(
@@ -333,7 +334,7 @@ it("opens on the twin's own files, kept to the folder a chat reads, and names ev
 	renderContents();
 	expect(
 		screen.getByRole("heading", {
-			level: 1,
+			level: 2,
 			name: "What This Persona Knows",
 		}),
 	).toBeVisible();
@@ -348,7 +349,7 @@ it("opens on the twin's own files, kept to the folder a chat reads, and names ev
 		),
 	).toBeVisible();
 	expect(
-		screen.getByRole("heading", { level: 2, name: "Files" }),
+		screen.getByRole("heading", { level: 3, name: "Files" }),
 	).toBeVisible();
 
 	const rail = screen.getByRole("navigation", { name: "What to list" });
@@ -424,9 +425,9 @@ it("copies to the selected twin and keeps it selected when changing places", asy
 	expect(await screen.findByText(/The file dock on/)).toHaveTextContent(
 		'"app":"twin-1"',
 	);
-	expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-		"What Robin Twin Knows",
-	);
+	expect(
+		screen.getByRole("heading", { level: 2, name: /Knows/ }),
+	).toHaveTextContent("What Robin Twin Knows");
 });
 
 it("does not carry copied-item markers to another twin", async () => {
@@ -468,7 +469,7 @@ it.each([
 			await screen.findByText(`${viewer}, without its own header`),
 		).toBeVisible();
 		expect(
-			screen.getByRole("heading", { level: 2, name: title }),
+			screen.getByRole("heading", { level: 3, name: title }),
 		).toBeVisible();
 		expect(
 			screen.getByText("Save an item to copy it into this persona."),
@@ -479,9 +480,10 @@ it.each([
 		);
 
 		await waitFor(() =>
-			expect(toast.success).toHaveBeenCalledWith(
-				'Added "Budget review.md" to this persona.',
-			),
+			expect(toast.add).toHaveBeenCalledWith({
+				type: "success",
+				title: 'Added "Budget review.md" to this persona.',
+			}),
 		);
 		expect(ran()).toContain(
 			`Copy(sourceType=["INSIGHT"], sourceFilePath=["Budget review.md"], target=["twin-1"], targetType=["PROJECT"], targetFilePath=["public/${folder}/Budget review.md"]);`,
@@ -498,7 +500,9 @@ it.each([
 		expect(
 			screen.getByText('Added "Budget review.md" to this persona.'),
 		).toBeVisible();
-		expect(toast.error).not.toHaveBeenCalled();
+		expect(toast.add).not.toHaveBeenCalledWith(
+			expect.objectContaining({ type: "error" }),
+		);
 		// its viewer marks it from here on, in place of offering it again
 		expect(screen.getByText(...HELD)).toBeVisible();
 		expect(
@@ -531,7 +535,7 @@ it("finds what to add from a description, copies an added suggestion into the tw
 	});
 	const { user } = renderContents("find");
 	expect(
-		await screen.findByRole("heading", { level: 2, name: "Find with AI" }),
+		await screen.findByRole("heading", { level: 3, name: "Find with AI" }),
 	).toBeVisible();
 	expect(
 		screen.getByText("Add a suggestion to copy it into this persona."),
@@ -548,9 +552,10 @@ it("finds what to add from a description, copies an added suggestion into the tw
 
 	// saved into the page's files as its own viewer saves it, then copied into the twin from there
 	await waitFor(() =>
-		expect(toast.success).toHaveBeenCalledWith(
-			'Added "Apollo cutover.md" to this persona.',
-		),
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "success",
+			title: 'Added "Apollo cutover.md" to this persona.',
+		}),
 	);
 	expect(saveItem).toHaveBeenCalledExactlyOnceWith("insight-1", {
 		kind: "email",
@@ -687,15 +692,17 @@ it("keeps an added item marked, and says so, when where it came from could not b
 		await screen.findByRole("button", { name: "Save to Persona" }),
 	);
 	await waitFor(() =>
-		expect(toast.warning).toHaveBeenCalledWith(
-			'"Budget review.md" will not show as added once this page is reloaded.',
-			{ description: "The disk is full." },
-		),
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "warning",
+			title: '"Budget review.md" will not show as added once this page is reloaded.',
+			description: "The disk is full.",
+		}),
 	);
 	// it is in the twin all the same
-	expect(toast.success).toHaveBeenCalledWith(
-		'Added "Budget review.md" to this persona.',
-	);
+	expect(toast.add).toHaveBeenCalledWith({
+		type: "success",
+		title: 'Added "Budget review.md" to this persona.',
+	});
 	expect(screen.getByText(...HELD)).toBeVisible();
 });
 
@@ -708,18 +715,19 @@ it("says when a copy fails, with the server's reason, and keeps the viewer", asy
 		await screen.findByRole("button", { name: "Save to Persona" }),
 	);
 	await waitFor(() =>
-		expect(toast.error).toHaveBeenCalledWith(
-			'Could not add "Budget review.md" to this persona.',
-			{
-				description:
-					"Project twin-1 does not exist or user does not have edit access",
-			},
-		),
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "error",
+			title: 'Could not add "Budget review.md" to this persona.',
+			description:
+				"Project twin-1 does not exist or user does not have edit access",
+		}),
 	);
 	expect(
 		screen.getByText('"Budget review.md" was not added to this persona.'),
 	).toBeVisible();
-	expect(toast.success).not.toHaveBeenCalled();
+	expect(toast.add).not.toHaveBeenCalledWith(
+		expect.objectContaining({ type: "success" }),
+	);
 	expect(index.request).not.toHaveBeenCalled();
 	expect(screen.getByText(/The Outlook mailbox/)).toBeVisible();
 	// not in the twin, so it is offered again and not marked
@@ -732,7 +740,7 @@ it("says when a copy fails, with the server's reason, and keeps the viewer", asy
 it("moves between places in the address, and falls back to the files for a place it does not have", async () => {
 	const { router, user } = renderContents("chats");
 	expect(
-		await screen.findByRole("heading", { level: 2, name: "Files" }),
+		await screen.findByRole("heading", { level: 3, name: "Files" }),
 	).toBeVisible();
 	await user.click(
 		within(
@@ -834,10 +842,11 @@ it("offers an added email's attachments, copies them in beside it, and says what
 	saveAttachments.mockRejectedValueOnce(new Error("Sign in to Microsoft"));
 	await user.click(offer() as HTMLElement);
 	await waitFor(() =>
-		expect(toast.error).toHaveBeenCalledWith(
-			"Could not add the attachments.",
-			{ description: "Sign in to Microsoft" },
-		),
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "error",
+			title: "Could not add the attachments.",
+			description: "Sign in to Microsoft",
+		}),
 	);
 	expect(offer()).toBeEnabled();
 
@@ -876,9 +885,10 @@ it("offers no attachments for something that is not an email", async () => {
 		await screen.findByRole("button", { name: "Save to Persona" }),
 	);
 	await waitFor(() =>
-		expect(toast.success).toHaveBeenCalledWith(
-			'Added "Budget review.md" to this persona.',
-		),
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "success",
+			title: 'Added "Budget review.md" to this persona.',
+		}),
 	);
 	expect(screen.queryByRole("button", { name: /attachments/ })).toBeNull();
 });
@@ -891,9 +901,10 @@ it("copies a meeting from the calendar into the twin's meetings, and offers no t
 	).toBeVisible();
 	await user.click(screen.getByRole("button", { name: "Save to Persona" }));
 	await waitFor(() =>
-		expect(toast.success).toHaveBeenCalledWith(
-			'Added "Budget review.md" to this persona.',
-		),
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "success",
+			title: 'Added "Budget review.md" to this persona.',
+		}),
 	);
 	expect(ran().find((statement) => statement.startsWith("Copy("))).toBe(
 		'Copy(sourceType=["INSIGHT"], sourceFilePath=["Budget review.md"], target=["twin-1"], targetType=["PROJECT"], targetFilePath=["public/meetings/Budget review.md"]);',
@@ -1102,20 +1113,32 @@ it("takes a whole Outlook folder after a go-ahead: skips what is held, copies ea
 	expect(copies()).toHaveLength(3);
 	expect(copies()[0]).toContain('sourceFilePath=["c-1.md"]');
 	// said once for the run, not once a copy, and the index is asked for once
-	expect(toast.success).toHaveBeenCalledExactlyOnceWith(
-		"Added 3 conversations to this persona.",
-		{ description: undefined },
+	expect(toastsOf("success")).toEqual([
+		[
+			{
+				type: "success",
+				title: "Added 3 conversations to this persona.",
+				description: undefined,
+			},
+		],
+	]);
+	expect(toast.add).not.toHaveBeenCalledWith(
+		expect.objectContaining({ type: "error" }),
 	);
-	expect(toast.error).not.toHaveBeenCalled();
 	expect(index.request).toHaveBeenCalledOnce();
 	// their attachments are not offered for a run of them
 	expect(screen.queryByRole("button", { name: /attachments/ })).toBeNull();
 
 	// taken again, there is nothing left to take: no dialog
 	await user.click(screen.getByRole("button", { name: "Select All" }));
-	expect(toast.info).toHaveBeenCalledExactlyOnceWith(
-		'Every conversation in "Project X" is already in this persona.',
-	);
+	expect(toastsOf("info")).toEqual([
+		[
+			{
+				type: "info",
+				title: 'Every conversation in "Project X" is already in this persona.',
+			},
+		],
+	]);
 	expect(screen.queryByRole("dialog")).toBeNull();
 });
 
@@ -1294,7 +1317,9 @@ it("takes a folder of the Online Archive one email at a time, each by its own id
 	await user.click(await screen.findByRole("button", { name: "Select All" }));
 
 	// a go-ahead, not the notice that the folder holds nothing to take
-	expect(toast.info).not.toHaveBeenCalled();
+	expect(toast.add).not.toHaveBeenCalledWith(
+		expect.objectContaining({ type: "info" }),
+	);
 	const dialog = within(
 		await screen.findByRole("dialog", {
 			name: "Add 2 Conversations to This Persona?",
@@ -1317,17 +1342,29 @@ it("takes a folder of the Online Archive one email at a time, each by its own id
 	]);
 	expect(copies()).toHaveLength(2);
 	expect(copies()[0]).toContain('sourceFilePath=["m-1.md"]');
-	expect(toast.success).toHaveBeenCalledExactlyOnceWith(
-		"Added 2 conversations to this persona.",
-		{ description: undefined },
+	expect(toastsOf("success")).toEqual([
+		[
+			{
+				type: "success",
+				title: "Added 2 conversations to this persona.",
+				description: undefined,
+			},
+		],
+	]);
+	expect(toast.add).not.toHaveBeenCalledWith(
+		expect.objectContaining({ type: "error" }),
 	);
-	expect(toast.error).not.toHaveBeenCalled();
 
 	// taken again, every one of them is held
 	await user.click(screen.getByRole("button", { name: "Select All" }));
-	expect(toast.info).toHaveBeenCalledExactlyOnceWith(
-		'Every conversation in "Online Archive/2019 Contracts" is already in this persona.',
-	);
+	expect(toastsOf("info")).toEqual([
+		[
+			{
+				type: "info",
+				title: 'Every conversation in "Online Archive/2019 Contracts" is already in this persona.',
+			},
+		],
+	]);
 });
 
 it("stops a folder's run after the conversation on its way, and counts one that could not be copied", async () => {
@@ -1364,13 +1401,18 @@ it("stops a folder's run after the conversation on its way, and counts one that 
 	await act(async () => release?.());
 	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	expect(saveItem).toHaveBeenCalledOnce();
-	expect(toast.success).toHaveBeenCalledExactlyOnceWith(
-		"Added 1 conversation to this persona.",
-		{ description: "Stopped after 1 of 3." },
-	);
+	expect(toastsOf("success")).toEqual([
+		[
+			{
+				type: "success",
+				title: "Added 1 conversation to this persona.",
+				description: "Stopped after 1 of 3.",
+			},
+		],
+	]);
 
 	// a conversation that cannot be copied does not stop the rest
-	vi.mocked(toast.success).mockClear();
+	vi.mocked(toast.add).mockClear();
 	const full =
 		"A persona can hold up to 100 MB of files, and this one has 12 KB left. Remove files from it to make room.";
 	answers.Copy = new Error(full);
@@ -1378,19 +1420,26 @@ it("stops a folder's run after the conversation on its way, and counts one that 
 	await user.click(await screen.findByRole("button", { name: "Add 2" }));
 	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	// why, as the run goes, in one toast the next refusal replaces: the report at its end only counts
-	expect(vi.mocked(toast.error).mock.calls).toEqual([
+	expect(toastsOf("error")).toEqual([
 		...["c-2.md", "c-3.md"].map((name) => [
-			`Could not add "${name}" to this persona.`,
-			{ description: full, id: "twin-add-error" },
+			{
+				type: "error",
+				title: `Could not add "${name}" to this persona.`,
+				description: full,
+				id: "twin-add-error",
+			},
 		]),
 		[
-			"Could not take the conversations to this persona.",
-			{ description: "2 conversations could not be taken." },
+			{
+				type: "error",
+				title: "Could not take the conversations to this persona.",
+				description: "2 conversations could not be taken.",
+			},
 		],
 	]);
 	// and it stays under the list once the report has covered that toast
 	expect(screen.getByText(full)).toBeVisible();
-	expect(toast.success).not.toHaveBeenCalled();
+	expect(toastsOf("success")).toEqual([]);
 	// until the next folder is picked: that run's line starts clean
 	await user.click(screen.getByRole("button", { name: "Select All" }));
 	expect(screen.queryByText(full)).toBeNull();
@@ -1410,8 +1459,11 @@ it("says how full the persona is, grows that by what an add took, and says it ag
 	await user.click(screen.getByRole("button", { name: "Save to Persona" }));
 	// what the copy took, in what says it was added and in how full the persona is
 	await waitFor(() =>
-		expect(toast.success).toHaveBeenCalledWith(
-			'Added "Budget review.md" (1.5 MB) to this persona.',
+		expect(toast.add).toHaveBeenCalledWith(
+			expect.objectContaining({
+				type: "success",
+				title: 'Added "Budget review.md" (1.5 MB) to this persona.',
+			}),
 		),
 	);
 	expect(
@@ -1463,11 +1515,14 @@ it("ends a folder's run when the Microsoft sign-in is lost, saying how far it go
 	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	// the third is not tried: without a sign-in it cannot be read either
 	expect(saveItem).toHaveBeenCalledTimes(2);
-	expect(toast.error).toHaveBeenCalledExactlyOnceWith(
-		"Sign in to Microsoft 365 to go on.",
-		{
-			description:
-				"Added 1 conversation to this persona. The rest of the folder was not read.",
-		},
-	);
+	expect(toastsOf("error")).toEqual([
+		[
+			{
+				type: "error",
+				title: "Sign in to Microsoft 365 to go on.",
+				description:
+					"Added 1 conversation to this persona. The rest of the folder was not read.",
+			},
+		],
+	]);
 });

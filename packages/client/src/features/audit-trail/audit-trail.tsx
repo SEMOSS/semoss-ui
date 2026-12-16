@@ -1,15 +1,10 @@
 import { ChevronLeft, ChevronRight, Download, RefreshCw } from "lucide-react";
 import { useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Collapsible, CollapsibleContent } from "@semoss/ui/collapsible";
+import { Skeleton } from "@semoss/ui/skeleton";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	Collapsible,
-	CollapsibleContent,
-	H4,
-	P,
-	Skeleton,
 	Table,
 	TableBody,
 	TableCaption,
@@ -17,8 +12,9 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { toast } from "@semoss/ui/toast";
+import { H4, P } from "@semoss/ui/typography";
 import { downloadBlob } from "@semoss/utility/browser";
 import {
 	AUDIT_EXPORT_LIMIT,
@@ -86,7 +82,10 @@ export const AuditTrail = () => {
 				snapshot ?? query.snapshot,
 			);
 			if (exported.length === 0) {
-				toast.error("There are no audit events to export.");
+				toast.add({
+					type: "error",
+					title: "There are no audit events to export.",
+				});
 				return;
 			}
 			downloadBlob(
@@ -95,17 +94,21 @@ export const AuditTrail = () => {
 				}),
 				`audit-trail-${new Date().toISOString().slice(0, 10)}.csv`,
 			);
-			toast.success(
-				exported.length >= AUDIT_EXPORT_LIMIT
-					? `Exported the newest ${AUDIT_EXPORT_LIMIT} matching events. Narrow the filters to export older events.`
-					: `Exported ${exported.length} audit ${exported.length === 1 ? "event" : "events"}.`,
-			);
+			toast.add({
+				type: "success",
+				title:
+					exported.length >= AUDIT_EXPORT_LIMIT
+						? `Exported the newest ${AUDIT_EXPORT_LIMIT} matching events. Narrow the filters to export older events.`
+						: `Exported ${exported.length} audit ${exported.length === 1 ? "event" : "events"}.`,
+			});
 		} catch (cause: unknown) {
-			toast.error(
-				cause instanceof Error
-					? cause.message
-					: "The audit events could not be exported.",
-			);
+			toast.add({
+				type: "error",
+				title:
+					cause instanceof Error
+						? cause.message
+						: "The audit events could not be exported.",
+			});
 		} finally {
 			setIsExporting(false);
 		}
@@ -147,7 +150,7 @@ export const AuditTrail = () => {
 						</Button>
 					</div>
 				</div>
-				<CollapsibleContent forceMount hidden={!filtersOpen}>
+				<CollapsibleContent keepMounted>
 					<div className="border-b py-4">
 						<AuditTrailFilterForm onApply={handleApply} />
 					</div>
@@ -157,7 +160,7 @@ export const AuditTrail = () => {
 				<Alert variant="destructive">
 					<AlertTitle>Unable to load the audit trail</AlertTitle>
 					<AlertDescription>
-						<P className="break-words text-sm">{error}</P>
+						<P className="text-sm break-words">{error}</P>
 						<Button
 							type="button"
 							variant="outline"
@@ -178,14 +181,14 @@ export const AuditTrail = () => {
 				</div>
 			) : events.length === 0 ? (
 				<div className="flex min-h-60 flex-col items-center justify-center gap-2 p-6 text-center">
-					<H4 className="font-medium text-base">
+					<H4 className="text-base font-medium">
 						{hasFilters
 							? "No matching audit events"
 							: query.page > 0
 								? "No more audit events"
 								: "No audit events yet"}
 					</H4>
-					<P className="max-w-prose text-muted-foreground text-sm">
+					<P className="text-muted-foreground max-w-prose text-sm">
 						{hasFilters
 							? "Change or clear the filters to see more events."
 							: "Recorded sign-ins, permissions, and resource changes will appear here."}
@@ -193,15 +196,12 @@ export const AuditTrail = () => {
 				</div>
 			) : (
 				<section
-					className="min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
+					className="focus-visible:outline-ring min-w-0 overflow-x-auto focus-visible:outline-2"
 					aria-label="Audit events"
 					// biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users need to scroll the bounded results table.
 					tabIndex={0}
 				>
-					<Table
-						className="min-w-max"
-						wrapperClassName="overflow-visible"
-					>
+					<Table className="min-w-max">
 						<TableCaption className="sr-only">
 							Security and administrative audit events, newest
 							first. All times are UTC.
@@ -226,7 +226,7 @@ export const AuditTrail = () => {
 						<TableBody>
 							{events.map((event: AuditEvent) => (
 								<TableRow key={String(event.EVENT_ID)}>
-									<TableCell className="whitespace-nowrap text-sm">
+									<TableCell className="text-sm whitespace-nowrap">
 										{formatAuditTime(event.EVENT_TIME)}
 									</TableCell>
 									<TableCell className="max-w-56">

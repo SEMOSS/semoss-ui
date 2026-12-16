@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "@semoss/i18n";
 import type { ToolViewProps } from "@semoss/shared";
-import { Muted } from "@semoss/ui/next";
+import { Muted } from "@semoss/ui/typography";
 import { ToolCallNotice } from "../components/tool-call-notice";
 import { ToolViewCard } from "../components/tool-view-card";
 import { readToolAccount, readToolResult } from "../core/tool-view-call";
@@ -107,7 +107,7 @@ export const CalendarAvailabilityToolView = ({
 						key={schedule.address}
 						className="flex min-w-0 flex-col gap-1"
 					>
-						<span className="wrap-anywhere font-medium text-sm">
+						<span className="text-sm font-medium wrap-anywhere">
 							{schedule.address}
 						</span>
 						{schedule.error ? (

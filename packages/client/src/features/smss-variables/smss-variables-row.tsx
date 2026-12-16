@@ -1,15 +1,10 @@
 import { LockIcon, PencilIcon, Trash2Icon, Undo2Icon } from "lucide-react";
-import {
-	Badge,
-	Button,
-	cn,
-	Muted,
-	TableCell,
-	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { TableCell, TableRow } from "@semoss/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { SmssVariableRow } from "./smss-variables-model";
 import { SmssVariablesValue } from "./smss-variables-value";
 
@@ -19,6 +14,7 @@ const STATUS_BADGES = {
 	REMOVED: { label: "Removed", variant: "destructive" },
 } as const;
 
+/** Props for {@link SmssVariablesRow}. */
 export interface SmssVariablesRowProps {
 	/** The variable and its staged change */
 	row: SmssVariableRow;
@@ -120,22 +116,24 @@ export const SmssVariablesRow = ({
 							</Button>
 						) : (
 							<Tooltip>
-								<TooltipTrigger asChild>
-									<span
-										className="inline-flex"
-										tabIndex={canRemove ? undefined : 0}
+								<TooltipTrigger
+									render={
+										<span
+											className="inline-flex"
+											tabIndex={canRemove ? undefined : 0}
+										/>
+									}
+								>
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										aria-label={`Remove ${key}`}
+										disabled={disabled || !canRemove}
+										onClick={onRemove}
 									>
-										<Button
-											type="button"
-											variant="ghost"
-											size="icon-sm"
-											aria-label={`Remove ${key}`}
-											disabled={disabled || !canRemove}
-											onClick={onRemove}
-										>
-											<Trash2Icon />
-										</Button>
-									</span>
+										<Trash2Icon />
+									</Button>
 								</TooltipTrigger>
 								<TooltipContent>
 									{canRemove

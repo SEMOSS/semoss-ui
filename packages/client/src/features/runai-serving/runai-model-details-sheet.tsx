@@ -10,23 +10,19 @@ import {
 } from "lucide-react";
 import { type ReactElement, useCallback, useState } from "react";
 import { Link } from "react-router";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button, buttonVariants } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Badge,
-	Button,
-	H3,
-	InlineCode,
-	Muted,
-	P,
 	Sheet,
 	SheetContent,
 	SheetDescription,
 	SheetHeader,
 	SheetTitle,
-	Skeleton,
-	Spinner,
+} from "@semoss/ui/sheet";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Spinner } from "@semoss/ui/spinner";
+import {
 	Table,
 	TableBody,
 	TableCaption,
@@ -34,13 +30,10 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	ToggleGroup,
-	ToggleGroupItem,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { H3, InlineCode, Muted, P } from "@semoss/ui/typography";
 import {
 	getRunaiModelDiagnostics,
 	getRunaiModelMetrics,
@@ -74,6 +67,7 @@ import {
 	runaiEngineSettingsPath,
 } from "./use-runai-serving";
 
+/** The Run:ai sheet tab values. */
 export type RunaiSheetTab = "status" | "diagnostics" | "metrics" | "engines";
 
 const isSheetTab = (v: string): v is RunaiSheetTab =>
@@ -83,6 +77,7 @@ const nextStatusDelay = (): number => 15_000;
 const noMoreReads = (): null => null;
 const nextMetricsDelay = (): number => 30_000;
 
+/** Props for {@link RunaiModelDetailsSheet}. */
 export interface RunaiModelDetailsSheetProps {
 	model: RunaiModel | null;
 	open: boolean;
@@ -100,6 +95,7 @@ export interface RunaiModelDetailsSheetProps {
 	onOpenChange: (open: boolean) => void;
 }
 
+/** The Run:ai model details sheet. */
 export function RunaiModelDetailsSheet({
 	model,
 	open,
@@ -446,19 +442,19 @@ function StatusTab({
 										</Muted>
 									) : null}
 								</div>
-								<Button asChild size="sm" variant="outline">
-									<Link
-										to={runaiEngineSettingsPath(
-											eng.engineId,
-										)}
-									>
-										Open Engine
-										<ExternalLink
-											className="size-3.5"
-											aria-hidden
-										/>
-									</Link>
-								</Button>
+								<Link
+									to={runaiEngineSettingsPath(eng.engineId)}
+									className={buttonVariants({
+										size: "sm",
+										variant: "outline",
+									})}
+								>
+									Open Engine
+									<ExternalLink
+										className="size-3.5"
+										aria-hidden
+									/>
+								</Link>
 							</div>
 						))}
 					</div>
@@ -738,11 +734,10 @@ function MetricsTab({
 					Showing metrics over {windowLabel}
 				</Muted>
 				<ToggleGroup
-					type="single"
 					size="sm"
 					variant="outline"
-					value={window}
-					onValueChange={(next) => {
+					value={[window]}
+					onValueChange={([next]) => {
 						if (
 							RUNAI_METRIC_WINDOWS.includes(
 								next as RunaiMetricWindow,
@@ -880,7 +875,7 @@ function EnginesTab({
 										to={runaiEngineSettingsPath(
 											eng.engineId,
 										)}
-										className="text-primary flex items-center gap-1 text-sm font-medium hover:underline"
+										className="text-info flex items-center gap-1 text-sm font-medium hover:underline"
 									>
 										{eng.engineName}
 										<ExternalLink

@@ -1,7 +1,9 @@
 import { InboxIcon, type LucideIcon } from "lucide-react";
 import { type ReactNode, type Ref, useEffect, useRef } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button, Muted, ScrollArea } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { ScrollArea } from "@semoss/ui/scroll-area";
+import { Muted } from "@semoss/ui/typography";
 import type { ConnectorAccount } from "../core/connector.types";
 import type { ConnectorQuery } from "../core/use-connector-query";
 import { ConnectorViewerStatus } from "./connector-viewer-status";
@@ -106,17 +108,17 @@ export const ConnectorList = <T,>({
 		<>
 			{/* block, not the scroll area's table, so a long title truncates
 			    instead of pushing its row's actions out of view */}
-			<ScrollArea className="[&>div>div]:block! min-h-0 flex-1">
+			<ScrollArea className="min-h-0 flex-1 [&>div>div]:block!">
 				<div ref={bodyRef} tabIndex={-1} className="outline-none">
 					{query.status === "ready" ? (
 						items.length === 0 ? (
 							<div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
 								<EmptyIcon
 									aria-hidden
-									className="size-8 text-muted-foreground"
+									className="text-muted-foreground size-8"
 								/>
 								<div className="flex max-w-xs flex-col gap-1">
-									<span className="font-medium text-sm">
+									<span className="text-sm font-medium">
 										{emptyText}
 									</span>
 									{emptyDescription ? (
@@ -139,7 +141,7 @@ export const ConnectorList = <T,>({
 									ref={listRef}
 									tabIndex={-1}
 									aria-label={serviceName}
-									className="focus-visible:-outline-offset-2 flex flex-col focus-visible:outline-2 focus-visible:outline-ring"
+									className="focus-visible:outline-ring flex flex-col focus-visible:outline-2 focus-visible:-outline-offset-2"
 								>
 									{children(items)}
 								</ul>

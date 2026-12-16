@@ -1,15 +1,11 @@
-import { useEffect, useRef, useState } from "react";
-import { EngineSubtypeIcon } from "@semoss/shared";
-import {
-	Badge,
-	Button,
-	cn,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { EngineSubtypeIcon, ImportTile } from "@semoss/shared";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import { formatToDataTestId } from "@semoss/utility/text";
+import { getImportInitials } from "../shared/import-form.utils";
 import type { ModelVersionDefinition } from "./model-import.constants";
+
+type Model = ModelVersionDefinition;
 
 const normalizeEngineKey = (value?: string) =>
 	(value || "").trim().replace(/\W+/g, "_").toUpperCase();
@@ -81,25 +77,32 @@ const resolveModelSubtype = (
 const isRemoteModelIcon = (icon?: string) =>
 	Boolean(icon) && !icon?.startsWith("/src/assets/img/");
 
-type Model = ModelVersionDefinition;
-
 interface ModelEngineIconProps {
+	/** The card or picked model whose logo to show. */
 	model: Pick<Model, "icon" | "name"> & {
 		display?: string;
 		modelBrand?: string;
 	};
+	/** The provider, used as a last-resort subtype when the model names no icon or brand. */
 	provider?: string;
+	/** Alt text; defaults to the model's display name. */
 	alt?: string;
+	/** Classes for the logo image. */
 	className?: string;
+	/** Classes for the "AI" fallback when no logo resolves. */
 	fallbackClassName?: string;
 }
 
+/**
+ * A model's logo: its remote icon, else the engine subtype icon its icon file, brand or provider
+ * resolves to, else "AI". Used as the media of model tiles and the model form header.
+ */
 export const ModelEngineIcon: React.FC<ModelEngineIconProps> = ({
 	model,
 	provider,
 	alt,
-	className = "h-full w-full object-cover",
-	fallbackClassName = "flex h-full w-full select-none items-center justify-center rounded-lg bg-muted font-semibold text-secondary-foreground text-sm uppercase shadow-[0_0_0_1px_rgba(0,0,0,0.08)_inset] [-webkit-font-smoothing:antialiased]",
+	className = "size-full object-cover",
+	fallbackClassName = "flex size-full select-none items-center justify-center font-semibold uppercase",
 }) => {
 	const label = alt || model.display || model.name;
 	const remoteIcon = isRemoteModelIcon(model.icon) ? model.icon : null;
@@ -126,168 +129,99 @@ export const ModelEngineIcon: React.FC<ModelEngineIconProps> = ({
 };
 
 interface ModelTileCardProps {
+	/** The catalog card: its name, description, capability flags and docs link. */
 	model: Model;
+	/** The provider section the card sits in; its subtype is the logo's last-resort fallback. */
 	provider?: string;
+	/** Called when the card is picked, unless it is disabled (Coming Soon). */
 	onModelSelect?: (model: Model) => void;
 }
 
-export const ModelTileCard: React.FC<ModelTileCardProps> = ({
+/** Opens a model's documentation in a new tab. */
+const openDocs = (link: string) => {
+	window.open(link, "_blank", "noopener,noreferrer");
+};
+
+/**
+ * A model on the Connect to Model page, drawn as the shared import tile: the model's logo,
+ * capability badges (Embedding, Image, Audio, or Coming Soon when disabled), the description and
+ * a Docs link in the footer.
+ */
+export const ModelTileCard = ({
 	model,
 	provider,
 	onModelSelect,
-}) => {
-	const textRef = useRef<HTMLParagraphElement>(null);
-	const [isTruncated, setIsTruncated] = useState(false);
+}: ModelTileCardProps) => {
 	const label = model.display || model.name;
-
-	useEffect(() => {
-		const checkTruncated = () => {
-			const el = textRef.current;
-			if (el) {
-				setIsTruncated(el.scrollWidth > el.clientWidth);
-			}
-		};
-
-		// initial check
-		checkTruncated();
-
-		// recheck on window resize
-		window.addEventListener("resize", checkTruncated);
-		return () => {
-			window.removeEventListener("resize", checkTruncated);
-		};
-	}, []);
-
-	const handleCardClick = () => {
-		if (!model.disable && onModelSelect) {
-			onModelSelect(model);
-		}
-	};
-
-	const handleCardKeyDown = (e: React.KeyboardEvent) => {
-		if (e.key === "Enter" || e.key === " ") {
-			e.preventDefault();
-			handleCardClick();
-		}
-	};
-
-	const cardContent = (
-		// biome-ignore lint/a11y/useSemanticElements: legacy clickable card container
-		<div
-			className={cn(
-				"border-input bg-card flex min-h-[204px] w-full cursor-pointer flex-col justify-between rounded-lg border p-4 sm:w-[215px]",
-				"hover:border-primary hover:bg-primary/5 hover:border-[1.5px]",
-				model.disable &&
-					"hover:border-input hover:bg-card cursor-auto opacity-60 hover:border",
+	const badges = model.disable ? (
+		<Badge variant="secondary">Coming Soon</Badge>
+	) : model.embedding || model.image || model.audio ? (
+		<>
+			{model.embedding && (
+				<Badge
+					variant="outline"
+					data-testid={formatToDataTestId(
+						`importPageContent-${model.name}-embeddings-tag`,
+					)}
+				>
+					Embedding
+				</Badge>
 			)}
-			onClick={handleCardClick}
-			onKeyDown={handleCardKeyDown}
-			data-testid={formatToDataTestId(
+			{model.image && (
+				<Badge
+					variant="outline"
+					data-testid={formatToDataTestId(
+						`importPageContent-${model.name}-image-tag`,
+					)}
+				>
+					Image
+				</Badge>
+			)}
+			{model.audio && (
+				<Badge
+					variant="outline"
+					data-testid={formatToDataTestId(
+						`importPageContent-${model.name}-audio-tag`,
+					)}
+				>
+					Audio
+				</Badge>
+			)}
+		</>
+	) : undefined;
+
+	return (
+		<ImportTile
+			title={label}
+			description={model.description}
+			initials={getImportInitials(provider || label)}
+			media={
+				<ModelEngineIcon
+					model={model}
+					provider={provider}
+					alt={label}
+				/>
+			}
+			badge={badges}
+			footer={
+				model.link && !model.disable ? (
+					<Button
+						type="button"
+						variant="link"
+						size="sm"
+						className="h-auto p-0"
+						onClick={() => openDocs(model.link as string)}
+						aria-label={`Open documentation for ${label}`}
+					>
+						Docs
+					</Button>
+				) : undefined
+			}
+			onSelect={() => onModelSelect?.(model)}
+			disabled={model.disable}
+			testId={formatToDataTestId(
 				`importPageContent-connect-to-${model.name}-img`,
 			)}
-			role="button"
-			tabIndex={model.disable ? -1 : 0}
-		>
-			<div className="flex flex-col items-start gap-1">
-				<div className="flex w-full flex-row items-center gap-2">
-					<div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg">
-						<ModelEngineIcon
-							model={model}
-							provider={provider}
-							alt={label}
-						/>
-					</div>
-					<div className="flex flex-wrap items-center gap-1">
-						{model.disable && (
-							<Badge variant="secondary">Coming Soon</Badge>
-						)}
-						{!model.disable && model.embedding && (
-							<Badge
-								variant="default"
-								data-testid={formatToDataTestId(
-									`importPageContent-${model.name}-embeddings-tag`,
-								)}
-							>
-								Embedding
-							</Badge>
-						)}
-						{!model.disable && model.image && (
-							<Badge
-								className="bg-primary/10 text-primary rounded-2xl border-none px-2.5 text-[13px] font-semibold"
-								data-testid={formatToDataTestId(
-									`importPageContent-${model.name}-image-tag`,
-								)}
-							>
-								Image
-							</Badge>
-						)}
-						{!model.disable && model.audio && (
-							<Badge
-								className="bg-primary/10 text-primary rounded-2xl border-none px-2.5 text-[13px] font-semibold"
-								data-testid={formatToDataTestId(
-									`importPageContent-${model.name}-audio-tag`,
-								)}
-							>
-								Audio
-							</Badge>
-						)}
-					</div>
-				</div>
-				<div className="flex w-full items-center gap-2">
-					<p
-						ref={textRef}
-						className="text-secondary-foreground mt-1 self-stretch overflow-hidden text-sm leading-[143%] font-medium tracking-[0.17px] text-ellipsis whitespace-nowrap"
-					>
-						{model.display || model.name}
-					</p>
-				</div>
-				<p
-					className="text-muted-foreground mt-1 line-clamp-3 text-[12px] leading-[1.3]"
-					title={model.description || ""}
-				>
-					{model.description}
-				</p>
-			</div>
-			{model.link && !model.disable && (
-				<Button
-					type="button"
-					variant="link"
-					className="mt-2 ml-auto h-auto w-fit self-end p-0 text-sm"
-					onClick={(e) => {
-						e.stopPropagation();
-						window.open(
-							model.link as string,
-							"_blank",
-							"noopener,noreferrer",
-						);
-					}}
-					onKeyDown={(e) => {
-						if (e.key === "Enter" || e.key === " ") {
-							e.preventDefault();
-							e.stopPropagation();
-							window.open(
-								model.link as string,
-								"_blank",
-								"noopener,noreferrer",
-							);
-						}
-					}}
-					aria-label={`Open documentation for ${label}`}
-				>
-					Docs
-				</Button>
-			)}
-		</div>
-	);
-
-	return isTruncated ? (
-		<Tooltip disableHoverableContent={false}>
-			<TooltipTrigger asChild>
-				<span className="block w-full sm:w-[215px]">{cardContent}</span>
-			</TooltipTrigger>
-			<TooltipContent side="bottom">{label}</TooltipContent>
-		</Tooltip>
-	) : (
-		cardContent
+		/>
 	);
 };

@@ -3,16 +3,10 @@ import type * as React from "react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { runPixel } from "@semoss/sdk";
 import { useIsCurrentLogin } from "@semoss/shared";
-import {
-	Button,
-	Sheet,
-	SheetContent,
-	SheetTitle,
-	Tabs,
-	TabsList,
-	TabsTrigger,
-	toast,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Sheet, SheetContent, SheetTitle } from "@semoss/ui/sheet";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { NotificationItem } from "./notification-item";
 import type { NotificationRecord } from "./types";
@@ -83,7 +77,10 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = (
 			const notifications = first.output as NotificationRecord[];
 			return notifications;
 		} catch (e) {
-			toast.error(getErrorMessage(e, "Failed to fetch notifications"));
+			toast.add({
+				type: "error",
+				title: getErrorMessage(e, "Failed to fetch notifications"),
+			});
 			return []; // return empty list so caller doesn't break
 		}
 	};

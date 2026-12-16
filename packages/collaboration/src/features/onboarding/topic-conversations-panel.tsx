@@ -1,18 +1,19 @@
 import { CornerDownRight, Undo2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Badge,
-	Button,
-	Checkbox,
-	cn,
 	DropdownMenu,
 	DropdownMenuContent,
+	DropdownMenuGroup,
 	DropdownMenuItem,
 	DropdownMenuLabel,
 	DropdownMenuTrigger,
-	P,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Spinner } from "@semoss/ui/spinner";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { TeamsIcon } from "@/components/common/app-icons";
 import type { InsightActions } from "@/lib/pixel";
 import { Failure, message } from "./onboarding-ui";
@@ -449,31 +450,35 @@ function MoveMenu({
 }) {
 	return (
 		<DropdownMenu>
-			<DropdownMenuTrigger asChild>
-				<Button
-					type="button"
-					variant="ghost"
-					size="sm"
-					className="text-muted-foreground h-7 shrink-0"
-					disabled={disabled}
-					aria-label={label}
-				>
-					<CornerDownRight aria-hidden="true" /> Move
-				</Button>
+			<DropdownMenuTrigger
+				render={
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						className="text-muted-foreground h-7 shrink-0"
+						disabled={disabled}
+						aria-label={label}
+					/>
+				}
+			>
+				<CornerDownRight aria-hidden="true" /> Move
 			</DropdownMenuTrigger>
 			<DropdownMenuContent
 				align="end"
 				className="max-h-80 overflow-y-auto"
 			>
-				<DropdownMenuLabel>Move to</DropdownMenuLabel>
-				{others.map((other) => (
-					<DropdownMenuItem
-						key={other.key}
-						onSelect={() => onPick(other.key)}
-					>
-						{other.name}
-					</DropdownMenuItem>
-				))}
+				<DropdownMenuGroup>
+					<DropdownMenuLabel>Move to</DropdownMenuLabel>
+					{others.map((other) => (
+						<DropdownMenuItem
+							key={other.key}
+							onClick={() => onPick(other.key)}
+						>
+							{other.name}
+						</DropdownMenuItem>
+					))}
+				</DropdownMenuGroup>
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);

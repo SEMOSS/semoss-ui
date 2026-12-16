@@ -11,10 +11,10 @@ interface PageProps {
 }
 
 /**
- * The app's frame: the sidebar, the navbar, and the box the page scrolls in.
- * Every page scrolls in that one box, so a page opened from another starts at
- * the top rather than where the last page was scrolled to; a change to the
- * address's query alone, such as opening a sheet, keeps the place.
+ * The page frame: the navigation, a transparent top bar, and a `px-9 py-7 gap-5` content column.
+ * It paints no background, so the shared scene shows through. Every page scrolls in one box, so a
+ * page opened from another starts at the top; a change to the address's query alone, such as
+ * opening a sheet, keeps the place.
  */
 export const Page: React.FC<PageProps> = observer(({ children }) => {
 	const { pathname } = useLocation();
@@ -31,7 +31,7 @@ export const Page: React.FC<PageProps> = observer(({ children }) => {
 	return (
 		<div className="relative flex h-screen w-screen overflow-hidden">
 			<Sidebar />
-			<div className="relative h-full w-full flex-1 overflow-hidden pt-14">
+			<div className="relative h-full w-full flex-1 overflow-hidden pt-13">
 				<Navbar />
 				<div
 					ref={contentRef}
@@ -39,7 +39,7 @@ export const Page: React.FC<PageProps> = observer(({ children }) => {
 					data-home-content="true"
 				>
 					<div
-						className="mx-auto w-full max-w-[1550px] px-4 pt-6 sm:px-6 md:px-8 lg:px-10 xl:px-12"
+						className="mx-auto flex min-h-full w-full max-w-screen-2xl flex-col gap-5 px-9 py-7"
 						data-home-container="true"
 					>
 						{children}

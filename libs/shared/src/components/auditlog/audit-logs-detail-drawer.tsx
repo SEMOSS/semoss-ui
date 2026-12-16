@@ -10,13 +10,10 @@ import {
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Button,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { describeLoggedBilledTo } from "../model-usage-limit/usage-limit-labels";
 import {
 	type AccessDetail,
@@ -26,6 +23,7 @@ import {
 	isAccessVia,
 	readAccessDetails,
 } from "./access-reason";
+import type { EventData } from "./common";
 import { TimeDateFormatter } from "./common";
 
 interface JSONTreeViewProps {
@@ -40,13 +38,13 @@ const JSONTreeView = ({
 	expandAll,
 }: JSONTreeViewProps) => {
 	const [isExpanded, setIsExpanded] = useState(!isChild);
-	const hasChildren = data !== null && typeof data === "object";
+	const hasNested = data !== null && typeof data === "object";
 
 	useEffect(() => {
-		if (expandAll !== undefined && hasChildren && isChild) {
+		if (expandAll !== undefined && hasNested && isChild) {
 			setIsExpanded(expandAll);
 		}
-	}, [expandAll, hasChildren, isChild]);
+	}, [expandAll, hasNested, isChild]);
 
 	const toggleExpand = () => {
 		setIsExpanded(!isExpanded);
@@ -58,19 +56,20 @@ const JSONTreeView = ({
 	 * @returns {React.ReactElement | null} - A JSX element representing the value, or null if the value is unknown.
 	 */
 	const renderValue = (value: unknown) => {
-		if (value === null) return <span className="text-primary">null</span>;
+		if (value === null)
+			return <span className="text-muted-foreground">null</span>;
 		if (typeof value === "string")
 			return (
 				<span className="text-destructive">&quot;{value}&quot;</span>
 			);
 		if (typeof value === "number")
-			return <span className="text-emerald-600">{value}</span>;
+			return <span className="text-success">{value}</span>;
 		if (typeof value === "boolean")
-			return <span className="text-primary">{value.toString()}</span>;
+			return <span className="text-info">{value.toString()}</span>;
 		return null;
 	};
 
-	if (!hasChildren) {
+	if (!hasNested) {
 		return <span>{renderValue(data)}</span>;
 	}
 
@@ -94,9 +93,9 @@ const JSONTreeView = ({
 						)}
 					</div>
 				)}
-				<span className="text-primary">{isArray ? "[" : "{"}</span>
+				<span className="text-foreground">{isArray ? "[" : "{"}</span>
 				{!isExpanded && (
-					<span className="text-primary">
+					<span className="text-foreground">
 						{isEmpty
 							? isArray
 								? "]"
@@ -113,7 +112,7 @@ const JSONTreeView = ({
 						<div key={key} className="ms-4">
 							{!isArray && (
 								<>
-									<span className="text-primary">
+									<span className="text-foreground">
 										"{key}"
 									</span>
 									:{" "}
@@ -129,7 +128,7 @@ const JSONTreeView = ({
 				</div>
 			)}
 			{isExpanded && (
-				<span className="text-primary">{isArray ? "]" : "}"}</span>
+				<span className="text-foreground">{isArray ? "]" : "}"}</span>
 			)}
 		</div>
 	);
@@ -185,6 +184,14 @@ const DetailField = ({ label, value, mono = false }: DetailFieldProps) => (
 	</div>
 );
 
+/** Props of {@link AuditLogsDetailDrawer}. */
+interface AuditLogsDetailDrawerProps {
+	/** The selected audit event; the drawer shows an empty state without one. */
+	logDetails: EventData | null;
+	/** Kept for callers that close the surrounding sheet themselves. */
+	handleDrawerClose?: () => void;
+}
+
 /**
  * A drawer component for displaying audit log details.
  *
@@ -192,7 +199,7 @@ const DetailField = ({ label, value, mono = false }: DetailFieldProps) => (
  * @param {logDetails} The audit log details object.
  * @returns {JSX.Element} A JSX element which is a side drwawer.
  */
-export const AuditLogsDetailDrawer = (props) => {
+export const AuditLogsDetailDrawer = (props: AuditLogsDetailDrawerProps) => {
 	const { logDetails } = props;
 	const { t } = useTranslation("auditlog");
 
@@ -231,7 +238,7 @@ export const AuditLogsDetailDrawer = (props) => {
 	const startX = useRef(0);
 	const startWidth = useRef(0);
 
-	const handleMouseMove = useCallback((e) => {
+	const handleMouseMove = useCallback((e: MouseEvent) => {
 		if (!isDragging.current) return;
 		const delta = startX.current - e.clientX;
 		const newWidth = Math.max(500, startWidth.current + delta);
@@ -276,9 +283,12 @@ export const AuditLogsDetailDrawer = (props) => {
 			await navigator.clipboard.writeText(
 				JSON.stringify(logDetails, null, 2),
 			);
-			toast.success(t("detail.copySuccess"));
+			toast.add({ type: "success", title: t("detail.copySuccess") });
 		} catch (error) {
-			toast.error(t("detail.copyFailed", { error: String(error) }));
+			toast.add({
+				type: "error",
+				title: t("detail.copyFailed", { error: String(error) }),
+			});
 		}
 	}, [logDetails, t]);
 
@@ -288,6 +298,7 @@ export const AuditLogsDetailDrawer = (props) => {
 	 * @returns {unknown|null} The parsed request JSON object, or null if the request is not JSON.
 	 */
 	const getPromptData = () => {
+		if (!logDetails) return null;
 		try {
 			return JSON.parse(logDetails.request);
 		} catch {
@@ -301,6 +312,7 @@ export const AuditLogsDetailDrawer = (props) => {
 	 * @returns {unknown|null} The parsed response JSON object, or null if the response is not JSON.
 	 */
 	const getResponseData = () => {
+		if (!logDetails) return null;
 		try {
 			return JSON.parse(logDetails.response);
 		} catch {
@@ -327,20 +339,22 @@ export const AuditLogsDetailDrawer = (props) => {
 			className="bg-card end-0 top-20 flex h-full min-w-[500px] flex-col"
 		>
 			<div className="bg-muted/60 flex items-center justify-between gap-2 border-b py-2 ps-3 pe-12">
-				<span className="text-primary text-base leading-normal font-normal">
+				<span className="text-foreground text-base leading-normal font-normal">
 					{t("detail.title")}
 				</span>
-				<Tooltip disableHoverableContent={false}>
-					<TooltipTrigger asChild>
-						<Button
-							aria-label={t("detail.copyJsonTooltip")}
-							size="sm"
-							variant="outline"
-							onClick={handleCopyJson}
-						>
-							<CopyIcon className="h-4 w-4" />
-							{t("detail.copyJson")}
-						</Button>
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<Button
+								aria-label={t("detail.copyJsonTooltip")}
+								size="sm"
+								variant="outline"
+								onClick={handleCopyJson}
+							/>
+						}
+					>
+						<CopyIcon className="h-4 w-4" />
+						{t("detail.copyJson")}
 					</TooltipTrigger>
 					<TooltipContent
 						sideOffset={4}
@@ -368,22 +382,23 @@ export const AuditLogsDetailDrawer = (props) => {
 									: ""}
 							</span>
 						</div>
-						<span
-							className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
+						<Badge
+							variant={
 								isSuccessStatus(logDetails.status)
-									? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-									: "bg-destructive/10 text-destructive"
-							}`}
+									? "success"
+									: "destructive"
+							}
+							className="shrink-0"
 						>
 							{isSuccessStatus(logDetails.status) ? (
-								<CheckCircleIcon className="h-3.5 w-3.5" />
+								<CheckCircleIcon />
 							) : (
-								<Cancel className="h-3.5 w-3.5" />
+								<Cancel />
 							)}
 							{isSuccessStatus(logDetails.status)
 								? t("common.success")
 								: t("common.failed")}
-						</span>
+						</Badge>
 					</div>
 
 					{/* Metrics, user, timing */}

@@ -2,27 +2,22 @@ import { Blocks, SlidersHorizontal } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState } from "react";
 import { runPixel } from "@semoss/sdk/react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	H3,
-	Popover,
-	PopoverTrigger,
-	Separator,
-	Skeleton,
-	Tabs,
-	TabsList,
-	TabsTrigger,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Popover, PopoverTrigger } from "@semoss/ui/popover";
+import { Separator } from "@semoss/ui/separator";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H3 } from "@semoss/ui/typography";
 import { AddBlocksMenuCard } from "@/components/designer";
 import { AddClientBlockModal } from "@/components/designer/add-client-block-modal";
 import { Panel } from "@/components/workspace";
@@ -87,7 +82,7 @@ export const BlocksMenuPanel = observer((props: AddBlocksMenuProps) => {
 		await runPixel("GetClientBlocks()").then((res) => {
 			const { pixelReturn, errors } = res;
 			if (errors.length) {
-				toast.error(errors.join(""));
+				toast.add({ title: errors.join(""), type: "error" });
 				setLoading(false);
 			} else {
 				const { output } = pixelReturn[0];
@@ -109,9 +104,15 @@ export const BlocksMenuPanel = observer((props: AddBlocksMenuProps) => {
 		).then((res) => {
 			const { errors } = res;
 			if (errors.length || !res.pixelReturn[0].output) {
-				toast.error(errors.join("") ?? "Error deleting block");
+				toast.add({
+					title: errors.join("") ?? "Error deleting block",
+					type: "error",
+				});
 			} else {
-				toast.success("Block deleted successfully");
+				toast.add({
+					title: "Block deleted successfully",
+					type: "success",
+				});
 			}
 		});
 		setDeleteDialogOpen(false);
@@ -268,30 +269,34 @@ export const BlocksMenuPanel = observer((props: AddBlocksMenuProps) => {
 								open={filterMenuOpen}
 								onOpenChange={setFilterMenuOpen}
 							>
-								<Tooltip disableHoverableContent={false}>
-									<TooltipTrigger asChild>
-										<PopoverTrigger asChild>
-											<Button
-												type="button"
-												variant="ghost"
-												size="icon-sm"
-												aria-label="Filter blocks"
-											>
-												<Badge
-													variant={
-														anyEnabledFilter
-															? "default"
-															: "outline"
-													}
-													className="p-0.5"
-												>
-													<SlidersHorizontal
-														className="size-4"
-														aria-hidden="true"
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<PopoverTrigger
+												render={
+													<Button
+														type="button"
+														variant="ghost"
+														size="icon-sm"
+														aria-label="Filter blocks"
 													/>
-												</Badge>
-											</Button>
-										</PopoverTrigger>
+												}
+											/>
+										}
+									>
+										<Badge
+											variant={
+												anyEnabledFilter
+													? "default"
+													: "outline"
+											}
+											className="p-0.5"
+										>
+											<SlidersHorizontal
+												className="size-4"
+												aria-hidden="true"
+											/>
+										</Badge>
 									</TooltipTrigger>
 									<TooltipContent>
 										Filter blocks
@@ -318,10 +323,10 @@ export const BlocksMenuPanel = observer((props: AddBlocksMenuProps) => {
 						<TabsList className="grid w-full grid-cols-2 gap-0.5">
 							<TabsTrigger
 								value="SYSTEM"
-								className="w-full min-w-0 max-w-full flex-none px-1 text-xs"
+								className="w-full max-w-full min-w-0 flex-none px-1 text-xs"
 							>
 								<span
-									className="block w-full overflow-hidden text-ellipsis whitespace-nowrap text-center"
+									className="block w-full overflow-hidden text-center text-ellipsis whitespace-nowrap"
 									title="System Blocks"
 								>
 									System Blocks
@@ -329,10 +334,10 @@ export const BlocksMenuPanel = observer((props: AddBlocksMenuProps) => {
 							</TabsTrigger>
 							<TabsTrigger
 								value="COMMUNITY"
-								className="w-full min-w-0 max-w-full flex-none px-1 text-xs"
+								className="w-full max-w-full min-w-0 flex-none px-1 text-xs"
 							>
 								<span
-									className="block w-full overflow-hidden text-ellipsis whitespace-nowrap text-center"
+									className="block w-full overflow-hidden text-center text-ellipsis whitespace-nowrap"
 									title="Community Blocks"
 								>
 									Community Blocks
@@ -364,7 +369,7 @@ export const BlocksMenuPanel = observer((props: AddBlocksMenuProps) => {
 								</div>
 							)}
 							<div className="px-2 pt-2 pb-1.5">
-								<H3 className="font-bold text-foreground text-xs leading-4">
+								<H3 className="text-foreground text-xs leading-4 font-semibold">
 									{sectionItems[0].section ?? defaultSection}
 								</H3>
 							</div>
@@ -423,7 +428,7 @@ export const BlocksMenuPanel = observer((props: AddBlocksMenuProps) => {
 			>
 				<DialogContent aria-describedby={undefined}>
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Delete Selected Block?
 						</DialogTitle>
 					</DialogHeader>

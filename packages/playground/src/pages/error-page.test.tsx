@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { SidebarProvider, ThemeProvider } from "@semoss/ui/next";
-import { withPlaygroundDefaults } from "@/stores/root/playground-theme";
+import { DEFAULT_PLATFORM_THEME } from "@semoss/shared";
+import { ThemeProvider } from "@semoss/ui/theme-provider";
 import { AuthenticatedLayout } from "./authenticated-layout";
 import { ErrorPage } from "./error-page";
 
@@ -25,12 +25,13 @@ vi.mock("@semoss/sdk/react", () => ({
 		retry: mocks.session.refresh,
 	}),
 }));
-vi.mock("@/hooks/use-playground-theme", () => ({
-	usePlaygroundTheme: () => mocks.theme,
+vi.mock("@semoss/shared", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/shared")>()),
+	usePlatformTheme: () => mocks.theme,
 }));
 
 beforeEach(() => {
-	mocks.theme = withPlaygroundDefaults(null);
+	mocks.theme = DEFAULT_PLATFORM_THEME.playground;
 	mocks.session.status = "ERROR";
 	mocks.session.refresh.mockResolvedValue(undefined);
 	vi.stubGlobal(
@@ -123,25 +124,24 @@ test("renders the root route error boundary with home and refresh", async () => 
 });
 
 test.each(["light", "dark"] as const)(
-	"preserves custom %s branding and sidebar navigation for inner errors",
+	"shows the theme's %s illustration for inner errors, leaving navigation to the app bar",
 	async (theme) => {
-		const defaults = withPlaygroundDefaults(null);
+		const defaults = DEFAULT_PLATFORM_THEME.playground;
+		// the hook picks the mode's illustration (its own tests cover that); the page shows it
 		mocks.theme = {
 			...defaults,
-			images: {
-				...defaults.images,
-				error: "/error-light.png",
-				errorDark: "/error-dark.png",
+			background: {
+				...defaults.background,
+				illustrations: {
+					...defaults.background.illustrations,
+					error: `/error-${theme}.png`,
+				},
 			},
 		};
 		const router = createMemoryRouter([
 			{
 				path: "/",
-				element: (
-					<SidebarProvider>
-						<ErrorPage isInnerComponent />
-					</SidebarProvider>
-				),
+				element: <ErrorPage isInnerComponent />,
 			},
 		]);
 		render(
@@ -153,8 +153,9 @@ test.each(["light", "dark"] as const)(
 			"src",
 			`/error-${theme}.png`,
 		);
+		// the app bar's menu button opens the navigation, so the page has no toggle of its own
 		expect(
-			screen.getByRole("button", { name: "Toggle Sidebar" }),
-		).toBeVisible();
+			screen.queryByRole("button", { name: "Toggle Sidebar" }),
+		).toBeNull();
 	},
 );

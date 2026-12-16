@@ -13,19 +13,17 @@ import {
 	useBlocks,
 	type Variable,
 } from "@semoss/renderer";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
-	cn,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { cn } from "@semoss/ui/utils";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { BaseSettingSection } from "../BaseSettingSection";
 
@@ -274,28 +272,30 @@ export const QuerySelectionSettings = observer(
 		return (
 			<BaseSettingSection label={label} htmlFor={controlId}>
 				<Popover open={open} onOpenChange={setOpen}>
-					<PopoverTrigger asChild>
-						<Button
-							id={controlId}
-							type="button"
-							variant="outline"
-							role="combobox"
-							aria-expanded={open}
-							className="w-full justify-between font-normal"
-						>
-							<span className="truncate text-left">
-								{value
-									? (optionMap[value]?.display ?? value)
-									: "Select option..."}
-							</span>
-							<ChevronsUpDown
-								className="ml-2 size-4 shrink-0 opacity-50"
-								aria-hidden="true"
+					<PopoverTrigger
+						render={
+							<Button
+								id={controlId}
+								type="button"
+								variant="outline"
+								role="combobox"
+								aria-expanded={open}
+								className="w-full justify-between font-normal"
 							/>
-						</Button>
+						}
+					>
+						<span className="truncate text-left">
+							{value
+								? (optionMap[value]?.display ?? value)
+								: "Select option..."}
+						</span>
+						<ChevronsUpDown
+							className="ml-2 size-4 shrink-0 opacity-50"
+							aria-hidden="true"
+						/>
 					</PopoverTrigger>
 					<PopoverContent
-						className="w-[var(--radix-popover-trigger-width)] p-0"
+						className="w-(--anchor-width) p-0"
 						align="start"
 					>
 						<Command

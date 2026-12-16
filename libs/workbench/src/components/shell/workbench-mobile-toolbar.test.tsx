@@ -1,14 +1,14 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { TooltipProvider } from "@semoss/ui/next";
+import { TooltipProvider } from "@semoss/ui/tooltip";
 import { WorkbenchProvider } from "../../contexts/workbench.context";
 import { createWorkbenchStore } from "../../stores/workbench.store";
 import type { WorkbenchLayout } from "../../types";
 import { Workbench } from "./workbench";
 
 let isMobile = true;
-vi.mock("@semoss/ui/next", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/ui/next")>()),
+vi.mock("@semoss/ui/hooks/use-mobile", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/ui/hooks/use-mobile")>()),
 	useIsMobile: () => isMobile,
 }));
 const snapshot: WorkbenchLayout = {
@@ -24,6 +24,8 @@ const snapshot: WorkbenchLayout = {
 };
 beforeEach(() => {
 	isMobile = true;
+	// jsdom has no Web Animations; the Base UI scroll area reads it on a timer.
+	Element.prototype.getAnimations = () => [];
 	vi.stubGlobal(
 		"ResizeObserver",
 		class {

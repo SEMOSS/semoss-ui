@@ -1,24 +1,19 @@
 import type { RefObject } from "react";
 import { getCatalogImageValidationError } from "@semoss/sdk";
 import { useInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Form,
-	FormInput,
-	Spinner,
-	toast,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Form, FormInput, useForm, z, zodResolver } from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { personPhotoUrl } from "@/features/collaboration/api/person-photo";
 import { mapMainTwin } from "@/features/collaboration/live/live-state";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
@@ -100,29 +95,23 @@ export function MainTwinEdit({ returnFocusRef, onClose }: MainTwinEditProps) {
 		}
 		const mainTwin = mapMainTwin(saved, twin.agentId);
 		if (mainTwin) dispatch({ type: "main-twin.server", mainTwin });
-		toast.success("Digital Twin saved");
+		toast.add({ type: "success", title: "Digital Twin saved" });
 		onClose();
 	};
 
 	return (
 		<Dialog
 			open
-			onOpenChange={(isOpen) => {
+			onOpenChange={(isOpen, details) => {
+				// a stray click would throw away a chosen file and the options made for it
+				if (details.reason === "outside-press") return;
 				if (!isOpen && !isSubmitting) onClose();
 			}}
 		>
 			<DialogContent
 				showCloseButton={!isSubmitting}
 				// opened without a trigger, so the dialog knows of nothing to go back to
-				onCloseAutoFocus={(event) => {
-					event.preventDefault();
-					returnFocusRef.current?.focus();
-				}}
-				onEscapeKeyDown={(event) => {
-					if (isSubmitting) event.preventDefault();
-				}}
-				// a stray click would throw away a chosen file and the options made for it
-				onInteractOutside={(event) => event.preventDefault()}
+				finalFocus={returnFocusRef}
 			>
 				<DialogHeader>
 					<DialogTitle>Name and Picture</DialogTitle>
@@ -165,7 +154,7 @@ export function MainTwinEdit({ returnFocusRef, onClose }: MainTwinEditProps) {
 									Use My Microsoft Photo
 								</Button>
 								{/* always there, so a screen reader hears the change */}
-								<output className="min-w-0 text-muted-foreground text-sm">
+								<output className="text-muted-foreground min-w-0 text-sm">
 									{usePhoto && !hasNewImage
 										? "Your Microsoft photo is used once you save."
 										: ""}

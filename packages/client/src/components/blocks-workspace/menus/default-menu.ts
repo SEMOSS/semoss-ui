@@ -1,5 +1,5 @@
 import type { BlockJSON } from "@semoss/renderer";
-import { lightTheme } from "@semoss/ui/next";
+import { lightTheme } from "@semoss/ui/theme";
 import * as BLOCK_IMAGES from "@/assets/blocks";
 import type { DesignerMenuItem } from "./menu-types";
 

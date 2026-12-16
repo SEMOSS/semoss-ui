@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	linkServedModelEngine,
@@ -140,29 +140,32 @@ export function useServedModelEngines(): ServedModelEnginesResult {
 				servedModel,
 				engine.engineId,
 			);
-			toast.success(
-				result.changed
+			toast.add({
+				type: "success",
+				title: result.changed
 					? `Linked ${engine.engineName} to ${servedModel}.`
 					: `${engine.engineName} was already linked to ${servedModel}.`,
-			);
+			});
 		});
 
 	const unlink = (engine: ServedModelEngineLink): Promise<void> =>
 		track(engine.engineId, async () => {
 			try {
 				const result = await unlinkServedModelEngine(engine.engineId);
-				toast.success(
-					result.changed
+				toast.add({
+					type: "success",
+					title: result.changed
 						? `Unlinked ${engine.engineName} from ${result.unlinkedFrom ?? engine.servedModel}.`
 						: `${engine.engineName} was not linked.`,
-				);
+				});
 			} catch (cause: unknown) {
-				toast.error(
-					getErrorMessage(
+				toast.add({
+					type: "error",
+					title: getErrorMessage(
 						cause,
 						`${engine.engineName} could not be unlinked.`,
 					),
-				);
+				});
 			}
 		});
 

@@ -1,4 +1,4 @@
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 
 interface NoDetailsEmptyStateProps
 	extends React.HTMLAttributes<HTMLDivElement> {
@@ -59,7 +59,6 @@ export const NoDetailsEmptyState = ({
 					width="140"
 					height="180"
 					rx="10"
-					strokeWidth="1.5"
 					className="fill-card stroke-muted-foreground/30"
 				/>
 				<rect
@@ -108,7 +107,6 @@ export const NoDetailsEmptyState = ({
 					cx="392"
 					cy="256"
 					r="30"
-					strokeWidth="1.5"
 					className="fill-primary/15 stroke-primary"
 				/>
 				<path
@@ -140,8 +138,8 @@ export const NoDetailsEmptyState = ({
 			</svg>
 
 			<div className="space-y-1">
-				<p className="font-medium text-foreground text-lg">{title}</p>
-				<p className="max-w-md text-muted-foreground text-sm">
+				<p className="text-foreground text-lg font-medium">{title}</p>
+				<p className="text-muted-foreground max-w-md text-sm">
 					{description}
 				</p>
 			</div>

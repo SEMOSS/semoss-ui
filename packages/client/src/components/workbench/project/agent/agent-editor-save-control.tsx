@@ -1,6 +1,6 @@
 import { SaveIcon } from "lucide-react";
 import type { FC } from "react";
-import { Spinner } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
 import type {
 	WorkbenchPanelParams,
 	WorkbenchPanelProps,

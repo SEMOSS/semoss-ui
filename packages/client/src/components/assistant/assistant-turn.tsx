@@ -11,17 +11,16 @@ import {
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { isRequestUserInputAction } from "@semoss/sdk";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/collapsible";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { cn } from "@semoss/ui/utils";
 import { AssistantToolActivity } from "@/features/assistant-tools/assistant-tool-activity";
 import {
 	getAssistantToolResource,
@@ -88,6 +87,7 @@ const AttachmentChips = ({ attachments }: AttachmentChipsProps) => {
 		<div className="mb-2 flex flex-wrap justify-end gap-1">
 			{attachments.map((attachment, index) => (
 				<span
+					// biome-ignore lint/suspicious/noArrayIndexKey: attachments have no id and can repeat, so the position is part of the key
 					key={`${attachment.fileLocation ?? attachment.fileName}-${index}`}
 					className="border-border bg-background/70 inline-flex max-w-full items-center gap-1 rounded-sm border px-2 py-1 text-xs"
 					title={attachment.fileName}
@@ -567,9 +567,9 @@ const RunFailureDetails = ({ run }: RunFailureDetailsProps) => {
 		].join("\n");
 		try {
 			await navigator.clipboard.writeText(text);
-			toast.success("Run details copied.");
+			toast.add({ type: "success", title: "Run details copied." });
 		} catch {
-			toast.error("Unable to copy run details.");
+			toast.add({ type: "error", title: "Unable to copy run details." });
 		}
 	};
 

@@ -1,23 +1,21 @@
-import { CheckIcon, ChevronDown } from "lucide-react";
+import { CheckIcon } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSessionIteratorPixel } from "@semoss/sdk/react";
 import {
-	Button,
-	Command,
-	CommandEmpty,
-	CommandGroup,
-	CommandInput,
-	CommandItem,
-	CommandList,
-	cn,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	Spinner,
-	useDebouncedValue,
-	useInfiniteScroll,
-} from "@semoss/ui/next";
+	Combobox,
+	ComboboxContent,
+	ComboboxEmpty,
+	ComboboxInput,
+	ComboboxItem,
+	ComboboxList,
+	ComboboxSelectTrigger,
+} from "@semoss/ui/combobox";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
+import type { PopoverContent } from "@semoss/ui/popover";
+import { Spinner } from "@semoss/ui/spinner";
+import { cn } from "@semoss/ui/utils";
 import type { Project } from "../../types";
 import { AppCatalogAvatar } from "../app-catalog-avatar";
 
@@ -84,7 +82,21 @@ export interface ProjectSelectProps {
 		label: string;
 		/** Called when the choice is picked. */
 		onSelect: () => void;
+		/** Whether it is the chosen one; defaults to `value` being empty. */
+		selected?: boolean;
 	};
+	/**
+	 * Further choices that are not a project, listed after the none option
+	 * (such as "Default Agent"), each marked while `selected`.
+	 */
+	extraOptions?: {
+		/** The choice's label. */
+		label: string;
+		/** Whether it is the chosen one. */
+		selected: boolean;
+		/** Called when the choice is picked. */
+		onSelect: () => void;
+	}[];
 }
 
 /**
@@ -115,6 +127,7 @@ export const ProjectSelect = ({
 	showProjectImage = false,
 	modal = false,
 	noneOption,
+	extraOptions,
 	selectedIds,
 }: ProjectSelectProps) => {
 	const [open, setOpen] = useState(false);
@@ -173,154 +186,176 @@ export const ProjectSelect = ({
 		[setScroll],
 	);
 
+	const toLabel = (project: Project) =>
+		project.project_display_name || project.project_name || "";
+	// the picked project may not be in the loaded page, so it is stood in for by its id and name
+	const toStub = (projectId: string): Project =>
+		getProjects.data.find((p) => p.project_id === projectId) ??
+		({
+			project_id: projectId,
+			project_display_name: name,
+			project_name: name,
+		} as Project);
+	const selectedValue = selectedIds
+		? selectedIds.map(toStub)
+		: value
+			? toStub(value)
+			: null;
+
+	const handleValueChange = (next: Project | Project[] | null) => {
+		if (selectedIds) {
+			// several picks: the one added or taken off is the one handed on
+			const nextIds = (next as Project[]).map((p) => p.project_id);
+			const changed = [
+				...nextIds.filter((i) => !selectedIds.includes(i)),
+				...selectedIds.filter((i) => !nextIds.includes(i)),
+			][0];
+			const project = (next as Project[]).find(
+				(p) => p.project_id === changed,
+			);
+			onChange(project ?? toStub(changed));
+			return;
+		}
+		if (next) {
+			onChange(next as Project);
+		}
+	};
+
+	const options = debouncedSearch
+		? []
+		: [
+				...(noneOption
+					? [
+							{
+								...noneOption,
+								selected: noneOption.selected ?? !value,
+							},
+						]
+					: []),
+				...(extraOptions ?? []),
+			];
+
 	return (
-		<Popover open={open && !disabled} onOpenChange={setOpen} modal={modal}>
-			<PopoverTrigger asChild>
-				<Button
-					ref={ref}
-					id={id}
-					aria-describedby={ariaDescribedBy}
-					aria-invalid={ariaInvalid}
-					variant="outline"
-					role="combobox"
-					aria-expanded={open}
-					disabled={disabled}
-					className={cn(
-						"border-input w-full min-w-0 justify-start overflow-hidden bg-transparent px-3 py-2",
-						className,
-					)}
-				>
-					<div className="flex w-full min-w-0 items-center gap-2 overflow-hidden">
-						{showProjectImage && value ? (
-							<AppCatalogAvatar
-								projectId={value}
-								name={name}
-								className="size-5 shrink-0 rounded text-xs"
-							/>
-						) : null}
-						<span className="min-w-0 truncate">
-							{name || (!value && noneOption?.label) || "Select"}
-						</span>
-						<ChevronDown className="ms-auto inline-block! size-4 shrink-0 opacity-70" />
-					</div>
-				</Button>
-			</PopoverTrigger>
-			<PopoverContent
-				{...popoverContentProps}
+		<Combobox<Project, boolean>
+			multiple={!!selectedIds}
+			value={selectedValue as never}
+			onValueChange={handleValueChange as never}
+			open={open && !disabled}
+			onOpenChange={(next, details) => {
+				// a multi pick keeps the list open
+				if (!next && selectedIds && details.reason === "item-press") {
+					return;
+				}
+				setOpen(next);
+			}}
+			inputValue={search}
+			onInputValueChange={(text, details) => {
+				if (details.reason === "input-change") setSearch(text);
+			}}
+			// the pixel searches, so Combobox does no filtering; the listed projects are the items so
+			// the popup knows when it is empty
+			items={getProjects.data}
+			filter={null}
+			autoComplete="none"
+			itemToStringLabel={toLabel}
+			isItemEqualToValue={(a, b) => a.project_id === b.project_id}
+			modal={modal}
+		>
+			<ComboboxSelectTrigger
+				ref={ref}
+				id={id}
+				type="button"
+				role="combobox"
+				aria-describedby={ariaDescribedBy}
+				aria-invalid={ariaInvalid}
+				disabled={disabled}
+				className={cn("w-full min-w-0 overflow-hidden", className)}
+			>
+				<div className="flex w-full min-w-0 items-center gap-2 overflow-hidden">
+					{showProjectImage && value ? (
+						<AppCatalogAvatar
+							projectId={value}
+							name={name}
+							className="size-5 shrink-0 rounded text-xs"
+						/>
+					) : null}
+					<span className="min-w-0 truncate">
+						{name || (!value && noneOption?.label) || "Select"}
+					</span>
+				</div>
+			</ComboboxSelectTrigger>
+			<ComboboxContent
+				align={popoverContentProps.align}
+				side={popoverContentProps.side}
 				className={cn(
-					"w-[var(--radix-popover-trigger-width)] max-w-[var(--radix-popover-trigger-width)] min-w-64 p-0",
+					"w-[var(--anchor-width)] max-w-[var(--anchor-width)] min-w-64",
 					popoverContentProps.className,
 				)}
 			>
-				<Command shouldFilter={false}>
-					<CommandInput
-						placeholder="Search"
-						value={search}
-						onValueChange={setSearch}
-					/>
-					<CommandList ref={listRef}>
-						<CommandEmpty>
-							{getProjects.isLoading &&
-							getProjects.data.length === 0 ? (
-								<div className="flex items-center justify-center py-4">
-									<Spinner />
-								</div>
-							) : (
-								"Not Found"
-							)}
-						</CommandEmpty>
-						<CommandGroup>
-							{noneOption && !debouncedSearch ? (
-								<CommandItem
-									value="__none__"
-									onSelect={() => {
-										noneOption.onSelect();
-										setOpen(false);
-									}}
-									className={cn(
-										!value &&
-											"bg-primary/10 data-[selected=true]:bg-primary/15",
-									)}
-								>
-									<span className="flex-1 truncate">
-										{noneOption.label}
+				<ComboboxInput placeholder="Search" showTrigger={false} />
+				<ComboboxList ref={listRef}>
+					<ComboboxEmpty>
+						{getProjects.isLoading &&
+						getProjects.data.length === 0 ? (
+							<Spinner />
+						) : (
+							"Not Found"
+						)}
+					</ComboboxEmpty>
+					{options.map((option) => (
+						<ComboboxItem
+							key={option.label}
+							value={`__option__${option.label}`}
+							onClick={() => {
+								option.onSelect();
+								setOpen(false);
+							}}
+						>
+							<span className="flex-1 truncate">
+								{option.label}
+							</span>
+							{option.selected ? (
+								<span className="pointer-events-none absolute end-2 flex size-4 items-center justify-center">
+									<CheckIcon
+										aria-hidden="true"
+										className="text-foreground size-4"
+									/>
+								</span>
+							) : null}
+						</ComboboxItem>
+					))}
+					{getProjects.data.map((project) => (
+						<ComboboxItem key={project.project_id} value={project}>
+							{showProjectImage ? (
+								<AppCatalogAvatar
+									projectId={project.project_id}
+									name={toLabel(project)}
+									className="size-6 shrink-0 rounded-md text-xs"
+								/>
+							) : null}
+							<div className="flex flex-1 flex-col truncate">
+								<span className="truncate">
+									{toLabel(project)}
+								</span>
+								{showProjectId ? (
+									<span className="text-muted-foreground truncate text-xs">
+										id: {project.project_id}
 									</span>
-									{!value ? (
-										<CheckIcon
-											aria-hidden="true"
-											className="text-primary ms-2 size-4 shrink-0"
-											strokeWidth={3}
-										/>
-									) : null}
-								</CommandItem>
-							) : null}
-							{getProjects.data.map((project) => {
-								const displayName =
-									project.project_display_name ||
-									project.project_name;
-								const isPicked = selectedIds
-									? selectedIds.includes(project.project_id)
-									: value === project.project_id;
-								return (
-									<CommandItem
-										key={project.project_id}
-										value={project.project_id}
-										onSelect={() => {
-											onChange(project);
-											if (!selectedIds) {
-												setOpen(false);
-											}
-										}}
-										className={cn(
-											isPicked &&
-												"bg-primary/10 data-[selected=true]:bg-primary/15",
-										)}
-									>
-										{showProjectImage ? (
-											<AppCatalogAvatar
-												projectId={project.project_id}
-												name={displayName}
-												className="me-2 size-6 shrink-0 rounded-md text-xs"
-											/>
-										) : null}
-										<div className="flex flex-1 flex-col truncate">
-											<span className="truncate">
-												{displayName}
-											</span>
-											{showProjectId ? (
-												<span className="text-muted-foreground truncate text-xs">
-													id: {project.project_id}
-												</span>
-											) : project.description ? (
-												<span className="text-muted-foreground truncate text-xs">
-													{project.description}
-												</span>
-											) : null}
-										</div>
-										{isPicked ? (
-											<CheckIcon
-												className="text-primary ms-2 size-4 shrink-0"
-												strokeWidth={3}
-											/>
-										) : null}
-										{selectedIds && isPicked ? (
-											<span className="sr-only">
-												, picked
-											</span>
-										) : null}
-									</CommandItem>
-								);
-							})}
-							{getProjects.isLoading &&
-							getProjects.data.length > 0 ? (
-								<div className="flex items-center justify-center py-2">
-									<Spinner className="size-4" />
-								</div>
-							) : null}
-						</CommandGroup>
-					</CommandList>
-				</Command>
-			</PopoverContent>
-		</Popover>
+								) : project.description ? (
+									<span className="text-muted-foreground truncate text-xs">
+										{project.description}
+									</span>
+								) : null}
+							</div>
+						</ComboboxItem>
+					))}
+					{getProjects.isLoading && getProjects.data.length > 0 ? (
+						<div className="flex items-center justify-center py-2">
+							<Spinner className="size-4" />
+						</div>
+					) : null}
+				</ComboboxList>
+			</ComboboxContent>
+		</Combobox>
 	);
 };

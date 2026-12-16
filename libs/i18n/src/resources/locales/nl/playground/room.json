@@ -141,7 +141,6 @@
 		"chat": "Chat",
 		"workspace": "Werkruimte",
 		"toolsLocked": "Tools kunnen niet worden gewijzigd terwijl een antwoord wordt gemaakt.",
-		"toolsHint": "Selecties gelden voor je volgende bericht.",
 		"moreActions": "Meer acties",
 		"prompts": "Prompts",
 		"removeFile": "{{name}} verwijderen",

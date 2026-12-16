@@ -3,11 +3,8 @@ import type { InsightActions } from "@/lib/pixel";
 import type { TopicChange } from "./live-sync";
 import { offerTopicUndo, undoTopicChange } from "./topic-undo";
 
-const toasts = vi.hoisted(() => ({
-	success: vi.fn(),
-	error: vi.fn(),
-}));
-vi.mock("@semoss/ui/next", async (importOriginal) => ({
+const toasts = vi.hoisted(() => ({ add: vi.fn() }));
+vi.mock("@semoss/ui/toast", async (importOriginal) => ({
 	...(await importOriginal<object>()),
 	toast: toasts,
 }));
@@ -37,7 +34,10 @@ it("undo sends the saved change id, then reads the data again", async () => {
 		'BrainUndoTopicChange(changeId=["change-9"]);',
 	);
 	expect(reload).toHaveBeenCalledOnce();
-	expect(toasts.success).toHaveBeenCalledWith("Pricing is back.");
+	expect(toasts.add).toHaveBeenCalledWith({
+		type: "success",
+		title: "Pricing is back.",
+	});
 });
 
 it("an undo the server refuses says why and does not reload", async () => {
@@ -48,17 +48,18 @@ it("an undo the server refuses says why and does not reload", async () => {
 	const reload = vi.fn(async () => {});
 	await undoTopicChange(actions, change, reload);
 	expect(reload).not.toHaveBeenCalled();
-	expect(toasts.error).toHaveBeenCalledWith(
-		"Could not undo: Change already undone",
-	);
+	expect(toasts.add).toHaveBeenCalledWith({
+		type: "error",
+		title: "Could not undo: Change already undone",
+	});
 });
 
 it("the saved notice carries an Undo that replaces the dialog's toast", () => {
 	const undo = vi.fn();
 	offerTopicUndo({ ...change, kind: "merge", intoName: "Sales" }, undo);
-	const [message, options] = toasts.success.mock.calls[0] ?? [];
-	expect(message).toBe("Merged Pricing into Sales.");
+	const [options] = toasts.add.mock.calls[0] ?? [];
+	expect(options.title).toBe("Merged Pricing into Sales.");
 	expect(options.id).toBe("topic-change-t-1");
-	options.action.onClick();
+	options.actionProps.onClick();
 	expect(undo).toHaveBeenCalledOnce();
 });

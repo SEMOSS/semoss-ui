@@ -9,7 +9,7 @@ export {
 	useBlock,
 	useBlocks,
 	useBlocksPixel,
-	useTypeWriter,
 	useFrame,
 	useFrameHeaders,
+	useTypeWriter,
 };

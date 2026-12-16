@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from "react";
 import type { ScheduledJob } from "@semoss/sdk";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/next";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import {
 	formatDateToRelative,
 	formatLocalDateTime,
@@ -88,14 +88,16 @@ export const JobLastRun = ({
 	}
 	return (
 		<Tooltip>
-			<TooltipTrigger asChild>
-				{/* a button, so the tooltip opens from the keyboard too */}
-				<button
-					type="button"
-					className="focus-visible:ring-ring flex min-w-0 cursor-default flex-col items-start gap-0.5 rounded-sm text-left focus-visible:ring-2 focus-visible:outline-none"
-				>
-					{content}
-				</button>
+			{/* a button, so the tooltip opens from the keyboard too */}
+			<TooltipTrigger
+				render={
+					<button
+						type="button"
+						className="focus-visible:ring-ring flex min-w-0 cursor-default flex-col items-start gap-0.5 rounded-sm text-left focus-visible:ring-2 focus-visible:outline-none"
+					/>
+				}
+			>
+				{content}
 			</TooltipTrigger>
 			<TooltipContent className="max-w-xs break-words whitespace-pre-wrap">
 				{hidden}

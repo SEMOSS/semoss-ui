@@ -1,7 +1,7 @@
 import { Settings2Icon } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { useContext } from "react";
-import { ScrollArea } from "@semoss/ui/next";
+import { ScrollArea } from "@semoss/ui/scroll-area";
 import type { WorkbenchPanelConfig } from "@semoss/workbench";
 import { useRoom } from "@/contexts/room.context";
 import { RoomToolsConnectorsSection } from "@/features/chat-tools/components/room-tools-connectors-section";

@@ -8,15 +8,13 @@ import {
 	Mail,
 } from "lucide-react";
 import { useContext, useId, useMemo, useRef, useState } from "react";
-import {
-	Button,
-	Collapsible,
-	CollapsibleContent,
-	cn,
-	Muted,
-	Spinner,
-	useIsMobile,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Collapsible, CollapsibleContent } from "@semoss/ui/collapsible";
+import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
+import { Spinner } from "@semoss/ui/spinner";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { asString } from "@semoss/utility";
 import { OutlookIcon, TeamsIcon } from "@/components/common/app-icons";
 import {
@@ -350,9 +348,9 @@ function GenericToolCallCard({
 			}
 			data-tool-id={tool.id}
 			className={cn(
-				"group/tool min-w-0 rounded-xl border border-border/60 transition-colors duration-150 motion-reduce:transition-none",
-				roomEmail ? "bg-background" : "bg-muted/20",
-				isActive && "border-primary/50 bg-background",
+				surfaceVariants({ material: "card" }),
+				"group/tool min-w-0 rounded-2xl transition-colors duration-150 motion-reduce:transition-none",
+				isActive && "border-primary/50",
 			)}
 		>
 			<div className="flex min-h-10 items-center gap-1 pe-1">
@@ -362,7 +360,7 @@ function GenericToolCallCard({
 						data-preserve-reading-position
 						type="button"
 						variant="ghost"
-						className="h-auto min-h-10 min-w-0 flex-1 justify-start gap-2 whitespace-normal rounded-xl px-3 py-2 text-start"
+						className="h-auto min-h-10 min-w-0 flex-1 justify-start gap-2.5 rounded-xl px-3 py-2.5 text-start whitespace-normal"
 						onClick={() => {
 							if (sendDraft && roomEmail) {
 								roomEmail.openDraft(sendDraft.seed.id);
@@ -405,20 +403,17 @@ function GenericToolCallCard({
 							: {})}
 					>
 						<span
+							// a 32px tile in a chart tint, which the tool's state turns to its status colour
 							className={cn(
-								"flex size-4 shrink-0 items-center justify-center",
+								"bg-chart-2/15 flex size-8 shrink-0 items-center justify-center rounded-xl",
 								details.iconClassName,
-								roomEmail && "size-8 rounded-lg bg-muted",
-								roomEmail &&
-									tool.status === "COMPLETED" &&
+								tool.status === "COMPLETED" &&
 									!isDraftUnavailable &&
 									!isDraftPreparing &&
 									"bg-success/10 text-success",
-								roomEmail &&
-									isDraftUnavailable &&
+								isDraftUnavailable &&
 									"bg-destructive/10 text-destructive",
-								roomEmail &&
-									tool.status === "INPUT_REQUIRED" &&
+								tool.status === "INPUT_REQUIRED" &&
 									"bg-warning/10 text-warning",
 							)}
 						>
@@ -432,7 +427,7 @@ function GenericToolCallCard({
 							)}
 						</span>
 						<span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1">
-							<Muted className="wrap-anywhere font-medium text-foreground text-sm">
+							<Muted className="text-foreground text-sm font-medium wrap-anywhere">
 								{heading}
 							</Muted>
 							{draftPreview && draftTo && (
@@ -444,9 +439,8 @@ function GenericToolCallCard({
 								id={statusId}
 								role={isRoomCompose ? "status" : undefined}
 								className={cn(
-									"wrap-anywhere text-xs",
-									roomEmail &&
-										tool.status === "COMPLETED" &&
+									"text-xs wrap-anywhere",
+									tool.status === "COMPLETED" &&
 										!isDraftUnavailable &&
 										!isDraftPreparing &&
 										"text-success",
@@ -461,7 +455,7 @@ function GenericToolCallCard({
 						{isEditorDraft ? (
 							<ArrowUpRight
 								aria-hidden="true"
-								className="size-4 shrink-0 text-muted-foreground"
+								className="text-muted-foreground size-4 shrink-0"
 							/>
 						) : shown ? (
 							<Muted className="shrink-0 text-xs">Open</Muted>
@@ -469,7 +463,7 @@ function GenericToolCallCard({
 							<ChevronDown
 								aria-hidden="true"
 								className={cn(
-									"size-4 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none",
+									"text-muted-foreground size-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none",
 									isInline && "rotate-180",
 								)}
 							/>
@@ -511,7 +505,7 @@ function GenericToolCallCard({
 			)}
 			<CollapsibleContent
 				id={detailId}
-				className="overflow-hidden duration-200 ease-out data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:animate-none"
+				className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none"
 			>
 				{approval && isRequest ? (
 					<DelegationRequestApproval tool={tool} action={approval} />

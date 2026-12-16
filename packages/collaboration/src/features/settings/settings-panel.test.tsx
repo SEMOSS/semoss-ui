@@ -13,7 +13,9 @@ import {
 	Outlet,
 	RouterProvider,
 } from "react-router";
-import { ThemeProvider } from "@semoss/ui/next";
+import { type CollaborationTheme, parsePlatformAppTheme } from "@semoss/shared";
+import { SidebarProvider } from "@semoss/ui/sidebar";
+import { ThemeProvider } from "@semoss/ui/theme-provider";
 import { CollaborationSettingsLink } from "@/features/collaboration/components/collaboration-settings-link";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
 import { CollaborationSessionProvider } from "@/features/collaboration/state/collaboration-session.context";
@@ -33,6 +35,19 @@ vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk/react")>()),
 	useInsight: () => insight,
 }));
+// the platform theme is each test's, the defaults until set
+const platformTheme = vi.hoisted(() => ({
+	current: null as CollaborationTheme | null,
+}));
+vi.mock("@semoss/shared", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@semoss/shared")>();
+	return {
+		...actual,
+		usePlatformTheme: () =>
+			platformTheme.current ??
+			actual.DEFAULT_PLATFORM_THEME.collaboration,
+	};
+});
 vi.mock("@/features/collaboration/live/use-style-learning", () => ({
 	useStyleLearning: () => ({
 		isLearning: false,
@@ -51,10 +66,10 @@ const mediaListeners = new Set<(event: { matches: boolean }) => void>();
 
 function SettingsTestShell() {
 	return (
-		<>
-			<CollaborationSettingsLink isCollapsed={false} />
+		<SidebarProvider>
+			<CollaborationSettingsLink />
 			<Outlet />
-		</>
+		</SidebarProvider>
 	);
 }
 
@@ -312,31 +327,23 @@ it("reports failed theme storage without changing the selected theme", async () 
 	expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
 });
 
-it("switches between the calm and standard fonts and keeps the choice", async () => {
-	const user = userEvent.setup();
-	const { unmount } = renderSettings("/settings/appearance");
-	expect(screen.getByRole("radio", { name: "Calm" })).toBeChecked();
-	await user.click(screen.getByRole("radio", { name: "Standard" }));
-	expect(document.documentElement.dataset.typeface).toBe("standard");
-	expect(localStorage.getItem("collaboration.typeface")).toBe("standard");
-	unmount();
-	renderSettings("/settings/appearance");
-	expect(screen.getByRole("radio", { name: "Standard" })).toBeChecked();
-	await user.click(screen.getByRole("radio", { name: "Calm" }));
-	expect(document.documentElement.dataset.typeface).toBe("calm");
-});
-
-it("keeps the current font when it cannot be saved", async () => {
-	const user = userEvent.setup();
-	renderSettings("/settings/appearance");
-	vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-		throw new Error("Storage blocked");
+it("hides Appearance when the platform theme turns dark mode off", () => {
+	platformTheme.current = parsePlatformAppTheme("collaboration", {
+		featureFlags: { enableDarkMode: false },
 	});
-	await user.click(screen.getByRole("radio", { name: "Standard" }));
-	expect(screen.getByRole("alert")).toHaveTextContent(
-		"Your font could not be saved",
-	);
-	expect(screen.getByRole("radio", { name: "Calm" })).toBeChecked();
+	try {
+		renderSettings("/settings/appearance");
+		const nav = screen.getByRole("navigation", { name: "Settings" });
+		expect(
+			within(nav).queryByRole("link", { name: "Appearance" }),
+		).not.toBeInTheDocument();
+		expect(within(nav).getByRole("link", { name: "Data" })).toBeVisible();
+		expect(
+			screen.queryByRole("radio", { name: "Dark" }),
+		).not.toBeInTheDocument();
+	} finally {
+		platformTheme.current = null;
+	}
 });
 
 it("requires reset confirmation, prevents duplicate writes, and allows cancellation before submitting", async () => {
@@ -345,7 +352,9 @@ it("requires reset confirmation, prevents duplicate writes, and allows cancellat
 	await user.click(screen.getByRole("button", { name: "Reset my data" }));
 	expect(resetMyData).not.toHaveBeenCalled();
 	await user.click(screen.getByRole("button", { name: "Cancel" }));
-	expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+	await waitFor(() =>
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+	);
 	expect(screen.getByRole("button", { name: "Reset my data" })).toHaveFocus();
 	await user.click(screen.getByRole("button", { name: "Reset my data" }));
 	let rejectReset: (reason: Error) => void = () => {};

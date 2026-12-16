@@ -1,7 +1,7 @@
 import { type ComponentType, useState } from "react";
 import type { ConnectorViewerProps } from "@semoss/connectors";
 import { FILE_PANEL_EVENTS, type FilesChangedEvent } from "@semoss/panels";
-import { Spinner } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
 import { useWorkbenchEvent, type WorkbenchPanelProps } from "@semoss/workbench";
 import type { ConnectorPanelConfig } from "./room-connectors.types";
 import { useConnectorPanel } from "./use-connector-panel";

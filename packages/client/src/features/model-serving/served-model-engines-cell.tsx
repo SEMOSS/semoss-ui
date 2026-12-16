@@ -1,11 +1,13 @@
 import type { ReactElement } from "react";
 import { Link as RouterLink } from "react-router";
-import { Button, Muted } from "@semoss/ui/next";
+import { buttonVariants } from "@semoss/ui/button";
+import { Muted } from "@semoss/ui/typography";
 import {
 	engineSettingsPath,
 	type ServedModelEngineGroup,
 } from "./use-served-model-engines";
 
+/** Props for {@link ServedModelEnginesCell}. */
 export interface ServedModelEnginesCellProps {
 	/** The model's engines */
 	group: ServedModelEngineGroup;
@@ -31,16 +33,17 @@ export function ServedModelEnginesCell({
 	return (
 		<div className="flex min-w-0 flex-col items-start gap-1">
 			{linked.map((engine) => (
-				<Button
+				<RouterLink
 					key={engine.engineId}
-					asChild
-					variant="link"
-					className="h-auto p-0 text-left text-sm break-words whitespace-normal"
+					to={engineSettingsPath(engine.engineId)}
+					className={buttonVariants({
+						variant: "link",
+						className:
+							"h-auto p-0 text-left text-sm break-words whitespace-normal",
+					})}
 				>
-					<RouterLink to={engineSettingsPath(engine.engineId)}>
-						{engine.engineName}
-					</RouterLink>
-				</Button>
+					{engine.engineName}
+				</RouterLink>
 			))}
 			{unlinked.length > 0 ? (
 				<Muted className="text-xs">

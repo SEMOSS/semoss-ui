@@ -10,7 +10,7 @@ interface RawHtmlProps {
 export const RawHtml = ({ html }: RawHtmlProps) => {
 	return (
 		<div
-			className="[&_a:hover]:opacity-80 [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4"
+			className="[&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:opacity-80"
 			// biome-ignore lint/security/noDangerouslySetInnerHtml: server-controlled terms content
 			dangerouslySetInnerHTML={{ __html: html }}
 		/>

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { I18nBuilder, playgroundResources } from "@semoss/i18n";
 import { copyTextToClipboard } from "@semoss/utility";
 import type { AgentConfiguration } from "@/features/agents/types/agent";
 import type { ConversationMessage } from "../types/message";
@@ -9,6 +10,10 @@ vi.mock("@semoss/utility", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/utility")>()),
 	copyTextToClipboard: vi.fn().mockResolvedValue(undefined),
 }));
+
+beforeAll(async () => {
+	await new I18nBuilder(playgroundResources, { lockToEnglish: true }).ready;
+});
 
 const agent: AgentConfiguration = {
 	name: "Research agent",
@@ -122,7 +127,9 @@ it.each(["chat", "bubbles"] as const)(
 		const { container, rerender } = render(
 			<MessageTimelineEntry {...entry} agent={agent} layout={layout} />,
 		);
-		const thinking = screen.getByRole("button", { name: "Thinking" });
+		const thinking = screen.getByRole("button", {
+			name: "Thinking",
+		});
 		fireEvent.click(thinking);
 		const text = screen.getByText("Second answer");
 		const restored = sources.map((source) => ({
@@ -260,32 +267,42 @@ it.each(["chat", "flat", "bubbles"] as const)(
 	},
 );
 
-it("says under a message that it was sent while the agent worked", () => {
-	const message: ConversationMessage = {
-		id: "steer:steer-1",
-		role: "user",
-		createdAt: sources[0].createdAt,
-		parts: [{ type: "text", text: "Use the 2026 numbers" }],
-		sentWhileWorking: true,
-	};
-	const { rerender } = render(
-		<MessageTimelineEntry message={message} agent={agent} />,
-	);
-	const caption = screen.getByText("Sent while Research agent was working");
-	expect(caption).toBeVisible();
-	expect(
-		screen
-			.getByText("Use the 2026 numbers")
-			.compareDocumentPosition(caption) &
-			Node.DOCUMENT_POSITION_FOLLOWING,
-	).toBeTruthy();
+it.each(["chat", "flat", "bubbles"] as const)(
+	"says under a %s message that it was sent while the agent worked",
+	(layout) => {
+		const message: ConversationMessage = {
+			id: "steer:steer-1",
+			role: "user",
+			createdAt: sources[0].createdAt,
+			parts: [{ type: "text", text: "Use the 2026 numbers" }],
+			sentWhileWorking: true,
+		};
+		const { rerender } = render(
+			<MessageTimelineEntry
+				message={message}
+				agent={agent}
+				layout={layout}
+			/>,
+		);
+		const caption = screen.getByText(
+			"Sent while Research agent was working",
+		);
+		expect(caption).toBeVisible();
+		expect(
+			screen
+				.getByText("Use the 2026 numbers")
+				.compareDocumentPosition(caption) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
 
-	// a message that started its own turn says nothing more
-	rerender(
-		<MessageTimelineEntry
-			message={{ ...message, sentWhileWorking: false }}
-			agent={agent}
-		/>,
-	);
-	expect(screen.queryByText(/Sent while/)).toBeNull();
-});
+		// a message that started its own turn says nothing more
+		rerender(
+			<MessageTimelineEntry
+				message={{ ...message, sentWhileWorking: false }}
+				agent={agent}
+				layout={layout}
+			/>,
+		);
+		expect(screen.queryByText(/Sent while/)).toBeNull();
+	},
+);

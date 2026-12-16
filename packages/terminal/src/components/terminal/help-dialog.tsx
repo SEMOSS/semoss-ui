@@ -6,14 +6,10 @@ import {
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
-	Markdown,
-	MarkdownDocumentTitle,
-	Spinner,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Markdown, MarkdownDocumentTitle } from "@semoss/ui/markdown";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { runPixel } from "../../utility/pixel";
 
 const ENGINE_TYPES = [
@@ -98,6 +94,7 @@ export const HelpDialog = ({ open, onOpenChange }: HelpDialogProps) => {
 	>({});
 
 	// Fetch on first visit to each tab while the dialog is open.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the fetch runs once per tab; the cache it reads must not retrigger it
 	useEffect(() => {
 		if (!open) return;
 		if (usageByType[activeType] !== undefined) return; // cached
@@ -182,7 +179,7 @@ export const HelpDialog = ({ open, onOpenChange }: HelpDialogProps) => {
 								</div>
 							)}
 							{loadingType !== et && errorByType[et] && (
-								<div className="mt-4 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-destructive text-sm">
+								<div className="border-destructive/30 bg-destructive/10 text-destructive mt-4 rounded-md border p-3 text-sm">
 									{errorByType[et]}
 								</div>
 							)}
@@ -281,11 +278,11 @@ const UsagePane = ({
 					: t("help.emptyMessage", { type })}
 			</p>
 			{hasRaw && (
-				<div className="overflow-hidden rounded-md border border-border">
-					<div className="border-border border-b bg-muted px-3 py-1.5 text-muted-foreground text-xs">
+				<div className="border-border overflow-hidden rounded-md border">
+					<div className="border-border bg-muted text-muted-foreground border-b px-3 py-1.5 text-xs">
 						{t("help.rawResponse")}
 					</div>
-					<pre className="overflow-x-auto whitespace-pre-wrap break-all bg-muted/30 p-3 font-mono text-foreground text-xs">
+					<pre className="bg-muted/30 text-foreground overflow-x-auto p-3 font-mono text-xs break-all whitespace-pre-wrap">
 						{safeStringify(fetched.raw)}
 					</pre>
 				</div>

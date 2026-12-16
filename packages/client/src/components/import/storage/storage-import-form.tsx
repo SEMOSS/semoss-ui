@@ -1,38 +1,40 @@
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: TODO
 
-import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useTranslation } from "@semoss/i18n";
 import { useSessionInsight } from "@semoss/sdk/react";
 import {
-	Button,
-	Checkbox,
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-	Field,
-	FieldDescription,
-	FieldLabel,
-	H4,
-	Input,
-	Label,
-	Muted,
-	P,
-	RadioGroup,
-	RadioGroupItem,
+	ImportActions,
+	ImportAdvanced,
+	ImportGrid,
+	ImportGridItem,
+	ImportHeader,
+	ImportSection,
+} from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Separator,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { toast } from "@semoss/ui/toast";
+import { P } from "@semoss/ui/typography";
 import { encodeTextToBase64 } from "@semoss/utility/encoding";
 import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
 import { useNavigate } from "@/hooks/useNavigate";
-import { EngineFormHeader } from "../shared/engine-form-header";
-import { computeVisibility } from "../shared/import-form.utils";
+import {
+	computeVisibility,
+	getImportInitials,
+	isWideImportField,
+} from "../shared/import-form.utils";
 
 interface StorageFormProps {
 	/** The storage type's name, shown as the form's title. */
@@ -66,7 +68,6 @@ export const StorageForm = ({
 	advanced,
 	categoryDescription,
 }: StorageFormProps) => {
-	const [openAdvanced, setOpenAdvanced] = useState(false);
 	const [resolvedFields, setResolvedFields] = useState(fields);
 	const [isValidDatabaseName, setIsValidDatabaseName] =
 		useState<boolean>(false);
@@ -92,6 +93,7 @@ export const StorageForm = ({
 	const watchedFieldRef = useRef({});
 	const { run: runPixel } = useSessionInsight();
 	const navigate = useNavigate();
+	const { t } = useTranslation();
 	const defaultFields = resolvedFields;
 	const advancedFields = advanced;
 	const categoryDescriptions = categoryDescription;
@@ -135,11 +137,17 @@ export const StorageForm = ({
 				operationType = response.pixelReturn[0].operationType;
 
 			if (operationType.indexOf("ERROR") > -1) {
-				toast.error(pixelOutput as unknown as string);
+				toast.add({
+					type: "error",
+					title: pixelOutput as unknown as string,
+				});
 				setLoading(false);
 				return;
 			}
-			toast.success(`Successfully added new storage to catalog`);
+			toast.add({
+				type: "success",
+				title: `Successfully added new storage to catalog`,
+			});
 			navigate(
 				`/storage/${pixelOutput.engine_id || pixelOutput.database_id}`,
 			);
@@ -197,7 +205,7 @@ export const StorageForm = ({
 		const operationType = response.pixelReturn[0].operationType;
 
 		if (operationType.includes("ERROR")) {
-			toast.error(output as string);
+			toast.add({ type: "error", title: output as string });
 			return;
 		}
 
@@ -238,7 +246,7 @@ export const StorageForm = ({
 		const operationType = response.pixelReturn[0].operationType;
 
 		if (operationType.includes("ERROR")) {
-			toast.error(output as string);
+			toast.add({ type: "error", title: output as string });
 			return false;
 		}
 
@@ -434,6 +442,13 @@ export const StorageForm = ({
 									)}
 								</FieldLabel>
 								<Select
+									items={(Array.isArray(val?.options)
+										? val.options
+										: []
+									).map((opt) => ({
+										value: opt.value,
+										label: opt.display,
+									}))}
 									value={field.value}
 									onValueChange={(value) => {
 										field.onChange(value);
@@ -534,7 +549,7 @@ export const StorageForm = ({
 										</span>
 									)}
 								</P>
-								<div className="flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-input border-dashed bg-secondary p-6 transition-colors hover:border-primary hover:bg-accent">
+								<div className="border-input bg-secondary hover:border-primary hover:bg-accent flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 transition-colors">
 									<input
 										type="file"
 										accept={
@@ -554,7 +569,7 @@ export const StorageForm = ({
 										data-testid={`storage-form-input-${val.key}`}
 									/>
 									<div className="text-center">
-										<P className="font-medium text-foreground">
+										<P className="text-foreground font-medium">
 											Drop your file here or click to
 											browse
 										</P>
@@ -674,7 +689,7 @@ export const StorageForm = ({
 													return (
 														<span
 															key={`${tag}-${nextCount}`}
-															className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-1 text-sm"
+															className="bg-secondary inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm"
 														>
 															{tag}
 															<button
@@ -736,7 +751,7 @@ export const StorageForm = ({
 		return (
 			<div className="flex h-screen items-center justify-center">
 				<div className="flex flex-col items-center gap-4">
-					<div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+					<div className="border-primary size-8 animate-spin rounded-full border-4 border-t-transparent" />
 					<P>Loading...</P>
 				</div>
 			</div>
@@ -747,98 +762,72 @@ export const StorageForm = ({
 		<form
 			onSubmit={handleSubmit(onFormSubmit)}
 			data-testid="storage-form"
-			className="my-4"
+			className="flex flex-col gap-4"
 			autoComplete="off"
 		>
-			<EngineFormHeader
+			<ImportHeader
 				testIdPrefix="storage"
 				icon={icon}
+				initials={getImportInitials(title)}
 				title={title}
 				description={description}
 			/>
-
 			{Object.keys(grouped).map((category) => (
-				<div key={category} className="mb-4 flex flex-col gap-4">
-					<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-						<div className="flex flex-1 flex-col gap-1">
-							<H4
-								className="font-semibold text-base tracking-tight"
-								data-testid="storage-importForm-category-title"
+				<ImportSection
+					key={category}
+					title={
+						<span data-testid="storage-importForm-category-title">
+							{category}
+						</span>
+					}
+					description={
+						categoryDescriptions[category] ??
+						"No description available."
+					}
+					descriptionTestId="storage-importForm-category-description"
+				>
+					<ImportGrid>
+						{grouped[category].map((f) => (
+							<ImportGridItem
+								key={f.key}
+								wide={isWideImportField(f)}
+								hidden={!computeVisibility(f, {})}
 							>
-								{category}
-							</H4>
-							<Muted
-								className="text-muted-foreground text-sm leading-6"
-								data-testid="storage-importForm-category-description"
-							>
-								{categoryDescriptions[category] ??
-									"No description available."}
-							</Muted>
-						</div>
-						<div className="flex flex-2 flex-col gap-2 py-2">
-							{grouped[category].map((f) =>
-								renderControllerField(f),
-							)}
-						</div>
-					</div>
-					<Separator />
-				</div>
+								{renderControllerField(f)}
+							</ImportGridItem>
+						))}
+					</ImportGrid>
+				</ImportSection>
 			))}
-
 			{advancedFields?.length > 0 && (
-				<div className="mt-4">
-					<Collapsible
-						open={openAdvanced}
-						onOpenChange={setOpenAdvanced}
-					>
-						<div className="flex flex-row items-center justify-between gap-2">
-							<H4 data-testid="storage-form-advanced-header">
-								Advanced Settings
-							</H4>
-							<CollapsibleTrigger asChild>
-								<Button
-									variant="ghost"
-									size="icon"
-									data-testid="storage-form-advanced-toggle"
-								>
-									{openAdvanced ? (
-										<ChevronUp className="size-4" />
-									) : (
-										<ChevronDown className="size-4" />
-									)}
-								</Button>
-							</CollapsibleTrigger>
-						</div>
-						<CollapsibleContent>
-							<div className="mb-4 flex flex-col gap-4">
-								<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-									<div className="flex flex-1 flex-col gap-1">
-										<Muted className="text-base">
-											Configure advanced storage settings
-										</Muted>
-									</div>
-									<div className="flex flex-2 flex-col gap-2">
-										{advancedFields.map((f) =>
-											renderControllerField(f),
-										)}
-									</div>
-								</div>
-							</div>
-						</CollapsibleContent>
-					</Collapsible>
-				</div>
+				<ImportAdvanced
+					title={t("import.advancedSettings")}
+					description="Configure advanced storage settings"
+					toggleLabel={t("import.toggleAdvanced")}
+					testIdPrefix="storage"
+				>
+					<ImportGrid>
+						{advancedFields.map((f) => (
+							<ImportGridItem
+								key={f.key}
+								wide={isWideImportField(f)}
+								hidden={!computeVisibility(f, {})}
+							>
+								{renderControllerField(f)}
+							</ImportGridItem>
+						))}
+					</ImportGrid>
+				</ImportAdvanced>
 			)}
-
-			<div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
+			<ImportActions>
 				<Button
 					data-testid="storage-form-submit"
 					type="submit"
 					disabled={!formState.isValid || isValidDatabaseName}
-					className="w-full sm:w-auto"
 				>
 					Connect
 				</Button>
-			</div>
+			</ImportActions>
 		</form>
 	);
 };

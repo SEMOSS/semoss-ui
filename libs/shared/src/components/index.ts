@@ -1,6 +1,6 @@
-export * from "./agent";
 export * from "./app-catalog-avatar";
 export * from "./auditlog";
+export * from "./catalog-type-colors";
 export * from "./cell-output";
 export {
 	ChatGeneratingIndicator,
@@ -20,20 +20,12 @@ export * from "./column-metadata-modal";
 export * from "./connector-brand-icon";
 export * from "./current-login-star";
 export * from "./data-type-icon";
-export * from "./engine";
 export * from "./engine-subtype-icon";
-export * from "./entity-header";
 export * from "./file";
-export * from "./form";
 export * from "./html";
 export * from "./icon-utils";
 export * from "./import-edit-metamodel";
 export * from "./insight-ready-gate";
-export * from "./login-page";
-export * from "./login-provider-icon";
-export * from "./login-type-icon";
-export * from "./login-type-label";
-export * from "./mcp";
 export * from "./members";
 export {
 	checkModelUsageLimitRules,
@@ -102,7 +94,6 @@ export {
 } from "./model-usage-limit/usage-limit-path-view";
 export * from "./monaco";
 export * from "./notebook";
-export * from "./paired-file-upload";
 export * from "./project";
 export * from "./prompts";
 export * from "./skills";

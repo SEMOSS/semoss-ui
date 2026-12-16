@@ -8,7 +8,7 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
 
 interface FrameOperationProps {
 	/** Output returned that can render a preview of the frame */
@@ -86,7 +86,8 @@ export const FrameOperation = observer((props: FrameOperationProps) => {
 							{getData.status === "SUCCESS" &&
 								getData.data.data.headers.map((h, _hIdx) => (
 									<TableHead
-										key={`header-${_hIdx}-${h[_hIdx]}`}
+										// biome-ignore lint/suspicious/noArrayIndexKey: preview headers can repeat, so position is the only stable identity
+										key={`header-${_hIdx}-${h}`}
 									>
 										{h}
 									</TableHead>
@@ -97,7 +98,7 @@ export const FrameOperation = observer((props: FrameOperationProps) => {
 						{isLoading && (
 							<TableRow>
 								<TableCell colSpan={100} className="p-0">
-									<div className="h-1 w-full animate-pulse rounded bg-primary/50" />
+									<div className="bg-primary/50 h-1 w-full animate-pulse rounded" />
 								</TableCell>
 							</TableRow>
 						)}
@@ -111,11 +112,13 @@ export const FrameOperation = observer((props: FrameOperationProps) => {
 						{getData.status === "SUCCESS" &&
 							getData.data.data.values.map((r, _rIdx) => (
 								<TableRow
-									key={`data-row-${getData.data.data.headers[_rIdx]}-${_rIdx}`}
+									// biome-ignore lint/suspicious/noArrayIndexKey: preview rows have no id; position is their identity
+									key={`data-row-${_rIdx}`}
 								>
 									{r.map((v, _vIdx) => (
 										<TableCell
-											key={`data-row-col-${getData.data.data.headers[_rIdx]}-${_rIdx}-${_vIdx}`}
+											// biome-ignore lint/suspicious/noArrayIndexKey: preview cells have no id; position is their identity
+											key={`data-row-col-${_rIdx}-${_vIdx}`}
 										>
 											{isTimestamp(v)
 												? v.split(".")[0]

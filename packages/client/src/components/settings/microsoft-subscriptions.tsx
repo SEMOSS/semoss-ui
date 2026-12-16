@@ -1,25 +1,25 @@
 import { Bell, Plus, RefreshCw, Trash2, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Badge,
-	Button,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { toast } from "@semoss/ui/toast";
 import { formatDateTimeWithRelativeDay } from "@semoss/utility/date";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
@@ -112,12 +112,13 @@ export const MicrosoftSubscriptions = ({
 					: [],
 			);
 		} catch (error) {
-			toast.error(
-				getErrorMessage(
+			toast.add({
+				type: "error",
+				title: getErrorMessage(
 					error,
 					"Could not read your Microsoft subscriptions.",
 				),
-			);
+			});
 		} finally {
 			setIsLoading(false);
 		}
@@ -139,18 +140,23 @@ export const MicrosoftSubscriptions = ({
 		setIsWorking(true);
 		try {
 			await createMsGraphSubscription(resource);
-			toast.success(
-				`Microsoft will now notify this app about your ${
+			toast.add({
+				type: "success",
+				title: `Microsoft will now notify this app about your ${
 					RESOURCE_LABELS[resource]
 				}.`,
-			);
+			});
 			await refresh();
 		} catch (error) {
 			// Microsoft's own refusal is the useful message here: it is the only
 			// thing that knows what the tenant actually consented to
-			toast.error(
-				getErrorMessage(error, "Could not create the subscription."),
-			);
+			toast.add({
+				type: "error",
+				title: getErrorMessage(
+					error,
+					"Could not create the subscription.",
+				),
+			});
 		} finally {
 			setIsWorking(false);
 		}
@@ -160,12 +166,16 @@ export const MicrosoftSubscriptions = ({
 		setIsWorking(true);
 		try {
 			await deleteMsGraphSubscription(subscriptionId);
-			toast.success("Subscription removed.");
+			toast.add({ type: "success", title: "Subscription removed." });
 			await refresh();
 		} catch (error) {
-			toast.error(
-				getErrorMessage(error, "Could not remove the subscription."),
-			);
+			toast.add({
+				type: "error",
+				title: getErrorMessage(
+					error,
+					"Could not remove the subscription.",
+				),
+			});
 		} finally {
 			setIsWorking(false);
 		}
@@ -183,14 +193,14 @@ export const MicrosoftSubscriptions = ({
 
 	return (
 		<div
-			className="rounded-lg border bg-card px-6 py-5"
+			className="bg-card rounded-lg border px-6 py-5"
 			data-testid="microsoftSubscriptions-section"
 		>
-			<h3 className="mb-1 flex items-center gap-2 font-semibold text-base">
+			<h3 className="mb-1 flex items-center gap-2 text-base font-semibold">
 				<Bell className="size-4" />
 				Microsoft notifications
 			</h3>
-			<p className="mb-4 text-muted-foreground text-sm">
+			<p className="text-muted-foreground mb-4 text-sm">
 				Ask Microsoft to tell this app when your mail or calendar
 				changes. Subscriptions are created with your own Microsoft login
 				and expire after a few days.
@@ -214,6 +224,10 @@ export const MicrosoftSubscriptions = ({
 
 				<div className="flex items-end gap-2">
 					<Select
+						items={RESOURCES.map((value) => ({
+							value,
+							label: RESOURCE_LABELS[value],
+						}))}
 						value={resource}
 						onValueChange={(value) =>
 							setResource(value as MsGraphResource)

@@ -1,7 +1,10 @@
 import { Wrench } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { Badge, H4, Spinner, toast } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { H4 } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { McpUsage } from "@/components/shared/mcp-usage";
 import { RemoteMcpConnection } from "@/components/shared/remote-mcp-connection";
@@ -106,7 +109,7 @@ export const AppMcpUsagePage = ({
 				);
 				setMcpTools([]);
 				setMcpToolsError(message);
-				toast.error(message);
+				toast.add({ title: message, type: "error" });
 			} finally {
 				setMcpToolsLoading(false);
 			}
@@ -124,7 +127,7 @@ export const AppMcpUsagePage = ({
 	return (
 		<SettingsContext.Provider value={{ adminMode: false }}>
 			<div className="space-y-6">
-				<div className="border-base rounded-2xl border p-6 shadow-xs">
+				<div className="bg-card border-edge rounded-3xl border p-6 shadow-xs">
 					<div className="mb-4">
 						<H4>Available Tools</H4>
 						<p className="text-muted-foreground text-sm">
@@ -154,7 +157,7 @@ export const AppMcpUsagePage = ({
 					{!mcpToolsLoading &&
 						!mcpToolsError &&
 						mcpTools.length === 0 && (
-							<div className="border-base/70 bg-muted/20 rounded-xl border border-dashed p-8 text-center">
+							<div className="border-input bg-secondary rounded-2xl border border-dashed p-8 text-center">
 								<div className="bg-muted mx-auto mb-3 flex size-10 items-center justify-center rounded-full">
 									<Wrench className="text-muted-foreground size-5" />
 								</div>
@@ -184,7 +187,7 @@ export const AppMcpUsagePage = ({
 									return (
 										<div
 											key={`${tool.name}-${toolTitle}`}
-											className="border-base/80 rounded-xl border p-4"
+											className="border-edge rounded-2xl border p-4"
 										>
 											<div className="flex items-start gap-3">
 												<Wrench className="text-muted-foreground mt-1 size-4 shrink-0" />
@@ -200,7 +203,7 @@ export const AppMcpUsagePage = ({
 											</div>
 
 											{inputEntries.length > 0 && (
-												<details className="border-base/70 bg-muted/20 mt-3 rounded-lg border border-dashed p-3">
+												<details className="border-input bg-secondary mt-3 rounded-xl border border-dashed p-3">
 													<summary className="cursor-pointer text-sm font-medium">
 														View input parameters (
 														{inputEntries.length})
@@ -213,7 +216,7 @@ export const AppMcpUsagePage = ({
 															]) => (
 																<div
 																	key={`${tool.name}-${inputName}`}
-																	className="bg-background rounded-md p-3"
+																	className="bg-card rounded-lg p-3"
 																>
 																	<div className="flex flex-wrap items-center gap-2">
 																		<code className="bg-muted rounded px-1.5 py-0.5 text-xs">

@@ -1,12 +1,7 @@
 import { useTranslation } from "@semoss/i18n";
-import {
-	Card,
-	CardContent,
-	FieldGroup,
-	Form,
-	useForm,
-	zodResolver,
-} from "@semoss/ui/next";
+import { Card, CardContent } from "@semoss/ui/card";
+import { FieldGroup } from "@semoss/ui/field";
+import { Form, useForm, zodResolver } from "@semoss/ui/form";
 import type { ExecutiveEmailRoutine } from "./executive-email-routine-schema";
 import { RoutineAgentAvatar } from "./routine-agent-avatar";
 import { RoutineCardHeader } from "./routine-card-header";
@@ -82,6 +77,8 @@ export function ExecutiveEmailRoutineForm({
 					form={form}
 					onSubmit={handleSubmit}
 					noValidate
+					// autosave: fields stay editable while a save runs
+					lockWhileSubmitting={false}
 					aria-busy={isSubmitting}
 				>
 					<RoutineCardHeader

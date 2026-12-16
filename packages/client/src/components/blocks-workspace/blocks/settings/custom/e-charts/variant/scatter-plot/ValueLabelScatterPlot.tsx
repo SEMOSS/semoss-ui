@@ -8,17 +8,17 @@ import {
 	type Paths,
 	type PathValue,
 } from "@semoss/renderer";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
 import {
-	Button,
-	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Slider,
-	Switch,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Slider } from "@semoss/ui/slider";
+import { Switch } from "@semoss/ui/switch";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { ColorPickerSettings } from "../../../../shared/ColorPickerSettings";
 
@@ -115,7 +115,7 @@ export const ValueLabelScatterPlot = observer(
 			setData(path, option as PathValue<D["data"], typeof path>);
 		};
 
-		const Reset = () => {
+		const handleReset = () => {
 			const option = JSON.parse(value);
 			setLabelPosition(option.reset.label.position);
 			setLabelRotation(option.reset.label.rotate);
@@ -147,6 +147,26 @@ export const ValueLabelScatterPlot = observer(
 								Choose a Position For Value Label
 							</span>
 							<Select
+								items={[
+									{ value: "top", label: "Top" },
+									{ value: "left", label: "Left" },
+									{ value: "right", label: "Right" },
+									{ value: "bottom", label: "Bottom" },
+									{ value: "inside", label: "Inside" },
+									{
+										value: "insideLeft",
+										label: "Inside Left",
+									},
+									{
+										value: "insideRight",
+										label: "Inside Right",
+									},
+									{
+										value: "insideBottom",
+										label: "Inside Bottom",
+									},
+									{ value: "insideTop", label: "Inside Top" },
+								]}
 								value={labelPosition}
 								onValueChange={handleValuePosition}
 							>
@@ -192,6 +212,14 @@ export const ValueLabelScatterPlot = observer(
 								Select Font
 							</span>
 							<Select
+								items={[
+									{
+										value: "sans-serif",
+										label: "sans-serif",
+									},
+									{ value: "serif", label: "serif" },
+									{ value: "monospace", label: "monospace" },
+								]}
 								value={labelFont}
 								onValueChange={handlelabelFont}
 							>
@@ -231,7 +259,7 @@ export const ValueLabelScatterPlot = observer(
 					</div>
 				)}
 				<div className="flex justify-end px-4 py-2">
-					<Button onClick={Reset}>Reset</Button>
+					<Button onClick={handleReset}>Reset</Button>
 				</div>
 			</div>
 		);

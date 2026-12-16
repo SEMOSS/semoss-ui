@@ -1,5 +1,7 @@
 import { ChevronDown, ListChecks } from "lucide-react";
-import { Button, cn, Muted } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { ToolFailureTooltip } from "@/features/tools/components/tool-failure-tooltip";
 import type { OwnedMessagePart } from "../utils/message-presentation";
 

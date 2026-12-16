@@ -222,5 +222,21 @@
 		"lines_other": "{{count}} líneas",
 		"images_one": "{{count}} imagen",
 		"images_other": "{{count}} imágenes"
+	},
+	"import": {
+		"advancedSettings": "Configuración Avanzada",
+		"toggleAdvanced": "Mostrar u ocultar la configuración avanzada",
+		"zipFile": "Archivo Zip",
+		"dropFile": "Suelta tu archivo aquí o haz clic para buscarlo",
+		"zipOnly": "Solo se admiten archivos ZIP",
+		"uploadZip": "Subir un archivo ZIP",
+		"newSkill": "Nueva habilidad",
+		"newSkillSubtitle": "Escribe instrucciones reutilizables que un agente carga cuando una tarea coincide.",
+		"newNotebook": "Nuevo cuaderno",
+		"newNotebookSubtitle": "Crea un cuaderno reutilizable para el procesamiento y análisis de datos.",
+		"newAutomation": "Nueva automatización",
+		"newAutomationSubtitle": "Crea un flujo de trabajo gobernado que conecta tus datos, herramientas, modelos y aplicaciones.",
+		"removeTag": "Quitar {{tag}}",
+		"image": "Imagen"
 	}
 }

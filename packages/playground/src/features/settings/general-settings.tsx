@@ -1,17 +1,16 @@
 import { type LucideIcon, MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 import { useId } from "react";
 import { LANGUAGES, useTranslation } from "@semoss/i18n";
+import { usePlatformTheme } from "@semoss/shared";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	ToggleGroup,
-	ToggleGroupItem,
-	useTheme,
-} from "@semoss/ui/next";
-import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
+} from "@semoss/ui/select";
+import { useTheme } from "@semoss/ui/theme-provider";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
 import { NewChatSettings } from "./new-chat-settings";
 import { SettingsRow } from "./settings-row";
 
@@ -35,7 +34,7 @@ const isThemeMode = (value: string): value is ThemeMode =>
 export const GeneralSettings = () => {
 	const { t, i18n } = useTranslation("sidebar");
 	const { theme: colorMode, setTheme } = useTheme();
-	const theme = usePlaygroundTheme();
+	const theme = usePlatformTheme<"playground">();
 	const headingId = useId();
 	const themeLabelId = useId();
 	const languageId = useId();
@@ -46,24 +45,22 @@ export const GeneralSettings = () => {
 	return (
 		<>
 			<section aria-labelledby={headingId} className="flex flex-col">
-				<h3 id={headingId} className="font-semibold text-base">
+				<h3 id={headingId} className="text-base font-semibold">
 					{t("settings.general.appearance")}
 				</h3>
-				{theme.featureFlags?.enableDarkMode ? (
+				{theme.featureFlags.enableDarkMode ? (
 					<SettingsRow
 						label={t("settings.general.theme")}
 						labelId={themeLabelId}
-						description={t("settings.general.themeDescription")}
 					>
 						<ToggleGroup
-							type="single"
 							variant="outline"
 							size="sm"
 							aria-labelledby={themeLabelId}
-							value={colorMode}
-							// radix clears a single group to "" when the active item is
+							value={[colorMode]}
+							// the group clears to [] when the active item is
 							// clicked again; a theme is always chosen
-							onValueChange={(value) => {
+							onValueChange={([value]) => {
 								if (isThemeMode(value)) {
 									setTheme(value);
 								}
@@ -92,8 +89,14 @@ export const GeneralSettings = () => {
 					description={t("settings.general.languageDescription")}
 				>
 					<Select
+						items={LANGUAGES.map((lang) => ({
+							value: lang.code,
+							label: lang.label,
+						}))}
 						value={selectedLanguage}
-						onValueChange={(code) => void i18n.changeLanguage(code)}
+						onValueChange={(code) => {
+							if (code) void i18n.changeLanguage(code);
+						}}
 					>
 						<SelectTrigger
 							id={languageId}

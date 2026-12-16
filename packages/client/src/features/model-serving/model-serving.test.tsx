@@ -307,11 +307,10 @@ function renderPage() {
 
 /** Open a row's More actions menu. */
 async function openMenu(servedModel: string): Promise<HTMLElement> {
-	fireEvent.keyDown(
+	fireEvent.click(
 		await screen.findByRole("button", {
 			name: `More actions for ${servedModel}`,
 		}),
-		{ key: "Enter" },
 	);
 	return screen.findByRole("menu");
 }
@@ -729,7 +728,7 @@ describe("Model Serving", () => {
 		renderPage();
 
 		await screen.findByRole("button", { name: "olmo-2-1b" });
-		fireEvent.mouseDown(screen.getByRole("tab", { name: "Catalog" }));
+		fireEvent.click(screen.getByRole("tab", { name: "Catalog" }));
 		const row = await screen.findByRole("row", {
 			name: /OLMo 2 1B Instruct/,
 		});

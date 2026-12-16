@@ -1,7 +1,9 @@
 import { Star } from "lucide-react";
-import { Avatar, AvatarFallback, cn } from "@semoss/ui/next";
-import { getLoginTypeName } from "../../constants/login-type-names.constants";
-import { LoginTypeIcon } from "../login-type-icon";
+import { Avatar, AvatarFallback } from "@semoss/ui/avatar";
+import { cn } from "@semoss/ui/utils";
+import { LoginTypeIcon } from "../../features/login/login-type-icon";
+import { getLoginTypeName } from "../../features/login/login-type-names.constants";
+import { getNameTint } from "../catalog-type-colors";
 
 /** Props for {@link MemberAvatar}. */
 export interface MemberAvatarProps {
@@ -45,12 +47,12 @@ export const MemberAvatar = ({
 					className={cn(
 						"text-sm",
 						isCurrentLogin
-							? "bg-primary/10 text-primary"
-							: "text-muted-foreground",
+							? "bg-info/10 text-info"
+							: getNameTint(name),
 					)}
 				>
 					{isCurrentLogin ? (
-						<Star className="size-4 fill-primary" aria-hidden />
+						<Star className="fill-info size-4" aria-hidden />
 					) : (
 						name.charAt(0).toUpperCase()
 					)}
@@ -61,7 +63,7 @@ export const MemberAvatar = ({
 				// logo's corners stay within the circle
 				<span
 					aria-hidden
-					className="-end-0.5 -bottom-0.5 absolute flex size-4 items-center justify-center overflow-hidden rounded-full bg-background ring-1 ring-border"
+					className="bg-background ring-border absolute -end-0.5 -bottom-0.5 flex size-4 items-center justify-center overflow-hidden rounded-full ring-1"
 				>
 					<LoginTypeIcon type={type} className="size-2.5" />
 				</span>

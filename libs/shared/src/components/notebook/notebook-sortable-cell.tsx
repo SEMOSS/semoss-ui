@@ -60,7 +60,7 @@ export const SortableCell: React.FC<NotebookSortableCellProps> = ({
 				<div
 					{...attributes}
 					{...listeners}
-					className="flex w-full cursor-grabbing items-center gap-2 rounded-md border border-primary border-dashed bg-primary/5 px-3 py-2 text-muted-foreground text-xs shadow-sm"
+					className="border-ring bg-ring/5 text-muted-foreground flex w-full cursor-grabbing items-center gap-2 rounded-md border border-dashed px-3 py-2 text-xs shadow-xs"
 				>
 					<GripVerticalIcon aria-hidden="true" className="size-3.5" />
 					<span className="font-mono">{label ?? "Moving cell"}</span>

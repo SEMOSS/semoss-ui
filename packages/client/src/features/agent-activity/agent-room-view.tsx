@@ -1,17 +1,10 @@
 import { ArrowLeft, Download, RefreshCw } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	H4,
-	P,
-	Skeleton,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H4, P } from "@semoss/ui/typography";
 import { downloadBlob } from "@semoss/utility/browser";
 import type { EngineInfo, RoomRunDetail } from "./agent-activity-types";
 import { AgentRoomDetailLine } from "./agent-room-detail-line";
@@ -101,20 +94,19 @@ export const AgentRoomView = ({
 		<div className="flex flex-col gap-4">
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-start">
 				<div className="flex min-w-0 flex-1 items-start gap-3">
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								aria-label="Back to list"
-								variant="outline"
-								size="icon-sm"
-								className="shrink-0"
-								onClick={onBack}
-							>
-								<ArrowLeft
-									className="size-4"
-									aria-hidden="true"
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									aria-label="Back to list"
+									variant="outline"
+									size="icon-sm"
+									className="shrink-0"
+									onClick={onBack}
 								/>
-							</Button>
+							}
+						>
+							<ArrowLeft className="size-4" aria-hidden="true" />
 						</TooltipTrigger>
 						<TooltipContent
 							sideOffset={4}
@@ -127,7 +119,7 @@ export const AgentRoomView = ({
 						<H4
 							ref={headingRef}
 							tabIndex={-1}
-							className="break-words text-base outline-none"
+							className="text-base break-words outline-none"
 						>
 							{roomName ?? "Untitled room"}
 						</H4>
@@ -144,29 +136,31 @@ export const AgentRoomView = ({
 					</div>
 				</div>
 				<div className="flex flex-wrap items-center gap-2 ps-11 sm:shrink-0 sm:ps-0">
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<span
-								className="inline-flex"
-								tabIndex={isBusy ? 0 : undefined}
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<span
+									className="inline-flex"
+									tabIndex={isBusy ? 0 : undefined}
+								/>
+							}
+						>
+							<Button
+								variant="outline"
+								size="sm"
+								disabled={isBusy}
+								onClick={onRefresh}
 							>
-								<Button
-									variant="outline"
-									size="sm"
-									disabled={isBusy}
-									onClick={onRefresh}
-								>
-									<RefreshCw
-										className={
-											isRefreshing
-												? "size-4 animate-spin"
-												: "size-4"
-										}
-										aria-hidden="true"
-									/>
-									Refresh
-								</Button>
-							</span>
+								<RefreshCw
+									className={
+										isRefreshing
+											? "size-4 animate-spin"
+											: "size-4"
+									}
+									aria-hidden="true"
+								/>
+								Refresh
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent
 							sideOffset={4}
@@ -177,25 +171,27 @@ export const AgentRoomView = ({
 								: "Pull the latest runs for this room"}
 						</TooltipContent>
 					</Tooltip>
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<span
-								className="inline-flex"
-								tabIndex={canExport ? undefined : 0}
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<span
+									className="inline-flex"
+									tabIndex={canExport ? undefined : 0}
+								/>
+							}
+						>
+							<Button
+								variant="outline"
+								size="sm"
+								disabled={!canExport}
+								onClick={handleExport}
 							>
-								<Button
-									variant="outline"
-									size="sm"
-									disabled={!canExport}
-									onClick={handleExport}
-								>
-									<Download
-										className="size-4"
-										aria-hidden="true"
-									/>
-									Export
-								</Button>
-							</span>
+								<Download
+									className="size-4"
+									aria-hidden="true"
+								/>
+								Export
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent
 							sideOffset={4}
@@ -220,7 +216,7 @@ export const AgentRoomView = ({
 				<Alert variant="destructive">
 					<AlertTitle>Unable to load this room's runs</AlertTitle>
 					<AlertDescription>
-						<P className="break-words text-sm">{error}</P>
+						<P className="text-sm break-words">{error}</P>
 						<Button
 							type="button"
 							variant="outline"

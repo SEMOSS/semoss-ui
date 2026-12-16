@@ -1,6 +1,6 @@
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 
 export interface JsonViewerProps {
 	value: unknown;
@@ -67,23 +67,23 @@ export const JsonViewer = ({
 				size="sm"
 				aria-expanded={isOpen}
 				aria-label={`${isOpen ? "Collapse" : "Expand"} ${name ?? (isArray ? "Array" : "Object")}`}
-				className="h-auto min-h-6 max-w-full justify-start gap-1 whitespace-normal px-1 py-0.5 text-left font-mono text-xs"
+				className="h-auto min-h-6 max-w-full justify-start gap-1 px-1 py-0.5 text-left font-mono text-xs whitespace-normal"
 				onClick={() => setIsOpen((v) => !v)}
 			>
 				{isOpen ? (
 					<ChevronDownIcon
 						aria-hidden="true"
-						className="size-3 shrink-0 text-muted-foreground"
+						className="text-muted-foreground size-3 shrink-0"
 					/>
 				) : (
 					<ChevronRightIcon
 						aria-hidden="true"
-						className="size-3 shrink-0 text-muted-foreground"
+						className="text-muted-foreground size-3 shrink-0"
 					/>
 				)}
 				{name !== undefined && (
 					<>
-						<span className="min-w-0 break-words text-foreground">
+						<span className="text-foreground min-w-0 break-words">
 							{JSON.stringify(name)}
 						</span>
 						<span className="text-muted-foreground">:</span>
@@ -95,7 +95,7 @@ export const JsonViewer = ({
 				</span>
 			</Button>
 			{isOpen && (
-				<div className="ml-3 min-w-0 border-border border-l pl-2">
+				<div className="border-border ml-3 min-w-0 border-l pl-2">
 					{entries.map(([k, v]) => (
 						<JsonViewer
 							key={k}
@@ -126,10 +126,10 @@ const renderPrimitive = (
 				? "font-medium text-foreground"
 				: "text-muted-foreground italic";
 	return (
-		<div className="min-w-0 whitespace-pre-wrap break-words font-mono text-xs leading-relaxed">
+		<div className="min-w-0 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">
 			{name !== undefined && (
 				<>
-					<span className="font-medium text-foreground">
+					<span className="text-foreground font-medium">
 						{JSON.stringify(name)}
 					</span>
 					<span className="text-muted-foreground">: </span>

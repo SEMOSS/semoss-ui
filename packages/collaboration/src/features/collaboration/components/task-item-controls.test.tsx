@@ -55,7 +55,7 @@ describe("TaskItemControls", () => {
 		const onChange = vi.fn();
 		render(<TaskItemControls item={item} onChange={onChange} />);
 		await user.click(screen.getByRole("combobox", { name: "Priority" }));
-		await user.click(screen.getByRole("option", { name: "High" }));
+		await user.click(await screen.findByRole("option", { name: "High" }));
 		expect(onChange).toHaveBeenCalledWith({ priority: "high" });
 	});
 

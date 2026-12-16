@@ -1,15 +1,14 @@
 import { Copy } from "lucide-react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
-	H4,
-	Muted,
 	Sheet,
 	SheetContent,
 	SheetDescription,
 	SheetHeader,
 	SheetTitle,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/sheet";
+import { toast } from "@semoss/ui/toast";
+import { H4, Muted } from "@semoss/ui/typography";
 import { detailQuery } from "@/api/enterprise-usage-requests";
 import type { UsageRow, UsageSelection } from "./usage.types";
 import { describeMessageBilledTo } from "./usage-billed-to";
@@ -175,9 +174,12 @@ export function UsageDetail({
 					2,
 				),
 			);
-			toast.success("Record JSON Copied");
+			toast.add({ type: "success", title: "Record JSON Copied" });
 		} catch {
-			toast.error("Unable To Copy Record. Check Clipboard Permissions.");
+			toast.add({
+				type: "error",
+				title: "Unable To Copy Record. Check Clipboard Permissions.",
+			});
 		}
 	};
 	return (
@@ -189,9 +191,9 @@ export function UsageDetail({
 		>
 			<SheetContent
 				className="w-full gap-3 overflow-y-auto sm:max-w-2xl"
-				onCloseAutoFocus={(event) => {
-					event.preventDefault();
+				finalFocus={() => {
 					onReturnFocus();
+					return false;
 				}}
 			>
 				<SheetHeader className="pb-0">
@@ -221,7 +223,7 @@ export function UsageDetail({
 									<dt className="text-muted-foreground text-sm">
 										{label}
 									</dt>
-									<dd className="whitespace-pre-wrap break-words text-sm">
+									<dd className="text-sm break-words whitespace-pre-wrap">
 										{value}
 									</dd>
 								</div>
