@@ -39,8 +39,14 @@ export const GeneralSettings = () => {
 	const themeLabelId = useId();
 	const languageId = useId();
 
+	// i18n reports a regional code such as `en-US` (taken from the browser), while LANGUAGES lists bare
+	// codes: match the exact code first, then its base language, or the select would show blank.
+	const activeLanguage = i18n.resolvedLanguage ?? i18n.language ?? "";
 	const selectedLanguage =
-		LANGUAGES.find((lang) => lang.code === i18n.language)?.code ?? "";
+		LANGUAGES.find((lang) => lang.code === activeLanguage)?.code ??
+		LANGUAGES.find((lang) => lang.code === activeLanguage.split("-")[0])
+			?.code ??
+		"";
 
 	return (
 		<>

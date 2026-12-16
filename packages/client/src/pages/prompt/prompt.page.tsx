@@ -356,32 +356,25 @@ export const PromptPage = () => {
 
 				{/* Tabs and Content */}
 				<div className="flex flex-col gap-6 pb-8">
-					<div className="border-b pb-1">
-						<Tabs
-							value={mode}
-							onValueChange={(val) =>
-								setMode(val as PromptTabMode)
-							}
-						>
-							<TabsList
-								variant="line"
-								className="w-full scrollbar-none justify-start gap-4 overflow-x-auto"
+					<Tabs
+						value={mode}
+						onValueChange={(val) => setMode(val as PromptTabMode)}
+					>
+						<TabsList>
+							<TabsTrigger
+								value="My Prompts"
+								data-testid="promptPage-myPrompts-btn"
 							>
-								<TabsTrigger
-									value="My Prompts"
-									data-testid="promptPage-myPrompts-btn"
-								>
-									My Prompts
-								</TabsTrigger>
-								<TabsTrigger
-									value="Global Prompts"
-									data-testid="promptPage-globalPrompts-btn"
-								>
-									Global Prompts
-								</TabsTrigger>
-							</TabsList>
-						</Tabs>
-					</div>
+								My Prompts
+							</TabsTrigger>
+							<TabsTrigger
+								value="Global Prompts"
+								data-testid="promptPage-globalPrompts-btn"
+							>
+								Global Prompts
+							</TabsTrigger>
+						</TabsList>
+					</Tabs>
 
 					{filteredPrompts.length > 0 ? (
 						<PromptLibraryCards

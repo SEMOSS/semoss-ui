@@ -89,7 +89,7 @@ export const ThemeEditorGallery = ({ editor }: ThemeEditorGalleryProps) => {
 		));
 
 	return (
-		<div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+		<div className="grid grid-cols-[minmax(0,1fr)] gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
 			<ThemeEditorGalleryTile
 				name={t("gallery.default")}
 				theme={DEFAULT_PLATFORM_THEME}

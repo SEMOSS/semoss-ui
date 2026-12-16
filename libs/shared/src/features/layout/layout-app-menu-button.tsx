@@ -4,7 +4,7 @@ import { Button } from "@semoss/ui/button";
 
 /** Props for {@link LayoutAppMenuButton}. */
 export interface LayoutAppMenuButtonProps {
-	/** Opens the drawer; also called on hover, so the drawer opens as the pointer arrives. */
+	/** Opens the drawer; also called when a mouse pointer arrives, so the drawer opens as it does. */
 	onOpen: () => void;
 	/** The button's accessible name, translated by the app. */
 	label: string;
@@ -14,7 +14,9 @@ export interface LayoutAppMenuButtonProps {
 
 /**
  * The bar's start while the drawer is not pinned: the round `secondary` menu button, then the brand.
- * Hover opens the drawer as well as click, matching the drawer closing when the pointer leaves it.
+ * A mouse pointer arriving opens the drawer as well as a click, matching the drawer closing when the
+ * pointer leaves it. Touch and pen do not: they have no hover, and the "hover" a tap emulates would
+ * open the drawer over the button just before the tap's click landed on the drawer instead.
  */
 export function LayoutAppMenuButton({
 	onOpen,
@@ -29,7 +31,9 @@ export function LayoutAppMenuButton({
 				size="icon"
 				className="shrink-0 rounded-full pointer-coarse:size-11"
 				onClick={onOpen}
-				onMouseOver={onOpen}
+				onPointerEnter={(event) => {
+					if (event.pointerType === "mouse") onOpen();
+				}}
 				aria-label={label}
 			>
 				<Menu />

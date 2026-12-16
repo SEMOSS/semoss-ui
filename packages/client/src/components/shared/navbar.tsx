@@ -24,7 +24,6 @@ const PlatformSearch = lazy(() =>
  */
 export const Navbar: React.FC = () => {
 	const page = usePage();
-	const setNavbarElement = usePage((state) => state.setNavbarElement);
 	const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
 	const [unreadCount, setUnreadCount] = useState<number>(0);
 	const notificationsEnabled = useConfig(
@@ -70,7 +69,7 @@ export const Navbar: React.FC = () => {
 
 	return (
 		<LayoutAppBar
-			ref={setNavbarElement}
+			ref={page.setNavbarElement}
 			className="absolute top-0"
 			slotProps={{
 				start: { id: "navbar--left" },

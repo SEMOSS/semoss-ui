@@ -183,6 +183,7 @@ export function CollaborationFrame() {
 				open={isDrawerOpen}
 				onOpenChange={setIsDrawerOpen}
 				onPinnedChange={handlePinnedChange}
+				canPin={isDesktop}
 				isProductivityOpen={isProductivityOpen}
 				onProductivityOpenChange={setIsProductivityOpen}
 				isRoutinesOpen={isRoutinesOpen}

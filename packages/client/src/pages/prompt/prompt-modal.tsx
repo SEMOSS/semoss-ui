@@ -1,7 +1,6 @@
-import { Info, X } from "lucide-react";
+import { Info } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
 import {
 	Dialog,
@@ -17,6 +16,7 @@ import { Switch } from "@semoss/ui/switch";
 import { Textarea } from "@semoss/ui/textarea";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { CatalogTagInput } from "@/components/catalog/catalog-tag-input";
 
 interface PromptModalProps {
 	/** Whether the modal is open */
@@ -54,7 +54,6 @@ export const PromptModal = (props: PromptModalProps) => {
 	const [intent, setIntent] = useState("");
 	const [tags, setTags] = useState<string[]>([]);
 	const [global, setGlobal] = useState(true);
-	const [tagInput, setTagInput] = useState("");
 	const id = useId();
 
 	const addPrompt = () => {
@@ -108,26 +107,6 @@ export const PromptModal = (props: PromptModalProps) => {
 		);
 	};
 
-	const handleTagKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-		if (e.key === "Enter" && tagInput.trim()) {
-			e.preventDefault();
-			if (!tags.includes(tagInput.trim())) {
-				setTags([...tags, tagInput.trim()]);
-			}
-			setTagInput("");
-		} else if (
-			e.key === "Backspace" &&
-			tagInput === "" &&
-			tags.length > 0
-		) {
-			setTags(tags.slice(0, -1));
-		}
-	};
-
-	const removeTag = (tagToRemove: string) => {
-		setTags(tags.filter((t) => t !== tagToRemove));
-	};
-
 	useEffect(() => {
 		if (initialData) {
 			setTitle(initialData.title || "");
@@ -142,7 +121,6 @@ export const PromptModal = (props: PromptModalProps) => {
 			setTags([]);
 			setGlobal(true);
 		}
-		setTagInput("");
 	}, [initialData]);
 
 	return (
@@ -202,32 +180,13 @@ export const PromptModal = (props: PromptModalProps) => {
 
 					{/* Tags */}
 					<div className="flex flex-col gap-2">
-						<Label>Tags</Label>
-						<div className="border-input bg-background focus-within:ring-ring flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border px-3 py-2 focus-within:ring-1">
-							{tags.map((tag) => (
-								<Badge
-									key={tag}
-									variant="secondary"
-									className="gap-1"
-								>
-									{tag}
-									<button
-										type="button"
-										className="hover:bg-muted rounded-full outline-none"
-										onClick={() => removeTag(tag)}
-									>
-										<X className="size-3" />
-									</button>
-								</Badge>
-							))}
-							<input
-								className="placeholder:text-muted-foreground min-w-[120px] flex-1 bg-transparent text-sm outline-none"
-								value={tagInput}
-								onChange={(e) => setTagInput(e.target.value)}
-								onKeyDown={handleTagKeyDown}
-								placeholder='Press "Enter" to add tag'
-							/>
-						</div>
+						<Label htmlFor={`${id}-tags`}>Tags</Label>
+						<CatalogTagInput
+							id={`${id}-tags`}
+							value={tags}
+							onChange={setTags}
+							placeholder='Press "Enter" to add tag'
+						/>
 					</div>
 
 					{/* Global Toggle */}

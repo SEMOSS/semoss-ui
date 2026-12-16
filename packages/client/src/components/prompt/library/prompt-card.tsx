@@ -187,13 +187,11 @@ export const PromptCard = (props: PromptCardProps) => {
 	if (variant === "row") {
 		return (
 			<>
-				<div className="bg-card w-full rounded-lg border px-4 py-3 shadow-sm transition-shadow hover:shadow-md">
+				<div className="bg-card relative w-full rounded-lg border px-4 py-3 shadow-sm transition-shadow hover:shadow-md">
 					<div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-						<button
-							type="button"
-							className="flex min-w-0 flex-1 items-start gap-3 text-left"
-							onClick={handleCardClick}
-						>
+						{/* The title is the row's button and its ::after stretches over the row, so the whole row opens the
+						    prompt without nesting the copy button (a button inside a button is invalid HTML). */}
+						<div className="flex min-w-0 flex-1 items-start gap-3">
 							<div
 								className={cn(
 									"mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg",
@@ -205,8 +203,14 @@ export const PromptCard = (props: PromptCardProps) => {
 								</div>
 							</div>
 							<div className="min-w-0 flex-1">
-								<h3 className="truncate text-sm leading-tight font-medium">
-									{prompt.title}
+								<h3 className="text-sm leading-tight font-medium">
+									<button
+										type="button"
+										className="focus-visible:ring-ring block max-w-full cursor-pointer truncate text-left outline-none after:absolute after:inset-0 focus-visible:ring-2"
+										onClick={handleCardClick}
+									>
+										{prompt.title}
+									</button>
 								</h3>
 								<div className="text-muted-foreground mt-1 flex min-w-0 items-center gap-1 text-xs">
 									<span className="truncate">
@@ -218,7 +222,7 @@ export const PromptCard = (props: PromptCardProps) => {
 												<Button
 													variant="ghost"
 													size="icon-sm"
-													className="h-6 w-6"
+													className="relative z-10 h-6 w-6"
 													onClick={handleCopyId}
 													aria-label="Copy prompt ID"
 												/>
@@ -240,9 +244,9 @@ export const PromptCard = (props: PromptCardProps) => {
 									</P>
 								) : null}
 							</div>
-						</button>
+						</div>
 
-						<div className="flex shrink-0 flex-col gap-2 md:flex-row md:items-center md:gap-3">
+						<div className="relative z-10 flex shrink-0 flex-col gap-2 md:flex-row md:items-center md:gap-3">
 							{displayTags.length > 0 ? (
 								<div className="flex flex-wrap items-center gap-1">
 									{displayTags.slice(0, 2).map((tag) => (

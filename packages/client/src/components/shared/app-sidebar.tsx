@@ -131,6 +131,7 @@ export const Sidebar: React.FC = () => {
 	}, [isAdmin, adminOnlyViewMenuBarFlag]);
 
 	const overlay = useRef<HTMLDivElement>(null);
+	const canPin = page.canPinSidebar;
 	const pinned = page.sidebar.pinned;
 	const open = page.sidebar.open;
 	const onOpenChange = (open) =>
@@ -172,16 +173,18 @@ export const Sidebar: React.FC = () => {
 								/>
 							</div>
 						}
-						<SidebarPinButton
-							pinned={pinned}
-							labels={labels}
-							onPinnedChange={(next) => {
-								onPinnedChange(next);
-								// unpinning drops the drawer back to closed, unless a menu holds it
-								if (!next && !holdOpen) onOpenChange(false);
-							}}
-							data-testid="sidebar-pin-btn"
-						/>
+						{canPin && (
+							<SidebarPinButton
+								pinned={pinned}
+								labels={labels}
+								onPinnedChange={(next) => {
+									onPinnedChange(next);
+									// unpinning drops the drawer back to closed, unless a menu holds it
+									if (!next && !holdOpen) onOpenChange(false);
+								}}
+								data-testid="sidebar-pin-btn"
+							/>
+						)}
 					</div>
 				</SidebarHeader>
 				<SidebarContent data-testid="sidebar-content">
@@ -327,6 +330,9 @@ export const Sidebar: React.FC = () => {
 				bare
 				showCloseButton={false}
 				ref={overlay}
+				// Focus lands on the drawer itself, not its first control: the Pin button's tooltip opens on focus, which
+				// made the first Escape close the tooltip and only the second close the drawer.
+				initialFocus={() => overlay.current}
 				// Controlled, so Base UI has no trigger to return focus to: hand it back to the menu
 				// button, unless something outside the drawer (search opening over it) already took it.
 				finalFocus={() => {

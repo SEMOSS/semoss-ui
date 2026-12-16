@@ -963,6 +963,9 @@ export const GlobalNav = observer(
 					bare
 					showCloseButton={false}
 					ref={overlay}
+					// Focus lands on the drawer itself, not its first control: the Pin button's tooltip opens on focus, which
+					// made the first Escape close the tooltip and only the second close the drawer.
+					initialFocus={() => overlay.current}
 					// Controlled, so Base UI has no trigger to return focus to: hand it back to the menu
 					// button, unless something outside the drawer (search opening over it) already took it.
 					finalFocus={() => {

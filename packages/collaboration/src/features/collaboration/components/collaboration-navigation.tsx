@@ -53,6 +53,8 @@ interface CollaborationNavigationProps {
 	onOpenChange: (open: boolean) => void;
 	/** Pins or unpins the drawer. */
 	onPinnedChange: (pinned: boolean) => void;
+	/** Whether the viewport has room to pin the drawer; when false the Pin button is hidden. Defaults to true. */
+	canPin?: boolean;
 	/** Controls the Productivity group when rendered by the shell; open when left out. */
 	isProductivityOpen?: boolean;
 	/** Saves whether the person keeps the Productivity group open. */
@@ -81,6 +83,7 @@ export function CollaborationNavigation({
 	open,
 	onOpenChange,
 	onPinnedChange,
+	canPin = true,
 	isProductivityOpen,
 	onProductivityOpenChange,
 	isRoutinesOpen,
@@ -257,16 +260,18 @@ export function CollaborationNavigation({
 								onNavigate={onNavigate}
 							/>
 						}
-						<SidebarPinButton
-							pinned={pinned}
-							labels={labels}
-							onPinnedChange={(next) => {
-								onPinnedChange(next);
-								// unpinning drops the drawer back to closed, unless a menu holds it
-								if (!next && !holdOpen) onOpenChange(false);
-							}}
-							data-testid="sidebar-pin-btn"
-						/>
+						{canPin && (
+							<SidebarPinButton
+								pinned={pinned}
+								labels={labels}
+								onPinnedChange={(next) => {
+									onPinnedChange(next);
+									// unpinning drops the drawer back to closed, unless a menu holds it
+									if (!next && !holdOpen) onOpenChange(false);
+								}}
+								data-testid="sidebar-pin-btn"
+							/>
+						)}
 					</div>
 				</SidebarHeader>
 				<SidebarContent data-testid="sidebar-content">
@@ -397,6 +402,9 @@ export function CollaborationNavigation({
 				bare
 				showCloseButton={false}
 				ref={overlay}
+				// Focus lands on the drawer itself, not its first control: the Pin button's tooltip opens on focus, which
+				// made the first Escape close the tooltip and only the second close the drawer.
+				initialFocus={() => overlay.current}
 				// Controlled, so Base UI has no trigger to return focus to: hand it back to the menu
 				// button, unless something outside the drawer (search opening over it) already took it.
 				finalFocus={() => {
