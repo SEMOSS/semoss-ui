@@ -1134,7 +1134,8 @@ export function RoomComposer({
 									{showModelSelector && (
 										<div className="min-w-24 flex-1 sm:max-w-52">
 											<EngineSelect
-												className="hover:bg-accent h-8 w-full gap-1 rounded-full border-none bg-transparent px-3 py-1 text-xs shadow-none pointer-coarse:min-h-11"
+												triggerVariant="ghost"
+												className="w-full max-w-none pointer-coarse:min-h-11"
 												name={modelName}
 												value={modelId}
 												disabled={

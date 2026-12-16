@@ -155,7 +155,6 @@ export const AssistantSettings = () => {
 					</div>
 					<ProjectSelect
 						id={agentId}
-						className="h-9 shadow-xs"
 						name={agentName}
 						value={selectedAgent.workspace_id}
 						projectTypes={["WORKSPACE"]}
@@ -174,7 +173,6 @@ export const AssistantSettings = () => {
 				<Field>
 					<FieldLabel>Model</FieldLabel>
 					<EngineSelect
-						className="border-input h-9 w-full max-w-none justify-start border px-3 shadow-xs"
 						name={modelName}
 						value={model?.engine_id || ""}
 						engineTypes={["MODEL"]}

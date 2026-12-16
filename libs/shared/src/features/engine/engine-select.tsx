@@ -6,9 +6,9 @@ import {
 	Combobox,
 	ComboboxContent,
 	ComboboxEmpty,
-	ComboboxInput,
 	ComboboxItem,
 	ComboboxList,
+	ComboboxSearch,
 	ComboboxSelectTrigger,
 	ComboboxTrigger,
 } from "@semoss/ui/combobox";
@@ -38,6 +38,9 @@ export interface EngineSelectProps {
 
 	/** Display name of the selected engine */
 	name: string;
+
+	/** Shown in `muted-foreground`, as Select's placeholder, while there is no name. Defaults to "Select". */
+	placeholder?: string;
 
 	/** ID of the selected engine */
 	value: string;
@@ -154,6 +157,7 @@ export const EngineSelect = ({
 	className,
 	disabled,
 	name,
+	placeholder = "Select",
 	value,
 	onChange,
 	engineTypes,
@@ -306,7 +310,13 @@ export const EngineSelect = ({
 	const triggerBody = (
 		<div className="flex w-full min-w-0 items-center gap-2 overflow-hidden">
 			{triggerIcon}
-			<span className="min-w-0 truncate">{name || "Select"}</span>
+			{name ? (
+				<span className="min-w-0 truncate">{name}</span>
+			) : (
+				<span className="text-muted-foreground min-w-0 truncate">
+					{placeholder}
+				</span>
+			)}
 		</div>
 	);
 	const triggerProps = {
@@ -410,7 +420,7 @@ export const EngineSelect = ({
 					popoverContentProps.className,
 				)}
 			>
-				<ComboboxInput placeholder="Search" showTrigger={false} />
+				<ComboboxSearch placeholder="Search" />
 				<ComboboxList ref={listRef}>
 					<ComboboxEmpty>
 						{isLoadingEngines && listedEngines.length === 0 ? (

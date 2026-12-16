@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CatalogTagInput } from "./catalog-tag-input";
 
@@ -37,11 +43,19 @@ const renderInput = (value: string[] = []) => {
 };
 
 describe("CatalogTagInput", () => {
-	it("suggests the options not picked yet that match what is typed", () => {
+	it("suggests the options not picked yet that match what is typed", async () => {
 		const { input } = renderInput(["Confidential Allowed"]);
-		fireEvent.change(input, { target: { value: "allowed" } });
+		// Base UI opens the list on a key or pointer press, not on a synthetic change
+		await act(async () => {
+			fireEvent.keyDown(input, { key: "ArrowDown" });
+		});
+		await act(async () => {
+			fireEvent.change(input, { target: { value: "allowed" } });
+		});
 		expect(
-			screen.getAllByRole("option").map((option) => option.textContent),
+			(await screen.findAllByRole("option")).map(
+				(option) => option.textContent,
+			),
 		).toEqual(["FOUO Allowed", "PII Allowed"]);
 	});
 
@@ -57,10 +71,17 @@ describe("CatalogTagInput", () => {
 		expect(onChange).toHaveBeenLastCalledWith(["Secret"]);
 	});
 
-	it("adds a suggestion that is clicked", () => {
+	it("adds a suggestion that is clicked", async () => {
 		const { input, onChange } = renderInput();
-		fireEvent.click(input);
-		fireEvent.click(screen.getByRole("option", { name: "FOUO Allowed" }));
+		await act(async () => {
+			fireEvent.keyDown(input, { key: "ArrowDown" });
+		});
+		const option = await screen.findByRole("option", {
+			name: "FOUO Allowed",
+		});
+		await act(async () => {
+			fireEvent.click(option);
+		});
 		expect(onChange).toHaveBeenCalledWith(["FOUO Allowed"]);
 	});
 

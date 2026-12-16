@@ -150,7 +150,6 @@ export const RouterEngineSelect = ({
 		<>
 			<EngineSelect
 				id={id}
-				className="bg-background"
 				name={name}
 				value={value}
 				onChange={(engine) => onChange(engine.engine_id)}

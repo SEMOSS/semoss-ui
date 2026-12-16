@@ -1,7 +1,7 @@
 "use client";
 
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
-import { CheckIcon, ChevronDownIcon, XIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, SearchIcon, XIcon } from "lucide-react";
 import * as React from "react";
 import { Button } from "@/components/button";
 import {
@@ -145,14 +145,13 @@ function ComboboxInput({
 }
 
 /**
- * The option popup, portalled and anchored to the input, in the board's popover level with a
- * 16px (`rounded-2xl`) corner. A search `InputGroup` placed inside it sits on `muted` without its
- * own surface or shadow, since the popup already provides both.
+ * The option popup, portalled and opened 4px from its anchor, in the board's popover level with a
+ * 16px (`rounded-2xl`) corner. Put a `ComboboxSearch` first when the field shows only the value.
  */
 function ComboboxContent({
 	className,
 	side = "bottom",
-	sideOffset = 6,
+	sideOffset = 4,
 	align = "start",
 	alignOffset = 0,
 	anchor,
@@ -179,13 +178,44 @@ function ComboboxContent({
 						popupSurface,
 						popupMotion,
 						"group/combobox-content min-w-[calc(var(--anchor-width)+--spacing(7))] relative max-h-(--available-height) w-(--anchor-width) max-w-(--available-width) overflow-hidden rounded-2xl data-[chips=true]:min-w-(--anchor-width)",
-						"*:data-[slot=input-group]:bg-muted *:data-[slot=input-group]:m-1 *:data-[slot=input-group]:mb-0 *:data-[slot=input-group]:h-8 *:data-[slot=input-group]:border-transparent *:data-[slot=input-group]:shadow-none *:data-[slot=input-group]:backdrop-blur-none",
 						className,
 					)}
 					{...props}
 				/>
 			</ComboboxPrimitive.Positioner>
 		</ComboboxPrimitive.Portal>
+	);
+}
+
+/**
+ * The search field at the top of a `ComboboxContent`, for a picker whose trigger shows only the
+ * chosen value (`ComboboxSelectTrigger`). Dressed as the board's search field (h-8 pill, `control`
+ * fill, `input` border, leading search icon) but flat, since the popup already frosts, and with
+ * no focus ring: the trigger keeps the ring while the list is open, so focus here only turns the
+ * border to `ring`. Not `muted`, which is the highlighted row's fill.
+ */
+function ComboboxSearch({
+	className,
+	...props
+}: ComboboxPrimitive.Input.Props) {
+	return (
+		<div
+			data-slot="combobox-search"
+			className="border-input bg-control focus-within:border-ring m-1 mb-0 flex h-8 items-center gap-2 rounded-full border ps-2.5 pe-3 text-sm shadow-xs transition-[border-color]"
+		>
+			<SearchIcon
+				aria-hidden="true"
+				className="text-muted-foreground pointer-events-none size-4 shrink-0"
+			/>
+			<ComboboxPrimitive.Input
+				data-slot="combobox-search-input"
+				className={cn(
+					"placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent outline-none",
+					className,
+				)}
+				{...props}
+			/>
+		</div>
 	);
 }
 
@@ -322,15 +352,18 @@ type ComboboxChipTone = ChartTone;
 /**
  * One selected value as the board's h-5 secondary pill (`secondary` fill, no visible border,
  * 12px medium), with an optional 6px `tone` dot before the text and a remove button after it.
+ * `removeLabel` names that icon-only button for assistive technology, such as "Remove Finance".
  */
 function ComboboxChip({
 	className,
 	children,
 	showRemove = true,
+	removeLabel,
 	tone,
 	...props
 }: ComboboxPrimitive.Chip.Props & {
 	showRemove?: boolean;
+	removeLabel?: string;
 	tone?: ComboboxChipTone;
 }) {
 	return (
@@ -358,6 +391,7 @@ function ComboboxChip({
 					render={<Button variant="ghost" size="icon-xs" />}
 					className="text-muted-foreground hover:text-foreground size-4 hover:bg-transparent [&_svg:not([class*='size-'])]:size-3"
 					data-slot="combobox-chip-remove"
+					aria-label={removeLabel}
 				>
 					<XIcon className="pointer-events-none" />
 				</ComboboxPrimitive.ChipRemove>
@@ -402,6 +436,7 @@ export {
 	ComboboxItem,
 	ComboboxLabel,
 	ComboboxList,
+	ComboboxSearch,
 	ComboboxSelectTrigger,
 	ComboboxSeparator,
 	ComboboxTrigger,

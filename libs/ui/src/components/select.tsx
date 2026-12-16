@@ -78,10 +78,11 @@ function SelectTrigger({
 }
 
 /**
- * The list popup, portalled and positioned under the trigger, in the board's popover level with
- * a 16px (`rounded-2xl`) corner and `p-1`. At least as wide as the trigger. Motion is off while
- * the popup is aligned over the selected item, since that placement is not anchored to the
- * trigger edge.
+ * The list popup, portalled and opened 4px under the trigger, in the board's popover level with
+ * a 16px (`rounded-2xl`) corner and `p-1`. At least as wide as the trigger. It opens below rather
+ * than over the trigger by default, so the trigger's open ring stays visible as on the board and
+ * Select opens like the combobox pickers; `alignItemWithTrigger` lays it over the selected item
+ * instead, with motion off since that placement is not anchored to the trigger edge.
  */
 function SelectContent({
 	className,
@@ -90,7 +91,7 @@ function SelectContent({
 	sideOffset = 4,
 	align = "center",
 	alignOffset = 0,
-	alignItemWithTrigger = true,
+	alignItemWithTrigger = false,
 	...props
 }: SelectPrimitive.Popup.Props &
 	Pick<

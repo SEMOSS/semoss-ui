@@ -6,9 +6,9 @@ import {
 	Combobox,
 	ComboboxContent,
 	ComboboxEmpty,
-	ComboboxInput,
 	ComboboxItem,
 	ComboboxList,
+	ComboboxSearch,
 	ComboboxSelectTrigger,
 } from "@semoss/ui/combobox";
 import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
@@ -35,6 +35,9 @@ export interface ProjectSelectProps {
 	disabled?: boolean;
 	/** Display name of the selected project. */
 	name: string;
+
+	/** Shown in `muted-foreground`, as Select's placeholder, while there is no name or none choice. Defaults to "Select". */
+	placeholder?: string;
 	/** ID of the selected project. */
 	value: string;
 	/** Callback invoked when selection changes. */
@@ -116,6 +119,7 @@ export const ProjectSelect = ({
 	className,
 	disabled,
 	name,
+	placeholder = "Select",
 	value,
 	onChange,
 	projectTypes,
@@ -279,9 +283,15 @@ export const ProjectSelect = ({
 							className="size-5 shrink-0 rounded text-xs"
 						/>
 					) : null}
-					<span className="min-w-0 truncate">
-						{name || (!value && noneOption?.label) || "Select"}
-					</span>
+					{name || (!value && noneOption?.label) ? (
+						<span className="min-w-0 truncate">
+							{name || noneOption?.label}
+						</span>
+					) : (
+						<span className="text-muted-foreground min-w-0 truncate">
+							{placeholder}
+						</span>
+					)}
 				</div>
 			</ComboboxSelectTrigger>
 			<ComboboxContent
@@ -292,7 +302,7 @@ export const ProjectSelect = ({
 					popoverContentProps.className,
 				)}
 			>
-				<ComboboxInput placeholder="Search" showTrigger={false} />
+				<ComboboxSearch placeholder="Search" />
 				<ComboboxList ref={listRef}>
 					<ComboboxEmpty>
 						{getProjects.isLoading &&
