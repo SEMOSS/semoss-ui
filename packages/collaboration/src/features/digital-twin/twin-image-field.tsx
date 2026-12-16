@@ -18,6 +18,8 @@ import { useImagePreview } from "./use-image-preview";
 interface TwinImageFieldProps {
 	/** The saved twin's image, shown until another is chosen. */
 	imageUrl?: string;
+	/** A main twin with a dedicated studio already has its own generation entry. */
+	uploadOnly?: boolean;
 }
 
 /**
@@ -25,7 +27,10 @@ interface TwinImageFieldProps {
  * the file to replace it with, and options to generate where the server can
  * make them. The image is only uploaded when the form saves.
  */
-export function TwinImageField({ imageUrl }: TwinImageFieldProps) {
+export function TwinImageField({
+	imageUrl,
+	uploadOnly = false,
+}: TwinImageFieldProps) {
 	const id = useId();
 	// only the two fields it reads, so a form that holds no more than a name and an image can show it too
 	const form = useFormContext<Pick<TwinProfile, "name" | "image">>();
@@ -35,9 +40,9 @@ export function TwinImageField({ imageUrl }: TwinImageFieldProps) {
 	const preview = useImagePreview(image);
 	const isDisabled = !imageUrl && form.formState.isSubmitting;
 	// off on a server with no image model set, and where no session is around the form
+	const session = useOptionalCollaborationSession();
 	const canGenerate =
-		useOptionalCollaborationSession()?.state.settings.avatarGeneration ===
-		true;
+		!uploadOnly && session?.state.settings.avatarGeneration === true;
 	// a file input cannot be given a value, only emptied: once the form's image is not the file it holds, it holds none
 	useEffect(() => {
 		if (
@@ -57,7 +62,7 @@ export function TwinImageField({ imageUrl }: TwinImageFieldProps) {
 					<div
 						className={
 							imageUrl
-								? "flex min-w-0 @sm/profile:flex-row flex-col items-start @sm/profile:items-center gap-3"
+								? "flex min-w-0 flex-col items-start gap-3 @sm/profile:flex-row @sm/profile:items-center"
 								: "flex min-w-0 items-center gap-4"
 						}
 					>
@@ -86,7 +91,7 @@ export function TwinImageField({ imageUrl }: TwinImageFieldProps) {
 							aria-describedby={`${id}-hint${fieldState.error ? ` ${id}-error` : ""}`}
 							className={
 								imageUrl
-									? "min-h-11 w-full min-w-0 border-0 bg-transparent px-1 shadow-none file:me-2 file:rounded-md file:border file:bg-card file:px-3 file:text-foreground"
+									? "file:bg-card file:text-foreground min-h-11 w-full min-w-0 border-0 bg-transparent px-1 shadow-none file:me-2 file:rounded-md file:border file:px-3"
 									: "min-h-11 w-full min-w-0"
 							}
 						/>

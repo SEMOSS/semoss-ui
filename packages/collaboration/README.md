@@ -330,6 +330,33 @@ and a chat with it starts at `/twins/chat`. Routines keep their "... agent" name
 Routines page says the owner's Digital Twin runs them. "Brain" stays the name of the part
 that reads and files mail.
 
+### Avatar Studio
+
+**Avatar Studio** and **Name and Picture** expand inline on the personal Digital Twin
+page (`/persona`). You can keep editing your style while images load. Start with a
+Microsoft profile photo, upload a reference, or generate without a photo. An optional
+expression suggestion uses English cues in the saved voice or confirmed writing style.
+Only the chosen expression goes to the image model from those notes.
+
+The same image model used for personas generates three headshots at a time.
+**Try More Styles** cycles through twelve styles in four groups. Each full-body
+option uses the selected headshot as an image reference. **Try New Outfits** rotates
+through six clothing combinations each for Casual, Tailored and Creative. Retrying a
+failed image keeps its original outfit.
+
+**Use This Look** saves the pair and starts three background scenes. Hello greets
+you in an office, In Focus shows the twin taking notes and Presenting uses a
+whiteboard. New scenes are 16:9 PNGs up to 1536 × 864, with the twin on the right
+and space on the left for a future page heading. Older square scenes stay intact.
+You can close the studio and return to see the scenes or retry failed ones.
+Replacing the picture in **Name and Picture** clears this set. Renaming the twin
+leaves it intact.
+
+The server uses `COLLAB_AVATAR_GENERATION_ENABLED` and `COLLAB_AVATAR_ENGINE_ID`.
+The model needs to support image inputs. A new server advertises `twinStudio` in
+`BrainGetSettings`. It keeps the gallery in `BRAIN_PERSONA` by owner and login type,
+apart from the small thumbnail sent to chat. Older servers keep the headshot picker.
+
 ## Your persona
 
 Open Persona from the sidebar (`/persona`) or from Digital Twins (`/twins/persona`).

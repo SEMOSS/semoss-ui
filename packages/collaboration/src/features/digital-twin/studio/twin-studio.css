@@ -1,0 +1,10 @@
+/* Frame the drawing like the portrait crop it will become. The selected still develops in place. */
+@media (prefers-reduced-motion: no-preference) {
+	.twin-studio-print {
+		animation: twin-studio-reveal 360ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+}
+@keyframes twin-studio-reveal {
+	from { clip-path: inset(5% round 12%); opacity: 0.6; transform: scale(0.96); }
+	to { clip-path: inset(0 round 0); opacity: 1; transform: scale(1); }
+}

@@ -497,3 +497,20 @@ describe("mapStyle", () => {
 		});
 	});
 });
+
+it("exposes the studio only when supported and keeps the saved gallery flag beside the thumbnail", async () => {
+	const { settings, mainTwin } = await loadWithSettings({
+		twinStudio: true,
+		avatarGeneration: true,
+		mainTwin: { name: "Rob", image: "THUMB", hasStudio: true },
+	});
+	expect(settings.twinStudio).toBe(true);
+	expect(mainTwin).toMatchObject({
+		hasStudio: true,
+		avatar: "data:image/png;base64,THUMB",
+	});
+	expect(
+		(await loadWithSettings({ avatarGeneration: true })).settings
+			.twinStudio,
+	).toBe(false);
+});
