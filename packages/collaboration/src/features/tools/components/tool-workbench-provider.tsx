@@ -43,6 +43,8 @@ interface ToolWorkbenchProviderProps {
 	layoutKey?: string;
 	/** A host with persistent run-status controls may keep the dock closed until requested. */
 	autoReveal?: boolean;
+	/** With autoReveal off, a pending approval this accepts still opens its review panel by itself. */
+	revealsApproval?: (tool: ConversationTool) => boolean;
 	/** Initial visibility chosen by the host; later toggles remain user-owned. */
 	defaultOpen?: boolean;
 	/** Resolve the host destination before opening a working tab. */
@@ -102,6 +104,7 @@ export function ToolWorkbenchProvider({
 	onRejectTool,
 	children,
 	autoReveal = true,
+	revealsApproval,
 	defaultOpen = false,
 	panelTarget,
 	components = TOOL_WORKBENCH_COMPONENTS,
@@ -414,13 +417,17 @@ export function ToolWorkbenchProvider({
 	}, [activeToolId, focusToolTrigger]);
 
 	useEffect(() => {
-		if (!autoReveal) return;
-		const approval = pendingApprovals.find(
-			(item) =>
-				!automaticallyOpened.current.has(
+		if (!autoReveal && !revealsApproval) return;
+		const approval = pendingApprovals.find((item) => {
+			if (
+				automaticallyOpened.current.has(
 					`approval:${item.actionId ?? item.toolId}`,
-				),
-		);
+				)
+			)
+				return false;
+			const candidate = tools[item.toolId];
+			return autoReveal || (candidate && revealsApproval?.(candidate));
+		});
 		const tool = approval && tools[approval.toolId];
 		if (!approval || !tool) return;
 		automaticallyOpened.current.add(
@@ -440,6 +447,7 @@ export function ToolWorkbenchProvider({
 		openInline,
 		openWorkbench,
 		pendingApprovals,
+		revealsApproval,
 		tools,
 	]);
 

@@ -15,8 +15,6 @@ import {
 } from "@semoss/ui/next";
 import { formatMessageTime } from "@/features/messages/utils/message-metadata";
 import { pendingActionToolId } from "@/features/messages/utils/thread-items";
-import { RoomEmailApproval } from "@/features/room-email/room-email-approval";
-import { getEditorSendId } from "@/features/room-email/room-email-tools";
 import { useToolUiUrl } from "../api/use-tool-ui-url";
 import { useToolWorkbench } from "../tool-workbench.context";
 import { getToolLoadingMessage } from "../utils/tool-metadata";
@@ -62,9 +60,6 @@ export function ToolContentBody({ toolId }: { toolId: string }) {
 	const pendingAction = pendingApprovals.find(
 		(action) => pendingActionToolId(action) === toolId,
 	);
-	const editorSendId = pendingAction
-		? getEditorSendId(tool, pendingAction)
-		: undefined;
 	const inputs = useMemo(
 		() => formatValue(tool?.arguments ?? pendingAction?.arguments ?? {}),
 		[tool?.arguments, pendingAction?.arguments],
@@ -98,20 +93,20 @@ export function ToolContentBody({ toolId }: { toolId: string }) {
 	}
 
 	return (
-		<div className="flex size-full min-h-0 flex-col overflow-hidden bg-background">
+		<div className="bg-background flex size-full min-h-0 flex-col overflow-hidden">
 			<header className="flex flex-wrap items-start justify-between gap-2 border-b p-3">
 				<div className="min-w-0">
-					<H4 className="break-words text-sm">{tool.title}</H4>
+					<H4 className="text-sm break-words">{tool.title}</H4>
 					{timestamp && (
 						<time
 							dateTime={createdAt}
-							className="mt-1 block text-muted-foreground text-xs"
+							className="text-muted-foreground mt-1 block text-xs"
 						>
 							{timestamp}
 						</time>
 					)}
 					{tool.description && !view && (
-						<P className="mt-1 text-muted-foreground text-xs">
+						<P className="text-muted-foreground mt-1 text-xs">
 							{tool.description}
 						</P>
 					)}
@@ -121,12 +116,7 @@ export function ToolContentBody({ toolId }: { toolId: string }) {
 				</Badge>
 			</header>
 
-			{pendingAction && editorSendId ? (
-				<RoomEmailApproval
-					action={pendingAction}
-					draftId={editorSendId}
-				/>
-			) : pendingAction?.requiresResponse ? (
+			{pendingAction?.requiresResponse ? (
 				<ToolUserInput
 					key={pendingAction.actionId ?? pendingAction.toolId}
 					action={pendingAction}
@@ -235,7 +225,7 @@ export function ToolContentBody({ toolId }: { toolId: string }) {
 										value={output}
 									/>
 								) : toolIsActive ? (
-									<div className="mt-4 flex items-center gap-2 text-muted-foreground text-xs">
+									<div className="text-muted-foreground mt-4 flex items-center gap-2 text-xs">
 										<Spinner
 											aria-hidden="true"
 											className="size-3.5 motion-reduce:animate-none"
@@ -245,7 +235,7 @@ export function ToolContentBody({ toolId }: { toolId: string }) {
 											: getToolLoadingMessage(tool)}
 									</div>
 								) : (
-									<P className="mt-4 text-muted-foreground text-xs">
+									<P className="text-muted-foreground mt-4 text-xs">
 										The tool did not return output.
 									</P>
 								)}

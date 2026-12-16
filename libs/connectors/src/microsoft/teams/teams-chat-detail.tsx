@@ -4,6 +4,8 @@ import { Muted } from "@semoss/ui/next";
 import { ConnectorActionBar } from "../../components/connector-action-bar";
 import { ConnectorDetailView } from "../../components/connector-detail-view";
 import { ConnectorViewerStatus } from "../../components/connector-viewer-status";
+import { formatFullDate } from "../../core/connector.format";
+import type { ConnectorPersonPhotoProps } from "../../core/connector.types";
 import { useConnectorQuery } from "../../core/use-connector-query";
 import type {
 	ConnectorSaveRequest,
@@ -21,13 +23,16 @@ import type {
 	TeamsChat,
 	TeamsMessage,
 } from "../microsoft.types";
-import { TeamsMessageItem } from "./teams-message-item";
+import { TeamsConversation } from "./teams-conversation";
+import { TeamsMessageBody } from "./teams-message-item";
 
 /** How many of a chat's newest messages are read. */
 export const CHAT_MESSAGE_LIMIT = 50;
 
 /** Props for {@link TeamsChatDetail}. */
-interface TeamsChatDetailProps {
+interface TeamsChatDetailProps extends ConnectorPersonPhotoProps {
+	/** The signed in user's name, so their messages sit on the right. */
+	ownerName?: string;
 	/** The chat. Without a name, as when a search found it, it is read. */
 	chat: TeamsChat;
 	/** Saves the chat and its files into the insight. */
@@ -53,8 +58,10 @@ export const TeamsChatDetail = ({
 	onBack,
 	onSignIn,
 	matchedMessageId,
+	ownerName,
+	getPersonPhotoUrl,
 }: TeamsChatDetailProps) => {
-	const { t } = useTranslation("connectors");
+	const { t, i18n } = useTranslation("connectors");
 	const messagesRef = useRef<HTMLDivElement>(null);
 	const chatQuery = useConnectorQuery(
 		chat.displayName ? null : MICROSOFT_PIXELS.teamsGetChat(chat.id),
@@ -87,6 +94,17 @@ export const TeamsChatDetail = ({
 		).find((element) => element.dataset.messageId === matchedMessageId);
 		match?.scrollIntoView?.({ block: "center" });
 	}, [isMatchShown, matchedMessageId]);
+
+	const hasMessages = messages !== null && messages.length > 0;
+	// the newest message is at the bottom, so a chat opens there unless a search chose a message
+	useEffect(() => {
+		if (!hasMessages || matchedMessageId !== undefined) {
+			return;
+		}
+		messagesRef.current?.lastElementChild?.scrollIntoView?.({
+			block: "end",
+		});
+	}, [hasMessages, matchedMessageId]);
 
 	const chatRequest = (shown: TeamsMessage[]): ConnectorSaveRequest => ({
 		key: chat.id,
@@ -164,18 +182,6 @@ export const TeamsChatDetail = ({
 						{matchedMessageId !== undefined && !isMatchShown ? (
 							<Muted>{t("teams.searchMatchNotShown")}</Muted>
 						) : null}
-						{messages.map((message) => (
-							<TeamsMessageItem
-								key={message.id}
-								message={message}
-								saver={saver}
-								serviceName={serviceName}
-								getAttachmentRequest={attachmentRequests(
-									message,
-								)}
-								isMatch={message.id === matchedMessageId}
-							/>
-						))}
 						{readCount >= CHAT_MESSAGE_LIMIT ? (
 							<Muted>
 								{t("teams.latestMessages", {
@@ -183,6 +189,44 @@ export const TeamsChatDetail = ({
 								})}
 							</Muted>
 						) : null}
+						<TeamsConversation
+							messages={[...messages]
+								.reverse()
+								.map((message) => ({
+									id: message.id,
+									author:
+										message.fromName ?? t("teams.someone"),
+									photoUrl: message.fromId
+										? getPersonPhotoUrl?.({
+												userId: message.fromId,
+											})
+										: undefined,
+									time: formatFullDate(
+										message.createdDateTime,
+										i18n.language,
+									),
+									isOwn:
+										Boolean(ownerName) &&
+										message.fromName
+											?.trim()
+											.toLowerCase() ===
+											ownerName?.trim().toLowerCase(),
+									badge:
+										message.id === matchedMessageId
+											? t("teams.searchMatch")
+											: undefined,
+									children: (
+										<TeamsMessageBody
+											message={message}
+											saver={saver}
+											serviceName={serviceName}
+											getAttachmentRequest={attachmentRequests(
+												message,
+											)}
+										/>
+									),
+								}))}
+						/>
 					</div>
 				)
 			) : (

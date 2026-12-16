@@ -150,7 +150,7 @@ the workbench itself stays independent of connectors/auth.
 ### 5.6 Tools and approvals
 `features/tools` renders tool calls, approval panels, tool-UI frames, memory/email-draft cards; `delegations` handles
 people delegation. `CompleteGoal` auto-closes goals; `Remember` creates/updates memory (`replaces`, topic links).
-Email tools (`ComposeEmail`, `SendEmail`) produce room-owned editable drafts; restored proposals never auto-open panels.
+The email tool (`ComposeEmail`) produces room-owned editable drafts; restored proposals never auto-open panels.
 
 ### 5.7 Routines
 Both [system routines](../src/features/routines/system-routines.ts) start disabled. Users choose days, time and

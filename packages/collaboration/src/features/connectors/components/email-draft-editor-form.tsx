@@ -145,19 +145,6 @@ export function EmailDraftEditorForm({
 			release();
 		}
 	};
-	// Send pressed on the chat card runs here, once a reply knows its recipients
-	const isRecipientsReady =
-		draft.seed.mode !== "reply" || replyRecipients.isReady;
-	const handleSendRef = useRef(handleSend);
-	handleSendRef.current = handleSend;
-	useEffect(() => {
-		if (
-			snapshot.isSubmitRequested &&
-			isRecipientsReady &&
-			draft.takeSubmitRequest()
-		)
-			void form.handleSubmit((values) => handleSendRef.current(values))();
-	}, [draft, form, isRecipientsReady, snapshot.isSubmitRequested]);
 	return (
 		<section
 			className="bg-background flex h-full min-h-0 min-w-0 flex-col"
@@ -241,12 +228,6 @@ export function EmailDraftEditorForm({
 									)}
 								</AlertDescription>
 							</Alert>
-						)}
-						{snapshot.sendApprovalToolId && !snapshot.isSent && (
-							<P className="text-warning text-sm">
-								Sending this needs your approval. Press Send to
-								send it as it is.
-							</P>
 						)}
 						{snapshot.isSent ? (
 							<output>Email sent.</output>

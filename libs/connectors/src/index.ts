@@ -94,6 +94,10 @@ export {
 	type TeamsChatViewerProps,
 } from "./microsoft/teams/teams-chat-viewer";
 export {
+	TeamsConversation,
+	type TeamsConversationMessage,
+} from "./microsoft/teams/teams-conversation";
+export {
 	TeamsFilesViewer,
 	type TeamsFilesViewerProps,
 } from "./microsoft/teams/teams-files-viewer";
