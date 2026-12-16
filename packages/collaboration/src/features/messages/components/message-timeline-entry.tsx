@@ -8,10 +8,13 @@ import { DelegationReplyCard } from "@/features/delegations/components/delegatio
 import { DelegationRequestCard } from "@/features/delegations/components/delegation-request-card";
 import type { ConversationMessage } from "../types/message";
 import {
+	liveThinkingKey,
 	messagePartBlocks,
 	type OwnedMessagePart,
 	ownedMessageParts,
+	withoutRecoveredFailures,
 } from "../utils/message-presentation";
+import { thinkingStage } from "../utils/thinking-stage";
 import { MessageActions } from "./message-actions";
 import { MessagePart } from "./message-part";
 import { MessageTaskOutcome } from "./message-task-outcome";
@@ -60,6 +63,7 @@ export function MessageTimelineEntry({
 	leadingVisual?: ReactNode;
 }) {
 	const isUser = message.role === "user";
+	const liveThinking = liveThinkingKey(parts);
 	const isFlat = layout === "flat";
 	const isBubble = layout === "bubbles";
 	const isWork = isFlat || isBubble;
@@ -158,14 +162,19 @@ export function MessageTimelineEntry({
 							</div>
 						)}
 						{!isDelegation &&
-							messagePartBlocks(parts).map((block) =>
+							messagePartBlocks(
+								withoutRecoveredFailures(parts),
+							).map((block) =>
 								block.type === "tools" ? (
 									<MessageToolActivity
 										key={block.key}
 										items={block.items}
 										agentName={agent.name}
+										liveThinking={liveThinking}
 									/>
-								) : (
+								) : liveThinking &&
+									block.item.part.type === "thinking" &&
+									block.item.key !== liveThinking ? null : (
 									<div
 										key={block.key}
 										data-scroll-anchor={block.key}
@@ -188,6 +197,23 @@ export function MessageTimelineEntry({
 												block.item.message.createdAt
 											}
 											agentName={agent.name}
+											keepOpen={
+												block.item.key === liveThinking
+											}
+											stage={
+												block.item.part.type ===
+												"thinking"
+													? thinkingStage(
+															parts.map(
+																({ part }) =>
+																	part,
+															),
+															parts.indexOf(
+																block.item,
+															),
+														)
+													: undefined
+											}
 										/>
 									</div>
 								),

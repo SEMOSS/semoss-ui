@@ -20,12 +20,18 @@ export const MessagePart = memo(function MessagePart({
 	phase,
 	createdAt,
 	agentName,
+	stage,
+	keepOpen,
 }: {
 	part: ConversationMessagePart;
 	role: ConversationMessage["role"];
 	phase?: PlaygroundTurnPhase;
 	createdAt?: string;
 	agentName: string;
+	/** Stage name for a thinking part with no heading of its own. */
+	stage?: string;
+	/** Hold a thinking part open while it is the newest of a working turn. */
+	keepOpen?: boolean;
 }) {
 	const shouldFlush =
 		phase === "cancelled" ||
@@ -63,6 +69,8 @@ export const MessagePart = memo(function MessagePart({
 					text={part.text}
 					shouldFlush={shouldFlush}
 					isStreaming={isLive && part.state === "active"}
+					stage={stage}
+					keepOpen={keepOpen}
 				/>
 			);
 		case "tool":

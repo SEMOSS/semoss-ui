@@ -179,8 +179,8 @@ export function completedToolGroups(
 	};
 	for (const item of items) {
 		if (
-			// thinking between finished tools folds with them
-			item.part.type === "thinking" ||
+			// thinking between finished tools folds with them, except the live one
+			(item.part.type === "thinking" && !pinnedIds.has(item.key)) ||
 			(item.part.type === "tool" &&
 				(item.part.tool.status === "COMPLETED" ||
 					item.part.tool.status === "FAILED") &&
@@ -192,4 +192,66 @@ export function completedToolGroups(
 	}
 	flush();
 	return groups;
+}
+
+const SETTLED_PHASES = new Set(["completed", "failed", "cancelled"]);
+
+/** True while the turn still works and no answer text is streaming yet. */
+export function isTurnWorking(parts: OwnedMessagePart[]): boolean {
+	const message = parts.at(-1)?.message;
+	const phase = message?.live?.phase;
+	if (!phase || SETTLED_PHASES.has(phase)) return false;
+	return !message.parts.some(
+		(part) =>
+			part.type === "text" && part.state === "active" && part.text.trim(),
+	);
+}
+
+/** While working, the one thinking part that stays on screen: the newest. */
+export function liveThinkingKey(parts: OwnedMessagePart[]): string | undefined {
+	if (!isTurnWorking(parts)) return undefined;
+	return [...parts].reverse().find(({ part }) => part.type === "thinking")
+		?.key;
+}
+
+/** A finished turn: nothing live, or the run reached a final phase. */
+function isTurnSettled(parts: OwnedMessagePart[]): boolean {
+	const phase = parts.at(-1)?.message.live?.phase;
+	return !phase || SETTLED_PHASES.has(phase);
+}
+
+/** Drop retried failures and late duplicate calls that trail the final answer. */
+export function withoutRecoveredFailures(
+	parts: OwnedMessagePart[],
+): OwnedMessagePart[] {
+	const recovered = new Set(
+		parts.flatMap(({ part }) =>
+			part.type === "tool" && part.tool.status === "COMPLETED"
+				? [part.tool.name]
+				: [],
+		),
+	);
+	let lastText = -1;
+	parts.forEach(({ part }, index) => {
+		if (part.type === "text" && part.text.trim()) lastText = index;
+	});
+	const settled = isTurnSettled(parts);
+	const before = new Set<string>();
+	parts.forEach(({ part }, index) => {
+		if (part.type === "tool" && index < lastText)
+			before.add(part.tool.name);
+	});
+	return parts.filter(({ part }, index) => {
+		if (part.type !== "tool") return true;
+		if (part.tool.status === "FAILED" && recovered.has(part.tool.name))
+			return false;
+		// a straggler after the answer that repeats an earlier call
+		return !(
+			settled &&
+			lastText >= 0 &&
+			index > lastText &&
+			part.tool.status === "COMPLETED" &&
+			before.has(part.tool.name)
+		);
+	});
 }

@@ -1,174 +1,159 @@
-import { type ReactNode, useId } from "react";
+import { useId } from "react";
 import { cn } from "@semoss/ui/utils";
 import { hashString } from "@semoss/utility/text";
+import { ROUTINE_ART } from "./routine-icon-art";
+import { ROUTINE_TEMPLATES } from "./routine-templates";
 import type { SystemRoutineId } from "./system-routines";
 
-interface AgentArt {
-	/** The tile's chart color, which tells the agents apart. */
-	tileClassName: string;
-	/** The agent's props, drawn behind its head; `clay` paints the shaded parts. */
-	props: (clay: string) => ReactNode;
-}
+type RoutineIcon = keyof typeof ROUTINE_ART;
 
-const AGENT_ART = {
-	"inbox-daily-brief": {
-		tileClassName: "fill-chart-1",
-		props: (clay) => (
-			<>
-				<rect
-					x="10"
-					y="2"
-					width="10"
-					height="6"
-					rx="1"
-					fill={clay}
-					stroke={clay}
-				/>
-				<path
-					d="m10.5 3 4.5 2.75 4.5-2.75"
-					className="stroke-chart-1"
-				/>
-			</>
-		),
-	},
-	"executive-email-assistant": {
-		tileClassName: "fill-chart-3",
-		props: () => (
-			<>
-				<path d="M3.5 15v-3a8.5 8.5 0 0 1 17 0v3" />
-				<path d="M3.5 14v3M20.5 14v3" strokeWidth={3} />
-			</>
-		),
-	},
-} satisfies Record<SystemRoutineId, AgentArt>;
+const SYSTEM_ICONS = {
+	"inbox-daily-brief": "envelope",
+	"executive-email-assistant": "draft",
+} satisfies Record<SystemRoutineId, RoutineIcon>;
 
-const SYSTEM_ART: Partial<Record<string, AgentArt>> = AGENT_ART;
+const iconsById = new Map<string, RoutineIcon>([
+	...Object.entries(SYSTEM_ICONS),
+	["new-routine", "folder"],
+	["template-client-asks", "messages"],
+	["template-waiting-on-me", "reply"],
+	["template-meeting-prep", "clock"],
+	["template-weekly-status", "report"],
+	["template-monday-priorities", "flag"],
+]);
 
-// an owner's own routine has the plain robot; its id picks the tile color, so a routine keeps its color
-const OWN_TILES = [
-	"fill-chart-1",
-	"fill-chart-2",
-	"fill-chart-3",
-	"fill-chart-4",
-	"fill-chart-5",
-] as const;
+// A saved copy has a new ID and no template field. Its name is also available in recent runs and shared cards.
+const taskIcons: [RegExp, RoutineIcon][] = [
+	[/\b(expenses?|invoices?|receipts?)\b/i, "receipt"],
+	[/\b(drafts?|writing)\b/i, "draft"],
+	[/\b(meetings?|calendar)\b/i, "clock"],
+	[/\b(repl(y|ies)|respond)\b/i, "reply"],
+	[/\b(inbox|emails?|mail)\b/i, "envelope"],
+	[/\b(priorit(y|ies)|goals?)\b/i, "flag"],
+	[/\b(reports?|pipeline|status)\b/i, "report"],
+];
 
-function agentArt(routineId: string): AgentArt {
-	return (
-		SYSTEM_ART[routineId] ?? {
-			tileClassName:
-				OWN_TILES[hashString(routineId) % OWN_TILES.length] ??
-				"fill-chart-1",
-			props: () => null,
-		}
+function routineIcon(id: string, name: string): RoutineIcon {
+	const known = iconsById.get(id);
+	if (known) return known;
+	const title = name.trim().toLowerCase();
+	const template = ROUTINE_TEMPLATES.find(
+		(idea) => idea.name.toLowerCase() === title,
 	);
+	if (template) return iconsById.get(template.id) ?? "layers";
+	return taskIcons.find(([pattern]) => pattern.test(name))?.[1] ?? "layers";
 }
+
+// Unrecognized tasks keep a stable color, including when the name changes.
+const customPalettes = [
+	ROUTINE_ART.messages,
+	ROUTINE_ART.reply,
+	ROUTINE_ART.clock,
+	ROUTINE_ART.flag,
+	ROUTINE_ART.layers,
+];
 
 interface RoutineAgentAvatarProps {
-	/** A system routine draws its own agent; any other id is one of the owner's routines or a starting idea. */
+	/** System, template, saved routine or share ID. */
 	routineId: string;
+	/** Saved custom name, shared by the card and navigation. */
+	name?: string;
 	className?: string;
 }
 
-/**
- * A routine's agent: a capsule-eyed robot, after the Grok bot mascot, in soft 3D on a tile in the agent's chart color.
- * Decorative; it fills its container, so size it with the slot it sits in.
- */
+/** A decorative task object that fills both the small recent-run slot and the larger routine header. */
 export function RoutineAgentAvatar({
 	routineId,
+	name = "",
 	className,
 }: RoutineAgentAvatarProps) {
-	// url(#...) finds gradients by id, so every avatar needs its own; useId's punctuation is dropped to keep the reference plain
+	// The same routine can be mounted in the sidebar, the list and the editor together.
 	const id = useId().replace(/[^\w-]/g, "");
-	const art = agentArt(routineId);
-	// lines that would have no width or height, like the ear cups, can't take a gradient, so only the filled shapes use it
-	const clay = `url(#${id}-clay)`;
+	const icon = routineIcon(routineId, name);
+	const art = ROUTINE_ART[icon];
+	const palette =
+		icon === "layers"
+			? customPalettes[hashString(routineId) % customPalettes.length]
+			: art;
+	const { light, shade } = palette ?? art;
+	const paper = `url(#${id}-paper)`;
+	const gold = `url(#${id}-gold)`;
+	const ink = "var(--chart-12)";
 	return (
-		// a deliberate exception to DESIGN.md's no-gradients rule: the owner chose this soft 3D look for the agents
 		<svg
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth={2}
-			strokeLinecap="round"
-			strokeLinejoin="round"
+			viewBox="0 0 48 48"
 			aria-hidden="true"
-			// currentColor is the clay's light color, in both themes
+			data-routine-icon={icon}
 			className={cn(
 				"text-background dark:text-foreground size-full",
 				className,
 			)}
+			strokeLinecap="round"
+			strokeLinejoin="round"
 		>
+			{/* Keep the dimensional shading inside the artwork so the page surface shows around each silhouette. */}
 			<defs>
-				<linearGradient id={`${id}-shine`} x2="0" y2="1">
-					<stop stopColor="currentColor" stopOpacity={0.35} />
-					<stop offset="1" stopColor="currentColor" stopOpacity={0} />
+				<linearGradient
+					id={`${id}-color`}
+					x1=".25"
+					y1="0"
+					x2=".65"
+					y2="1"
+				>
+					<stop
+						stopColor={`color-mix(in srgb, ${light} 65%, currentColor)`}
+					/>
+					<stop offset=".32" stopColor={light} />
+					<stop offset=".88" stopColor={shade} />
+					<stop
+						offset="1"
+						stopColor={`color-mix(in srgb, ${shade} 80%, currentColor)`}
+						className="text-foreground dark:text-background"
+					/>
 				</linearGradient>
-				{/* the see-through rim lets the tile's color tint the clay's edges */}
-				<radialGradient id={`${id}-clay`} cx="0.38" cy="0.3" r="0.85">
+				<linearGradient
+					id={`${id}-paper`}
+					x1=".3"
+					y1=".15"
+					x2=".55"
+					y2="1"
+				>
 					<stop stopColor="currentColor" />
 					<stop
 						offset="1"
-						stopColor="currentColor"
-						stopOpacity={0.78}
+						stopColor={`color-mix(in srgb, currentColor 80%, ${ink})`}
 					/>
-				</radialGradient>
+				</linearGradient>
+				<linearGradient
+					id={`${id}-gold`}
+					x1=".35"
+					y1="0"
+					x2=".65"
+					y2="1"
+				>
+					<stop stopColor="color-mix(in srgb, var(--warning) 48%, currentColor)" />
+					<stop offset=".58" stopColor="var(--warning)" />
+					<stop offset="1" stopColor="var(--chart-10)" />
+				</linearGradient>
 				<filter
 					id={`${id}-shadow`}
-					x="-30%"
-					y="-30%"
-					width="160%"
-					height="160%"
+					x="-20%"
+					y="-20%"
+					width="140%"
+					height="150%"
 				>
 					<feDropShadow
-						dy={0.8}
-						stdDeviation={0.7}
+						dx="0"
+						dy="1.5"
+						stdDeviation="1.4"
 						floodColor="currentColor"
-						floodOpacity={0.28}
+						floodOpacity=".3"
 						className="text-foreground dark:text-background"
 					/>
 				</filter>
 			</defs>
-			<rect
-				width="24"
-				height="24"
-				rx="6"
-				stroke="none"
-				className={art.tileClassName}
-			/>
-			<rect
-				width="24"
-				height="24"
-				rx="6"
-				stroke="none"
-				fill={`url(#${id}-shine)`}
-			/>
-			{/* shrinks the robot so it sits inside its tile */}
-			<g
-				transform="matrix(0.8 0 0 0.8 2.4 2.4)"
-				filter={`url(#${id}-shadow)`}
-			>
-				{art.props(clay)}
-				<rect
-					x="5"
-					y="9"
-					width="14"
-					height="12"
-					rx="5"
-					stroke="none"
-					fill={clay}
-				/>
-				<g
-					strokeWidth={3}
-					className="stroke-foreground dark:stroke-background"
-				>
-					<path d="M9.5 14v2" />
-					<path d="M14.5 14v2" />
-				</g>
-				<g stroke="none" fill="currentColor">
-					<circle cx="9.1" cy="13.4" r="0.45" />
-					<circle cx="14.1" cy="13.4" r="0.45" />
-				</g>
+			<g fill={`url(#${id}-color)`} filter={`url(#${id}-shadow)`}>
+				{art.draw({ paper, gold, ink })}
 			</g>
 		</svg>
 	);

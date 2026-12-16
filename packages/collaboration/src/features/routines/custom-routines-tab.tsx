@@ -129,7 +129,12 @@ export function CustomRoutinesTab({ request, onNew }: CustomRoutinesTabProps) {
 				entries={list.map((routine) => ({
 					id: routine.id,
 					name: routine.name,
-					avatar: <RoutineAgentAvatar routineId={routine.id} />,
+					avatar: (
+						<RoutineAgentAvatar
+							name={routine.name}
+							routineId={routine.id}
+						/>
+					),
 					enabled: routine.enabled,
 					lastStatus: routine.lastRun?.status ?? null,
 				}))}

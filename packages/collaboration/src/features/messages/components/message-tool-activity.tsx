@@ -4,8 +4,10 @@ import { ToolCallCard } from "@/features/tools/components/tool-call-card";
 import { useToolWorkbench } from "@/features/tools/tool-workbench.context";
 import {
 	completedToolGroups,
+	isTurnWorking,
 	type OwnedMessagePart,
 } from "../utils/message-presentation";
+import { thinkingStage } from "../utils/thinking-stage";
 import { MessagePart } from "./message-part";
 import { MessageToolSummary } from "./message-tool-summary";
 
@@ -13,8 +15,11 @@ import { MessageToolSummary } from "./message-tool-summary";
 export function MessageToolActivity({
 	items,
 	agentName = "",
+	liveThinking,
 }: {
 	items: OwnedMessagePart[];
+	/** Key of the only thinking part shown while the turn works. */
+	liveThinking?: string;
 	/** For a folded thinking part's run card. */
 	agentName?: string;
 }) {
@@ -52,9 +57,10 @@ export function MessageToolActivity({
 		)
 			pinnedIds.add(part.tool.id);
 	}
+	if (liveThinking) pinnedIds.add(liveThinking);
 	// while the turn works, the latest steps stay in view and the earlier ones fold
 	const groups = completedToolGroups(
-		isWorking(items) ? tools.slice(0, -LIVE_STEPS) : tools,
+		isTurnWorking(items) ? tools.slice(0, -LIVE_STEPS) : tools,
 		pinnedIds,
 	);
 	const groupByKey = new Map(
@@ -160,6 +166,10 @@ export function MessageToolActivity({
 											phase={item.message.live?.phase}
 											createdAt={item.message.createdAt}
 											agentName={agentName}
+											stage={thinkingStage(
+												tools.map(({ part }) => part),
+												tools.indexOf(item),
+											)}
 										/>
 									)}
 								</div>
@@ -173,15 +183,3 @@ export function MessageToolActivity({
 }
 
 const LIVE_STEPS = 2;
-
-const SETTLED = new Set(["completed", "failed", "cancelled"]);
-
-function isWorking(items: OwnedMessagePart[]): boolean {
-	const message = items.at(-1)?.message;
-	const phase = message?.live?.phase;
-	if (!phase || SETTLED.has(phase)) return false;
-	return !message.parts.some(
-		(part) =>
-			part.type === "text" && part.state === "active" && part.text.trim(),
-	);
-}

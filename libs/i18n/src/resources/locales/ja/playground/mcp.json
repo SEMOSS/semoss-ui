@@ -11,6 +11,8 @@
 		"selectPlaceholder": "ナレッジストアを選択"
 	},
 	"selector": {
+		"enableWebSearch": "ウェブ検索を有効にする",
+		"noOtherTools": "他のツールは追加されていません。",
 		"search": "検索",
 		"createKnowledgeSource": "ナレッジストアを作成",
 		"viewDetails": "詳細を表示",

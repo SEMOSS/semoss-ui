@@ -1468,6 +1468,7 @@ const SAMPLE_STATE: CollaborationState = {
 		syncEveryMinutes: 15,
 		avatarGeneration: false,
 		meetingTranscripts: false,
+		webSearchEnabled: false,
 		newTopicsEveryHours: 24,
 		closeAcrossThreads: true,
 		twinCheckEveryHours: 24,

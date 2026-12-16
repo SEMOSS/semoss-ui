@@ -11,6 +11,8 @@
 		"selectPlaceholder": "Selecciona un almacén de conocimiento"
 	},
 	"selector": {
+		"enableWebSearch": "Activar la búsqueda web",
+		"noOtherTools": "No se han añadido otras herramientas.",
 		"search": "Buscar",
 		"createKnowledgeSource": "Crear almacén de conocimiento",
 		"viewDetails": "Ver detalles",

@@ -146,12 +146,12 @@ export function RoutineRecentRuns({ onNavigate }: RoutineRecentRunsProps) {
 							title={name}
 							className="hover:bg-sidebar-accent focus-visible:outline-ring flex min-h-8 min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-xs focus-visible:outline-2 pointer-coarse:min-h-11"
 						>
-							{/* the same robot as the routine's own card: a system agent's, or the owner's routine's own color */}
 							<span
 								aria-hidden="true"
 								className="flex size-5 shrink-0"
 							>
 								<RoutineAgentAvatar
+									name={name}
 									routineId={routine.routineId}
 								/>
 							</span>

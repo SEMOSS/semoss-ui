@@ -21,12 +21,18 @@ export function MessageThinkingPart({
 	text,
 	isStreaming = false,
 	shouldFlush = false,
+	stage,
+	keepOpen = false,
 }: {
 	text: string;
 	isStreaming?: boolean;
 	shouldFlush?: boolean;
+	/** Header fallback when the reasoning has no heading of its own. */
+	stage?: string;
+	/** Newest reasoning of a working turn stays open and on its latest line. */
+	keepOpen?: boolean;
 }) {
-	const [isOpen, setIsOpen] = useState(isStreaming);
+	const [isOpen, setIsOpen] = useState(isStreaming || keepOpen);
 	const [hasContentFocus, setHasContentFocus] = useState(false);
 	const { displayedText, isRevealing } = useStreamingText({
 		text,
@@ -34,25 +40,26 @@ export function MessageThinkingPart({
 		shouldFlush,
 	});
 	const isActive = isStreaming || isRevealing;
-	const heading = thoughtHeading(displayedText);
+	const isLive = isActive || keepOpen;
+	const heading = thoughtHeading(displayedText) ?? stage;
 	const scroll = useFollowScroll({
-		resetKey: isActive ? "live" : "settled",
-		initialFollow: isActive,
+		resetKey: isLive ? "live" : "settled",
+		initialFollow: isLive,
 	});
-	const wasActive = useRef(isActive);
+	const wasActive = useRef(isLive);
 	const pendingCollapse = useRef(false);
 
 	useLayoutEffect(() => {
-		if (wasActive.current !== isActive) {
-			wasActive.current = isActive;
-			pendingCollapse.current = !isActive;
-			if (isActive) setIsOpen(true);
+		if (wasActive.current !== isLive) {
+			wasActive.current = isLive;
+			pendingCollapse.current = !isLive;
+			if (isLive) setIsOpen(true);
 		}
 		if (pendingCollapse.current && !hasContentFocus) {
 			pendingCollapse.current = false;
 			setIsOpen(false);
 		}
-	}, [isActive, hasContentFocus]);
+	}, [isLive, hasContentFocus]);
 
 	return (
 		<Trace>
@@ -88,7 +95,13 @@ export function MessageThinkingPart({
 				>
 					<section
 						ref={scroll.viewportRef}
-						className="focus-visible:outline-ring max-h-40 overflow-auto px-3 pb-3 focus-visible:outline-2 focus-visible:-outline-offset-2"
+						className={cn(
+							"focus-visible:outline-ring overflow-auto px-3 pb-3 focus-visible:outline-2 focus-visible:-outline-offset-2",
+							// live: a short rolling window fading in from the top; settled: room to read
+							isLive
+								? "max-h-24 [mask-image:linear-gradient(to_bottom,transparent,black_1.25rem)]"
+								: "max-h-40",
+						)}
 						aria-label="Thinking details"
 						// biome-ignore lint/a11y/noNoninteractiveTabindex: bounded reasoning needs keyboard scrolling
 						tabIndex={0}

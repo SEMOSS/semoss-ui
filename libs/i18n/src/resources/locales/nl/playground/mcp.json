@@ -11,6 +11,8 @@
 		"selectPlaceholder": "Selecteer een kennisopslag"
 	},
 	"selector": {
+		"enableWebSearch": "Zoeken op internet inschakelen",
+		"noOtherTools": "Geen andere tools toegevoegd.",
 		"search": "Zoeken",
 		"createKnowledgeSource": "Kennisopslag maken",
 		"viewDetails": "Details bekijken",

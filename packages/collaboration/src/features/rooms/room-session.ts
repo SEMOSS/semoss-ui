@@ -41,6 +41,7 @@ import {
 import { createRoom } from "./api/create-room";
 import { readLastModel, rememberLastModel } from "./api/last-model";
 import { ROOM_HISTORY_CHANGED } from "./api/list-rooms";
+import { computeRoomContext, type RoomContextBase } from "./api/room-context";
 import {
 	type PlaygroundRoomOptions,
 	readableRoomName,
@@ -109,6 +110,8 @@ export interface RoomSessionSnapshot {
 	hasUnconfirmedSubmission: boolean;
 	submissionNotice: string | null;
 	isCreationUncertain: boolean;
+	/** Context size read from the saved messages; null until the first history load. */
+	contextUsage?: RoomContextBase | null;
 }
 
 /** One room owns its insight, retained draft, and existing agent-run observer. */
@@ -173,6 +176,7 @@ export class RoomSession {
 			hasUnconfirmedSubmission: false,
 			submissionNotice: null,
 			isCreationUncertain: false,
+			contextUsage: null,
 		};
 	}
 
@@ -409,6 +413,7 @@ export class RoomSession {
 		}
 		this.history = threadFromMessages(messages);
 		this.controller.reconcileHistory(messages);
+		this.update({ contextUsage: computeRoomContext(messages) });
 		this.publishTurn(this.controller.getSnapshot());
 	};
 	private notifyHistory(): void {

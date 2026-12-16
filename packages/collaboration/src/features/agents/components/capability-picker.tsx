@@ -29,6 +29,8 @@ interface CapabilityPickerBaseProps {
 	values: MCPConfig[];
 	/** Active resources inherited from the agent or derived from the room. */
 	lockedValues?: MCPConfig[];
+	/** Resources managed by a separate control in the parent form. */
+	excludedIds?: readonly string[];
 	onChange: (values: MCPConfig[]) => void;
 	disabled?: boolean;
 	/** Skills use the existing catalog query, with display names already resolved. */
@@ -84,6 +86,7 @@ export function CapabilityPicker({
 	kind,
 	values,
 	lockedValues = [],
+	excludedIds = [],
 	onChange,
 	disabled,
 	skills,
@@ -117,7 +120,9 @@ export function CapabilityPicker({
 						type: "PROJECT" as const,
 						description: option.detail,
 					}))
-			: query.resources;
+			: query.resources.filter(
+					(resource) => !excludedIds.includes(resource.id),
+				);
 	const hasMore = kind !== "SKILL" && query.hasMore;
 	const refresh = kind === "SKILL" ? skills?.refresh : query.refresh;
 	const lockedById = new Map(lockedValues.map((value) => [value.id, value]));

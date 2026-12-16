@@ -101,7 +101,10 @@ export function CustomRoutineHeader({
 		<CardHeader className="gap-0 border-b py-6">
 			<div className="flex flex-wrap items-start gap-x-4 gap-y-3">
 				<div className="size-12 shrink-0">
-					<RoutineAgentAvatar routineId={routine.id} />
+					<RoutineAgentAvatar
+						name={routine.name}
+						routineId={routine.id}
+					/>
 				</div>
 				<div className="flex min-w-0 flex-1 basis-48 flex-col gap-1">
 					<div className="flex items-start justify-between gap-2">
