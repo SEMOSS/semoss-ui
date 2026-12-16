@@ -22,7 +22,6 @@ import { ROOM_TEAMS_CHAT_PANEL_TYPE } from "./room-teams-chat-panel";
 import { ROOM_TEAMS_SOURCE_PANEL_TYPE } from "./room-teams-source-panel";
 import { ROOM_THREAD_EMAIL_PANEL_TYPE } from "./room-thread-email-panel";
 import { useAssistantShownItems } from "./use-assistant-shown-items";
-import { useEmailSendApprovals } from "./use-email-send-approvals";
 import { useRoomEmailProposals } from "./use-room-email-proposals";
 import { useRoomSourceEmails } from "./use-room-source-emails";
 
@@ -119,9 +118,6 @@ export function RoomEmailProvider({
 		// openDraft is declared below; the ref reads it when a run finishes
 		onOpen: (draftId) => openDraftRef.current?.(draftId),
 	});
-	useEmailSendApprovals(store, workbench, (draftId) =>
-		openDraftRef.current?.(draftId),
-	);
 	const openSource = useCallback(
 		(returnFocusId?: string): void => {
 			if (!hasSourceEmail && !hasSourceChat) return;
@@ -295,10 +291,6 @@ export function RoomEmailProvider({
 				replyToSource,
 				openDraft,
 				openItem,
-				requestSend: (draft) => {
-					openDraft(draft.seed.id);
-					draft.requestSubmit();
-				},
 			}}
 		>
 			{error && (
