@@ -16,7 +16,7 @@ ReactDOM.createRoot(root).render(
 	<React.StrictMode>
 		<InsightProvider>
 			<ThemeProvider
-				defaultTheme="dark"
+				defaultTheme="system"
 				storageKey="playwright-sockets-theme"
 			>
 				<App />

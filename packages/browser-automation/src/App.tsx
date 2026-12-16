@@ -1,11 +1,9 @@
 import {
 	ArrowLeft,
 	Copy,
-	Moon,
 	MoreHorizontal,
 	PanelRight,
 	ScanLine,
-	Sun,
 	X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -18,6 +16,10 @@ import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 	ResizableHandle,
 	ResizablePanel,
@@ -205,7 +207,7 @@ export function App() {
 	const [panel, setPanel] = useState<BrowserPanel | null>(null);
 	const panelButton = useRef<HTMLButtonElement>(null);
 	const showReplay = useCallback(() => setPanel("replay"), []);
-	const { resolvedTheme, setTheme } = useTheme();
+	const { theme, setTheme } = useTheme();
 	const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
 	const compact = viewportWidth < 960;
 	useEffect(() => {
@@ -2442,28 +2444,33 @@ export function App() {
 								</Button>
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="end">
-								<DropdownMenuItem
-									onSelect={() =>
-										setTheme(
-											resolvedTheme === "dark"
-												? "light"
-												: "dark",
-										)
-									}
+								<DropdownMenuLabel>Theme</DropdownMenuLabel>
+								<DropdownMenuRadioGroup
+									aria-label="Theme"
+									value={theme}
+									onValueChange={(value) => {
+										if (
+											value === "system" ||
+											value === "light" ||
+											value === "dark"
+										) {
+											setTheme(value);
+										}
+									}}
 								>
-									{resolvedTheme === "dark" ? (
-										<Sun />
-									) : (
-										<Moon />
-									)}
-									Use{" "}
-									{resolvedTheme === "dark"
-										? "light"
-										: "dark"}{" "}
-									theme
-								</DropdownMenuItem>
+									<DropdownMenuRadioItem value="system">
+										System
+									</DropdownMenuRadioItem>
+									<DropdownMenuRadioItem value="light">
+										Light
+									</DropdownMenuRadioItem>
+									<DropdownMenuRadioItem value="dark">
+										Dark
+									</DropdownMenuRadioItem>
+								</DropdownMenuRadioGroup>
 								{!showStart && (
 									<>
+										<DropdownMenuSeparator />
 										<DropdownMenuItem onSelect={showReplay}>
 											Replay recording
 										</DropdownMenuItem>
