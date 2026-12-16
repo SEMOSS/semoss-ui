@@ -83,7 +83,13 @@ export const CatalogTagInput = ({
 			open={open && suggestions.length > 0}
 			onOpenChange={setOpen}
 			inputValue={inputValue}
-			onInputValueChange={(text) => {
+			onInputValueChange={(text, details) => {
+				// The combobox clears typed text whenever its list closes, which
+				// happens as soon as nothing matches; that would wipe a new tag
+				// mid-typing. Text is cleared by addTag and picks instead.
+				if (details.reason === "input-clear") {
+					return;
+				}
 				setInputValue(text);
 				highlighted.current = undefined;
 			}}

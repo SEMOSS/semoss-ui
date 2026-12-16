@@ -71,6 +71,19 @@ describe("CatalogTagInput", () => {
 		expect(onChange).toHaveBeenLastCalledWith(["Secret"]);
 	});
 
+	it("keeps typed text that matches no suggestion so it can be added", async () => {
+		const { onChange, input } = renderInput();
+		await act(async () => {
+			fireEvent.keyDown(input, { key: "ArrowDown" });
+		});
+		await act(async () => {
+			fireEvent.change(input, { target: { value: "brand new" } });
+		});
+		expect((input as HTMLInputElement).value).toBe("brand new");
+		fireEvent.keyDown(input, { key: "Enter" });
+		expect(onChange).toHaveBeenCalledWith(["brand new"]);
+	});
+
 	it("adds a suggestion that is clicked", async () => {
 		const { input, onChange } = renderInput();
 		await act(async () => {
