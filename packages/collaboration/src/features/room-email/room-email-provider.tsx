@@ -119,7 +119,9 @@ export function RoomEmailProvider({
 		// openDraft is declared below; the ref reads it when a run finishes
 		onOpen: (draftId) => openDraftRef.current?.(draftId),
 	});
-	useEmailSendApprovals(store, workbench);
+	useEmailSendApprovals(store, workbench, (draftId) =>
+		openDraftRef.current?.(draftId),
+	);
 	const openSource = useCallback(
 		(returnFocusId?: string): void => {
 			if (!hasSourceEmail && !hasSourceChat) return;

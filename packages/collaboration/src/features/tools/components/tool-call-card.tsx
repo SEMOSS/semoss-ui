@@ -31,6 +31,7 @@ import {
 import { WithdrawDelegation } from "@/features/delegations/components/withdraw-delegation";
 import type { ConversationTool } from "@/features/messages/types/message";
 import { RoomEmailContext } from "@/features/room-email/room-email.context";
+import { sendEditorId } from "@/features/room-email/room-email-tools";
 import { useEditorEmail } from "@/features/room-email/use-editor-email";
 import { composeDraftId } from "@/features/thread-assistant/thread-draft-proposal";
 import { toolCardTriggerId } from "../tool-workbench.constants";
@@ -220,7 +221,7 @@ function GenericToolCallCard({
 					.emailDrafts.find(
 						(item) =>
 							item.seed.id ===
-							asString(tool.arguments.openEmailId),
+							sendEditorId(tool.id, tool.arguments),
 					)
 			: undefined;
 	const draftPreview = isRoomCompose ? emailDraftToolPreview(tool) : null;
