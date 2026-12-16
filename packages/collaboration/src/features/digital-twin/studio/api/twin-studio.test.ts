@@ -1,7 +1,13 @@
 import { afterEach, expect, it, vi } from "vitest";
 import type { InsightActions } from "@/lib/pixel";
 import { generateTwinAvatar } from "../../api/digital-twin";
-import { getTwinStudio, retryTwinStudio, saveTwinStudio } from "./twin-studio";
+import {
+	getTwinScene,
+	getTwinStudio,
+	regenerateTwinScene,
+	retryTwinStudio,
+	saveTwinStudio,
+} from "./twin-studio";
 
 const run = vi.fn();
 const actions = { run } as unknown as InsightActions;
@@ -40,6 +46,23 @@ it("keeps a selected headshot out of the insight history when drawing a full bod
 		'META | WorkGenerateTwinAvatar(variant=[2], stage=["body"], mood=["calm"], reference=["SEVBRA=="]);',
 	);
 	expect(body?.url).toBe("data:image/png;base64,Qk9EWQ==");
+});
+
+it("requests just one private scene preview and distinguishes unfinished and empty galleries", async () => {
+	answer({ index: 0, image: "V0FWRQ==" });
+	expect(await getTwinScene(actions, 2)).toEqual({
+		index: 0,
+		image: "data:image/jpeg;base64,V0FWRQ==",
+	});
+	expect(run).toHaveBeenCalledExactlyOnceWith(
+		"META | WorkGetTwinScene(start=[2]);",
+	);
+	answer({ pending: true });
+	expect(await getTwinScene(actions, 0)).toEqual({ pending: true });
+	answer({});
+	expect(await getTwinScene(actions, 0)).toBeNull();
+	answer({ index: 3, image: "V0FWRQ==" });
+	await expect(getTwinScene(actions, 0)).rejects.toThrow();
 });
 
 it("distinguishes an empty studio from a saved look and polls without resending images", async () => {
@@ -90,6 +113,36 @@ it("retries only the displayed revision and needs the refreshed studio in respon
 	});
 	answer({});
 	await expect(retryTwinStudio(actions, saved.revision)).rejects.toThrow();
+});
+
+it("sends just the revision and scene index and keeps a pending replacement's original image", async () => {
+	answer({
+		...saved,
+		supportsRedraw: true,
+		scenes: [
+			{ status: "pending", image: "V0FWRQ==" },
+			{ status: "ready", image: "REVTSw==", redrawFailed: true },
+			{ status: "failed" },
+		],
+	});
+	const updated = await regenerateTwinScene(actions, saved.revision, 0);
+	expect(run).toHaveBeenCalledExactlyOnceWith(
+		'META | WorkRegenerateTwinScene(revision=["look-1"], index=[0]);',
+	);
+	expect(updated.supportsRedraw).toBe(true);
+	expect(updated.scenes).toEqual([
+		{ status: "pending", image: "data:image/png;base64,V0FWRQ==" },
+		{
+			status: "ready",
+			image: "data:image/png;base64,REVTSw==",
+			redrawFailed: true,
+		},
+		{ status: "failed" },
+	]);
+	answer({});
+	await expect(
+		regenerateTwinScene(actions, saved.revision, 0),
+	).rejects.toThrow();
 });
 
 it("saves just the bounded JPEG pair and mood together and requires a new thumbnail", async () => {

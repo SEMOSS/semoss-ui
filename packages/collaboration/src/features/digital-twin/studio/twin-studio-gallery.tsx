@@ -1,5 +1,5 @@
-import { ImageOff, RotateCcw } from "lucide-react";
-import { useState } from "react";
+import { ImageOff, RefreshCw, RotateCcw } from "lucide-react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import {
 	Alert,
@@ -20,26 +20,48 @@ interface GalleryProps {
 	onClose: () => void;
 }
 
-/** Open on the full-body reveal. Background images fill their own slots without changing the current view. */
+/** Keep the selected picture and its thumbnail visible while a replacement is being drawn. */
 export function TwinStudioGallery({
 	canGenerate,
 	onNew,
 	onClose,
 }: GalleryProps) {
 	const { t } = useTranslation("twinStudio");
-	const { studio, error, retrying, retry, reload } = useTwinScenes();
+	const {
+		studio,
+		error,
+		reconnecting,
+		retrying,
+		retry,
+		regenerating,
+		regenerate,
+		reload,
+	} = useTwinScenes();
 	const [selected, setSelected] = useState(1);
+	const selectedTile = useRef<HTMLButtonElement>(null);
+	const hint = useId();
 	const gallery = studio
 		? [
 				{ label: t("headshot"), image: studio.headshot },
 				{ label: t("body"), image: studio.body },
 				...studio.scenes.map((scene, index) => ({
 					label: t(`moments.${index}`),
-					image: scene.status === "ready" ? scene.image : undefined,
+					image: scene.status === "failed" ? undefined : scene.image,
 				})),
 			]
 		: [];
 	const shown = gallery[selected]?.image ? gallery[selected] : gallery[1];
+	const sceneIndex = selected - 2;
+	const current = studio?.scenes[sceneIndex];
+	const starting = retrying || regenerating !== undefined;
+	const redrawing =
+		regenerating === sceneIndex ||
+		(current?.status === "pending" && !!current.image);
+	const canRegenerate =
+		canGenerate &&
+		studio?.supportsRedraw &&
+		current?.status === "ready" &&
+		!redrawing;
 	const pending = studio?.scenes.some((scene) => scene.status === "pending");
 	const failed = studio?.scenes.some((scene) => scene.status === "failed");
 	const loading = studio === undefined && !error;
@@ -95,10 +117,15 @@ export function TwinStudioGallery({
 						</div>
 						<div className="grid grid-cols-3 items-start gap-3">
 							{studio.scenes.map((scene, index) => {
-								const label = gallery[index + 2].label;
-								return scene.status === "ready" ? (
+								const { image, label } = gallery[index + 2];
+								return image ? (
 									<Button
 										key={label}
+										ref={
+											selected === index + 2
+												? selectedTile
+												: undefined
+										}
 										type="button"
 										variant="ghost"
 										className="h-auto min-w-0 flex-col gap-2 p-0 pb-1 wrap-anywhere whitespace-normal"
@@ -111,7 +138,7 @@ export function TwinStudioGallery({
 												selected === index + 2 &&
 													"ring-primary ring-offset-background ring-2 ring-offset-2",
 											)}
-											src={scene.image}
+											src={image}
 											alt=""
 										/>
 										{label}
@@ -142,14 +169,65 @@ export function TwinStudioGallery({
 								);
 							})}
 						</div>
+						{!reconnecting && (canRegenerate || redrawing) && (
+							<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+								{redrawing ? (
+									<output className="text-muted-foreground flex min-h-11 items-center gap-2 text-sm">
+										<Spinner
+											aria-hidden
+											className="shrink-0"
+										/>
+										{t("regenerating", {
+											scene: shown.label,
+										})}
+									</output>
+								) : (
+									<Button
+										type="button"
+										variant="outline"
+										size="sm"
+										className="h-auto min-h-11 max-w-full whitespace-normal"
+										disabled={starting}
+										aria-describedby={hint}
+										onClick={() => {
+											// The action disappears while the scene is pending.
+											selectedTile.current?.focus();
+											void regenerate(sceneIndex);
+										}}
+									>
+										<RefreshCw aria-hidden />
+										{t("regenerate", {
+											scene: shown.label,
+										})}
+									</Button>
+								)}
+								<span
+									id={hint}
+									className="text-muted-foreground text-sm"
+								>
+									{t("regenerateHint")}
+								</span>
+							</div>
+						)}
 						<output className="text-muted-foreground flex items-start gap-2 text-sm empty:hidden">
-							{pending && (
+							{current?.status === "ready" &&
+								current.redrawFailed &&
+								!redrawing &&
+								error !== "regenerateError" &&
+								t("redrawFailed")}
+						</output>
+						<output className="text-muted-foreground flex items-start gap-2 text-sm empty:hidden">
+							{pending && (reconnecting || !redrawing) && (
 								<>
 									<Spinner
 										aria-hidden
 										className="mt-0.5 shrink-0"
 									/>
-									{t("makingScenes")}
+									{t(
+										reconnecting
+											? "reconnecting"
+											: "makingScenes",
+									)}
 								</>
 							)}
 						</output>
@@ -159,7 +237,7 @@ export function TwinStudioGallery({
 								variant="outline"
 								className="h-auto min-h-11 whitespace-normal"
 								onClick={() => void retry()}
-								disabled={retrying}
+								disabled={starting}
 							>
 								{retrying ? (
 									<Spinner aria-hidden />
@@ -175,7 +253,7 @@ export function TwinStudioGallery({
 					<Alert variant="destructive">
 						<AlertDescription>
 							{t(error ?? "loadError")}
-							{error !== "retryError" && (
+							{(error === "loadError" || studio === null) && (
 								<Button
 									type="button"
 									variant="outline"

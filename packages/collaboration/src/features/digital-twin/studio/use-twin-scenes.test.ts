@@ -6,9 +6,11 @@ import { useTwinScenes } from "./use-twin-scenes";
 const insight = vi.hoisted(() => ({ actions: { run: vi.fn() } }));
 const get = vi.hoisted(() => vi.fn());
 const retry = vi.hoisted(() => vi.fn());
+const regenerate = vi.hoisted(() => vi.fn());
 vi.mock("@semoss/sdk/react", () => ({ useInsight: () => insight }));
 vi.mock("./api/twin-studio", () => ({
 	getTwinStudio: get,
+	regenerateTwinScene: regenerate,
 	retryTwinStudio: retry,
 }));
 
@@ -34,6 +36,7 @@ beforeEach(() => {
 	vi.useFakeTimers();
 	get.mockReset();
 	retry.mockReset();
+	regenerate.mockReset();
 });
 afterEach(() => {
 	cleanup();
@@ -62,7 +65,7 @@ it("keeps polling unchanged scenes and stops when all three arrive", async () =>
 	expect(get).toHaveBeenCalledTimes(3);
 });
 
-it("keeps visible scenes through a read failure and resumes after a reload", async () => {
+it("recovers from a missed progress check with a fresh read and never resubmits an image job", async () => {
 	get.mockResolvedValueOnce(pending)
 		.mockRejectedValueOnce(new Error("offline"))
 		.mockResolvedValueOnce(pending)
@@ -70,13 +73,63 @@ it("keeps visible scenes through a read failure and resumes after a reload", asy
 	const { result } = renderHook(useTwinScenes);
 	await tick();
 	await tick(5000);
-	expect(result.current.error).toBe("loadError");
+	expect(result.current.error).toBeUndefined();
+	expect(result.current.reconnecting).toBe(false);
 	expect(result.current.studio).toBe(pending);
-	await tick(30000);
+	await tick(5000);
+	expect(get).toHaveBeenLastCalledWith(insight.actions, undefined);
+	await tick(5000);
+	expect(get).toHaveBeenLastCalledWith(insight.actions, pending);
+	expect(result.current.studio).toBe(done);
+	await tick(60_000);
+	expect(get).toHaveBeenCalledTimes(4);
+	expect(retry).not.toHaveBeenCalled();
+	expect(regenerate).not.toHaveBeenCalled();
+});
+
+it("slows down while disconnected and resumes once when the connection returns", async () => {
+	get.mockResolvedValueOnce(pending).mockRejectedValue(new Error("offline"));
+	const { result } = renderHook(useTwinScenes);
+	await tick();
+	await tick(10_000);
+	expect(result.current.error).toBeUndefined();
+	expect(result.current.reconnecting).toBe(true);
+	expect(result.current.studio).toBe(pending);
+	await tick(9_999);
+	expect(get).toHaveBeenCalledTimes(3);
+	await tick(1);
+	expect(get).toHaveBeenCalledTimes(4);
+	get.mockResolvedValueOnce(done);
+	await act(async () => {
+		window.dispatchEvent(new Event("online"));
+		window.dispatchEvent(new Event("online"));
+	});
+	expect(result.current.reconnecting).toBe(false);
+	expect(result.current.studio).toBe(done);
+	await tick(60_000);
+	expect(get).toHaveBeenCalledTimes(5);
+});
+
+it("cancels recovery timers and the online listener on close", async () => {
+	get.mockResolvedValueOnce(pending).mockRejectedValue(new Error("offline"));
+	const { unmount } = renderHook(useTwinScenes);
+	await tick();
+	await tick(5000);
+	unmount();
+	window.dispatchEvent(new Event("online"));
+	await tick(60_000);
 	expect(get).toHaveBeenCalledTimes(2);
+});
+
+it("preserves manual retry for a failed initial load with no saved gallery on screen", async () => {
+	get.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(done);
+	const { result } = renderHook(useTwinScenes);
+	await tick();
+	expect(result.current.error).toBe("loadError");
+	await tick(60_000);
+	expect(get).toHaveBeenCalledOnce();
 	await act(async () => result.current.reload());
 	expect(result.current.error).toBeUndefined();
-	await tick(5000);
 	expect(result.current.studio).toBe(done);
 });
 
@@ -100,6 +153,35 @@ it("surfaces a failed retry and resumes polling once the server accepts it", asy
 	get.mockResolvedValueOnce(done);
 	await tick(5000);
 	expect(result.current.studio).toBe(done);
+});
+
+it("polls a single replacement, ignoring repeated requests while it is pending", async () => {
+	const original = { ...done, supportsRedraw: true };
+	const replacing = {
+		...original,
+		scenes: [wave, { ...desk, status: "pending" }, done.scenes[2]],
+	};
+	const updated = {
+		...original,
+		scenes: [wave, { ...desk, image: "new desk" }, done.scenes[2]],
+	};
+	get.mockResolvedValueOnce(original).mockResolvedValueOnce(updated);
+	regenerate.mockResolvedValueOnce(replacing);
+	const { result } = renderHook(useTwinScenes);
+	await tick();
+	await act(() => result.current.regenerate(1));
+	expect(result.current.studio).toBe(replacing);
+	await act(() => result.current.regenerate(1));
+	expect(regenerate).toHaveBeenCalledExactlyOnceWith(
+		insight.actions,
+		done.revision,
+		1,
+	);
+	await tick(5000);
+	expect(get).toHaveBeenLastCalledWith(insight.actions, replacing);
+	expect(result.current.studio).toBe(updated);
+	await tick(30000);
+	expect(get).toHaveBeenCalledTimes(2);
 });
 
 it("ignores a stale read after reload and cancels pending checks on close", async () => {

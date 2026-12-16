@@ -9,12 +9,17 @@ const image = z
 	.min(1)
 	.transform((value) => `data:image/png;base64,${value}`);
 const scene = z.discriminatedUnion("status", [
-	z.object({ status: z.literal("ready"), image }),
-	z.object({ status: z.literal("pending") }),
+	z.object({
+		status: z.literal("ready"),
+		image,
+		redrawFailed: z.boolean().optional(),
+	}),
+	z.object({ status: z.literal("pending"), image: image.optional() }),
 	z.object({ status: z.literal("failed") }),
 ]);
 const studioSchema = z.object({
 	revision: z.string().min(1),
+	supportsRedraw: z.boolean().optional(),
 	headshot: image,
 	body: image,
 	mood: z.enum(moods),
@@ -22,6 +27,25 @@ const studioSchema = z.object({
 });
 /** The saved full-size images, loaded only when the owner opens their studio. */
 export type Studio = z.infer<typeof studioSchema>;
+
+/** One small preview from the owner's saved scenes, starting at the requested slot and wrapping past gaps. */
+export function getTwinScene(actions: InsightActions, start: number) {
+	return callPixel(
+		actions,
+		`META | ${pixel("WorkGetTwinScene", { start })}`,
+		z.union([
+			z.strictObject({
+				index: z.number().int().min(0).max(2),
+				image: z
+					.string()
+					.min(1)
+					.transform((value) => `data:image/jpeg;base64,${value}`),
+			}),
+			z.strictObject({ pending: z.literal(true) }),
+			z.strictObject({}).transform(() => null),
+		]),
+	);
+}
 
 /** Ask only for changes while the server is finishing a saved look. */
 export async function getTwinStudio(
@@ -74,6 +98,19 @@ export function retryTwinStudio(
 	return callPixel(
 		actions,
 		`META | ${pixel("WorkRetryTwinStudio", { revision })}`,
+		studioSchema,
+	);
+}
+
+/** Replace one scene on the displayed look, keeping its current picture until the new one is ready. */
+export function regenerateTwinScene(
+	actions: InsightActions,
+	revision: string,
+	index: number,
+): Promise<Studio> {
+	return callPixel(
+		actions,
+		`META | ${pixel("WorkRegenerateTwinScene", { revision, index })}`,
 		studioSchema,
 	);
 }

@@ -20,8 +20,9 @@ interface Batch {
 
 // Each ID indexes both WorkTwinAvatar.LOOKS and the translated headshot label.
 const looks = [
-	[0, 3, 1],
 	[2, 4, 5],
+	[12, 13, 14],
+	[0, 3, 1],
 	[6, 7, 8],
 	[9, 10, 11],
 ];
@@ -122,6 +123,8 @@ export function useTwinStudio(initialMood: Mood, existing: boolean) {
 		);
 		// One photo lookup may fail after another option is already being tried on.
 		if (run.current[stage] === id && unavailable.every(Boolean)) {
+			// A missing photo shouldn't skip a group of styles the owner never saw.
+			next.current--;
 			setNoPhoto(true);
 			setInvent(true);
 			setStep("start");

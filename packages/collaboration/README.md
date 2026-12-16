@@ -49,9 +49,11 @@ scale, responsive spacing, and quiet card treatment. Directories retain their
 grouped rows and filters; contextual panels become drawers on narrower screens.
 
 The global landing page (Today) opens with its greeting over a decorative hero
-photo, shown only on wide windows in the light theme, then one compact composer
-and three starter questions. Three cards follow: Your work, Your day, and Recent
-activity, which lists the newest mail, chat, and meeting conversations with the
+photo, shown only on wide windows in the light theme. Each visit shows the next
+ready scene from the owner's Digital Twin, with the brand or desk photo as the
+fallback. The tab remembers only which scene to request next. A compact composer
+and starter questions sit above the cards for Your work, Your day, and Recent
+activity. Recent activity lists the newest mail, chat, and meeting conversations with the
 files changed lately in the owner's OneDrive. A file opens in a room of its own,
 which joins the topics the file is linked to. They share
 a row on wide windows and stack in that order on narrow ones, which is also the
@@ -60,8 +62,8 @@ header so the photo runs behind the search box; on smaller screens the header
 stays pinned. Saved sessions remain available from the sidebar. The overview has
 no topic filter or separate chat mode.
 
-Work, its review, and its topic index open on the same hero photo and scroll
-the same way; a route does so when `isHeroPath` lists it and its page renders
+Work, its review, and its topic index keep the brand or desk photo and scroll
+the same way. A route uses this layout when `isHeroPath` lists it and its page renders
 `CollaborationHeroPage`. The sidebar lists Topics under Work and marks it on
 the index and on each topic's page. Settings shows the same topic list under
 its own tab bar, without the hero. Work shows what waits for review in a banner, then the
@@ -339,16 +341,29 @@ expression suggestion uses English cues in the saved voice or confirmed writing 
 Only the chosen expression goes to the image model from those notes.
 
 The same image model used for personas generates three headshots at a time.
-**Try More Styles** cycles through twelve styles in four groups. Each full-body
-option uses the selected headshot as an image reference. **Try New Outfits** rotates
-through six clothing combinations each for Casual, Tailored and Creative. Retrying a
-failed image keeps its original outfit.
+The first group is Anime, Ink, and Painted. Select **Try More Styles** once for
+Pixar, Comic, and Royalty. The studio cycles through fifteen styles in five groups.
+Each full-body option uses the selected headshot as an image reference.
+**Try New Outfits** rotates through six clothing combinations each for Casual,
+Tailored and Creative. Retrying a failed image keeps its original outfit.
 
 **Use This Look** saves the pair and starts three background scenes. Hello greets
 you in an office, In Focus shows the twin taking notes and Presenting uses a
 whiteboard. New scenes are 16:9 PNGs up to 1536 × 864, with the twin on the right
-and space on the left for a future page heading. Older square scenes stay intact.
+and space on the left for the page heading. For taller images the server keeps
+the full height and widens the background on the left. Older square scenes stay intact.
+Home requests one JPEG preview up to 1024 pixels across with `WorkGetTwinScene`.
+While waiting for the first scene, Home checks every ten seconds until one is
+ready or generation stops.
 You can close the studio and return to see the scenes or retry failed ones.
+If a progress check fails, Studio keeps the saved look visible and checks again
+after 5, 10, 20 and then 30 seconds, or as soon as the browser reconnects.
+These checks only read the gallery. OpenAI scene requests cap network inactivity
+at three minutes and disable automatic SDK retries. **Retry Missing Scenes**
+requests only failed or expired scenes.
+To replace a cropped scene, select it and choose **Regenerate**. The model uses
+the saved outfit and expression. The current image stays in place until its
+replacement succeeds. The other two scenes and the avatar stay unchanged.
 Replacing the picture in **Name and Picture** clears this set. Renaming the twin
 leaves it intact.
 

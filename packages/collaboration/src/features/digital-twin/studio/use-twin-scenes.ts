@@ -1,28 +1,63 @@
 import { useEffect, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { getTwinStudio, retryTwinStudio, type Studio } from "./api/twin-studio";
+import {
+	getTwinStudio,
+	regenerateTwinScene,
+	retryTwinStudio,
+	type Studio,
+} from "./api/twin-studio";
 
-/** Poll only while scenes are pending. A failed read keeps any visible pictures and offers an explicit retry. */
+/** Pause polling during a scene request so an older read cannot replace the returned gallery. */
 export function useTwinScenes() {
 	const { actions } = useInsight();
 	const [studio, setStudio] = useState<Studio | null>();
-	const [error, setError] = useState<"loadError" | "retryError">();
-	const [retrying, setRetrying] = useState(false);
+	const [reconnecting, setReconnecting] = useState(false);
+	const [error, setError] = useState<
+		"loadError" | "retryError" | "regenerateError"
+	>();
+	const [starting, setStarting] = useState<"missing" | number>();
 	const [cycle, setCycle] = useState<{ from?: Studio }>({});
 	useEffect(() => {
-		if (retrying) return;
+		if (starting !== undefined) return;
 		let active = true;
+		let failures = 0;
 		let timer: ReturnType<typeof setTimeout>;
+		let interrupted: Studio | undefined;
 		async function read(previous?: Studio) {
 			try {
-				const saved = await getTwinStudio(actions, previous);
+				// After a missed update ask for a fresh snapshot. No generation request is repeated.
+				const saved = await getTwinStudio(
+					actions,
+					failures ? undefined : previous,
+				);
 				if (!active) return;
+				failures = 0;
+				setReconnecting(false);
 				setStudio(saved);
 				setError(undefined);
 				schedule(saved);
 			} catch {
-				if (active) setError("loadError");
+				if (!active) return;
+				if (!previous) {
+					setError("loadError");
+					return;
+				}
+				// A failed progress check says nothing about the saved pictures or the model jobs.
+				interrupted = previous;
+				failures++;
+				if (failures >= 2) setReconnecting(true);
+				timer = setTimeout(
+					resume,
+					Math.min(5_000 * 2 ** (failures - 1), 30_000),
+				);
 			}
+		}
+		function resume() {
+			if (!interrupted) return;
+			clearTimeout(timer);
+			const previous = interrupted;
+			interrupted = undefined;
+			void read(previous);
 		}
 		function schedule(previous: Studio | null) {
 			if (previous?.scenes.some((scene) => scene.status === "pending"))
@@ -30,32 +65,52 @@ export function useTwinScenes() {
 		}
 		if (cycle.from) schedule(cycle.from);
 		else void read();
+		window.addEventListener("online", resume);
 		return () => {
 			active = false;
 			clearTimeout(timer);
+			window.removeEventListener("online", resume);
 		};
-	}, [actions, cycle, retrying]);
+	}, [actions, cycle, starting]);
 
-	const retry = async () => {
-		if (!studio || retrying) return;
-		setRetrying(true);
+	const start = async (target: "missing" | number) => {
+		if (!studio || starting !== undefined) return;
+		if (
+			target !== "missing" &&
+			(!studio.supportsRedraw ||
+				studio.scenes[target]?.status !== "ready")
+		)
+			return;
+		setStarting(target);
+		setError(undefined);
+		setReconnecting(false);
 		try {
-			const saved = await retryTwinStudio(actions, studio.revision);
+			const saved =
+				target === "missing"
+					? await retryTwinStudio(actions, studio.revision)
+					: await regenerateTwinScene(
+							actions,
+							studio.revision,
+							target,
+						);
 			setStudio(saved);
 			setError(undefined);
 			setCycle({ from: saved });
 		} catch {
 			setCycle({ from: studio });
-			setError("retryError");
+			setError(target === "missing" ? "retryError" : "regenerateError");
 		} finally {
-			setRetrying(false);
+			setStarting(undefined);
 		}
 	};
 	return {
 		studio,
 		error,
-		retrying,
-		retry,
+		reconnecting,
+		retrying: starting === "missing",
+		regenerating: typeof starting === "number" ? starting : undefined,
+		retry: () => start("missing"),
+		regenerate: (index: number) => start(index),
 		reload: () => setCycle({}),
 	};
 }
