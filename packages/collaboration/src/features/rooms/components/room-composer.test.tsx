@@ -1298,10 +1298,15 @@ describe("RoomComposer", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("rejects attachment count and size violations", async () => {
-		const { rerender } = renderComposer();
-		const input = screen.getByLabelText("Choose attachments");
-		fireEvent.change(input, {
+	it("limits attachments by their total size, not their count", () => {
+		const sized = (name: string, mib: number) => {
+			const file = new File(["x"], name);
+			Object.defineProperty(file, "size", { value: mib * 1024 * 1024 });
+			return file;
+		};
+		renderComposer();
+		const input = () => screen.getByLabelText("Choose attachments");
+		fireEvent.change(input(), {
 			target: {
 				files: Array.from(
 					{ length: 6 },
@@ -1309,22 +1314,19 @@ describe("RoomComposer", () => {
 				),
 			},
 		});
-		expect(screen.getByRole("alert")).toHaveTextContent(
-			"You can attach up to five files.",
-		);
+		expect(screen.queryByRole("alert")).toBeNull();
 
-		rerender(
-			<TooltipProvider>
-				<RoomComposer {...defaultProps} />
-			</TooltipProvider>,
-		);
-		const large = new File(["x"], "large.bin");
-		Object.defineProperty(large, "size", { value: 10 * 1024 * 1024 + 1 });
-		fireEvent.change(screen.getByLabelText("Choose attachments"), {
-			target: { files: [large] },
+		fireEvent.change(input(), {
+			target: {
+				files: [
+					sized("a.bin", 11),
+					sized("b.bin", 11),
+					sized("c.bin", 11),
+				],
+			},
 		});
 		expect(screen.getByRole("alert")).toHaveTextContent(
-			"Each attachment must be 10 MiB or smaller.",
+			"Attachments must total 30 MiB or less.",
 		);
 	});
 

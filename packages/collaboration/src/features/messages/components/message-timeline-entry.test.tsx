@@ -100,17 +100,17 @@ it.each(["flat", "bubbles"] as const)(
 		);
 		if (layout === "bubbles") expect(screen.queryByText("You")).toBeNull();
 		else expect(screen.getByText("You")).toBeVisible();
-		expect(
-			screen.getByRole("article", { name: "Your message" }),
-		).toBeVisible();
-		expect(container.querySelectorAll("time")).toHaveLength(
-			layout === "bubbles" ? 0 : 1,
-		);
+		// flat keeps the agent-side article; the person's other layouts render a user entry
+		const entry = () => screen.getByLabelText("Your message");
+		expect(entry()).toBeVisible();
+		expect(container.querySelectorAll("time")).toHaveLength(1);
 		expect(screen.queryByRole("button", { name: /copy/i })).toBeNull();
-		expect(screen.getByRole("article")).not.toHaveAttribute("tabindex");
-		expect(screen.getByRole("article")).not.toHaveClass("items-end");
+		expect(entry()).not.toHaveAttribute("tabindex");
+		// only the flat article sits at the start; the user entry aligns to the end
+		if (layout === "flat") expect(entry()).not.toHaveClass("items-end");
+		else expect(entry()).toHaveClass("items-end");
 		rerender(<MessageTimelineEntry message={message} agent={agent} />);
-		expect(screen.getByRole("article")).toHaveClass("items-end");
+		expect(entry()).toHaveClass("items-end");
 		expect(container.querySelectorAll("time")).toHaveLength(1);
 	},
 );

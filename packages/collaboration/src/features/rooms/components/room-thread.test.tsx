@@ -619,6 +619,7 @@ describe("RoomThread", () => {
 		expect(screen.getByText("Second").closest("article")).toBe(
 			screen.getByText("First").closest("article"),
 		);
-		expect(screen.getAllByRole("article")).toHaveLength(5);
+		// the person's own "Follow-up" renders as a user entry, not an article
+		expect(screen.getAllByRole("article")).toHaveLength(4);
 	});
 });

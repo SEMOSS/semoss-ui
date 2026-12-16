@@ -87,12 +87,12 @@ it("preserves the editor when a new session becomes a saved room", () => {
 it("keeps room controls in the shell while the workbench hides the mounted editor", () => {
 	const { rerender } = render(<ShellFixture isLanding />);
 	expect(
-		screen.queryByRole("button", { name: /Conversation details/ }),
+		screen.queryByRole("heading", { name: props.title }),
 	).not.toBeInTheDocument();
 	const editor = screen.getByRole("textbox", { name: "Message draft" });
 	fireEvent.change(editor, { target: { value: "Keep my workbench draft" } });
 	rerender(<ShellFixture />);
-	const title = screen.getByRole("button", { name: /Conversation details/ });
+	const title = screen.getByRole("heading", { name: props.title });
 	expect(screen.getByRole("banner")).toContainElement(title);
 	expect(document.querySelectorAll("header")).toHaveLength(1);
 	rerender(<ShellFixture isHidden />);
@@ -104,7 +104,5 @@ it("keeps room controls in the shell while the workbench hides the mounted edito
 	rerender(<ShellFixture />);
 	expect(screen.getByRole("textbox", { name: "Message draft" })).toBe(editor);
 	expect(editor).toHaveValue("Keep my workbench draft");
-	expect(screen.getByRole("button", { name: /Conversation details/ })).toBe(
-		title,
-	);
+	expect(screen.getByRole("heading", { name: props.title })).toBe(title);
 });
