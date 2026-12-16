@@ -13,7 +13,7 @@ import {
  * to a user in at least one of them. Groups are compared without regard to
  * case or surrounding spaces. While the user's groups are not known, every
  * account with groups listed counts as hidden, so it never shows and then
- * disappears.
+ * disappears. A malformed list hides only the affected provider.
  *
  * @param providerGroups - The theme's groups, by account.
  * @param userGroups - The user's groups, or null while they are not known.
@@ -26,12 +26,23 @@ export const getHiddenProviders = (
 	userGroups: readonly string[] | null,
 ): ConnectorProviderId[] => {
 	const normalize = (group: string): string => group.trim().toLowerCase();
-	const mine = new Set((userGroups ?? []).map(normalize));
+	const mine = new Set(
+		(userGroups ?? [])
+			.filter((group) => typeof group === "string")
+			.map(normalize),
+	);
 	return CONNECTOR_PROVIDERS.filter((provider) => {
-		const allowed = (providerGroups?.[provider.id] ?? [])
-			.filter((group): group is string => typeof group === "string")
-			.map(normalize)
-			.filter((group) => group !== "");
+		const groups = providerGroups?.[provider.id];
+		if (groups === undefined) {
+			return false;
+		}
+		if (
+			!Array.isArray(groups) ||
+			groups.some((group) => typeof group !== "string")
+		) {
+			return true;
+		}
+		const allowed = groups.map(normalize).filter((group) => group !== "");
 		if (allowed.length === 0) {
 			return false;
 		}
