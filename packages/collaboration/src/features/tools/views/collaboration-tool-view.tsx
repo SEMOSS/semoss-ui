@@ -20,7 +20,7 @@ import {
 	type CollaborationToolDefinition,
 	type CollaborationToolName,
 } from "./collaboration-tool-catalog";
-import { TeamsSendApproval } from "./teams-send-approval";
+import { TeamsMessageComposer } from "./teams-send-approval";
 import { TeamsSentMessage } from "./teams-sent-message";
 import {
 	parseToolResult,
@@ -95,16 +95,20 @@ export function CollaborationToolView(props: ToolViewProps) {
 			>
 				<Icon
 					aria-hidden="true"
-					className="size-5 shrink-0 text-muted-foreground"
+					className="text-muted-foreground size-5 shrink-0"
 				/>
-				<H4 className="break-words font-medium text-sm">
+				<H4 className="text-sm font-medium break-words">
 					{definition.title}
 				</H4>
 			</div>
 			{mode === "approval" ? (
 				isTeamsSend ? (
 					<div className="min-h-0 flex-1">
-						<TeamsSendApproval {...props} />
+						<TeamsMessageComposer
+							args={props.call.arguments}
+							onSend={props.onApprove}
+							onCancel={props.onDecline}
+						/>
 					</div>
 				) : (
 					<CollaborationToolApproval
@@ -114,7 +118,7 @@ export function CollaborationToolView(props: ToolViewProps) {
 				)
 			) : isTeamsSent ? (
 				<div className="min-h-0 flex-1">
-					<TeamsSentMessage {...props} />
+					<TeamsSentMessage result={result} />
 				</div>
 			) : call.status === "failed" ? (
 				<Alert variant="destructive">
@@ -125,7 +129,7 @@ export function CollaborationToolView(props: ToolViewProps) {
 			) : call.status === "declined" ? (
 				<Muted className="text-sm">This action was not run.</Muted>
 			) : isActive ? (
-				<output className="flex min-h-24 items-center gap-2 text-muted-foreground text-sm">
+				<output className="text-muted-foreground flex min-h-24 items-center gap-2 text-sm">
 					<Spinner
 						aria-hidden="true"
 						className="size-4 motion-reduce:animate-none"
@@ -159,7 +163,7 @@ export function CollaborationToolView(props: ToolViewProps) {
 					)}
 					{details && Object.keys(details).length > 0 && (
 						<details>
-							<summary className="cursor-pointer rounded-sm py-2 font-medium text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+							<summary className="focus-visible:ring-ring cursor-pointer rounded-sm py-2 text-sm font-medium focus-visible:ring-2 focus-visible:outline-none">
 								Result details
 							</summary>
 							<div className="mt-3">

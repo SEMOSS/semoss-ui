@@ -1,7 +1,6 @@
 import { Paperclip, Send, X } from "lucide-react";
-import { useContext, useEffect, useRef, useState } from "react";
+import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { TeamsConversation } from "@semoss/connectors";
-import type { ToolViewProps } from "@semoss/shared";
 import { Alert, AlertDescription, Button, Spinner } from "@semoss/ui/next";
 import { personPhotoUrl } from "@/features/collaboration/api/person-photo";
 import { dateLabel } from "@/features/collaboration/date-label";
@@ -9,7 +8,10 @@ import { useOptionalCollaborationSession } from "@/features/collaboration/state/
 import { SourceMessageBody } from "@/features/email/source-message-body";
 import { RoomEmailContext } from "@/features/room-email/room-email.context";
 import { listArgument, teamsMessageHtml } from "./teams-message-html";
-import { useTeamsAttachments } from "./use-teams-attachments";
+import {
+	type TeamsResponseFile,
+	useTeamsAttachments,
+} from "./use-teams-attachments";
 import {
 	type ChatHistory,
 	type ChatHistoryMessage,
@@ -146,14 +148,22 @@ export function RecentMessages({
 	);
 }
 
-/** A Teams message waiting to go out, laid out like the message the other side will see. */
-export function TeamsSendApproval({
-	call,
-	onApprove,
-	onDecline,
-}: ToolViewProps) {
+/** The room's Teams composer, shared by tool approvals and messages started by the user. */
+export function TeamsMessageComposer({
+	args,
+	onSend,
+	onCancel,
+	recipientPicker,
+	responseFiles,
+}: {
+	args: Record<string, unknown>;
+	onSend: (editedArguments?: Record<string, unknown>) => Promise<void>;
+	onCancel?: () => Promise<void>;
+	/** Manual messages choose their recipients. Approval messages display the proposed destination. */
+	recipientPicker?: (disabled: boolean) => ReactNode;
+	responseFiles?: TeamsResponseFile[];
+}) {
 	const profile = useOptionalCollaborationSession()?.state.liveProfile;
-	const args = call.arguments;
 	const isHtml = args.html === true || args.html === "true";
 	const chatId =
 		typeof args.chatId === "string" && args.chatId
@@ -169,9 +179,14 @@ export function TeamsSendApproval({
 		...agentImagePaths,
 		...listArgument(args.filePaths),
 	].map((path) => path.split(/[\\/]/).pop() || path);
-	const insight = useContext(RoomEmailContext)?.session.insight;
+	const session = useContext(RoomEmailContext)?.session;
+	const insight = session?.insight;
 	const actions = insight?.actions;
-	const attachments = useTeamsAttachments(actions, insight?.insightId);
+	const attachments = useTeamsAttachments(
+		actions,
+		insight?.insightId,
+		responseFiles,
+	);
 	const fileInput = useRef<HTMLInputElement>(null);
 	const history = useTeamsChatHistory(actions, chatId, recipients, profile);
 	const images = useTeamsChatImages(
@@ -186,8 +201,10 @@ export function TeamsSendApproval({
 	);
 	const [busy, setBusy] = useState<"send" | "decline" | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const sending = useRef(false);
 	const canSend =
 		busy === null &&
+		(!recipientPicker || Boolean(chatId) || recipients.length > 0) &&
 		!attachments.isUploading &&
 		(isHtml ||
 			text.trim() !== "" ||
@@ -195,9 +212,11 @@ export function TeamsSendApproval({
 			agentFileNames.length > 0 ||
 			attachments.hasContent);
 	const send = async (): Promise<void> => {
-		if (!canSend) return;
+		if (!canSend || sending.current) return;
+		sending.current = true;
 		setBusy("send");
 		setError(null);
+		const release = session?.retain();
 		try {
 			// files reach OneDrive only now, when the owner sends
 			const added = await attachments.prepare();
@@ -219,7 +238,7 @@ export function TeamsSendApproval({
 						],
 					}
 				: args;
-			await onApprove(
+			await onSend(
 				isHtml
 					? hasAdded
 						? withAdded
@@ -237,6 +256,9 @@ export function TeamsSendApproval({
 					: "The message could not be sent. Try again.",
 			);
 			setBusy(null);
+		} finally {
+			release?.();
+			sending.current = false;
 		}
 	};
 	const decline = async (): Promise<void> => {
@@ -244,7 +266,7 @@ export function TeamsSendApproval({
 		setBusy("decline");
 		setError(null);
 		try {
-			await onDecline();
+			await onCancel?.();
 		} catch (cause) {
 			setError(
 				cause instanceof Error
@@ -257,25 +279,30 @@ export function TeamsSendApproval({
 	const name = profile?.name || "You";
 	return (
 		<div
-			className="flex h-full min-h-[24rem] min-w-0 flex-col"
+			className="flex h-full min-h-0 min-w-0 flex-col overflow-y-auto"
 			aria-busy={busy !== null}
 		>
 			<div className="border-border flex min-w-0 shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2 text-sm">
-				<span className="text-muted-foreground">To</span>
-				{to.length ? (
-					to.map((person) => (
-						<span
-							key={person}
-							className="border-border bg-muted/40 inline-block max-w-full truncate rounded-full border px-2.5 py-0.5"
-						>
-							{person}
-						</span>
-					))
+				{recipientPicker ? (
+					recipientPicker(busy !== null)
 				) : (
-					<span className="text-muted-foreground">
-						{chatId ? "An existing Teams chat" : "No one named"}
-					</span>
+					<span className="text-muted-foreground">To</span>
 				)}
+				{!recipientPicker &&
+					(to.length ? (
+						to.map((person) => (
+							<span
+								key={person}
+								className="border-border bg-muted/40 inline-block max-w-full truncate rounded-full border px-2.5 py-0.5"
+							>
+								{person}
+							</span>
+						))
+					) : (
+						<span className="text-muted-foreground">
+							{chatId ? "An existing Teams chat" : "No one named"}
+						</span>
+					))}
 			</div>
 			<RecentMessages history={history} images={images} />
 			<div className="border-border bg-background flex shrink-0 flex-col gap-3 border-t p-3">
@@ -530,16 +557,18 @@ export function TeamsSendApproval({
 						</span>
 					</div>
 					<div className="flex gap-2">
-						<Button
-							type="button"
-							variant="outline"
-							disabled={busy !== null}
-							onClick={() => void decline()}
-						>
-							{busy === "decline"
-								? "Cancelling..."
-								: "Don't send"}
-						</Button>
+						{onCancel && (
+							<Button
+								type="button"
+								variant="outline"
+								disabled={busy !== null}
+								onClick={() => void decline()}
+							>
+								{busy === "decline"
+									? "Cancelling..."
+									: "Don't send"}
+							</Button>
+						)}
 						<Button
 							type="button"
 							className={TEAMS_PURPLE}

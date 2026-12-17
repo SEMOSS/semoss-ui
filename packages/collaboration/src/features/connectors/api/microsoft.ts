@@ -118,6 +118,46 @@ export function getTeamsMessages(actions: InsightActions, chatId: string) {
 	);
 }
 
+/** The signed-in user's private chat in Teams. */
+export const TEAMS_SELF_CHAT_ID = "48:notes";
+
+const teamsDestination = z.union([
+	z.object({
+		chatId: z.string().trim().min(1),
+		recipients: z.undefined().optional(),
+	}),
+	z.object({
+		recipients: z.array(z.email()).min(1),
+		chatId: z.undefined().optional(),
+	}),
+]);
+
+/** Post the reviewed message to an existing Teams chat or the selected people. */
+export function sendTeamsChatMessage(
+	actions: InsightActions,
+	composerArguments: unknown,
+) {
+	const payload = z
+		.object({
+			message: z.string(),
+			html: z.literal(true),
+			imagePaths: z.array(z.string()).optional(),
+			attachmentUrls: z.array(z.string()).optional(),
+			attachmentNames: z.array(z.string()).optional(),
+		})
+		.and(teamsDestination)
+		.parse(composerArguments);
+	return callPixel(
+		actions,
+		pixel("MicrosoftTeamsSendChatMessage", payload),
+		z.object({
+			chatId: z.string().min(1),
+			id: z.string().min(1),
+			webUrl: z.string().nullish(),
+		}),
+	);
+}
+
 /** Load the next seven days of calendar headers, whose times come back in UTC. */
 export function listCalendarEvents(actions: InsightActions) {
 	return callPixel(

@@ -6,6 +6,9 @@ interface RoomFileLink {
 // How a run names one of its agent's own files, in its tools and in its answers: agent:/folder/file.md
 const AGENT_FILE_SCHEME = "agent:";
 
+/** Agent file links are relative to the shared files folder of the agent's project. */
+export const AGENT_FILES_PATH = "/public";
+
 // A link to one of the owner's notes in an answer: notes:/analyses/tracker.md
 const NOTE_SCHEME = "notes:";
 
@@ -15,9 +18,7 @@ export function parseNoteLink(url: string): { path: string } | null {
 	const link = parseRelativePath(
 		url.slice(NOTE_SCHEME.length).replace(/^\/+/, ""),
 	);
-	return link && link.path.endsWith(".md")
-		? { path: link.path.slice(1) }
-		: null;
+	return link?.path.endsWith(".md") ? { path: link.path.slice(1) } : null;
 }
 
 /** Decode one room-relative filename without introducing traversal or another scope. */

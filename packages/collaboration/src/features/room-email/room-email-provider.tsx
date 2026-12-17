@@ -146,7 +146,7 @@ export function RoomEmailProvider({
 		openSource(roomWorkbenchTriggerId(roomId));
 	}, [hasSourceChat, hasSourceEmail, isReady, openSource, roomId, session]);
 	const openDraft = useCallback(
-		(draftId: string): void => {
+		(draftId: string, returnFocusId?: string): void => {
 			const draft = store
 				.getSnapshot()
 				.emailDrafts.find((item) => item.seed.id === draftId);
@@ -167,7 +167,7 @@ export function RoomEmailProvider({
 								: "Email draft",
 				},
 			);
-			openWorkbench();
+			openWorkbench(undefined, returnFocusId);
 		},
 		[openWorkbench, store, workbench.store],
 	);
