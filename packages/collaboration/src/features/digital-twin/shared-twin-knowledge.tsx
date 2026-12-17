@@ -1,4 +1,4 @@
-import { Brain, Library, Search, X } from "lucide-react";
+import { Brain, FileText, Search, X } from "lucide-react";
 import { type ComponentType, useMemo, useState } from "react";
 import {
 	Button,
@@ -25,29 +25,22 @@ export type KnowledgeFilter = SharedTwinFolder | "all";
 export const SHARED_KNOWLEDGE_PANEL_ID = "shared-twin-knowledge";
 
 const PAGE_SIZE = 25;
-const FOLDERS: Record<
-	SharedTwinFolder,
-	{ tab: string; noun: string; icon: Icon }
-> = {
+const FOLDERS: Record<SharedTwinFolder, { tab: string; icon: Icon }> = {
 	emails: {
 		tab: "Emails",
-		noun: "email",
 		icon: TWIN_SOURCES.outlook.icon,
 	},
 	meetings: {
 		tab: "Meetings",
-		noun: "meeting",
 		icon: TWIN_SOURCES.calendar.icon,
 	},
 	"teams-chats": {
 		tab: "Teams chats",
-		noun: "Teams chat",
 		icon: TWIN_SOURCES["teams-chats"].icon,
 	},
 	files: {
 		tab: "Files",
-		noun: "file",
-		icon: Library,
+		icon: FileText,
 	},
 };
 const ORDER = Object.keys(FOLDERS) as SharedTwinFolder[];
@@ -66,11 +59,6 @@ function countByFolder(documents: readonly SharedTwinDocument[]) {
 	};
 	for (const document of documents) counts[document.folder]++;
 	return counts;
-}
-
-/** The question an Ask button puts in the message box; the person reviews it before sending. */
-export function sharedDocumentQuestion(document: SharedTwinDocument): string {
-	return `Tell me what the shared ${FOLDERS[document.folder].noun} "${document.name}" (${document.agentPath}) covers, and the key points I should know.`;
 }
 
 interface SharedKnowledgeButtonProps {
@@ -114,16 +102,17 @@ interface SharedKnowledgePanelProps {
 	filter: KnowledgeFilter;
 	onFilter: (filter: KnowledgeFilter) => void;
 	onClose: () => void;
-	onAsk: (document: SharedTwinDocument) => void;
+	/** Opens one document to read; left out while nothing can show it, which leaves the rows unpressable. */
+	onOpen?: (document: SharedTwinDocument) => void;
 }
 
-/** What a twin shares, read only, below its chat: tabs by kind, a name search, and an Ask for each document. */
+/** What a twin shares, read only, below its chat: tabs by kind, a name search, and each document opens to read. */
 export function SharedKnowledgePanel({
 	documents,
 	filter,
 	onFilter,
 	onClose,
-	onAsk,
+	onOpen,
 }: SharedKnowledgePanelProps) {
 	const [query, setQuery] = useState("");
 	const [limit, setLimit] = useState(PAGE_SIZE);
@@ -152,7 +141,7 @@ export function SharedKnowledgePanel({
 		<section
 			id={SHARED_KNOWLEDGE_PANEL_ID}
 			aria-labelledby={`${SHARED_KNOWLEDGE_PANEL_ID}-title`}
-			className="bg-card flex min-w-0 flex-col gap-3 rounded-xl border p-4"
+			className="flex h-full min-h-0 min-w-0 flex-col gap-3 overflow-y-auto p-4"
 		>
 			<div className="flex flex-wrap items-baseline justify-between gap-2">
 				<H2
@@ -162,19 +151,15 @@ export function SharedKnowledgePanel({
 					What it knows
 				</H2>
 				<div className="flex items-center gap-2">
-					<span className="text-muted-foreground text-xs">
-						Read only
-					</span>
 					<Button
 						type="button"
-						size="sm"
+						size="icon-sm"
 						variant="ghost"
 						aria-label="Close what it knows"
-						className="pointer-coarse:min-h-11"
+						className="pointer-coarse:size-11"
 						onClick={onClose}
 					>
 						<X aria-hidden="true" />
-						Close
 					</Button>
 				</div>
 			</div>
@@ -226,33 +211,32 @@ export function SharedKnowledgePanel({
 						return (
 							<li
 								key={document.agentPath}
-								className="flex min-w-0 items-center gap-3 border-t py-2.5 first:border-t-0"
+								className="border-t first:border-t-0"
 							>
-								<span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-lg">
-									<Icon
-										aria-hidden="true"
-										className="size-4"
-									/>
-								</span>
-								<span className="flex min-w-0 flex-1 flex-col">
-									<span className="text-sm wrap-anywhere">
-										{document.name}
-									</span>
-									<span className="text-muted-foreground text-xs">
-										{FOLDERS[document.folder].tab}
-										{document.modified &&
-											` · Modified ${dateFormat.format(document.modified)}`}
-									</span>
-								</span>
 								<Button
 									type="button"
-									size="sm"
-									variant="outline"
-									aria-label={`Ask about ${document.name}`}
-									className="shrink-0 pointer-coarse:min-h-11"
-									onClick={() => onAsk(document)}
+									variant="ghost"
+									aria-label={`Open ${document.name}`}
+									className="focus-visible:outline-ring h-auto min-h-14 w-full min-w-0 justify-start gap-3 rounded-none px-1 py-2.5 text-start whitespace-normal focus-visible:outline-2 focus-visible:-outline-offset-2"
+									disabled={!onOpen}
+									onClick={() => onOpen?.(document)}
 								>
-									Ask
+									<span
+										aria-hidden="true"
+										className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-lg"
+									>
+										<Icon className="size-5" />
+									</span>
+									<span className="flex min-w-0 flex-1 flex-col gap-0.5">
+										<span className="text-start text-sm font-medium wrap-anywhere">
+											{document.name}
+										</span>
+										<span className="text-muted-foreground text-start text-xs font-normal">
+											{FOLDERS[document.folder].tab}
+											{document.modified &&
+												` · Modified ${dateFormat.format(document.modified)}`}
+										</span>
+									</span>
 								</Button>
 							</li>
 						);

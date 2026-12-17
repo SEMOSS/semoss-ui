@@ -38,8 +38,6 @@ interface NewChatWorkspaceProps {
 	isFocused?: boolean;
 	/** Suggested first messages for the empty composer. */
 	starterPrompts?: readonly ComposerPrompt[];
-	/** Text to put in the empty or typed-in message box; a new id puts it in once. */
-	textRequest?: { id: number; text: string };
 }
 
 /** Compact overview composer with its tools available without leaving the page. */
@@ -56,7 +54,6 @@ export function NewChatWorkspace({
 	isAgentLocked,
 	isFocused,
 	starterPrompts,
-	textRequest,
 }: NewChatWorkspaceProps) {
 	useShowCurrentChat(session);
 	const workbench = useToolWorkbench();
@@ -127,7 +124,6 @@ export function NewChatWorkspace({
 				isAgentLocked={isAgentLocked}
 				isFocused={isFocused}
 				starterPrompts={starterPrompts}
-				textRequest={textRequest}
 				panelActions={[
 					{
 						id: "settings",

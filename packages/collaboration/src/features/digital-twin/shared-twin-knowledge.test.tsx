@@ -5,7 +5,6 @@ import type { SharedTwinDocument } from "./api/digital-twin";
 import {
 	SharedKnowledgeButton,
 	SharedKnowledgePanel,
-	sharedDocumentQuestion,
 } from "./shared-twin-knowledge";
 
 afterEach(cleanup);
@@ -57,20 +56,18 @@ it("says whether the list is open and reports a click", async () => {
 	expect(onToggle).toHaveBeenCalledTimes(1);
 });
 
-const renderPanel = (filter: "all" | "emails" = "all", onAsk = vi.fn()) =>
+const renderPanel = (filter: "all" | "emails" = "all") =>
 	render(
 		<SharedKnowledgePanel
 			documents={DOCS}
 			filter={filter}
 			onFilter={vi.fn()}
 			onClose={vi.fn()}
-			onAsk={onAsk}
 		/>,
 	);
 
-it("lists what the filter names, with kind and date, and says it is read only", () => {
+it("lists what the filter names, with kind and date", () => {
 	renderPanel("emails");
-	expect(screen.getByText("Read only")).toBeVisible();
 	expect(screen.getByText("Email thread - Access policy.md")).toBeVisible();
 	expect(screen.getByText("Email thread - Password reset.md")).toBeVisible();
 	expect(screen.queryByText("VPN chat.md")).toBeNull();
@@ -92,8 +89,8 @@ it("narrows by name", async () => {
 	expect(screen.getByText("No documents match.")).toBeVisible();
 });
 
-it("asks about the document of the row, and closes", async () => {
-	const onAsk = vi.fn();
+it("opens the document of a row where the host shows it, and closes", async () => {
+	const onOpen = vi.fn();
 	const onClose = vi.fn();
 	render(
 		<SharedKnowledgePanel
@@ -101,24 +98,24 @@ it("asks about the document of the row, and closes", async () => {
 			filter="all"
 			onFilter={vi.fn()}
 			onClose={onClose}
-			onAsk={onAsk}
+			onOpen={onOpen}
 		/>,
 	);
 	await userEvent.click(
-		screen.getByRole("button", { name: "Ask about Laptop guide.pdf" }),
+		screen.getByRole("button", { name: "Open VPN chat.md" }),
 	);
-	expect(onAsk).toHaveBeenCalledWith(DOCS[3]);
+	expect(onOpen).toHaveBeenCalledWith(DOCS[2]);
 	await userEvent.click(
 		screen.getByRole("button", { name: "Close what it knows" }),
 	);
 	expect(onClose).toHaveBeenCalledOnce();
 });
 
-it("words the question by kind and names the path the twin reads it by", () => {
-	expect(sharedDocumentQuestion(DOCS[3])).toBe(
-		'Tell me what the shared file "Laptop guide.pdf" (agent:/files/Laptop guide.pdf) covers, and the key points I should know.',
-	);
-	expect(sharedDocumentQuestion(DOCS[2])).toContain("shared Teams chat");
+it("leaves the rows unpressable while nothing can show a document", () => {
+	renderPanel();
+	expect(
+		screen.getByRole("button", { name: "Open VPN chat.md" }),
+	).toBeDisabled();
 });
 
 it("shows more once a long list passes a page", async () => {
@@ -131,7 +128,6 @@ it("shows more once a long list passes a page", async () => {
 			filter="all"
 			onFilter={vi.fn()}
 			onClose={vi.fn()}
-			onAsk={vi.fn()}
 		/>,
 	);
 	expect(screen.getAllByRole("listitem")).toHaveLength(25);

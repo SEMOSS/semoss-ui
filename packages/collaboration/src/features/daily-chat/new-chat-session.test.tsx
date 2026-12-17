@@ -6,7 +6,7 @@ import {
 	waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useContext, useState, useSyncExternalStore } from "react";
+import { useContext, useSyncExternalStore } from "react";
 import { createMemoryRouter, useParams } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { TooltipProvider } from "@semoss/ui/next";
@@ -260,26 +260,6 @@ function TopicComposer() {
 	const { topicId } = useParams();
 	return <LandingChatComposer key={topicId} topicId={topicId} />;
 }
-/** A page that asks the message box to take text from elsewhere on the page, as a persona's document list does. */
-function AskRequestPage() {
-	const [request, setRequest] = useState<{ id: number; text: string }>();
-	return (
-		<>
-			<button
-				type="button"
-				onClick={() =>
-					setRequest((before) => ({
-						id: (before?.id ?? 0) + 1,
-						text: `Question ${(before?.id ?? 0) + 1}`,
-					}))
-				}
-			>
-				Ask elsewhere
-			</button>
-			<LandingChatComposer isAgentLocked textRequest={request} />
-		</>
-	);
-}
 function setup(
 	navigationState?: unknown,
 	search = "",
@@ -309,7 +289,6 @@ function setup(
 					/>
 				),
 			},
-			{ path: "/twins/ask", element: <AskRequestPage /> },
 			{ path: "/work", element: <div>Work</div> },
 			{ path: "/thread/:threadId", Component: RoomDestination },
 		],
@@ -1161,26 +1140,6 @@ it("fills a twin's draft from a starting point and opens a room only on Send", a
 		files: [],
 	});
 	expect(sessions[0].getSnapshot().settings.agentId).toBe("twin");
-});
-
-it("puts text asked for from elsewhere on the page into the draft, after what was typed, without sending", async () => {
-	setup(undefined, "?agentId=twin", "/twins/ask");
-	const user = userEvent.setup();
-	await enterText("My own words");
-	await waitFor(() =>
-		expect(screen.getByRole("textbox")).toHaveTextContent("My own words"),
-	);
-	await user.click(screen.getByRole("button", { name: "Ask elsewhere" }));
-	const editor = await screen.findByRole("textbox");
-	await waitFor(() => expect(editor).toHaveFocus());
-	expect(editor).toHaveTextContent("My own words");
-	expect(editor).toHaveTextContent("Question 1");
-	// each request counts once, and a later one adds to what is there
-	await user.click(screen.getByRole("button", { name: "Ask elsewhere" }));
-	expect(await screen.findByRole("textbox")).toHaveTextContent("Question 2");
-	expect(screen.getByRole("textbox")).toHaveTextContent("Question 1");
-	expect(mocks.create).not.toHaveBeenCalled();
-	expect(mocks.send).not.toHaveBeenCalled();
 });
 
 const ROBIN: MainTwin = {

@@ -44,6 +44,12 @@ interface RoutineDocumentsDockProps {
 	renderOverview?: RenderDocumentOverview;
 	/** Refresh the library's listing when the explorer reloads its files. */
 	onRefresh?: () => void;
+	/**
+	 * Leave out the bars around the stage: the top one that holds Upload and the left
+	 * rail with the folder tree. The explorer still runs behind them, so the Library
+	 * can open a file; for people who only read the files.
+	 */
+	hideRails?: boolean;
 }
 
 // below this width the dock uses the phone shell, as the room's tool dock does
@@ -128,6 +134,7 @@ export function RoutineDocumentsDock({
 	components,
 	renderOverview,
 	onRefresh,
+	hideRails = false,
 }: RoutineDocumentsDockProps) {
 	// one store per folder; the shell loads the snapshot itself
 	const [{ store, snapshot }] = useState(() => ({
@@ -175,31 +182,45 @@ export function RoutineDocumentsDock({
 			<div
 				ref={frame}
 				className={cn(
-					"relative flex-1 overflow-hidden rounded-lg border bg-secondary-background",
+					"bg-secondary-background relative flex-1 overflow-hidden rounded-lg border",
 					renderOverview ? "min-h-0" : "min-h-128",
 					isMaximized && "fixed inset-4 z-50 min-h-0",
+					// the rail is not drawn, but the explorer behind it stays mounted for the Library to open files through
+					hideRails && "[&_[data-border='left']]:hidden",
 				)}
 			>
 				<Workbench
 					snapshot={snapshot}
 					layoutMode={isCompact ? "compact" : "auto"}
 					mobileTopBorder="toolbar"
-					borderSlots={{
-						top: { before: <UploadDocumentsButton /> },
-						left: {
-							after: (
-								<WorkbenchChromeButton
-									icon={isMaximized ? Minimize2 : Maximize2}
-									label={
-										isMaximized ? "Minimize" : "Maximize"
-									}
-									onClick={() =>
-										setIsMaximized((value) => !value)
-									}
-								/>
-							),
-						},
-					}}
+					borderSlots={
+						hideRails
+							? undefined
+							: {
+									top: { before: <UploadDocumentsButton /> },
+									left: {
+										after: (
+											<WorkbenchChromeButton
+												icon={
+													isMaximized
+														? Minimize2
+														: Maximize2
+												}
+												label={
+													isMaximized
+														? "Minimize"
+														: "Maximize"
+												}
+												onClick={() =>
+													setIsMaximized(
+														(value) => !value,
+													)
+												}
+											/>
+										),
+									},
+								}
+					}
 				/>
 			</div>
 		</DocumentOverviewContext.Provider>

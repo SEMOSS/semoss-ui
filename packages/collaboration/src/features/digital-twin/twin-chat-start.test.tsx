@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
@@ -17,22 +18,35 @@ vi.mock("@/features/daily-chat/landing-chat-composer", () => ({
 	LandingChatComposer: ({
 		isAgentLocked,
 		starterPrompts,
-		textRequest,
 	}: {
 		isAgentLocked?: boolean;
 		starterPrompts?: readonly ComposerPrompt[];
-		textRequest?: { id: number; text: string };
 	}) => (
 		<>
-			{textRequest && (
-				<p>{`request ${textRequest.id}: ${textRequest.text}`}</p>
-			)}
 			<p>{isAgentLocked ? "The ask box" : "An ask box for any agent"}</p>
 			{starterPrompts?.map((prompt) => (
 				<span key={prompt.id}>{prompt.title}</span>
 			))}
 		</>
 	),
+}));
+
+// the owner's file dock is its own workbench; here a stand-in gives what the page hands it
+const dock = vi.hoisted(() => ({
+	selectItem: vi.fn(),
+	config: vi.fn(),
+}));
+vi.mock("@/features/routines/routine-documents-dock", () => ({
+	RoutineDocumentsDock: ({
+		config,
+		renderOverview,
+	}: {
+		config: unknown;
+		renderOverview: (explorer: unknown) => ReactNode;
+	}) => {
+		dock.config(config);
+		return <>{renderOverview({ tree: { selectItem: dock.selectItem } })}</>;
+	},
 }));
 
 const answer = (output: unknown) => ({
@@ -61,13 +75,17 @@ const serve = (workspace: unknown, rows: unknown, assets: unknown = []) =>
 				? workspace
 				: pixel.startsWith("SearchAppAssets(")
 					? assets
-					: rows,
+					: pixel.startsWith("GetAppAssets(")
+						? "Ask IT to reset it."
+						: rows,
 		),
 	);
 
 beforeEach(() => {
 	localStorage.clear();
 	insight.actions.run.mockReset();
+	dock.selectItem.mockReset();
+	dock.config.mockReset();
 });
 afterEach(cleanup);
 
@@ -256,24 +274,23 @@ it("opens and closes what a shared twin shares below the chat from one What it k
 	expect(screen.queryByRole("heading", { name: "What it knows" })).toBeNull();
 });
 
-it("asks the message box about the document of a row", async () => {
+it("opens the document of a row in the owner's file dock over the twin's public folder", async () => {
 	serve(twin({}), row("Dana Ortiz"), SHARED);
 	renderStart("twin-2");
 	await userEvent.click(
 		await screen.findByRole("button", { name: "What it knows" }),
 	);
+	expect(dock.config).toHaveBeenCalledWith({
+		mode: { type: "APP", app: "twin-2" },
+		rootPath: "/public",
+	});
 	await userEvent.click(
-		screen.getByRole("button", { name: "Ask about Laptop guide.pdf" }),
+		screen.getByRole("button", { name: "Open VPN chat.md" }),
 	);
-	expect(
-		screen.getByText(
-			/^request 1: Tell me what the shared file "Laptop guide\.pdf" \(agent:\/files\/Laptop guide\.pdf\) covers/,
-		),
-	).toBeVisible();
-	await userEvent.click(
-		screen.getByRole("button", { name: "Ask about VPN chat.md" }),
-	);
-	expect(screen.getByText(/^request 2: .*shared Teams chat/)).toBeVisible();
+	expect(dock.selectItem).toHaveBeenCalledWith({
+		name: "VPN chat.md",
+		path: "/teams-chats/VPN chat.md",
+	});
 });
 
 it("shows a shared twin with nothing shared no What it knows button", async () => {

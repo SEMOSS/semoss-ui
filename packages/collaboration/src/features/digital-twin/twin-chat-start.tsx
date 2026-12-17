@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
+import { FILE_PANEL_COMPONENTS } from "@semoss/panels";
 import {
 	Alert,
 	AlertDescription,
@@ -24,19 +25,20 @@ import { useCollaborationSession } from "@/features/collaboration/state/collabor
 import { LandingChatComposer } from "@/features/daily-chat/landing-chat-composer";
 import { useTwinShares } from "@/features/dashboard/dashboard.context";
 import { MESSAGE_PROSE_CLASS_NAME } from "@/features/messages/components/message-prose.styles";
+import { RoutineDocumentsDock } from "@/features/routines/routine-documents-dock";
 import type { InsightActions } from "@/lib/pixel";
 import { twinContentsPath } from "@/lib/workspace-paths";
 import {
 	getTwinChatWelcome,
 	listSharedTwinDocuments,
 	type SharedTwinDocument,
+	TWIN_FILES_PATH,
 } from "./api/digital-twin";
 import { markTwinOpened } from "./opened-twins";
 import {
 	type KnowledgeFilter,
 	SharedKnowledgeButton,
 	SharedKnowledgePanel,
-	sharedDocumentQuestion,
 } from "./shared-twin-knowledge";
 import { TwinPageCover } from "./twin-page-cover";
 import { useTwinRead } from "./use-twin-read";
@@ -115,10 +117,6 @@ export function TwinChatStart({ agentId }: TwinChatStartProps) {
 	);
 	const documents = useTwinRead(readDocuments).data ?? NO_DOCUMENTS;
 	const [openView, setOpenView] = useState<KnowledgeFilter | null>(null);
-	const [textRequest, setTextRequest] = useState<{
-		id: number;
-		text: string;
-	}>();
 	const portrait = agentImageUrl(agentId);
 	const greeting = twin?.config_json?.greeting_enabled
 		? twin.config_json.greeting?.trim()
@@ -198,23 +196,44 @@ export function TwinChatStart({ agentId }: TwinChatStartProps) {
 								starterPrompts={
 									canAdd ? OWNER_PROMPTS : SHARED_PROMPTS
 								}
-								textRequest={textRequest}
 							/>
 							{!canAdd && openView && documents.length > 0 && (
-								<SharedKnowledgePanel
-									documents={documents}
-									filter={openView}
-									onFilter={setOpenView}
-									onClose={() => setOpenView(null)}
-									onAsk={(document) =>
-										setTextRequest((before) => ({
-											id: (before?.id ?? 0) + 1,
-											text: sharedDocumentQuestion(
-												document,
-											),
-										}))
-									}
-								/>
+								// the owner's own file dock over the twin's public folder: the list is its Library, and a file opens
+								// in the same viewers beside it, read only because the server gives this person no edit access
+								<div className="relative flex h-[32rem] min-h-0 flex-col">
+									<RoutineDocumentsDock
+										config={{
+											mode: { type: "APP", app: agentId },
+											rootPath: TWIN_FILES_PATH,
+										}}
+										components={FILE_PANEL_COMPONENTS}
+										hideRails
+										renderOverview={(explorer) => (
+											<SharedKnowledgePanel
+												documents={documents}
+												filter={openView}
+												onFilter={setOpenView}
+												onClose={() =>
+													setOpenView(null)
+												}
+												onOpen={
+													explorer
+														? (document) =>
+																explorer.tree.selectItem(
+																	{
+																		name: document.name,
+																		path: document.agentPath.slice(
+																			"agent:"
+																				.length,
+																		),
+																	},
+																)
+														: undefined
+												}
+											/>
+										)}
+									/>
+								</div>
 							)}
 						</section>
 						{canAdd ? (
