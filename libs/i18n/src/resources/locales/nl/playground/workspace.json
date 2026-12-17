@@ -186,6 +186,36 @@
 		"running": "Je postvak wordt gecontroleerd en conceptantwoorden worden opgesteld.",
 		"failed": "De controle van het postvak kon niet worden voltooid"
 	},
+	"personaStatus": {
+		"activeOnly": "{{active}} actief",
+		"limit_one": "Je kunt maar één actieve persona hebben. Deactiveer deze via de instellingen voordat je een andere maakt of opnieuw activeert.",
+		"storageUsed": "{{used}} gebruikt",
+		"storageOf": "{{used}} van {{max}} gebruikt",
+		"storageFull": "{{used}} van {{max}} gebruikt. Verwijder bestanden om meer toe te voegen.",
+		"create": "Een persona maken",
+		"finish": "Instellen voltooien",
+		"active": "{{active}} van {{max}} actief",
+		"limit": "Je kunt maximaal {{max}} actieve persona’s hebben. Deactiveer een persona via de instellingen voordat je een andere maakt of opnieuw activeert.",
+		"inactive": "Inactieve persona’s",
+		"reactivate": "Opnieuw activeren",
+		"reactivating": "Bezig met opnieuw activeren...",
+		"reactivated": "{{name}} is weer actief.",
+		"reactivateError": "Deze persona kon niet opnieuw worden geactiveerd.",
+		"deactivatePersona": "Persona deactiveren",
+		"confirm": "{{name}} deactiveren?",
+		"description": "Niemand kan met deze persona chatten zolang deze inactief is. De bestanden, het profiel en de instellingen voor delen blijven bewaard. Je kunt de persona opnieuw activeren op de pagina Persona’s.",
+		"deactivate": "Deactiveren",
+		"deactivating": "Bezig met deactiveren...",
+		"deactivated": "Persona gedeactiveerd.",
+		"deactivateError": "Deze persona kon niet worden gedeactiveerd."
+	},
+	"personaFiles": {
+		"confirm": "Bestand uit {{persona}} verwijderen?",
+		"description": "Je verwijdert de kopie voor iedereen die deze persona gebruikt. Het oorspronkelijke bestand blijft op dezelfde plek staan.",
+		"deleting": "Bezig met verwijderen…",
+		"deleted": "Je hebt ‘{{name}}’ uit deze persona verwijderd.",
+		"failed": "Dit bestand kon niet worden verwijderd. Probeer het opnieuw."
+	},
 	"personaTeams": {
 		"addTitle": "{{files}} aan deze persona toevoegen?",
 		"chooseTitle": "{{files}} voor de nieuwe persona kiezen?",

@@ -1,7 +1,7 @@
 import { Env } from "@semoss/sdk";
 import { z } from "@semoss/ui/next";
 import { tryParseJson } from "@semoss/utility/json";
-import type { TwinProfile, TwinSource } from "./api/digital-twin";
+import type { DigitalTwin, TwinProfile, TwinSource } from "./api/digital-twin";
 import { twinProfileSchema } from "./twin-profile-schema";
 
 /** A persona someone is part-way through creating. */
@@ -130,6 +130,18 @@ export function readTwinCreateDraft(
 	} catch {
 		return null;
 	}
+}
+
+/** A failed setup can be finished even if creating the persona filled the last slot. */
+export function twinCreationMode(
+	person: string,
+	insightId: string,
+	active: readonly DigitalTwin[],
+	maxActive: number,
+): "create" | "resume" | "full" {
+	if (maxActive === -1 || active.length < maxActive) return "create";
+	const id = readTwinCreateDraft(person, insightId)?.twinId;
+	return active.some((twin) => twin.id === id) ? "resume" : "full";
 }
 
 /** Forget a person's draft: it was created, or they started over. */

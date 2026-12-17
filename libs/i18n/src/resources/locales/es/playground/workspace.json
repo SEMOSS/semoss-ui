@@ -187,6 +187,36 @@
 		"running": "Revisando tu bandeja de entrada y preparando borradores de respuesta.",
 		"failed": "No se pudo completar la revisión de la bandeja de entrada"
 	},
+	"personaStatus": {
+		"activeOnly": "Personas activas {{active}}",
+		"limit_one": "Solo puedes tener una persona activa. Desactívala en su configuración antes de crear o reactivar otra.",
+		"storageUsed": "{{used}} utilizados",
+		"storageOf": "{{used}} de {{max}} utilizados",
+		"storageFull": "{{used}} de {{max}} utilizados. Elimina archivos para añadir más.",
+		"create": "Crear una persona",
+		"finish": "Terminar la configuración",
+		"active": "{{active}} de {{max}} activas",
+		"limit": "Puedes tener hasta {{max}} personas activas. Desactiva una en su configuración antes de crear o reactivar otra.",
+		"inactive": "Personas inactivas",
+		"reactivate": "Reactivar",
+		"reactivating": "Reactivando...",
+		"reactivated": "{{name}} vuelve a estar activa.",
+		"reactivateError": "No se ha podido reactivar esta persona.",
+		"deactivatePersona": "Desactivar persona",
+		"confirm": "¿Desactivar a {{name}}?",
+		"description": "Nadie podrá chatear con esta persona mientras esté inactiva. Se guardarán sus archivos, su perfil y su configuración de uso compartido. Puedes reactivarla desde la página Personas.",
+		"deactivate": "Desactivar",
+		"deactivating": "Desactivando...",
+		"deactivated": "Persona desactivada.",
+		"deactivateError": "No se ha podido desactivar esta persona."
+	},
+	"personaFiles": {
+		"confirm": "¿Eliminar el archivo de {{persona}}?",
+		"description": "Se eliminará la copia para todos los que usan esta persona. El archivo original seguirá en su ubicación actual.",
+		"deleting": "Eliminando…",
+		"deleted": "Has eliminado «{{name}}» de esta persona.",
+		"failed": "No se ha podido eliminar este archivo. Vuelve a intentarlo."
+	},
 	"personaTeams": {
 		"addTitle": "¿Añadir {{files}} a esta persona?",
 		"chooseTitle": "¿Elegir {{files}} para la nueva persona?",

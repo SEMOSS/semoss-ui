@@ -5,7 +5,7 @@ import {
 	addTwinKnowledge,
 	copyToTwin,
 	createTwin,
-	deleteTwin,
+	deleteTwinFile,
 	generateTwinAvatar,
 	getMyTwin,
 	getMyTwinAgent,
@@ -21,6 +21,7 @@ import {
 	saveTwinChanges,
 	saveTwinNote,
 	saveTwinProfile,
+	setPersonaActive,
 	type TwinProfile,
 	type TwinProfileCheckpoint,
 	TwinSetupError,
@@ -148,11 +149,18 @@ describe("finding twins", () => {
 	it("lists all my twins separately from the twins shared with me", async () => {
 		const mine = { project_id: "twin-1", project_name: "Robin Twin" };
 		const other = { project_id: "twin-3", project_name: "Research Twin" };
+		const paused = {
+			project_id: "twin-4",
+			project_name: "Planning",
+			digital_twin_active: false,
+		};
 		const { actions, ran } = transport({
-			[MINE]: [mine, other],
+			[MINE]: [mine, other, paused],
 			[ALL]: [
 				mine,
 				other,
+				{ ...paused, digital_twin_active: true },
+				{ ...paused, project_id: "inactive-shared" },
 				{
 					project_id: "twin-2",
 					project_name: "dana",
@@ -166,6 +174,7 @@ describe("finding twins", () => {
 				{ id: "twin-1", name: "Robin Twin" },
 				{ id: "twin-3", name: "Research Twin" },
 			],
+			inactive: [{ id: "twin-4", name: "Planning" }],
 			shared: [
 				{
 					id: "twin-2",
@@ -175,6 +184,22 @@ describe("finding twins", () => {
 			],
 		});
 		expect([...ran()].sort()).toEqual([ALL, MINE].sort());
+	});
+
+	it("does not load an inactive persona from an old settings or contents link", async () => {
+		const { actions, ran } = transport({
+			[MINE]: [
+				{
+					project_id: "twin-1",
+					project_name: "Robin",
+					digital_twin_active: false,
+				},
+			],
+		});
+		await expect(getMyTwinAgent(actions, "twin-1")).rejects.toThrow(
+			"unavailable",
+		);
+		expect(ran()).toEqual([MINE]);
 	});
 
 	it("reads the selected twin instead of whichever twin is first", async () => {
@@ -942,6 +967,21 @@ describe("the owner's note about themself", () => {
 });
 
 describe("a twin's files", () => {
+	it("deletes just the selected nested file and verifies the server acknowledged that same path", async () => {
+		const file = {
+			name: 'Review "Q1".md',
+			path: '/files/Legal/Review "Q1".md',
+		};
+		const answers = { WorkDeleteTwinFile: { file: `agent:${file.path}` } };
+		const { actions, ran } = transport(answers);
+		await deleteTwinFile(actions, "twin-1", file);
+		expect(ran()).toEqual([
+			'WorkDeleteTwinFile(project=["twin-1"], path=["agent:/files/Legal/Review \\"Q1\\".md"]);',
+		]);
+		answers.WorkDeleteTwinFile.file = "agent:/files/Other.md";
+		await expect(deleteTwinFile(actions, "twin-1", file)).rejects.toThrow();
+	});
+
 	it.each([
 		["outlook-mail", "public/emails/Budget review.md"],
 		["teams-chats", "public/teams-chats/Budget review.md"],
@@ -1007,10 +1047,26 @@ describe("a twin's files", () => {
 		expect(await hasTwinFolder(without.actions, "twin-1")).toBe(false);
 	});
 
-	it("deletes the twin as the agent it is", async () => {
-		const { actions, ran } = transport({});
-		await deleteTwin(actions, "twin-1");
-		expect(ran()).toEqual(['DeleteWorkspace(workspaceId=["twin-1"]);']);
+	it.each([true, false])(
+		"sets just the chosen persona's active state to %s",
+		async (active) => {
+			const { actions, ran } = transport({
+				WorkSetPersonaActive: { project: "twin-1", active },
+			});
+			await setPersonaActive(actions, "twin-1", active);
+			expect(ran()).toEqual([
+				`WorkSetPersonaActive(project=["twin-1"], active=[${active}]);`,
+			]);
+		},
+	);
+
+	it("rejects a response that did not confirm the requested change", async () => {
+		const { actions } = transport({
+			WorkSetPersonaActive: { project: "twin-1", active: false },
+		});
+		await expect(setPersonaActive(actions, "twin-1", true)).rejects.toThrow(
+			/unexpected shape/,
+		);
 	});
 });
 
@@ -1293,6 +1349,17 @@ describe("what a twin holds", () => {
 			itemKeys: new Set(),
 		});
 		expect(nothingRecorded.ran()).toEqual([ROOT, MEASURE, LIST]);
+	});
+
+	it("keeps file usage when the server reports unlimited storage", async () => {
+		const { actions } = transport({
+			[ROOT]: [],
+			[MEASURE]: { used: 123, max: -1 },
+		});
+		expect((await readTwinHoldings(actions, "twin-1")).storage).toEqual({
+			used: 123,
+			max: null,
+		});
 	});
 
 	it("says how full the twin is and how much a copy took where the server tells, and reads the rest all the same where it does not", async () => {
