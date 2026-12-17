@@ -164,6 +164,7 @@ export function EmailDraftEditorForm({
 				</H3>
 			</header>
 			<EmailDraftForm
+				peopleActions={actions}
 				bodyStyle={look.style}
 				afterBody={
 					<>

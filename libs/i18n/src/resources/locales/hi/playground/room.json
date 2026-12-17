@@ -1,4 +1,27 @@
 {
+	"responseShare": {
+		"selfRecipient": "{{name}} (आप)",
+		"peopleGroup": "लोग",
+		"recentChats": "हाल की Teams चैट",
+		"matchingChats": "मिलती-जुलती Teams चैट",
+		"searchDestinations": "लोग या चैट खोजें",
+		"directoryLoading": "Microsoft 365 निर्देशिका में खोज रहे हैं…",
+		"directoryUnavailable": "Microsoft 365 निर्देशिका उपलब्ध नहीं है।",
+		"searchEmpty": "कोई मिलता-जुलता प्राप्तकर्ता नहीं है।",
+		"messageYourself": "खुद को संदेश भेजें",
+		"people": "Microsoft 365 संपर्क",
+		"peopleSearch": "नाम या ईमेल से खोजें",
+		"peopleLoading": "Microsoft 365 से संपर्क लोड हो रहे हैं…",
+		"peopleUnavailable": "Microsoft 365 से संपर्क लोड नहीं हो सके।",
+		"peopleEmpty": "आपकी Microsoft 365 गतिविधि में कोई मिलता-जुलता संपर्क नहीं है।",
+		"email": "ईमेल",
+		"teams": "Teams",
+		"teamsTitle": "नया Teams संदेश",
+		"to": "प्रति",
+		"removeRecipient": "{{name}} को हटाएँ",
+		"sent": "Teams संदेश भेजा गया।",
+		"sendError": "डिलीवरी की पुष्टि नहीं हो सकी। दोबारा भेजने से पहले Teams में देखें।"
+	},
 	"welcome": "{{name}}, स्वागत है",
 	"suggestions": {
 		"title": "सुझाए गए अगले संदेश"
