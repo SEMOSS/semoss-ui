@@ -406,7 +406,7 @@ export const FUNCTION_CONNECTIONS = {
 					key: "SPEECH_KEY",
 					label: "Speech Key",
 					value: "",
-					type: "text",
+					type: "password",
 					disabled: false,
 					required: true,
 					category: "Credentials",
