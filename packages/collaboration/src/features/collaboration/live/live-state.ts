@@ -159,6 +159,20 @@ export function mapStyle(style: Row): ProfileStyle {
 	};
 }
 
+const digitalTwinMcpAppSchema = z.object({
+	id: z.string().trim().min(1),
+	name: z.string().trim().min(1),
+	type: z.literal("PROJECT"),
+});
+
+// Older servers enforce five active personas without reporting the limit.
+const personaMaxActiveSchema = z
+	.number()
+	.int()
+	.positive()
+	.or(z.literal(-1))
+	.catch(5);
+
 function mapSettings(row: Row): Settings {
 	return {
 		brainEnabled: row.brainEnabled !== false,
@@ -181,9 +195,14 @@ function mapSettings(row: Row): Settings {
 		// older servers send none and cannot make avatars
 		avatarGeneration: row.avatarGeneration === true,
 		twinStudio: row.twinStudio === true,
+		personaMaxActive: personaMaxActiveSchema.parse(row.personaMaxActive),
 		// older servers send none and offer no transcripts
 		meetingTranscripts: row.meetingTranscripts === true,
 		webSearchEnabled: row.webSearchEnabled === true,
+		digitalTwinMcpApps: list(row.digitalTwinMcpApps).flatMap((app) => {
+			const result = digitalTwinMcpAppSchema.safeParse(app);
+			return result.success ? [result.data] : [];
+		}),
 		newTopicsEveryHours: Number(row.newTopicsEveryHours ?? 24),
 		// older servers send none and check no twins
 		twinCheckEveryHours: Number(row.twinCheckEveryHours ?? 24),

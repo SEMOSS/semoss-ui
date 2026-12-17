@@ -37,24 +37,28 @@ vi.mock("./custom-routine-api", () => ({
 // stub publishes an explorer api the way the real pane does, so the dock's own
 // upload button has something to open, and says what files it was opened on.
 const openNewFile = vi.fn();
+const refresh = vi.fn();
 function StubExplorer({ id }: WorkbenchPanelProps) {
 	const { config, setValue } = useWorkbenchPanel(id);
 	const selectPanel = useWorkbench((s) => s.layout.actions.selectPanel);
 	useEffect(
 		() =>
 			setValue({
-				capabilities: { upload: true },
-				commands: { openNewFile },
+				capabilities: { upload: true, delete: true },
+				commands: { openNewFile, refresh },
 				tree: {
 					selectItem: (item: FileItem) =>
 						selectPanel(
-							"preview",
-							{ path: item.path },
+							FILE_PANEL_TYPES.FILE_MARKDOWN_EDITOR,
+							{
+								mode: config.mode,
+								path: `${config.rootPath ?? ""}${item.path}`,
+							},
 							{ name: item.name },
 						),
 				},
 			}),
-		[selectPanel, setValue],
+		[config, selectPanel, setValue],
 	);
 	return (
 		<>
@@ -64,7 +68,9 @@ function StubExplorer({ id }: WorkbenchPanelProps) {
 	);
 }
 const components = {
-	preview: { content: () => <p>File preview</p> },
+	[FILE_PANEL_TYPES.FILE_MARKDOWN_EDITOR]: {
+		content: () => <p>File preview</p>,
+	},
 	[FILE_PANEL_TYPES.FILE_EXPLORER]: {
 		...FILE_PANEL_COMPONENTS[FILE_PANEL_TYPES.FILE_EXPLORER],
 		content: StubExplorer,
@@ -74,6 +80,7 @@ const components = {
 beforeEach(() => {
 	api.open.mockReset();
 	openNewFile.mockClear();
+	refresh.mockClear();
 	Object.defineProperty(window, "matchMedia", {
 		writable: true,
 		value: vi.fn().mockImplementation((query: string) => ({
@@ -153,6 +160,41 @@ describe("RoutineDocuments", () => {
 			await screen.findByText("Routine not found"),
 		).toBeInTheDocument();
 		expect(screen.queryByText("Routine files")).not.toBeInTheDocument();
+	});
+
+	it("closes the deleted document's preview and refreshes the scoped explorer", async () => {
+		const user = userEvent.setup();
+		const file = { name: "Plans.md", path: "/files/Plans.md" };
+		render(
+			<RoutineDocumentsDock
+				config={{
+					mode: { type: "APP", app: "twin-1" },
+					rootPath: "/public",
+				}}
+				components={components}
+				renderOverview={(explorer, onDeleted) => (
+					<>
+						<button
+							type="button"
+							onClick={() => explorer?.tree.selectItem(file)}
+						>
+							Open plans
+						</button>
+						<button type="button" onClick={() => onDeleted?.(file)}>
+							Delete plans
+						</button>
+					</>
+				)}
+			/>,
+		);
+		await user.click(
+			await screen.findByRole("button", { name: "Open plans" }),
+		);
+		const preview = await screen.findByRole("tab", { name: /Plans\.md/ });
+		await user.click(screen.getByRole("tab", { name: "Library" }));
+		await user.click(screen.getByRole("button", { name: "Delete plans" }));
+		expect(preview).not.toBeInTheDocument();
+		expect(refresh).toHaveBeenCalledOnce();
 	});
 
 	it.each([1024, 450])(

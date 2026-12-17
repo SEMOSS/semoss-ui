@@ -162,6 +162,8 @@ interface TwinCreateWizardProps {
 	skills: CatalogSkill[];
 	/** Whether the owner has a persona, which the new twin uses unless they switch it off here. */
 	hasPersona: boolean;
+	/** At the active limit, the owner may only finish a persona already created. */
+	canStartOver?: boolean;
 	/** Called when the owner goes on from the new twin to its own page. */
 	onOpenSettings: () => void;
 }
@@ -181,6 +183,7 @@ export function TwinCreateWizard({
 	person,
 	skills,
 	hasPersona,
+	canStartOver = true,
 	onOpenSettings,
 }: TwinCreateWizardProps) {
 	const { actions, insightId } = useInsight();
@@ -687,15 +690,17 @@ export function TwinCreateWizard({
 						<Alert>
 							<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
 								{keptDraftNote(restored)}
-								<Button
-									type="button"
-									variant="outline"
-									size="sm"
-									className="pointer-coarse:min-h-11"
-									onClick={handleStartOver}
-								>
-									Start Over
-								</Button>
+								{canStartOver && (
+									<Button
+										type="button"
+										variant="outline"
+										size="sm"
+										className="pointer-coarse:min-h-11"
+										onClick={handleStartOver}
+									>
+										Start Over
+									</Button>
+								)}
 							</AlertDescription>
 						</Alert>
 					)}
