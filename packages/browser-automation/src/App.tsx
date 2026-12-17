@@ -33,6 +33,7 @@ import {
 } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { isRecord } from "@semoss/utility/object";
+import type { BrowserSurfaceHost } from "./browser-surface-host";
 import { AutomationActionIndicator } from "./components/AutomationActionIndicator";
 import { AutomationControls } from "./components/AutomationControls";
 import { BrowserTabStrip } from "./components/BrowserTabStrip";
@@ -132,7 +133,8 @@ type PendingTextSelection = {
 	clientY: number;
 };
 
-export function App() {
+/** Renders one remote browser session in the standalone app or a room. */
+export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 	const { insightId } = useInsight();
 	const {
 		session,
@@ -153,7 +155,7 @@ export function App() {
 		getRecordedSteps,
 		saveRoomMcpEntry,
 		saveProjectMcpEntry,
-	} = useRemoteBrowserSession();
+	} = useRemoteBrowserSession(!!host);
 	const [latestFrame, setLatestFrame] = useState<string | null>(null);
 	const [browserScrollMetrics, setBrowserScrollMetrics] =
 		useState<BrowserScrollMetrics>({
@@ -170,7 +172,33 @@ export function App() {
 	const [snackError, setSnackError] = useState<string | null>(null);
 	const [snackMessage, setSnackMessage] = useState<string | null>(null);
 	const [isRecording, setIsRecording] = useState(false);
-	const [toolContext, setToolContext] = useState<McpToolContext | null>(null);
+	const [standaloneContext, setToolContext] = useState<McpToolContext | null>(
+		null,
+	);
+	const toolContext = host?.context ?? standaloneContext;
+	const onHostComplete = host?.onComplete;
+	const onHostTabsChange = host?.onTabsChange;
+	const roomInsightId = host?.insightId;
+	const readRoomInsight = useCallback(
+		async (roomId: string) => {
+			if (roomInsightId !== undefined) return roomInsightId;
+			await bindSemossInsightToRoom(roomId);
+			return getSemossInsightId();
+		},
+		[roomInsightId],
+	);
+	const completeTool = useCallback(
+		async (
+			result: Record<string, unknown>,
+			status: "success" | "error" | "paused",
+			parameters?: Record<string, unknown>,
+		) => {
+			if (onHostComplete)
+				await onHostComplete(result, status, parameters);
+			else sendMcpResponseToRoom(result, status, parameters);
+		},
+		[onHostComplete],
+	);
 	const [semossContextReady, setSemossContextReady] = useState(false);
 	const [mcpStartUrlInput, setMcpStartUrlInput] = useState("");
 	const [isReturningToPlayground, setIsReturningToPlayground] =
@@ -208,12 +236,18 @@ export function App() {
 	const [showAutomationControls, setShowAutomationControls] = useState(false);
 	const showReplay = useCallback(() => setPanel("replay"), []);
 	const { theme, setTheme } = useTheme();
+	const surfaceRef = useRef<HTMLDivElement>(null);
 	const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
 	const compact = viewportWidth < 960;
 	useEffect(() => {
-		const update = () => setViewportWidth(window.innerWidth);
-		window.addEventListener("resize", update);
-		return () => window.removeEventListener("resize", update);
+		const node = surfaceRef.current;
+		if (!node) return;
+		const observer = new ResizeObserver(([entry]) => {
+			if (entry?.contentRect.width)
+				setViewportWidth(entry.contentRect.width);
+		});
+		observer.observe(node);
+		return () => observer.disconnect();
 	}, []);
 	const [pendingTextSelection, setPendingTextSelection] =
 		useState<PendingTextSelection | null>(null);
@@ -292,7 +326,8 @@ export function App() {
 	const mcpPlaybackProjectId =
 		getToolStringParameter(toolContext, "project_id") ||
 		getToolStringParameter(toolContext, "projectId");
-	const effectiveInsightId = getSemossInsightId() || insightId;
+	const effectiveInsightId =
+		roomInsightId ?? (getSemossInsightId() || insightId);
 
 	// Frame callback - stable reference so it doesn't re-trigger the socket effect
 	const handleFrame = useCallback(
@@ -601,6 +636,10 @@ export function App() {
 	}, [saveTitle]);
 
 	useEffect(() => {
+		if (roomInsightId !== undefined) {
+			setSemossContextReady(!!roomInsightId);
+			return;
+		}
 		let mounted = true;
 
 		initSemoss().then((context) => {
@@ -630,7 +669,7 @@ export function App() {
 			mounted = false;
 			unsubscribe();
 		};
-	}, []);
+	}, [roomInsightId]);
 
 	useEffect(() => {
 		if (!semossContextReady) return;
@@ -672,6 +711,7 @@ export function App() {
 	useEffect(() => {
 		if (
 			!isPlaygroundMode ||
+			(roomInsightId !== undefined && !toolContext?.id) ||
 			isMcpPlaybackMode ||
 			autoRecordingStartedRef.current ||
 			!session ||
@@ -687,6 +727,8 @@ export function App() {
 		connectionState,
 		isMcpPlaybackMode,
 		isPlaygroundMode,
+		roomInsightId,
+		toolContext?.id,
 		sendEvent,
 		session,
 	]);
@@ -754,11 +796,9 @@ export function App() {
 
 		(async () => {
 			const roomId = toolContextRef.current?.roomId;
-			if (roomId) {
-				await bindSemossInsightToRoom(roomId);
-			}
 			const roomInsightId =
-				getSemossInsightId() || effectiveInsightIdRef.current;
+				(roomId ? await readRoomInsight(roomId) : "") ||
+				effectiveInsightIdRef.current;
 
 			if (!roomId) {
 				throw new Error(
@@ -767,7 +807,7 @@ export function App() {
 			}
 			try {
 				playback.configureRoomRecordings(
-					await listPlaywrightRoomRecordings(),
+					await listPlaywrightRoomRecordings(roomInsightId),
 				);
 			} catch {
 				// Matching can still proceed. The selected room file is inserted
@@ -831,6 +871,7 @@ export function App() {
 							playbackProjectRef.current?.value ||
 							"",
 					},
+					roomInsightId,
 				);
 
 			if (cancelled) return;
@@ -846,7 +887,7 @@ export function App() {
 				) {
 					autoPlaybackErrorSentRef.current = true;
 					try {
-						sendMcpResponseToRoom(
+						await completeTool(
 							{
 								played: false,
 								error: message,
@@ -933,7 +974,7 @@ export function App() {
 			setSnackMessage(
 				`Matched ${selected.fileName} (${selected.reason})`,
 			);
-		})().catch((error) => {
+		})().catch(async (error) => {
 			if (cancelled) return;
 			const message = getErrorMessage(
 				error,
@@ -943,7 +984,7 @@ export function App() {
 			if (!autoPlaybackErrorSentRef.current && toolContextRef.current) {
 				autoPlaybackErrorSentRef.current = true;
 				try {
-					sendMcpResponseToRoom(
+					await completeTool(
 						{ played: false, error: message },
 						"error",
 						toolContextRef.current.parameters,
@@ -971,6 +1012,8 @@ export function App() {
 		// through refs instead. See the refs above: their async arrival would
 		// cancel this run-once effect's in-flight fetch.
 		toolExecutionKey,
+		completeTool,
+		readRoomInsight,
 	]);
 
 	useEffect(() => {
@@ -1226,9 +1269,16 @@ export function App() {
 		void closeBrowserSessionRef.current();
 	}, []);
 
+	const requestPlaybackPause = playback.requestPause;
+	const nativeWorkspace = !!host;
+
 	const handleSwitchBrowserTab = useCallback(
 		async (tabId: string) => {
-			if (tabId === activeBrowserTabId) return;
+			if (tabId === activeBrowserTabIdRef.current) return true;
+			if (nativeWorkspace)
+				requestPlaybackPause(
+					"Playback will pause after switching browser tabs",
+				);
 			setLatestFrame(null);
 			try {
 				await sendTabControlEvent({
@@ -1243,17 +1293,19 @@ export function App() {
 				);
 				if (tab?.url)
 					setCurrentUrl(tab.url === "about:blank" ? "" : tab.url);
+				return true;
 			} catch (error) {
 				setSnackError(
 					getErrorMessage(error, "Could not switch browser tab"),
 				);
+				return false;
 			}
 		},
-		[activeBrowserTabId, sendTabControlEvent],
+		[nativeWorkspace, requestPlaybackPause, sendTabControlEvent],
 	);
 
 	const handleNewBrowserTab = useCallback(async () => {
-		playback.requestPause("Playback will pause after opening a new tab");
+		requestPlaybackPause("Playback will pause after opening a new tab");
 		setLatestFrame(null);
 		setCurrentUrl("");
 		try {
@@ -1266,26 +1318,48 @@ export function App() {
 				getErrorMessage(error, "Could not open a new browser tab"),
 			);
 		}
-	}, [playback, sendTabControlEvent]);
+	}, [requestPlaybackPause, sendTabControlEvent]);
 
 	const handleCloseBrowserTab = useCallback(
 		async (tabId: string) => {
-			if (isRecording || browserTabsRef.current.length <= 1) return;
-			playback.requestPause("Playback will pause after closing a tab");
+			if (isRecording || browserTabsRef.current.length <= 1) return false;
+			requestPlaybackPause("Playback will pause after closing a tab");
 			try {
 				await sendTabControlEvent({
 					type: "close-tab",
 					targetTabId: tabId,
 					requestId: crypto.randomUUID(),
 				});
+				return true;
 			} catch (error) {
 				setSnackError(
 					getErrorMessage(error, "Could not close browser tab"),
 				);
+				return false;
 			}
 		},
-		[isRecording, playback, sendTabControlEvent],
+		[isRecording, requestPlaybackPause, sendTabControlEvent],
 	);
+
+	useEffect(() => {
+		onHostTabsChange?.({
+			tabs: browserTabs,
+			activeTabId: activeBrowserTabId,
+			isRecording:
+				isRecording || isSavingRecording || isReturningToPlayground,
+			switchTab: handleSwitchBrowserTab,
+			closeTab: handleCloseBrowserTab,
+		});
+	}, [
+		onHostTabsChange,
+		browserTabs,
+		activeBrowserTabId,
+		isRecording,
+		isSavingRecording,
+		isReturningToPlayground,
+		handleSwitchBrowserTab,
+		handleCloseBrowserTab,
+	]);
 
 	const handleNavigate = useCallback(
 		(url: string) => {
@@ -1433,8 +1507,9 @@ export function App() {
 					"No Playground room ID is available for room file save",
 				);
 			}
-			await bindSemossInsightToRoom(toolContext.roomId);
-			const insightId = getSemossInsightId() || effectiveInsightId;
+			const insightId =
+				(await readRoomInsight(toolContext.roomId)) ||
+				effectiveInsightId;
 			if (!insightId) {
 				throw new Error(
 					"No SEMOSS insight is available for room file save",
@@ -1485,6 +1560,7 @@ export function App() {
 		[
 			effectiveInsightId,
 			getRecordingEnvelope,
+			readRoomInsight,
 			mcpRecordingNameHint,
 			mcpStartUrl,
 			saveRoomMcpEntry,
@@ -1495,13 +1571,13 @@ export function App() {
 	);
 
 	const returnSavedRecordingToPlayground = useCallback(
-		(
+		async (
 			saved: Awaited<ReturnType<typeof saveRecordingToRoom>>,
 			sessionId: string,
 			appRecording?: { projectId: string; fileName: string },
 		) => {
 			if (!toolContext) return;
-			sendMcpResponseToRoom(
+			await completeTool(
 				{
 					saved: true,
 					returnToPlayground: true,
@@ -1524,7 +1600,7 @@ export function App() {
 				toolContext.parameters,
 			);
 		},
-		[mcpStartUrl, selectedTextContexts, toolContext],
+		[completeTool, mcpStartUrl, selectedTextContexts, toolContext],
 	);
 
 	const handleSaveRecording = useCallback(async () => {
@@ -1601,7 +1677,7 @@ export function App() {
 			browserClosed = true;
 
 			if (roomSaved) {
-				returnSavedRecordingToPlayground(
+				await returnSavedRecordingToPlayground(
 					roomSaved,
 					session.sessionId,
 					appRecording,
@@ -1706,7 +1782,7 @@ export function App() {
 			await closeBrowserSession();
 			browserClosed = true;
 
-			returnSavedRecordingToPlayground(saved, session.sessionId);
+			await returnSavedRecordingToPlayground(saved, session.sessionId);
 			setRecordedSteps([]);
 			setSnackMessage(`Saved recording: ${saved.roomPath}`);
 		} catch (error) {
@@ -1727,8 +1803,9 @@ export function App() {
 				"Failed to return recording to Playground",
 			);
 			setSnackError(message);
+			if (browserClosed) return;
 			try {
-				sendMcpResponseToRoom(
+				await completeTool(
 					{ saved: false, destination: "room", error: message },
 					"error",
 					toolContext?.parameters ?? {},
@@ -1742,6 +1819,7 @@ export function App() {
 		}
 	}, [
 		closeBrowserSession,
+		completeTool,
 		isRecording,
 		mcpRecordingNameHint,
 		mcpStartUrl,
@@ -1805,7 +1883,7 @@ export function App() {
 					setPlaybackCloseCountdown(PLAYBACK_CLOSE_SECONDS);
 				}
 
-				sendMcpResponseToRoom(
+				await completeTool(
 					{
 						played: result.completed,
 						status: result.completed ? "completed" : "paused",
@@ -1826,7 +1904,7 @@ export function App() {
 				);
 				setSnackError(message);
 				try {
-					sendMcpResponseToRoom(
+					await completeTool(
 						{ played: false, error: message },
 						"error",
 						toolContext.parameters,
@@ -1836,7 +1914,14 @@ export function App() {
 				}
 			}
 		})();
-	}, [connectionState, isMcpPlaybackMode, playback, session, toolContext]);
+	}, [
+		completeTool,
+		connectionState,
+		isMcpPlaybackMode,
+		playback,
+		session,
+		toolContext,
+	]);
 
 	const remoteWidth = session?.viewport.width ?? 1365;
 	const remoteHeight = session?.viewport.height ?? 768;
@@ -2410,9 +2495,12 @@ export function App() {
 		/>
 	);
 	return (
-		<div className="bg-background text-foreground flex h-dvh flex-col overflow-hidden">
+		<div
+			ref={surfaceRef}
+			className={`bg-background text-foreground flex flex-col overflow-hidden ${host ? "h-full min-h-0" : "h-dvh"}`}
+		>
 			<header className="bg-card border-b">
-				{browserTabs.length > 0 && (
+				{!host && browserTabs.length > 0 && (
 					<div className="bg-muted/50 flex min-h-11 min-w-0 items-center px-2 py-1">
 						<BrowserTabStrip
 							tabs={browserTabs}
@@ -2486,6 +2574,16 @@ export function App() {
 							<DropdownMenuContent align="end">
 								{!showStart && (
 									<>
+										{host &&
+											connectionState === "connected" && (
+												<DropdownMenuItem
+													onSelect={() =>
+														void handleNewBrowserTab()
+													}
+												>
+													New tab
+												</DropdownMenuItem>
+											)}
 										<DropdownMenuItem
 											onSelect={() => setPanel("steps")}
 										>
@@ -2633,6 +2731,7 @@ export function App() {
 					{showStart ? (
 						<PlaygroundStartPrompt
 							value={mcpStartUrlInput}
+							startsRecording={!host || !!toolContext?.id}
 							isCreating={isCreating}
 							onChange={setMcpStartUrlInput}
 							onOpen={handleStartMcpSession}

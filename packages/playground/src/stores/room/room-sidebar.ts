@@ -15,6 +15,7 @@ import type {
  */
 export const ROOM_PANEL_TYPES = {
 	TOOL: "room-tool",
+	BROWSER: "room-browser",
 	SUBAGENT: "room-subagent",
 	CONFIGURATION: "room-configuration",
 	AUDIT_LOG: "room-audit-log",

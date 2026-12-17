@@ -5,3 +5,5 @@
 @import "@semoss/panels/globals.css";
 
 @source "./**/*.{ts,tsx}";
+
+@source "../../browser-automation/src";

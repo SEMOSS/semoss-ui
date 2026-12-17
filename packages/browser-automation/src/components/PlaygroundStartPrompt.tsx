@@ -4,6 +4,7 @@ import { Button, Input, Spinner } from "@semoss/ui/next";
 interface PlaygroundStartPromptProps {
 	value: string;
 	isCreating: boolean;
+	startsRecording?: boolean;
 	onChange: (value: string) => void;
 	onOpen: () => void;
 }
@@ -12,6 +13,7 @@ interface PlaygroundStartPromptProps {
 export function PlaygroundStartPrompt({
 	value,
 	isCreating,
+	startsRecording = true,
 	onChange,
 	onOpen,
 }: PlaygroundStartPromptProps) {
@@ -25,7 +27,9 @@ export function PlaygroundStartPrompt({
 					Browser Automation
 				</h1>
 				<p className="text-muted-foreground text-sm">
-					Open a website to start recording your steps.
+					{startsRecording
+						? "Open a website to start recording your steps."
+						: "Enter a website to open it in the workspace."}
 				</p>
 				<form
 					className="bg-card focus-within:ring-ring mt-4 flex w-full items-center gap-2 rounded-xl border p-2 shadow-sm focus-within:ring-2"

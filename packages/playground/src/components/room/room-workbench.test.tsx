@@ -98,6 +98,7 @@ test("the panel rail sits on the left, and holds panels alone", () => {
 		.getAllByRole("button")
 		.map((button) => button.getAttribute("aria-label"));
 	expect(names).toEqual([
+		"Browser",
 		"workspacePlaces.files",
 		"workspacePlaces.settings",
 		"workspacePlaces.activity",

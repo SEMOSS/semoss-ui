@@ -1,4 +1,4 @@
-import { SettingsIcon } from "lucide-react";
+import { Globe2, SettingsIcon } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import type { DragEvent } from "react";
 import { useTranslation } from "@semoss/i18n";
@@ -11,8 +11,10 @@ import {
 	Separator,
 } from "@semoss/ui/next";
 import { writeSpawnDragSpec } from "@semoss/workbench";
+import { getBrowserPanels } from "@/features/browser-workspace/browser-workspace-route";
 import { HeaderIconButton } from "@/features/room-header/header-icon-button";
 import type { RoomStore } from "@/stores/room/room.store";
+import { ROOM_PANEL_TYPES } from "@/stores/room/room-sidebar";
 import { useRoomActionItems } from "../room-actions/use-room-action-items";
 import {
 	type NewRoomWorkbenchPanels,
@@ -106,7 +108,7 @@ export const RoomWorkbenchRail = observer(
 											aria-hidden="true"
 											className={cn(
 												item.isActive &&
-													"fill-current text-foreground",
+													"text-foreground fill-current",
 											)}
 										/>
 										{item.label}
@@ -124,6 +126,32 @@ export const RoomWorkbenchRail = observer(
 							)}
 						/>
 					</>
+				)}
+
+				{!newRoomPanels && (
+					<HeaderIconButton
+						label="Browser"
+						tooltipSide={side}
+						onClick={() => {
+							const state = room.workbench.getState();
+							const existing = getBrowserPanels(state)[0];
+							if (existing) {
+								room.openSidebar();
+								state.layout.actions.navigatePanel(existing.id);
+							} else {
+								room.openSidebarPanel(
+									ROOM_PANEL_TYPES.BROWSER,
+									{ toolId: "" },
+									"Browser",
+								);
+							}
+						}}
+					>
+						<Globe2
+							aria-hidden="true"
+							className="size-4 shrink-0"
+						/>
+					</HeaderIconButton>
 				)}
 
 				{panels.map((panel) => {
