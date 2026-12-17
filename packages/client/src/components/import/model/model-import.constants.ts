@@ -133,6 +133,16 @@ export interface ModelVersionDefinition {
 	 * model routers and TypeSafe evaluations, where they do not apply.
 	 */
 	skipCatalogMetadata?: boolean;
+	/**
+	 * The token limits the form starts with, in place of the model catalog's. The
+	 * catalog holds one pair per model, and some hosts allow less.
+	 */
+	hostTokenLimits?: { maxTokens: number; contextWindow: number };
+	/**
+	 * What the model takes as input on this host, in place of the model catalog's
+	 * list. The platform sends any other document as its text.
+	 */
+	hostInputModalities?: string[];
 	formConfig?: ModelFormConfig;
 }
 
@@ -229,6 +239,18 @@ const OTHER_MODEL_FORM_CONFIG_BY_PROVIDER: Record<string, ModelFormConfig> = {
 		],
 	},
 	Perplexity: {
+		fieldOverrides: [
+			{
+				key: "MODEL",
+				patch: { default: "", value: "", disabled: false },
+			},
+			{
+				key: "INIT_MODEL_ENGINE",
+				patch: { disabled: false },
+			},
+		],
+	},
+	xAI: {
 		fieldOverrides: [
 			{
 				key: "MODEL",
@@ -381,6 +403,14 @@ export const IMPORTABLE_MODELS = {
 				"Set your model, token limits, and init configuration for OpenAI-compatible Perplexity API usage.",
 			Credentials:
 				"Enter your Perplexity API key and verify the fixed endpoint for secure access to Perplexity models.",
+		},
+		xAI: {
+			General:
+				"Connect to xAI-hosted Grok models for chat, coding, reasoning, and agent workflows.",
+			Settings:
+				"Set your model, token limits, and init configuration for OpenAI-compatible xAI API usage.",
+			Credentials:
+				"Enter your xAI API key and endpoint to securely connect to Grok models.",
 		},
 		"Model Router": {
 			General:
@@ -2327,6 +2357,153 @@ export const IMPORTABLE_MODELS = {
 			],
 		},
 		{
+			name: "xAI",
+			types: [
+				{
+					model_types: ["llm"],
+					fields: [
+						{
+							key: CATALOG_NAME_KEY,
+							label: "Catalog Name",
+							type: "text",
+							required: true,
+							category: "General",
+							rules: {
+								pattern: CATALOG_NAME_PATTERN_RULE,
+								custom_rules: {
+									value: 'CheckEngineName ( "[VALUE]") ;',
+									message:
+										"This Catalog name has already been used, please try another.",
+								},
+							},
+						},
+						{
+							key: "MODEL_TYPE",
+							label: "Model Type",
+							type: "hidden",
+							disabled: true,
+							required: true,
+							default: "OPEN_AI",
+							category: "General",
+						},
+						{
+							key: "MODEL_BRAND",
+							label: "Model Brand",
+							type: "hidden",
+							disabled: true,
+							required: true,
+							default: "GROK",
+							category: "General",
+						},
+						{
+							key: "MODEL",
+							label: "Model ID",
+							type: "text",
+							disabled: true,
+							required: true,
+							category: "General",
+						},
+						{
+							key: "VAR_NAME",
+							label: "Variable Name",
+							type: "hidden",
+							required: true,
+							disabled: true,
+							value: "myModel",
+							category: "General",
+						},
+						{
+							key: "CHAT_TYPE",
+							label: "Chat Type",
+							type: "select",
+							options: ["chat-completion", "responses"],
+							required: true,
+							default: "responses",
+							category: "General",
+						},
+						{
+							key: "OPEN_AI_KEY",
+							label: "xAI API Key",
+							type: "password",
+							required: true,
+							category: "Credentials",
+							helperText: "https://console.x.ai",
+						},
+						{
+							key: "ENDPOINT",
+							label: "Endpoint",
+							type: "url",
+							required: true,
+							default: "https://api.x.ai/v1",
+							category: "Credentials",
+							helperText:
+								"For models that xAI offers in its US region, https://us.api.x.ai/v1 keeps requests in the United States.",
+						},
+						{
+							key: "MAX_TOKENS",
+							label: "Max Tokens (Max Completion Tokens)",
+							type: "number",
+							required: true,
+							default: 128000,
+							rules: {
+								pattern: {
+									value: /^[1-9]\d*$/,
+									message:
+										"Max Token must be a positive integer",
+								},
+							},
+							category: "Settings",
+						},
+						{
+							key: "CONTEXT_WINDOW",
+							label: "Context Window",
+							type: "number",
+							required: true,
+							default: 500000,
+							rules: {
+								pattern: {
+									value: /^[1-9]\d*$/,
+									message:
+										"Context Window must be a positive integer",
+								},
+							},
+							category: "Settings",
+						},
+						{
+							key: "KEEP_INPUT_OUTPUT",
+							label: "Record Questions and Responses",
+							type: "select",
+							options: ["true", "false"],
+							required: true,
+							default: "true",
+							category: "Settings",
+						},
+						{
+							key: "KEEP_CONVERSATION_HISTORY",
+							label: "Keep Conversation History",
+							type: "select",
+							options: ["true", "false"],
+							required: true,
+							default: "true",
+							category: "Settings",
+						},
+						{
+							key: "INIT_MODEL_ENGINE",
+							label: "Init Script",
+							type: "text",
+							required: true,
+							disabled: true,
+							helperText:
+								"Note: xAI is connected using the OpenAI specification.",
+							default:
+								"import genai_client;${VAR_NAME} = genai_client.OpenAiClient(endpoint = '${ENDPOINT}', model_name = '${MODEL}', api_key = '${OPEN_AI_KEY}', chat_type = '${CHAT_TYPE}')",
+							category: "Settings",
+						},
+					],
+				},
+			],
+		},
+		{
 			name: "Model Router",
 			types: [
 				{
@@ -2529,6 +2706,129 @@ export const GOOGLE_ANTHROPIC_FORM_CONFIG = buildAnthropicProviderFormConfig({
 	initModelEngine: GOOGLE_ANTHROPIC_INIT_MODEL_ENGINE,
 	provider: "google",
 	providerFieldType: "text",
+});
+
+const AZURE_GROK_INIT_MODEL_ENGINE =
+	"import genai_client;${VAR_NAME} = genai_client.AzureOpenAiClient(api_key = '${OPEN_AI_KEY}', endpoint = '${ENDPOINT}', model_name = '${MODEL}', chat_type = '${CHAT_TYPE}')";
+
+/**
+ * A Grok deployment on Microsoft Foundry. Foundry serves it from its OpenAI v1
+ * endpoint, which takes the deployment name as the model and no API version.
+ */
+const AZURE_GROK_FORM_CONFIG: ModelFormConfig = {
+	fieldOverrides: [
+		{
+			key: "MODEL",
+			patch: {
+				label: "Model (Deployment Name)",
+				default: "",
+				value: "",
+				disabled: false,
+				helperText:
+					"Enter your Foundry deployment name for this model.",
+			},
+		},
+		{
+			key: "ENDPOINT",
+			patch: {
+				label: "Foundry Endpoint",
+				helperText:
+					"Enter the endpoint of your Foundry resource or project, ending in /openai/v1.",
+			},
+		},
+		{
+			key: "OPEN_AI_KEY",
+			patch: { label: "Foundry API Key" },
+		},
+		{
+			key: "API_VERSION",
+			remove: true,
+		},
+		{
+			key: "INIT_MODEL_ENGINE",
+			patch: {
+				default: AZURE_GROK_INIT_MODEL_ENGINE,
+				value: AZURE_GROK_INIT_MODEL_ENGINE,
+			},
+		},
+	],
+};
+
+/**
+ * A partner model on Google Cloud that runs through OpenAiClient rather than the
+ * Gemini client. It signs in with the same service account.
+ */
+const buildGooglePartnerFormConfig = ({
+	initModelEngine,
+	region,
+	regionHelperText,
+}: {
+	initModelEngine: string;
+	region: string;
+	regionHelperText: string;
+}): ModelFormConfig => ({
+	fieldOverrides: [
+		{
+			key: "GCP_REGION",
+			patch: {
+				default: region,
+				helperText: regionHelperText,
+			},
+		},
+		// the choice between Gemini's own two APIs
+		{
+			key: "GENERATION_API",
+			remove: true,
+		},
+		{
+			key: "INIT_MODEL_ENGINE",
+			patch: {
+				default: initModelEngine,
+				value: initModelEngine,
+				disabled: true,
+			},
+		},
+	],
+	appendFields: [
+		{
+			insertAfterKey: "MODEL",
+			field: {
+				key: "PROVIDER",
+				label: "Provider",
+				type: "text",
+				required: true,
+				disabled: true,
+				default: "google",
+				value: "google",
+				category: "General",
+			},
+		},
+	],
+});
+
+/**
+ * A Grok model on Google Cloud, which Google serves in the OpenAI format. The
+ * Responses API is the one that takes a reasoning effort for Grok there.
+ */
+export const GOOGLE_GROK_FORM_CONFIG = buildGooglePartnerFormConfig({
+	initModelEngine:
+		"import genai_client;${VAR_NAME} = genai_client.OpenAiClient(model_name = '${MODEL}', provider = '${PROVIDER}', region='${GCP_REGION}', project='${PROJECT}', service_account_credentials = ${SERVICE_ACCOUNT_CREDENTIALS}, chat_type = 'responses')",
+	region: "global",
+	regionHelperText:
+		"Google serves Grok from global. Grok 4.6 and 4.7 are also served from us, which keeps requests in the United States.",
+});
+
+/**
+ * A Mistral model on Google Cloud, which Google serves from Mistral's own address
+ * in Mistral's version of Chat Completions. Its models there have no reasoning
+ * setting.
+ */
+export const GOOGLE_MISTRAL_FORM_CONFIG = buildGooglePartnerFormConfig({
+	initModelEngine:
+		"import genai_client;${VAR_NAME} = genai_client.OpenAiClient(model_name = '${MODEL}', provider = '${PROVIDER}', publisher = 'mistralai', region='${GCP_REGION}', project='${PROJECT}', service_account_credentials = ${SERVICE_ACCOUNT_CREDENTIALS}, chat_type = 'chat-completion', chat_reasoning_mode = 'none')",
+	region: "us-central1",
+	regionHelperText:
+		"Google serves Mistral from us-central1 and europe-west4.",
 });
 
 export const withModelTokenLimits = (
@@ -2835,6 +3135,45 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 				64000,
 				200000,
 			),
+		},
+		{
+			name: "grok-4.7",
+			display: "Grok 4.7 (Azure)",
+			icon: "/src/assets/img/GROK.svg",
+			modelBrand: "GROK",
+			embedding: false,
+			link: "https://learn.microsoft.com/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure",
+			description:
+				"xAI's frontier model for long-running agents, coding, and knowledge work, hosted on Microsoft Foundry.",
+			formConfig: AZURE_GROK_FORM_CONFIG,
+			// Foundry counts input and output together, so the output default
+			// leaves space in the window for the prompt
+			hostTokenLimits: { maxTokens: 128000, contextWindow: 500000 },
+		},
+		{
+			name: "grok-4.6",
+			display: "Grok 4.6 (Azure)",
+			icon: "/src/assets/img/GROK.svg",
+			modelBrand: "GROK",
+			embedding: false,
+			link: "https://learn.microsoft.com/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure",
+			description:
+				"xAI's model for agents, coding, and knowledge work, hosted on Microsoft Foundry.",
+			formConfig: {
+				...AZURE_GROK_FORM_CONFIG,
+				fieldOverrides: [
+					...(AZURE_GROK_FORM_CONFIG.fieldOverrides ?? []),
+					// Foundry serves this version through Chat Completions only
+					{
+						key: "CHAT_TYPE",
+						patch: {
+							options: ["chat-completion"],
+							default: "chat-completion",
+						},
+					},
+				],
+			},
+			hostTokenLimits: { maxTokens: 128000, contextWindow: 200000 },
 		},
 		{
 			name: "other-azure-openai-model",
@@ -3384,6 +3723,38 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 			description:
 				"Configure any Perplexity model not listed above with a custom model ID while keeping the fixed Perplexity endpoint.",
 			formConfig: OTHER_MODEL_FORM_CONFIG_BY_PROVIDER.Perplexity,
+		},
+	],
+	xAI: [
+		{
+			name: "grok-4.20-multi-agent-0309",
+			display: "Grok 4.20 Multi-Agent",
+			icon: "/src/assets/img/GROK.svg",
+			modelBrand: "GROK",
+			embedding: false,
+			link: "https://docs.x.ai/developers/model-capabilities/text/multi-agent",
+			description:
+				"Grok model that runs several agents in parallel for research, reasoning, and long tasks.",
+			formConfig: {
+				fieldOverrides: [
+					// xAI serves this model through the Responses API only
+					{
+						key: "CHAT_TYPE",
+						patch: { options: ["responses"] },
+					},
+				],
+			},
+		},
+		{
+			name: "other-xai-model",
+			display: "Other xAI Model",
+			icon: "/src/assets/img/GROK.svg",
+			modelBrand: "GROK",
+			embedding: false,
+			link: "https://docs.x.ai/developers/models",
+			description:
+				"Configure any xAI model not listed above with a custom model ID.",
+			formConfig: OTHER_MODEL_FORM_CONFIG_BY_PROVIDER.xAI,
 		},
 	],
 };
