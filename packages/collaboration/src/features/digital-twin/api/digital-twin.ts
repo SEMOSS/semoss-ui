@@ -308,7 +308,9 @@ export async function getMyTwin(
 /** The signed-in person's own twin with its full configuration, or null when they have none. */
 export async function getMyTwinAgent(actions: InsightActions, twinId?: string) {
 	const twin = await getMyTwin(actions, twinId);
-	return twin ? getAgent(actions, twin.id) : null;
+	if (!twin) return null;
+	// the archetype is metadata of the list row; the workspace itself does not carry it
+	return { ...(await getAgent(actions, twin.id)), archetype: twin.archetype };
 }
 
 /**
@@ -796,14 +798,15 @@ export type TwinSetupStep =
 	| "image"
 	| "note"
 	| "persona"
+	| "archetype"
 	| "knowledge";
 
 /**
  * The steps creating this profile takes, in the order they run: the agent,
  * its files folder, then its greeting, its image and its owner's note when it
  * has them, none of which the create call takes, then switching its owner's
- * persona off for it when they chose that, then the copies of what the owner
- * chose.
+ * persona off for it when they chose that, then its archetype when they chose
+ * one, then the copies of what the owner chose.
  */
 export function twinSetupSteps(
 	profile: TwinProfile,
@@ -817,6 +820,9 @@ export function twinSetupSteps(
 		...(profile.about.trim() ? (["note"] as const) : []),
 		// a new twin uses its owner's persona, so only switching it off is a step
 		...(profile.usePersona ? [] : (["persona"] as const)),
+		...(profile.archetype === ARCHETYPE_NONE
+			? []
+			: (["archetype"] as const)),
 		...(knowledge.length ? (["knowledge"] as const) : []),
 	];
 }
@@ -861,10 +867,6 @@ export async function createTwin(
 					type,
 				})),
 				skills: profile.skills,
-				archetype:
-					profile.archetype === ARCHETYPE_NONE
-						? undefined
-						: profile.archetype,
 			}),
 			z.string().min(1),
 		),
@@ -896,6 +898,10 @@ export async function createTwin(
 		persona: {
 			failure: "your style could not be switched off for it",
 			run: () => setTwinPersona(actions, twinId, false),
+		},
+		archetype: {
+			failure: "its archetype could not be saved",
+			run: () => setTwinArchetype(actions, twinId, profile.archetype),
 		},
 		knowledge: {
 			failure: "not everything you chose could be added",

@@ -66,8 +66,6 @@ export const workspacePayloadSchema = z.object({
 	skills: z.array(skillEntrySchema).nullish(),
 	permission: z.string().nullish(),
 	number_collaborators: z.number().nullish(),
-	// a persona's archetype tag
-	persona_archetype: z.string().nullish(),
 	// TODO:: GetWorkspace writes config_json twice - the raw DB string first, then
 	// the parsed object - and it stays a string when parsing fails. Accept both
 	// until the reactor is fixed to always return a map.
@@ -84,7 +82,6 @@ export type WorkspaceAgent = AgentConfiguration & {
 	workspace_id: string;
 	permission?: string;
 	number_collaborators?: number;
-	persona_archetype?: string;
 };
 
 /**
@@ -153,7 +150,6 @@ export function toWorkspaceAgent(payload: WorkspacePayload): WorkspaceAgent {
 		config_json: parseConfigJson(payload.config_json),
 		permission: payload.permission ?? undefined,
 		number_collaborators: payload.number_collaborators ?? undefined,
-		persona_archetype: payload.persona_archetype ?? undefined,
 	};
 }
 

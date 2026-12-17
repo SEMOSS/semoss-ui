@@ -10,6 +10,7 @@ import {
 	MessageSquareText,
 	NotebookPen,
 	Sparkles,
+	Tag,
 	UserRound,
 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
@@ -122,6 +123,7 @@ const SETUP: Record<
 	image: { label: "Upload its image", icon: ImageIcon },
 	note: { label: "Save your note", icon: NotebookPen },
 	persona: { label: "Switch your style off for it", icon: Fingerprint },
+	archetype: { label: "Save its archetype", icon: Tag },
 	knowledge: { label: "Add what you chose", icon: Library },
 	finish: { label: "Finish setting it up", icon: Sparkles },
 };
