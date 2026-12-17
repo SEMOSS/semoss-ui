@@ -97,6 +97,7 @@ describe("useChatAgent", () => {
 		name: "Robin's Digital Twin",
 		avatar: expect.stringMatching(/\/msgraph\/photo/),
 		kind: "mainTwin",
+		inheritedMcp: [],
 	};
 	const chat = (
 		input: Parameters<typeof useChatAgent>[0],
@@ -104,6 +105,44 @@ describe("useChatAgent", () => {
 	) =>
 		renderHook(() => useChatAgent(input), withSession(state)).result
 			.current;
+
+	it("inherits web search once in personal chats when the deployment enables it", () => {
+		const enabled = {
+			...ROBIN,
+			settings: { ...ROBIN.settings, webSearchEnabled: true },
+		};
+		const existing = {
+			id: "pixabay",
+			name: "Pixabay",
+			type: "PROJECT",
+		} as const;
+		const search = {
+			id: "web-search",
+			name: "Web Search MCP",
+			type: "PROJECT",
+		} as const;
+		const agent = { name: "Collaboration Agent", mcp: [existing] };
+		const input = { agentId: SEEDED, agent };
+		expect(chat(input).inheritedMcp).toEqual([existing]);
+		expect(chat(input, enabled).inheritedMcp).toEqual([existing, search]);
+		expect(agent.mcp).toEqual([existing]);
+		expect(
+			chat({ ...input, agent: { ...agent, mcp: [search] } }, enabled)
+				.inheritedMcp,
+		).toEqual([search]);
+
+		for (const overrides of [
+			{ agentId: "another-agent" },
+			{ isOwnPage: true },
+			{ options: { delegation_action_id: "action" } },
+			{ options: { collaboration_routine: true } },
+			{ options: { subagent_parent_room_id: "parent" } },
+		]) {
+			expect(
+				chat({ ...input, ...overrides }, enabled).inheritedMcp,
+			).toEqual([existing]);
+		}
+	});
 
 	it("is the person's own twin for a chat with no agent", () => {
 		expect(chat({ agentId: "" })).toEqual(robinsTwin);
@@ -136,12 +175,14 @@ describe("useChatAgent", () => {
 			name: "Research assistant",
 			avatar: undefined,
 			kind: "agent",
+			inheritedMcp: [],
 		});
 		// before it has loaded it is an agent, never the seeded agent's name
 		expect(chat({ agentId: "research", agent: null })).toEqual({
 			name: "Agent",
 			avatar: undefined,
 			kind: "agent",
+			inheritedMcp: [],
 		});
 	});
 
@@ -152,6 +193,7 @@ describe("useChatAgent", () => {
 			name: "Agent",
 			avatar: undefined,
 			kind: "delegation",
+			inheritedMcp: [],
 		};
 		expect(
 			chat({
@@ -188,6 +230,7 @@ describe("useChatAgent", () => {
 			name: "Digital Twin",
 			avatar: undefined,
 			kind: "agent",
+			inheritedMcp: [],
 		};
 		expect(chat({ agentId: "", isOwnPage: true })).toEqual(pending);
 		expect(
@@ -204,7 +247,7 @@ describe("useChatAgent", () => {
 				agent: { name: "Renewals Twin" },
 				isOwnPage: true,
 			}),
-		).toEqual({ name: "Renewals Twin", avatar: undefined, kind: "agent" });
+		).toEqual({ ...pending, name: "Renewals Twin" });
 	});
 
 	it("knows the seeded agent from the settings on a server that sends no twin, and only a blank id when it names none", () => {
