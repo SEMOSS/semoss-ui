@@ -19,7 +19,7 @@ export const checkTime = (at: string) =>
 // what each outcome means to the owner, in summary order
 const OUTCOMES: { key: SyncOutcome; summary: string; label: string }[] = [
 	{ key: "new", summary: "new for you", label: "New in Work" },
-	{ key: "updated", summary: "updated", label: "Work item updated" },
+	{ key: "updated", summary: "updated", label: "Task updated" },
 	{ key: "cleared", summary: "cleared", label: "Cleared, you answered" },
 	{
 		key: "automated",
@@ -72,7 +72,7 @@ export function WorkRefreshStatus({ className }: { className?: string }) {
 	return (
 		<div
 			className={cn(
-				"flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-sm",
+				"text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm",
 				className,
 			)}
 		>
@@ -80,7 +80,7 @@ export function WorkRefreshStatus({ className }: { className?: string }) {
 				type="button"
 				size="sm"
 				variant="ghost"
-				className="-ml-2 pointer-coarse:min-h-11 px-2 text-foreground"
+				className="text-foreground -ml-2 px-2 pointer-coarse:min-h-11"
 				disabled={updates.isSyncing}
 				onClick={updates.syncMail}
 			>
@@ -116,7 +116,7 @@ export function WorkRefreshStatus({ className }: { className?: string }) {
 			)}
 			{error && (
 				<span
-					className="max-w-64 truncate text-destructive"
+					className="text-destructive max-w-64 truncate"
 					title={error}
 				>
 					{error}
@@ -141,14 +141,14 @@ function SyncChanges({
 				<button
 					type="button"
 					aria-label={`What came in: ${summary}`}
-					className="inline-flex items-center gap-0.5 rounded-sm hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+					className="hover:text-foreground focus-visible:outline-ring inline-flex items-center gap-0.5 rounded-sm hover:underline focus-visible:outline-2"
 				>
 					{summary}
 					<ChevronDown aria-hidden="true" className="size-3" />
 				</button>
 			</PopoverTrigger>
 			<PopoverContent align="end" className="w-80 max-w-full p-3">
-				<p className="mb-2 font-medium text-sm">What came in</p>
+				<p className="mb-2 text-sm font-medium">What came in</p>
 				<div className="max-h-80 space-y-3 overflow-y-auto">
 					{OUTCOMES.map(({ key, label }) => {
 						const group = changes.filter(

@@ -7,6 +7,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
+	Textarea,
 } from "@semoss/ui/next";
 import type { WorkItemChange, WorkItemPriority } from "../api/work-items";
 import { dueDay } from "../live/live-state";
@@ -14,13 +15,13 @@ import { dueDay } from "../live/live-state";
 /** What the controls show of a work item. */
 export interface TaskItemFields {
 	title: string;
-	/** `active`, `waiting`, `blocked`, `done` or `dropped`. */
+	/** The task's notes; "" when there are none. */
+	description: string;
+	/** `active`, `waiting` or `done`. */
 	status: string;
 	/** As the server sent it; "" when there is none. */
 	due: string;
 	priority: string;
-	/** Ongoing work stays open when its last step is finished. */
-	ongoing?: boolean;
 }
 
 interface TaskItemControlsProps {
@@ -37,32 +38,44 @@ const PRIORITIES: { value: WorkItemPriority; label: string }[] = [
 	{ value: "low", label: "Low" },
 ];
 
+const STATUSES = [
+	{ value: "active", label: "Active" },
+	{ value: "waiting", label: "Waiting" },
+];
+
 /** A due as the `YYYY-MM-DD` a date field takes; "" when there is none. */
 function dayOf(due: string): string {
 	const day = dueDay(due) ?? "";
 	return /^\d{4}-\d{2}-\d{2}/.test(day) ? day.slice(0, 10) : "";
 }
 
-/** The owner's controls for a whole work item: rename, due date, priority, ongoing, and done, dropped or reopened. */
+/** The owner's controls for a whole work item: rename, notes, due date, priority, status, and done, deleted or reopened. */
 export function TaskItemControls({
 	item,
 	onChange,
 	isBusy,
 }: TaskItemControlsProps) {
 	const [draft, setDraft] = useState<string | null>(null);
-	const isClosed = item.status === "done" || item.status === "dropped";
+	const [notes, setNotes] = useState<string | null>(null);
+	const isClosed = item.status === "done";
 	const handleRename = (event: FormEvent) => {
 		event.preventDefault();
 		const title = draft?.trim();
 		if (title && title !== item.title) onChange({ title });
 		setDraft(null);
 	};
+	const handleNotes = (event: FormEvent) => {
+		event.preventDefault();
+		if (notes !== null && notes !== item.description)
+			onChange({ description: notes });
+		setNotes(null);
+	};
 	if (draft !== null)
 		return (
 			<form className="flex gap-2" onSubmit={handleRename}>
 				<Input
 					autoFocus
-					aria-label="Work item name"
+					aria-label="Task name"
 					value={draft}
 					onChange={(event) => setDraft(event.target.value)}
 					onKeyDown={(event) => {
@@ -83,83 +96,120 @@ export function TaskItemControls({
 			</form>
 		);
 	return (
-		<div className="flex flex-wrap items-center justify-between gap-3">
-			<div className="flex flex-wrap items-center gap-2">
-				<Input
-					type="date"
-					aria-label="Work item due"
-					className="w-auto"
-					disabled={isBusy}
-					value={dayOf(item.due)}
-					onChange={(event) => onChange({ due: event.target.value })}
-				/>
-				<Select
-					value={item.priority || undefined}
-					disabled={isBusy}
-					onValueChange={(priority) =>
-						onChange({ priority: priority as WorkItemPriority })
-					}
-				>
-					<SelectTrigger size="sm" aria-label="Priority">
-						<SelectValue placeholder="Priority" />
-					</SelectTrigger>
-					<SelectContent>
-						{PRIORITIES.map((p) => (
-							<SelectItem key={p.value} value={p.value}>
-								{p.label}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-				{isClosed ? null : (
+		<div className="space-y-3">
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<div className="flex flex-wrap items-center gap-2">
+					<Input
+						type="date"
+						aria-label="Task due date"
+						className="w-auto"
+						disabled={isBusy}
+						value={dayOf(item.due)}
+						onChange={(event) =>
+							onChange({ due: event.target.value })
+						}
+					/>
+					<Select
+						value={item.priority || undefined}
+						disabled={isBusy}
+						onValueChange={(priority) =>
+							onChange({ priority: priority as WorkItemPriority })
+						}
+					>
+						<SelectTrigger size="sm" aria-label="Priority">
+							<SelectValue placeholder="Priority" />
+						</SelectTrigger>
+						<SelectContent>
+							{PRIORITIES.map((p) => (
+								<SelectItem key={p.value} value={p.value}>
+									{p.label}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+					{isClosed ? null : (
+						<Select
+							value={item.status || undefined}
+							disabled={isBusy}
+							onValueChange={(status) =>
+								onChange({
+									status: status as "active" | "waiting",
+								})
+							}
+						>
+							<SelectTrigger size="sm" aria-label="Status">
+								<SelectValue placeholder="Status" />
+							</SelectTrigger>
+							<SelectContent>
+								{STATUSES.map((s) => (
+									<SelectItem key={s.value} value={s.value}>
+										{s.label}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+					)}
 					<Button
 						type="button"
 						size="sm"
-						variant={item.ongoing ? "secondary" : "outline"}
-						aria-pressed={Boolean(item.ongoing)}
-						title="Ongoing work stays open when its last step is finished"
+						variant="ghost"
+						className="text-muted-foreground hover:text-foreground"
 						disabled={isBusy}
-						onClick={() => onChange({ ongoing: !item.ongoing })}
+						onClick={() => setDraft(item.title)}
 					>
-						Ongoing
+						Rename
 					</Button>
-				)}
-				<Button
-					type="button"
-					size="sm"
-					variant="ghost"
-					className="text-muted-foreground hover:text-foreground"
-					disabled={isBusy}
-					onClick={() => setDraft(item.title)}
-				>
-					Rename
-				</Button>
-			</div>
-			<div className="flex flex-wrap items-center gap-2">
-				{isClosed ? null : (
+				</div>
+				<div className="flex flex-wrap items-center gap-2">
 					<Button
 						type="button"
 						size="sm"
 						variant="ghost"
 						className="text-muted-foreground hover:text-destructive"
+						title="Deletes the task from Microsoft To Do"
 						disabled={isBusy}
 						onClick={() => onChange({ status: "dropped" })}
 					>
-						Drop
+						Delete
 					</Button>
-				)}
-				<Button
-					type="button"
-					size="sm"
-					variant={isClosed ? "outline" : "default"}
-					disabled={isBusy}
-					onClick={() =>
-						onChange({ status: isClosed ? "active" : "done" })
-					}
-				>
-					{isClosed ? "Reopen work item" : "Mark work item done"}
-				</Button>
+					<Button
+						type="button"
+						size="sm"
+						variant={isClosed ? "outline" : "default"}
+						disabled={isBusy}
+						onClick={() =>
+							onChange({ status: isClosed ? "active" : "done" })
+						}
+					>
+						{isClosed ? "Reopen task" : "Mark task done"}
+					</Button>
+				</div>
 			</div>
+			<form className="space-y-2" onSubmit={handleNotes}>
+				<Textarea
+					aria-label="Notes"
+					placeholder="Notes"
+					rows={3}
+					disabled={isBusy}
+					value={notes ?? item.description}
+					onChange={(event) => setNotes(event.target.value)}
+				/>
+				{notes !== null && notes !== item.description ? (
+					<div className="flex gap-2">
+						<Button type="submit" size="sm" disabled={isBusy}>
+							Save notes
+						</Button>
+						<Button
+							type="button"
+							size="sm"
+							variant="ghost"
+							onClick={() => setNotes(null)}
+						>
+							Cancel
+						</Button>
+					</div>
+				) : null}
+			</form>
 		</div>
 	);
 }
