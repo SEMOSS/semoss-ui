@@ -197,7 +197,7 @@ describe("A custom routine", () => {
 			(await screen.findAllByRole("menuitem")).map(
 				(item) => item.textContent,
 			),
-		).toEqual(["Share routine", "Delete routine"]);
+		).toEqual(["Share routine", "Clone routine", "Delete routine"]);
 		await user.click(
 			screen.getByRole("menuitem", { name: "Share routine" }),
 		);

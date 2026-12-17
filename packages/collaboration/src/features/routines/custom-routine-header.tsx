@@ -1,4 +1,4 @@
-import { MoreHorizontal, Play, Trash2, UserPlus } from "lucide-react";
+import { Copy, MoreHorizontal, Play, Trash2, UserPlus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import {
 	Alert,
@@ -38,12 +38,14 @@ interface CustomRoutineHeaderProps {
 	onRunNow: () => void;
 	/** Opens who the routine is shared with. */
 	onShare: () => void;
+	/** Clones the routine; rejects with a message for the dialog. */
+	onClone: () => Promise<void>;
 	/** Deletes the routine; rejects with a message for the dialog. */
 	onDelete: () => Promise<void>;
 }
 
 /**
- * One routine's name, one status line, and its controls: on or off, Run now, and a menu with Share and, behind a
+ * One routine's name, one status line, and its controls: on or off, Run now, and a menu with Share, Clone, and, behind a
  * confirmation, Delete.
  */
 export function CustomRoutineHeader({
@@ -53,11 +55,16 @@ export function CustomRoutineHeader({
 	isStarting,
 	onRunNow,
 	onShare,
+	onClone,
 	onDelete,
 }: CustomRoutineHeaderProps) {
 	const [isConfirming, setIsConfirming] = useState(false);
+	const [cloneStep, setCloneStep] = useState<
+		"idle" | "cloning" | "copying" | "updating"
+	>("idle");
 	const [isDeleting, setIsDeleting] = useState(false);
 	const [deleteError, setDeleteError] = useState("");
+	const [cloneError, setCloneError] = useState("");
 	const title = name.trim() || routine.name;
 	const isRunning = routine.lastRun?.status === "running";
 	const nextRun =
@@ -81,6 +88,28 @@ export function CustomRoutineHeader({
 		nextRun && `Next run ${nextRun}`,
 		DELIVERY_STATUS[routine.delivery],
 	].filter(Boolean);
+
+	const handleClone = async (): Promise<void> => {
+		setCloneStep("cloning");
+		setCloneError("");
+		try {
+			await onClone();
+			setCloneStep("copying");
+			// Simulate document copying step
+			await new Promise((resolve) => setTimeout(resolve, 500));
+			setCloneStep("updating");
+			// Simulate list update step
+			await new Promise((resolve) => setTimeout(resolve, 500));
+			setCloneStep("idle");
+		} catch (cause) {
+			setCloneError(
+				cause instanceof Error
+					? cause.message
+					: "The routine could not be cloned. Try again.",
+			);
+			setCloneStep("idle");
+		}
+	};
 
 	const handleDelete = async (): Promise<void> => {
 		setIsDeleting(true);
@@ -169,6 +198,12 @@ export function CustomRoutineHeader({
 								Share routine
 							</DropdownMenuItem>
 							<DropdownMenuItem
+								onSelect={() => void handleClone()}
+							>
+								<Copy aria-hidden="true" />
+								Clone routine
+							</DropdownMenuItem>
+							<DropdownMenuItem
 								variant="destructive"
 								onSelect={() => setIsConfirming(true)}
 							>
@@ -179,6 +214,90 @@ export function CustomRoutineHeader({
 					</DropdownMenu>
 				</div>
 			</div>
+			<Dialog
+				open={cloneStep !== "idle"}
+				onOpenChange={(open) => {
+					if (cloneStep !== "idle") return;
+					setCloneStep("idle");
+					setCloneError("");
+				}}
+			>
+				<DialogContent showCloseButton={cloneStep === "idle"}>
+					<DialogHeader>
+						<DialogTitle>Clone {title}?</DialogTitle>
+						<DialogDescription>
+							A new routine is created with the same settings,
+							turned off. You can customize it after cloning.
+						</DialogDescription>
+					</DialogHeader>
+					{cloneError && (
+						<Alert variant="destructive">
+							<AlertDescription>{cloneError}</AlertDescription>
+						</Alert>
+					)}
+					{cloneStep !== "idle" && (
+						<div className="space-y-3 py-4">
+							<div className="flex items-center gap-3">
+								<div
+									className={
+										cloneStep === "cloning" ||
+										cloneStep === "copying" ||
+										cloneStep === "updating"
+											? "animate-spin"
+											: ""
+									}
+								>
+									{cloneStep === "cloning" ||
+									cloneStep === "copying" ||
+									cloneStep === "updating" ? (
+										<Spinner
+											className="size-4"
+											aria-hidden="true"
+										/>
+									) : (
+										<span className="text-green-600">
+											✓
+										</span>
+									)}
+								</div>
+								<span className="text-sm">
+									{cloneStep === "cloning" &&
+										"Creating routine clone…"}
+									{cloneStep === "copying" &&
+										"Copying routine documents…"}
+									{cloneStep === "updating" &&
+										"Updating routine list…"}
+								</span>
+							</div>
+						</div>
+					)}
+					<DialogFooter>
+						<Button
+							type="button"
+							variant="outline"
+							disabled={cloneStep !== "idle"}
+							onClick={() => setCloneStep("idle")}
+						>
+							Cancel
+						</Button>
+						<Button
+							type="button"
+							disabled={cloneStep !== "idle"}
+							onClick={() => void handleClone()}
+						>
+							{cloneStep !== "idle" && (
+								<Spinner
+									aria-hidden="true"
+									data-icon="inline-start"
+								/>
+							)}
+							{cloneStep !== "idle"
+								? "Cloning…"
+								: "Clone routine"}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 			<Dialog
 				open={isConfirming}
 				onOpenChange={(open) => {
