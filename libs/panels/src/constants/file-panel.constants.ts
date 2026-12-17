@@ -21,6 +21,7 @@ export const FILE_PANEL_TYPES = {
 	FILE_VISIO_VIEWER: "file-visio-viewer",
 	FILE_XLSX_VIEWER: "file-xlsx-viewer",
 	FILE_MCP_EDITOR: "file-mcp-editor",
+	FILE_SMSS_JSON_EDITOR: "file-smss-json-editor",
 } as const;
 
 /**
@@ -33,6 +34,26 @@ export const MCP = {
 	DRIVER_PATHS: ["/py/mcp_driver.py"],
 	JSON_PATHS: ["/mcp/py_mcp.json", "/mcp/pixel_mcp.json"],
 } as const;
+
+/**
+ * The paths an engine's or a project's `smss.json` has in its file panels: its
+ * display name, description, dependencies and metadata, which the server
+ * applies when the file is saved. Matched exactly, in both spellings: the
+ * explorer lists it without a leading slash, and a panel opened by a fixed
+ * path, as `MCP.JSON_PATHS` are, has one.
+ */
+export const SMSS_JSON = {
+	PATHS: ["smss.json", "/smss.json"],
+} as const;
+
+/**
+ * Whether a file panel's path is the resource's `smss.json`.
+ *
+ * @param path - The path, as a file panel or a file event has it.
+ * @return True for `smss.json` at the root of its scope.
+ */
+export const isSmssJsonPath = (path: string): boolean =>
+	(SMSS_JSON.PATHS as readonly string[]).includes(path);
 
 /**
  * Whether an open panel's type is one of the file panels.

@@ -1,5 +1,6 @@
 import { FolderTreeIcon, HammerIcon, PencilIcon } from "lucide-react";
 import { useCallback, useMemo } from "react";
+import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
 import {
 	type FileExplorerApi,
@@ -27,6 +28,7 @@ import {
 import {
 	FILE_PANEL_EVENTS,
 	FILE_PANEL_TYPES,
+	isSmssJsonPath,
 	MCP,
 } from "../../constants/file-panel.constants";
 import { useFileExplorerHost } from "../../contexts/file-explorer-host.context";
@@ -58,6 +60,7 @@ const isRename = (moved: FileExplorerMovedItem): boolean =>
 
 const FileExplorerPanel = ({ id }: WorkbenchPanelProps) => {
 	const { config } = useWorkbenchPanel<FileExplorerParams>(id);
+	const { t } = useTranslation("common");
 
 	const insight = useInsight();
 	const host = useFileExplorerHost();
@@ -236,6 +239,35 @@ const FileExplorerPanel = ({ id }: WorkbenchPanelProps) => {
 				});
 			}
 
+			// a project's or an engine's catalog settings, which only they have
+			if (
+				mcpMode &&
+				!isDirectory &&
+				!readOnly &&
+				isSmssJsonPath(source.path)
+			) {
+				actions.push({
+					name: "Edit",
+					icon: <PencilIcon />,
+					tooltip: t("fileExplorer.smssJson.edit"),
+					action: async (target: FileItem) => {
+						layoutActions.selectPanel(
+							FILE_PANEL_TYPES.FILE_SMSS_JSON_EDITOR,
+							{
+								mode: mcpMode,
+								name: target.name,
+								path: toSourcePath(target.path),
+							},
+							{
+								name: t("fileExplorer.smssJson.editorTab", {
+									name: target.name,
+								}),
+							},
+						);
+					},
+				});
+			}
+
 			return {
 				actions,
 				secondaryActions: host?.secondaryActions?.(source, mode) ?? [],
@@ -250,6 +282,7 @@ const FileExplorerPanel = ({ id }: WorkbenchPanelProps) => {
 			host,
 			rootPath,
 			toSourcePath,
+			t,
 		],
 	);
 

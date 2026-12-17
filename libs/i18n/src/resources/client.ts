@@ -1,9 +1,9 @@
 // Client-specific lazy translations.
 //
-// Core + shared + githubApp + databaseWorkbench namespaces are preloaded; the
-// embedded workspace terminal's namespaces (console/file/chrome/dialog) are
-// loadable on demand (see preloadNamespaces) so they don't weigh down first
-// paint.
+// Core + shared + githubApp + databaseWorkbench + catalogDependencies
+// namespaces are preloaded; the embedded workspace terminal's namespaces
+// (console/file/chrome/dialog) are loadable on demand (see preloadNamespaces)
+// so they don't weigh down first paint.
 import type { LazyResources } from "./types";
 
 export const clientResources: LazyResources = {
@@ -19,6 +19,7 @@ export const clientResources: LazyResources = {
 		"transcript",
 		"githubApp",
 		"databaseWorkbench",
+		"catalogDependencies",
 	],
 	load: {
 		// core
@@ -38,6 +39,10 @@ export const clientResources: LazyResources = {
 		// the database workbench's columns panel and CSV upload dialog
 		databaseWorkbench: (l) =>
 			import(`./locales/${l}/client/databaseWorkbench.json`),
+		// a dependency's name (its alias) in the Ontology tab and the Code
+		// workbench's Engines panel
+		catalogDependencies: (l) =>
+			import(`./locales/${l}/client/catalogDependencies.json`),
 		// Microsoft 365 and Google Workspace viewers, fetched when a viewer
 		// first mounts
 		connectors: (l) => import(`./locales/${l}/connectors/connectors.json`),

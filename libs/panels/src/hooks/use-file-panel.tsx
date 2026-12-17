@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { readPixelMessages } from "@semoss/sdk";
 import {
 	download as downloadFile,
 	runPixel,
@@ -141,6 +142,8 @@ export const useFilePanel = (
 	 *
 	 * Always writes `currentPathRef.current` rather than `config.path`, so a
 	 * save after a rename lands on the file the panel is actually showing.
+	 * Warnings the save reports (pixel `additionalOutput`) show in a warning
+	 * toast in place of the success one; the save still succeeded.
 	 */
 	const save = useCallback(
 		async (content: string): Promise<boolean> => {
@@ -160,7 +163,16 @@ export const useFilePanel = (
 				if (response.errors.length > 0) {
 					throw new Error(response.errors[0]);
 				}
-				toast.success(t("fileExplorer.toasts.saveSuccess"));
+				// the file is written either way; a warning is what the server
+				// made of it, such as an smss.json naming an unknown engine
+				const { warnings } = readPixelMessages(response.pixelReturn[0]);
+				if (warnings.length > 0) {
+					toast.warning(t("fileExplorer.toasts.saveWarnings"), {
+						description: warnings.join("\n"),
+					});
+				} else {
+					toast.success(t("fileExplorer.toasts.saveSuccess"));
+				}
 				emit(FILE_PANEL_EVENTS.FILE_SAVED, {
 					scope: getFilePanelScope(config.mode),
 					path: currentPathRef.current,

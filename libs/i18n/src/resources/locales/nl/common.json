@@ -111,6 +111,7 @@
 			"renameFailed": "Hernoemen mislukt",
 			"unzipFailed": "Uitpakken van bestand mislukt",
 			"saveSuccess": "Bestand succesvol opgeslagen",
+			"saveWarnings": "Opgeslagen met waarschuwingen",
 			"saveFailed": "Fout bij opslaan van bestand",
 			"downloadFileSuccess": "Bestand succesvol gedownload",
 			"downloadFileFailed": "Fout bij downloaden van bestand"
@@ -192,6 +193,10 @@
 				"directoryCreated": "Map succesvol aangemaakt",
 				"anError": "Er is een fout opgetreden"
 			}
+		},
+		"smssJson": {
+			"edit": "Catalogusinstellingen bewerken",
+			"editorTab": "Catalogusinstellingen - {{name}}"
 		}
 	},
 	"cellOutput": {

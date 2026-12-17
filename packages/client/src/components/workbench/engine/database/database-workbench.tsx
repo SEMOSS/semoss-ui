@@ -22,6 +22,7 @@ import { AssistantStoreProvider } from "@/contexts/assistant.context";
 import { DatabaseWorkbenchStoreProvider } from "@/contexts/database-workbench.context";
 import { ASSISTANT_TOOL_PANEL } from "@/features/assistant-tools/assistant-tool-panel";
 import { ASSISTANT_TOOL_PANEL_TYPE } from "@/features/assistant-tools/assistant-tool-ui";
+import { useSmssJsonSaved } from "@/features/smss-json/use-smss-json-saved";
 import { useAssistantStore } from "@/hooks/use-assistant-store";
 import { useEngine } from "@/hooks/useEngine";
 import { DATABASE_EXPLORER_AGENT } from "@/stores/assistant/assistant-agents";
@@ -166,7 +167,9 @@ export const DATABASE_WORKBENCH_COMPONENTS: Record<
  */
 export const DatabaseWorkbench: React.FC = () => {
 	const storeApi = useWorkbenchStoreApi();
-	const { engine, permission } = useEngine();
+	const { engine, permission, refresh } = useEngine();
+	// saving the engine's smss.json changes what the layout read
+	useSmssJsonSaved({ type: "ENGINE", engine: engine.engine_id }, refresh);
 	const insight = useInsight();
 	const readOnly = !(permission === "OWNER" || permission === "EDIT");
 	const workbenchLayout = useMemo(

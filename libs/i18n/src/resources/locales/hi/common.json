@@ -111,6 +111,7 @@
 			"renameFailed": "नाम बदलने में विफल",
 			"unzipFailed": "फ़ाइल अनज़िप करने में विफल",
 			"saveSuccess": "फ़ाइल सफलतापूर्वक सहेजी गई",
+			"saveWarnings": "चेतावनियों के साथ सहेजा गया",
 			"saveFailed": "फ़ाइल सहेजने में त्रुटि",
 			"downloadFileSuccess": "फ़ाइल सफलतापूर्वक डाउनलोड हुई",
 			"downloadFileFailed": "फ़ाइल डाउनलोड करने में त्रुटि"
@@ -192,6 +193,10 @@
 				"directoryCreated": "निर्देशिका सफलतापूर्वक बनाई गई",
 				"anError": "एक त्रुटि हुई"
 			}
+		},
+		"smssJson": {
+			"edit": "कैटलॉग सेटिंग संपादित करें",
+			"editorTab": "कैटलॉग सेटिंग - {{name}}"
 		}
 	},
 	"cellOutput": {

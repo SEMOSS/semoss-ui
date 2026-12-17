@@ -16,6 +16,7 @@ import {
 	WorkbenchResetButton,
 } from "@semoss/workbench";
 import { ModelChatStoreProvider } from "@/contexts/model-chat.context";
+import { useSmssJsonSaved } from "@/features/smss-json/use-smss-json-saved";
 import { useEngine } from "@/hooks/useEngine";
 import type { ModelChatStoreInterface } from "@/stores/workbench/model/model-chat.store";
 import { createModelChatStore } from "@/stores/workbench/model/model-chat.store";
@@ -135,7 +136,9 @@ export const MODEL_WORKBENCH_COMPONENTS: Record<
  * single insight.
  */
 export const ModelWorkbench: React.FC = () => {
-	const { engine, permission } = useEngine();
+	const { engine, permission, refresh } = useEngine();
+	// saving the engine's smss.json changes what the layout read
+	useSmssJsonSaved({ type: "ENGINE", engine: engine.engine_id }, refresh);
 	const insight = useInsight();
 	const readOnly = !(permission === "OWNER" || permission === "EDIT");
 	const workbenchLayout = useMemo(

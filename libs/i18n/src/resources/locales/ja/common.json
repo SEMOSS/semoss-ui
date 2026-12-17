@@ -111,6 +111,7 @@
 			"renameFailed": "名前の変更に失敗しました",
 			"unzipFailed": "ファイルの解凍に失敗しました",
 			"saveSuccess": "ファイルを保存しました",
+			"saveWarnings": "警告付きで保存しました",
 			"saveFailed": "ファイルの保存中にエラーが発生しました",
 			"downloadFileSuccess": "ファイルをダウンロードしました",
 			"downloadFileFailed": "ファイルのダウンロード中にエラーが発生しました"
@@ -192,6 +193,10 @@
 				"directoryCreated": "ディレクトリを作成しました",
 				"anError": "エラーが発生しました"
 			}
+		},
+		"smssJson": {
+			"edit": "カタログ設定を編集",
+			"editorTab": "カタログ設定 - {{name}}"
 		}
 	},
 	"cellOutput": {

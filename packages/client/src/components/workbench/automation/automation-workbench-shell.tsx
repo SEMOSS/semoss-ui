@@ -83,7 +83,9 @@ import { ASSISTANT_PANEL } from "@/components/assistant/assistant-view";
 import { AssistantStoreProvider } from "@/contexts/assistant.context";
 import { ASSISTANT_TOOL_PANEL } from "@/features/assistant-tools/assistant-tool-panel";
 import { ASSISTANT_TOOL_PANEL_TYPE } from "@/features/assistant-tools/assistant-tool-ui";
+import { useSmssJsonSaved } from "@/features/smss-json/use-smss-json-saved";
 import { useAssistantStore } from "@/hooks/use-assistant-store";
+import { useProject } from "@/hooks/use-project";
 import type { BuildTool } from "@/stores/assistant/assistant.runs";
 import { AUTOMATION_BUILDER_AGENT } from "@/stores/assistant/assistant-agents";
 import { createAutomationWorkbenchStore } from "@/stores/workbench/automation/automation-workbench.store";
@@ -439,6 +441,10 @@ export const AUTOMATION_COMPONENTS: Record<string, WorkbenchPanelConfigAny> = {
 		canRename: false,
 		icon: ({ className }) => <BracesIcon className={className} />,
 	},
+	[WORKBENCH_COMPONENTS.FILE_SMSS_JSON_EDITOR]: {
+		...FILE_PANEL_COMPONENTS[WORKBENCH_COMPONENTS.FILE_SMSS_JSON_EDITOR],
+		canRename: false,
+	},
 	[TRACE]: {
 		name: "Run details",
 		canClose: false,
@@ -477,6 +483,9 @@ export const AutomationWorkbench = observer(
 		onShare,
 	}: AutomationWorkbenchProps) => {
 		const layoutActions = useWorkbench((state) => state.layout.actions);
+		const { refresh } = useProject();
+		// saving the project's smss.json changes what the layout read
+		useSmssJsonSaved({ type: "APP", app: appId }, refresh);
 		const insight = useInsight();
 		const workbenchLayout = useMemo(
 			() => createAutomationLayout(appId),
