@@ -28,6 +28,7 @@ interface TaskView {
 	status: string;
 	due: string;
 	priority: string;
+	categories: string[];
 	steps: TaskStep[];
 }
 
@@ -49,6 +50,11 @@ async function loadTask(
 		status: str(work?.status),
 		due: str(work?.due),
 		priority: str(work?.priority),
+		categories: Array.isArray(work?.categories)
+			? (work.categories as unknown[]).filter(
+					(c): c is string => typeof c === "string",
+				)
+			: [],
 		steps: rows(work?.steps).map(toTaskStep),
 	};
 }

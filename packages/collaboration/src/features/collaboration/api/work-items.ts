@@ -15,6 +15,28 @@ export interface WorkItemChange {
 	priority?: WorkItemPriority;
 	/** `done` finishes the item, `dropped` deletes the task; `active` reopens it. */
 	status?: "active" | "waiting" | "done" | "dropped";
+	/** Outlook category names; the list replaces the task's categories, an empty one clears them. */
+	categories?: string[];
+}
+
+/** One of the owner's Outlook categories. */
+export interface WorkCategory {
+	name: string;
+	/** Outlook's preset, e.g. `preset7`; "" when Microsoft did not share it. */
+	color: string;
+}
+
+/** The owner's Outlook categories (`WorkListCategories`); empty when Microsoft does not share them. */
+export async function listWorkCategories(
+	actions: InsightActions,
+): Promise<WorkCategory[]> {
+	const [rows] = (await runBatch(actions, [
+		pixel("WorkListCategories"),
+	])) as Record<string, unknown>[][];
+	return (Array.isArray(rows) ? rows : []).map((r) => ({
+		name: typeof r.name === "string" ? r.name : "",
+		color: typeof r.color === "string" ? r.color : "",
+	}));
 }
 
 /** Change one work item (`WorkSaveWork` with its `taskId`). Throws when the server refuses. */
@@ -23,7 +45,14 @@ export async function updateWorkItem(
 	taskId: string,
 	change: WorkItemChange,
 ): Promise<void> {
-	await runBatch(actions, [pixel("WorkSaveWork", { taskId, ...change })]);
+	const { categories, ...rest } = change;
+	await runBatch(actions, [
+		pixel("WorkSaveWork", {
+			taskId,
+			...rest,
+			...(categories ? { categories: categories.join(",") } : {}),
+		}),
+	]);
 }
 
 /** Make a work item by hand (`WorkSaveWork` without a `taskId`). Returns its id. Throws when the server refuses. */

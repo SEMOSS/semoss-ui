@@ -1,6 +1,10 @@
 import { type FormEvent, useState } from "react";
 import {
 	Button,
+	DropdownMenu,
+	DropdownMenuCheckboxItem,
+	DropdownMenuContent,
+	DropdownMenuTrigger,
 	Input,
 	Select,
 	SelectContent,
@@ -11,6 +15,8 @@ import {
 } from "@semoss/ui/next";
 import type { WorkItemChange, WorkItemPriority } from "../api/work-items";
 import { dueDay } from "../live/live-state";
+import { useWorkCategories } from "../state/use-work-categories";
+import { CategoryChip } from "./category-chip";
 
 /** What the controls show of a work item. */
 export interface TaskItemFields {
@@ -22,6 +28,8 @@ export interface TaskItemFields {
 	/** As the server sent it; "" when there is none. */
 	due: string;
 	priority: string;
+	/** Outlook category names on the task. */
+	categories: string[];
 }
 
 interface TaskItemControlsProps {
@@ -58,6 +66,20 @@ export function TaskItemControls({
 	const [draft, setDraft] = useState<string | null>(null);
 	const [notes, setNotes] = useState<string | null>(null);
 	const isClosed = item.status === "done";
+	const known = useWorkCategories();
+	// categories the task carries that Microsoft did not list still show and can be removed
+	const options = [
+		...known,
+		...item.categories
+			.filter((name) => !known.some((k) => k.name === name))
+			.map((name) => ({ name, color: "" })),
+	];
+	const toggleCategory = (name: string, on: boolean) =>
+		onChange({
+			categories: on
+				? [...item.categories, name]
+				: item.categories.filter((c) => c !== name),
+		});
 	const handleRename = (event: FormEvent) => {
 		event.preventDefault();
 		const title = draft?.trim();
@@ -149,6 +171,42 @@ export function TaskItemControls({
 							</SelectContent>
 						</Select>
 					)}
+					<DropdownMenu>
+						<DropdownMenuTrigger asChild>
+							<Button
+								type="button"
+								size="sm"
+								variant="outline"
+								disabled={isBusy || options.length === 0}
+							>
+								{item.categories.length
+									? item.categories.length === 1
+										? item.categories[0]
+										: `${item.categories.length} categories`
+									: "Categories"}
+							</Button>
+						</DropdownMenuTrigger>
+						<DropdownMenuContent align="start">
+							{options.map((option) => (
+								<DropdownMenuCheckboxItem
+									key={option.name}
+									checked={item.categories.includes(
+										option.name,
+									)}
+									onSelect={(event) => event.preventDefault()}
+									onCheckedChange={(on) =>
+										toggleCategory(option.name, on === true)
+									}
+								>
+									<CategoryChip
+										name={option.name}
+										color={option.color}
+										className="text-foreground text-sm"
+									/>
+								</DropdownMenuCheckboxItem>
+							))}
+						</DropdownMenuContent>
+					</DropdownMenu>
 					<Button
 						type="button"
 						size="sm"

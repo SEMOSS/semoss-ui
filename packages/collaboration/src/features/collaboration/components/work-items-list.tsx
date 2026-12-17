@@ -1,4 +1,5 @@
 import {
+	ArrowUp,
 	ChevronDown,
 	Circle,
 	Ellipsis,
@@ -18,6 +19,11 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 	P,
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
 	Separator,
 	Skeleton,
 	toast,
@@ -32,6 +38,8 @@ import {
 	useOptionalCollaborationSession,
 	useWorkChanged,
 } from "../state/collaboration-session.context";
+import { useWorkCategories } from "../state/use-work-categories";
+import { CategoryChip } from "./category-chip";
 import { CollaborationHeroHeader } from "./collaboration-hero-header";
 import { CollaborationHeroPage } from "./collaboration-hero-page";
 import { NewWorkItemDialog } from "./new-work-item-dialog";
@@ -55,6 +63,7 @@ export interface Item {
 	priority: string;
 	due?: string;
 	openSteps: Step[];
+	categories: string[];
 	/** The mail or Teams chat the task was added from, when it was added from a scan. */
 	mail?: { title: string; url?: string; label: string };
 }
@@ -77,6 +86,11 @@ function toItem(row: Row): Item {
 		due: str(row.due) || undefined,
 		openSteps: list(row.openSteps).map(toStep),
 		mail: mailOf(row),
+		categories: Array.isArray(row.categories)
+			? (row.categories as unknown[]).filter(
+					(c): c is string => typeof c === "string",
+				)
+			: [],
 	};
 }
 
@@ -114,6 +128,61 @@ export const itemPath = (item: { id: string }) => `/work/item/${item.id}`;
 
 const numberOf = (value: unknown, fallback: number): number =>
 	typeof value === "number" && Number.isFinite(value) ? value : fallback;
+
+type SortKey = "default" | "due" | "name" | "priority" | "category";
+
+const SORTS: { key: SortKey; label: string }[] = [
+	{ key: "default", label: "Importance, then due" },
+	{ key: "due", label: "Due date" },
+	{ key: "name", label: "Name" },
+	{ key: "priority", label: "Importance" },
+	{ key: "category", label: "Group by category" },
+];
+
+const UNCATEGORISED = "No category";
+
+/** The items under a heading each, by their first category; the heading-less list when not grouping. */
+function groupItems(
+	items: Item[],
+	key: SortKey,
+): { name: string; items: Item[] }[] {
+	if (key !== "category") return [{ name: "", items }];
+	const groups = new Map<string, Item[]>();
+	for (const item of items) {
+		const name = item.categories[0] ?? UNCATEGORISED;
+		groups.set(name, [...(groups.get(name) ?? []), item]);
+	}
+	return [...groups.entries()]
+		.sort(([a], [b]) =>
+			a === UNCATEGORISED
+				? 1
+				: b === UNCATEGORISED
+					? -1
+					: a.localeCompare(b, undefined, { sensitivity: "base" }),
+		)
+		.map(([name, grouped]) => ({ name, items: grouped }));
+}
+
+const priorityRank = (priority: string) =>
+	priority === "high" ? 0 : priority === "low" ? 2 : 1;
+
+/** The items in the owner's chosen order; the server's order is importance, then due day. */
+function sortItems(items: Item[], key: SortKey): Item[] {
+	if (key === "default" || key === "category") return items;
+	const byDue = (a: Item, b: Item) =>
+		(a.due ?? "9999-99-99").localeCompare(b.due ?? "9999-99-99");
+	const byName = (a: Item, b: Item) =>
+		a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
+	const compare =
+		key === "due"
+			? (a: Item, b: Item) => byDue(a, b) || byName(a, b)
+			: key === "name"
+				? byName
+				: (a: Item, b: Item) =>
+						priorityRank(a.priority) - priorityRank(b.priority) ||
+						byName(a, b);
+	return [...items].sort(compare);
+}
 
 /** The open work items and the owner's actions on them. */
 export function useWorkItems() {
@@ -167,92 +236,120 @@ export function useWorkItems() {
 	return { items, total, error, run };
 }
 
-/** One compact row: a check to finish it, the title, and a quiet line of due day, priority, source and steps. */
-function ItemRow({
+/** One table row: a check to finish it, the title, its categories, due day and importance. */
+function TaskRow({
 	item,
+	colors,
 	onClose,
 }: {
 	item: Item;
+	/** Outlook preset color by category name. */
+	colors: ReadonlyMap<string, string>;
 	/** Marks the item done, or deletes it. */
 	onClose: (status: "done" | "dropped") => void;
 }) {
 	const due = dueLabel(item.due);
 	const next = item.openSteps[0];
-	const isWaiting = item.status === "waiting";
-	const meta = [
-		isWaiting ? "Waiting" : null,
+	const note = [
+		item.status === "waiting" ? "Waiting" : null,
 		next ? `Next: ${next.text}` : null,
 	].filter(Boolean);
 	return (
-		<li className="group flex min-w-0 items-start gap-3 py-3">
-			<button
-				type="button"
-				aria-label={`Mark ${item.title} done`}
-				onClick={() => onClose("done")}
-				className="text-muted-foreground hover:text-foreground focus-visible:outline-ring mt-0.5 shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
-			>
-				<Circle aria-hidden="true" className="size-5" />
-			</button>
-			<div className="min-w-0 flex-1">
-				<Link
-					to={itemPath(item)}
-					className="focus-visible:outline-ring block rounded-sm leading-snug wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+		<tr className="border-border hover:bg-muted/40 border-b align-top last:border-b-0">
+			<td className="w-10 py-3 pr-2 pl-1">
+				<button
+					type="button"
+					aria-label={`Mark ${item.title} done`}
+					onClick={() => onClose("done")}
+					className="text-muted-foreground hover:text-foreground focus-visible:outline-ring rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
 				>
-					{item.title}
-				</Link>
-				{meta.length ? (
+					<Circle aria-hidden="true" className="size-5" />
+				</button>
+			</td>
+			<td className="min-w-0 py-3 pr-4">
+				<div className="flex min-w-0 items-start gap-2">
+					<Link
+						to={itemPath(item)}
+						className="focus-visible:outline-ring min-w-0 rounded-sm leading-snug wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+					>
+						{item.title}
+					</Link>
+					{item.mail ? (
+						<span
+							title={item.mail.title}
+							className="text-muted-foreground mt-0.5 shrink-0"
+						>
+							{item.mail.url ? (
+								<a
+									href={item.mail.url}
+									target="_blank"
+									rel="noreferrer"
+									aria-label={item.mail.label}
+									className="hover:text-foreground focus-visible:outline-ring rounded-sm focus-visible:outline-2"
+								>
+									<Mail
+										aria-hidden="true"
+										className="size-3.5"
+									/>
+								</a>
+							) : (
+								<Mail aria-hidden="true" className="size-3.5" />
+							)}
+						</span>
+					) : null}
+					{item.openSteps.length > 0 ? (
+						<span className="text-muted-foreground mt-0.5 flex shrink-0 items-center gap-1 text-xs">
+							<ListChecks
+								aria-hidden="true"
+								className="size-3.5"
+							/>
+							{item.openSteps.length}
+						</span>
+					) : null}
+				</div>
+				{note.length ? (
 					<P className="text-muted-foreground mt-0.5 truncate text-xs">
-						{meta.join(" \u00b7 ")}
+						{note.join(" \u00b7 ")}
 					</P>
 				) : null}
-			</div>
-			<div className="text-muted-foreground flex shrink-0 items-center gap-3 pt-0.5 text-xs">
-				{item.mail ? (
-					<span
-						title={item.mail.title}
-						className="flex items-center gap-1"
-					>
-						{item.mail.url ? (
-							<a
-								href={item.mail.url}
-								target="_blank"
-								rel="noreferrer"
-								aria-label={item.mail.label}
-								className="hover:text-foreground focus-visible:outline-ring rounded-sm focus-visible:outline-2"
-							>
-								<Mail aria-hidden="true" className="size-3.5" />
-							</a>
-						) : (
-							<Mail aria-hidden="true" className="size-3.5" />
-						)}
-					</span>
-				) : null}
-				{item.openSteps.length > 0 ? (
-					<span className="flex items-center gap-1">
-						<ListChecks aria-hidden="true" className="size-3.5" />
-						{item.openSteps.length}
-					</span>
-				) : null}
-				{item.priority === "high" ? (
-					<span className="text-destructive">High</span>
-				) : null}
-				{due ? (
-					<span
-						className={cn(
-							"w-14 text-right tabular-nums",
-							due.soon && "text-destructive",
-						)}
-					>
-						{due.text}
-					</span>
-				) : null}
+			</td>
+			<td className="hidden w-52 py-3 pr-4 md:table-cell">
+				<div className="flex flex-col gap-1">
+					{item.categories.map((name) => (
+						<CategoryChip
+							key={name}
+							name={name}
+							color={colors.get(name)}
+						/>
+					))}
+				</div>
+			</td>
+			<td
+				className={cn(
+					"w-24 py-3 pr-4 text-sm whitespace-nowrap tabular-nums",
+					due?.soon ? "text-destructive" : "text-muted-foreground",
+				)}
+			>
+				{due?.text ?? ""}
+			</td>
+			<td
+				className={cn(
+					"w-24 py-3 pr-2 text-sm capitalize",
+					item.priority === "high"
+						? "text-destructive"
+						: "text-muted-foreground",
+				)}
+			>
+				{item.priority}
+			</td>
+			<td className="w-10 py-2 pr-1 text-right">
 				<DropdownMenu>
 					<DropdownMenuTrigger asChild>
 						<Button
 							variant="ghost"
 							size="icon-sm"
 							aria-label={`More actions for ${item.title}`}
-							className="text-muted-foreground -my-1 pointer-coarse:size-11"
+							className="text-muted-foreground pointer-coarse:size-11"
 						>
 							<Ellipsis aria-hidden="true" />
 						</Button>
@@ -270,8 +367,46 @@ function ItemRow({
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>
-			</div>
-		</li>
+			</td>
+		</tr>
+	);
+}
+
+/** A header cell; clicking it sorts by that column. */
+function SortHeader({
+	label,
+	column,
+	sort,
+	onSort,
+	className,
+}: {
+	label: string;
+	column: SortKey;
+	sort: SortKey;
+	onSort: (key: SortKey) => void;
+	className?: string;
+}) {
+	const isActive = sort === column;
+	return (
+		<th
+			scope="col"
+			aria-sort={isActive ? "ascending" : "none"}
+			className={cn("py-2 pr-4 text-left text-xs font-medium", className)}
+		>
+			<button
+				type="button"
+				onClick={() => onSort(isActive ? "default" : column)}
+				className={cn(
+					"focus-visible:outline-ring hover:text-foreground inline-flex items-center gap-1 rounded-sm focus-visible:outline-2",
+					isActive ? "text-foreground" : "text-muted-foreground",
+				)}
+			>
+				{label}
+				{isActive ? (
+					<ArrowUp aria-hidden="true" className="size-3" />
+				) : null}
+			</button>
+		</th>
 	);
 }
 
@@ -385,6 +520,9 @@ export function WorkItems() {
 	const { state } = useCollaborationSession();
 	const brainEnabled = isBrainEnabled(state.settings);
 	const { items, total, error, run } = useWorkItems();
+	const [sort, setSort] = useState<SortKey>("default");
+	const categories = useWorkCategories();
+	const colors = new Map(categories.map((c) => [c.name, c.color]));
 
 	if (items === null) {
 		return error ? (
@@ -435,20 +573,112 @@ export function WorkItems() {
 					<WhatNeedsMeCard />
 				</div>
 			)}
-			<BriefPanel title="Open" count={items.length}>
-				{items.length ? (
-					<ul
-						aria-label="Open tasks"
-						className="divide-border divide-y"
+			<BriefPanel
+				title="Open"
+				count={items.length}
+				detail={
+					<Select
+						value={sort}
+						onValueChange={(value) => setSort(value as SortKey)}
 					>
-						{items.map((item) => (
-							<ItemRow
-								key={item.id}
-								item={item}
-								onClose={(status) => void close(item, status)}
-							/>
-						))}
-					</ul>
+						<SelectTrigger
+							aria-label="Sort tasks"
+							size="sm"
+							className="w-auto min-w-40"
+						>
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							{SORTS.map((option) => (
+								<SelectItem key={option.key} value={option.key}>
+									{option.label}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+				}
+			>
+				{items.length ? (
+					<div className="overflow-x-auto">
+						<table className="w-full table-fixed border-collapse">
+							<thead className="border-border border-b">
+								<tr>
+									<th className="w-10" aria-label="Done" />
+									<SortHeader
+										label="Title"
+										column="name"
+										sort={sort}
+										onSort={setSort}
+									/>
+									<SortHeader
+										label="Category"
+										column="category"
+										sort={sort}
+										onSort={setSort}
+										className="hidden w-52 md:table-cell"
+									/>
+									<SortHeader
+										label="Due"
+										column="due"
+										sort={sort}
+										onSort={setSort}
+										className="w-24"
+									/>
+									<SortHeader
+										label="Importance"
+										column="priority"
+										sort={sort}
+										onSort={setSort}
+										className="w-24"
+									/>
+									<th className="w-10" aria-label="Actions" />
+								</tr>
+							</thead>
+							{groupItems(sortItems(items, sort), sort).map(
+								(group) => (
+									<tbody key={group.name || "all"}>
+										{group.name ? (
+											<tr>
+												<th
+													colSpan={6}
+													scope="colgroup"
+													className="bg-muted/40 py-1.5 pl-2 text-left"
+												>
+													{group.name !==
+													UNCATEGORISED ? (
+														<CategoryChip
+															name={group.name}
+															color={colors.get(
+																group.name,
+															)}
+															className="text-foreground text-sm font-medium"
+														/>
+													) : (
+														<span className="text-muted-foreground text-sm">
+															{group.name}
+														</span>
+													)}
+													<span className="text-muted-foreground ml-2 text-xs tabular-nums">
+														{group.items.length}
+													</span>
+												</th>
+											</tr>
+										) : null}
+										{group.items.map((item) => (
+											<TaskRow
+												key={item.id}
+												item={item}
+												colors={colors}
+												onClose={(status) =>
+													void close(item, status)
+												}
+											/>
+										))}
+									</tbody>
+								),
+							)}
+						</table>
+					</div>
 				) : (
 					<P className="text-muted-foreground text-sm">
 						No open tasks. Add one above, or ask in chat.
