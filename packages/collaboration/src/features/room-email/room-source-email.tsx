@@ -1,4 +1,4 @@
-import { ExternalLink, Reply } from "lucide-react";
+import { ExternalLink, Forward, Reply } from "lucide-react";
 import {
 	Button,
 	P,
@@ -36,6 +36,7 @@ interface RoomSourceEmailProps {
 	isLoading: boolean;
 	/** Absent where the owner only reads the email. */
 	onReply?: (messageId: string) => void;
+	onForward?: (messageId: string) => void;
 }
 
 /** The existing Work source-email reader, with its data and actions owned by a room. */
@@ -44,6 +45,7 @@ export function RoomSourceEmail({
 	message,
 	isLoading,
 	onReply,
+	onForward,
 }: RoomSourceEmailProps) {
 	const metadata = source.messages.find((item) => item.id === message.id);
 	const name = message.fromName || metadata?.fromName;
@@ -64,8 +66,8 @@ export function RoomSourceEmail({
 	const attachmentNames = fileAttachments.length
 		? []
 		: (message.displayBody?.attachments ?? []);
-	const canReply =
-		Boolean(onReply) &&
+	const canAnswer =
+		Boolean(onReply || onForward) &&
 		source.channel === "email" &&
 		source.kind !== "sample" &&
 		Boolean(metadata) &&
@@ -73,7 +75,7 @@ export function RoomSourceEmail({
 	return (
 		<section
 			aria-label="Email reader"
-			className="min-w-0 space-y-2 bg-background"
+			className="bg-background min-w-0 space-y-2"
 		>
 			<EmailMessageHeader
 				subject={subject}
@@ -90,7 +92,7 @@ export function RoomSourceEmail({
 				cc={message.cc ?? metadata?.cc}
 				actions={
 					<>
-						{canReply && (
+						{canAnswer && onReply && (
 							<Tooltip disableHoverableContent={false}>
 								<TooltipTrigger asChild>
 									<Button
@@ -106,6 +108,24 @@ export function RoomSourceEmail({
 									</Button>
 								</TooltipTrigger>
 								<TooltipContent>Reply</TooltipContent>
+							</Tooltip>
+						)}
+						{canAnswer && onForward && (
+							<Tooltip disableHoverableContent={false}>
+								<TooltipTrigger asChild>
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										className="pointer-coarse:size-11"
+										aria-label="Forward"
+										disabled={isLoading}
+										onClick={() => onForward(message.id)}
+									>
+										<Forward aria-hidden="true" />
+									</Button>
+								</TooltipTrigger>
+								<TooltipContent>Forward</TooltipContent>
 							</Tooltip>
 						)}
 						{webLink && (
@@ -154,7 +174,7 @@ export function RoomSourceEmail({
 						showAttachments={false}
 					/>
 				) : (
-					<P className="max-w-prose whitespace-pre-wrap break-words leading-relaxed">
+					<P className="max-w-prose leading-relaxed break-words whitespace-pre-wrap">
 						{message.text || "No message text is available."}
 					</P>
 				)}

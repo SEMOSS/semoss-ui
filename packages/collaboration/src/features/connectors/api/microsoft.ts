@@ -93,11 +93,11 @@ export function listMailFolders(actions: InsightActions) {
 }
 
 /** Load chat metadata without fetching previews or marking anything read. */
-export function listTeamsChats(actions: InsightActions) {
+export function listTeamsChats(actions: InsightActions, limit = 20) {
 	return callPixel(
 		actions,
 		pixel("MicrosoftTeamsListChats", {
-			limit: 20,
+			limit,
 			includeLastMessage: false,
 		}),
 		chatsSchema,
@@ -115,6 +115,46 @@ export function getTeamsMessages(actions: InsightActions, chatId: string) {
 			maxBodyChars: 12_000,
 		}),
 		chatMessagesSchema,
+	);
+}
+
+/** The signed-in user's private chat in Teams. */
+export const TEAMS_SELF_CHAT_ID = "48:notes";
+
+const teamsDestination = z.union([
+	z.object({
+		chatId: z.string().trim().min(1),
+		recipients: z.undefined().optional(),
+	}),
+	z.object({
+		recipients: z.array(z.email()).min(1),
+		chatId: z.undefined().optional(),
+	}),
+]);
+
+/** Post the reviewed message to an existing Teams chat or the selected people. */
+export function sendTeamsChatMessage(
+	actions: InsightActions,
+	composerArguments: unknown,
+) {
+	const payload = z
+		.object({
+			message: z.string(),
+			html: z.literal(true),
+			imagePaths: z.array(z.string()).optional(),
+			attachmentUrls: z.array(z.string()).optional(),
+			attachmentNames: z.array(z.string()).optional(),
+		})
+		.and(teamsDestination)
+		.parse(composerArguments);
+	return callPixel(
+		actions,
+		pixel("MicrosoftTeamsSendChatMessage", payload),
+		z.object({
+			chatId: z.string().min(1),
+			id: z.string().min(1),
+			webUrl: z.string().nullish(),
+		}),
 	);
 }
 

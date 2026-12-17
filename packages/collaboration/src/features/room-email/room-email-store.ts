@@ -126,11 +126,9 @@ export class RoomEmailStore implements EmailEditorStore {
 			id: draft.seed.id,
 			status: state.isSent
 				? "sent"
-				: state.sendApprovalToolId
-					? "waiting"
-					: state.saved && !state.isDirty
-						? "saved"
-						: "editing",
+				: state.saved && !state.isDirty
+					? "saved"
+					: "editing",
 			...(draft.seed.mode === "reply" && draft.seed.sourceUid
 				? { replyTo: draft.seed.sourceUid }
 				: {}),
@@ -212,8 +210,6 @@ export function canEvictRoomEmailStore(session: object): boolean {
 					!state.isSending &&
 					!state.isUncertain &&
 					!state.hasPendingSend &&
-					!state.sendApprovalToolId &&
-					!state.isSubmitRequested &&
 					state.pendingAttachments === 0
 				);
 			}) ?? true

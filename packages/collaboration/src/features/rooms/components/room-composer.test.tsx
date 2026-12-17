@@ -8,6 +8,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { Settings2 } from "lucide-react";
 import type { ComponentProps } from "react";
+import { AgentQueueStore } from "@semoss/sdk";
 import type { Engine } from "@semoss/shared";
 import { TooltipProvider } from "@semoss/ui/next";
 import { RoomComposer } from "./room-composer";
@@ -34,6 +35,12 @@ vi.mock("@semoss/shared", async (importOriginal) => ({
 			</button>
 		);
 	},
+}));
+
+// the waiting list's own words are its keys here: the list has its own tests
+vi.mock("@semoss/i18n", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/i18n")>()),
+	useTranslation: () => ({ t: (key: string) => key }),
 }));
 
 vi.mock("@/features/agents/api/use-agent-resources", () => ({
@@ -1274,34 +1281,32 @@ describe("RoomComposer", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("rejects attachment count and size violations", async () => {
-		const { rerender } = renderComposer();
+	it("accepts six attachments totaling 30 MiB and rejects one more byte", () => {
+		renderComposer();
 		const input = screen.getByLabelText("Choose attachments");
-		fireEvent.change(input, {
-			target: {
-				files: Array.from(
-					{ length: 6 },
-					(_, index) => new File(["x"], `file-${index}.txt`),
-				),
-			},
-		});
-		expect(screen.getByRole("alert")).toHaveTextContent(
-			"You can attach up to five files.",
-		);
-
-		rerender(
-			<TooltipProvider>
-				<RoomComposer {...defaultProps} />
-			</TooltipProvider>,
+		const files = Array.from(
+			{ length: 5 },
+			(_, index) => new File(["x"], `file-${index}.txt`),
 		);
 		const large = new File(["x"], "large.bin");
-		Object.defineProperty(large, "size", { value: 10 * 1024 * 1024 + 1 });
-		fireEvent.change(screen.getByLabelText("Choose attachments"), {
-			target: { files: [large] },
+		Object.defineProperty(large, "size", {
+			value: 30 * 1024 * 1024 - files.length,
+		});
+		fireEvent.change(input, { target: { files: [...files, large] } });
+		expect(screen.queryByRole("alert")).toBeNull();
+		expect(
+			screen.getAllByRole("button", { name: /^Remove / }),
+		).toHaveLength(6);
+
+		fireEvent.change(input, {
+			target: { files: [new File(["x"], "extra.txt")] },
 		});
 		expect(screen.getByRole("alert")).toHaveTextContent(
-			"Each attachment must be 10 MiB or smaller.",
+			"Attachments must total 30 MiB or less.",
 		);
+		expect(
+			screen.queryByRole("button", { name: "Remove extra.txt" }),
+		).toBeNull();
 	});
 
 	it("offers only text-generation models and moves cancellation into the composer", () => {
@@ -1622,4 +1627,180 @@ it("opens source attachment controls from the menu and restores focus on dismiss
 	expect(onAttach).toHaveBeenCalledOnce();
 	await user.keyboard("{Escape}");
 	await waitFor(() => expect(actions).toHaveFocus());
+});
+
+describe("while the agent works", () => {
+	/** Type a message into the box. */
+	async function write(text: string) {
+		const editor = screen.getByRole("textbox", {
+			name: "Message Research agent",
+		});
+		await userEvent.click(editor);
+		pasteText(editor, text);
+		await waitFor(() => expect(editor).toHaveTextContent(text));
+	}
+
+	it("keeps Send, Send After and Stop each a button of its own", async () => {
+		const onStop = vi.fn(async () => undefined);
+		renderComposer({ isRunning: true, isAgentBusy: true, onStop });
+		const send = screen.getByRole("button", {
+			name: "Send message to Research agent",
+		});
+		const after = screen.getByRole("button", { name: "Send After" });
+		expect(after).toHaveAttribute("aria-keyshortcuts", "Alt+Enter");
+
+		// nothing to send yet; Stop needs no words
+		expect(send).toBeDisabled();
+		expect(after).toBeDisabled();
+		fireEvent.click(screen.getByRole("button", { name: "Stop response" }));
+		expect(onStop).toHaveBeenCalledTimes(1);
+
+		await write("Use the 2026 numbers");
+		expect(send).toBeEnabled();
+		expect(after).toBeEnabled();
+	});
+
+	it("keeps compaction disabled between queued turns while allowing follow-ups", async () => {
+		const user = userEvent.setup();
+		renderComposer({
+			isRunning: false,
+			isAgentBusy: true,
+			contextUsage: {
+				tokensUsed: 500,
+				contextWindow: 1000,
+				canCompact: true,
+			},
+			onCompact: vi.fn(),
+		});
+		await user.click(
+			screen.getByRole("button", { name: "Context used 50.0%" }),
+		);
+		expect(
+			await screen.findByRole("button", { name: "Compact conversation" }),
+		).toBeDisabled();
+		await user.keyboard("{Escape}");
+		await write("/compact");
+		expect(
+			await screen.findByRole("option", { name: /\/compact/ }),
+		).toBeDisabled();
+		expect(
+			screen.getByRole("button", { name: "Send After" }),
+		).toBeEnabled();
+	});
+
+	it("sends to the working agent with Enter or Send, and holds a message with Alt+Enter or Send After", async () => {
+		const onSend = vi.fn(async () => undefined);
+		renderComposer({ isRunning: true, isAgentBusy: true, onSend });
+		const sent = (delivery: "steer" | "after") =>
+			waitFor(() =>
+				expect(onSend).toHaveBeenLastCalledWith({
+					text: "Use the 2026 numbers",
+					files: [],
+					delivery,
+				}),
+			);
+
+		await write("Use the 2026 numbers");
+		await userEvent.keyboard("{Enter}");
+		await sent("steer");
+
+		await write("Use the 2026 numbers");
+		await userEvent.keyboard("{Alt>}{Enter}{/Alt}");
+		await sent("after");
+
+		await write("Use the 2026 numbers");
+		fireEvent.click(screen.getByRole("button", { name: "Send After" }));
+		await sent("after");
+
+		await write("Use the 2026 numbers");
+		fireEvent.click(
+			screen.getByRole("button", {
+				name: "Send message to Research agent",
+			}),
+		);
+		await sent("steer");
+		expect(onSend).toHaveBeenCalledTimes(4);
+	});
+
+	it("leaves Stop within reach while a message is on its way to the agent", () => {
+		const props = {
+			retainUntilSent: true,
+			isRunning: true,
+			isSubmitting: true,
+		};
+		const { rerender } = renderComposer({ ...props, isAgentBusy: true });
+		const box = screen.getByRole("group", {
+			name: "Message composer drop area",
+		});
+		expect(box).toBeEnabled();
+		expect(
+			screen.getByRole("button", { name: "Stop response" }),
+		).toBeEnabled();
+		// one message at a time: both ways to send wait for the answer
+		expect(
+			screen.getByRole("button", { name: "Send After" }),
+		).toBeDisabled();
+		expect(
+			screen.getByRole("button", {
+				name: "Send message to Research agent",
+			}),
+		).toBeDisabled();
+
+		// a turn's first message locks the whole box, as before
+		rerender(
+			<TooltipProvider>
+				<RoomComposer {...defaultProps} {...props} />
+			</TooltipProvider>,
+		);
+		expect(box).toBeDisabled();
+	});
+
+	it("starts a turn of its own once the agent is idle, and never holds an email", async () => {
+		const onSend = vi.fn(async () => undefined);
+		const { unmount } = renderComposer({ onSend });
+		expect(screen.queryByRole("button", { name: "Send After" })).toBeNull();
+		await write("Plan my week");
+		await userEvent.keyboard("{Alt>}{Enter}{/Alt}");
+		await waitFor(() =>
+			expect(onSend).toHaveBeenCalledExactlyOnceWith({
+				text: "Plan my week",
+				files: [],
+			}),
+		);
+		unmount();
+
+		renderComposer({
+			emailMode: "draft",
+			isRunning: true,
+			isAgentBusy: true,
+		});
+		// the email toolbar reads the editor once more after it mounts
+		await act(async () => undefined);
+		expect(screen.queryByRole("button", { name: "Send After" })).toBeNull();
+		expect(
+			screen.getByRole("button", { name: "Stop response" }),
+		).toBeVisible();
+	});
+
+	it("lists the messages that wait for the agent above the box", async () => {
+		const queue = new AgentQueueStore();
+		queue.added({
+			runId: "steer-1",
+			delivery: "steer",
+			input: "Use the 2026 numbers",
+			hasAttachments: false,
+			dateCreated: null,
+			state: "WAITING",
+		});
+		renderComposer({ isRunning: true, isAgentBusy: true, queue });
+
+		const waiting = await screen.findByText("Use the 2026 numbers");
+		const editor = screen.getByRole("textbox", {
+			name: "Message Research agent",
+		});
+		expect(
+			waiting.compareDocumentPosition(editor) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+	});
 });

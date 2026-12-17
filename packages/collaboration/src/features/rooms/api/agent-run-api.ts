@@ -1,4 +1,5 @@
 import {
+	type AgentRunDelivery,
 	decideAgentRunAction,
 	getAgentRun,
 	getSubagentRuns,
@@ -77,6 +78,16 @@ const agentRunSchema = z.object({
 		.object({
 			activity: z.string(),
 			phase: z.string().nullish(),
+			// what the run read of the messages sent while it worked
+			steers: z
+				.array(
+					z.object({
+						runId: z.string(),
+						messageId: z.string(),
+						readAt: z.string(),
+					}),
+				)
+				.optional(),
 		})
 		.nullish(),
 });
@@ -173,6 +184,8 @@ export async function startAgentRun(
 		media: string[];
 		maxTurns: number;
 		maxReflections?: number;
+		/** Set for a message sent while a run works in the room: it waits for that run. */
+		delivery?: AgentRunDelivery;
 	},
 ): Promise<AgentRun> {
 	const { userText, userContent, userContentFormat, ...rest } = params;

@@ -1,7 +1,6 @@
 import { createContext, useContext } from "react";
 import type { WorkspaceMessage } from "@/features/collaboration/state/collaboration.types";
 import type { AgentEmailAttachment } from "@/features/connectors/api/agent-email-attachments";
-import type { EmailDraftEditor } from "@/features/connectors/api/email-draft-editor";
 import type { RoomSource } from "@/features/rooms/source-import/room-source";
 import type { ShownItem } from "@/features/tools/utils/shown-item";
 import type { InsightActions } from "@/lib/pixel";
@@ -32,10 +31,10 @@ interface RoomEmailContextValue {
 	openSource: (returnFocusId?: string) => void;
 	selectSourceMessage: (messageId: string) => void;
 	replyToSource: (messageId: string) => void;
-	openDraft: (draftId: string) => void;
+	forwardSource?: (messageId: string) => void;
+	openDraft: (draftId: string, returnFocusId?: string) => void;
 	/** Show what the assistant found (a thread, Teams chat, or room file) read-only beside the chat. */
 	openItem: (item: ShownItem) => void;
-	requestSend: (draft: EmailDraftEditor) => void;
 }
 
 /** Optional email behavior beside the ordinary room transcript and workbench. */

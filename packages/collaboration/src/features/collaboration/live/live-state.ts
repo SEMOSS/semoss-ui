@@ -180,6 +180,7 @@ function mapSettings(row: Row): Settings {
 		syncEveryMinutes: Number(row.syncEveryMinutes ?? 15),
 		// older servers send none and cannot make avatars
 		avatarGeneration: row.avatarGeneration === true,
+		twinStudio: row.twinStudio === true,
 		// older servers send none and offer no transcripts
 		meetingTranscripts: row.meetingTranscripts === true,
 		webSearchEnabled: row.webSearchEnabled === true,
@@ -271,6 +272,7 @@ export function mapMainTwin(
 	const image = str(row.image);
 	return {
 		name,
+		...(row.hasStudio === true && { hasStudio: true }),
 		// sent as bare base64: its address is built once here, not on each render
 		avatar: image ? `data:image/png;base64,${image}` : "",
 		agentId,

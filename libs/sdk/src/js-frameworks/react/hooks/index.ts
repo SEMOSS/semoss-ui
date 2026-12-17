@@ -1,3 +1,4 @@
+export { useAgentQueue } from "./use-agent-queue";
 export { useConfig } from "./use-config";
 export { useInsight } from "./use-insight";
 export { useInsightPixel } from "./use-insight-pixel";

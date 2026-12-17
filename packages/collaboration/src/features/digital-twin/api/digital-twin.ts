@@ -608,6 +608,7 @@ const avatarSchema = z.object({
  * @param description - How the avatar should look; left out to use the photo.
  * @param variant - Which look to draw, as any whole number: the server counts
  * it round the looks it has, so three numbers in a row are three different looks.
+ * @param studio - Expression and optional bare image reference for the personal avatar studio.
  * @returns The option, or null when the owner has no photo and gave no description.
  */
 // shortcut: each option is one ordinary request, so a picture slower than the load balancer allows fails; run it as a pixel job (actions.runAsync and polling) if that shows up
@@ -615,10 +616,16 @@ export async function generateTwinAvatar(
 	actions: InsightActions,
 	description?: string,
 	variant?: number,
+	studio?: { stage: "headshot" | "body"; mood: string; reference?: string },
 ): Promise<TwinAvatarOption | null> {
+	const statement = pixel("WorkGenerateTwinAvatar", {
+		description,
+		variant,
+		...studio,
+	});
 	const answer = await callPixel(
 		actions,
-		pixel("WorkGenerateTwinAvatar", { description, variant }),
+		studio ? `META | ${statement}` : statement,
 		avatarSchema,
 	);
 	if (!answer.image) {

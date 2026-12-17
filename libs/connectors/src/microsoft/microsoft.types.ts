@@ -74,6 +74,8 @@ export interface TeamsMessage {
 	createdDateTime?: string;
 	isDeleted: boolean;
 	fromName?: string;
+	/** Their Microsoft user id, for their picture. */
+	fromId?: string;
 	/** Opens the message in Teams. */
 	webUrl?: string;
 	/** Plain text: the backend strips HTML bodies to text. */

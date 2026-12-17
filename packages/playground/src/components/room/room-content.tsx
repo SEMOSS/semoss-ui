@@ -16,10 +16,12 @@ import {
 	TooltipTrigger,
 	toast,
 } from "@semoss/ui/next";
+import { useStoreSelector } from "@semoss/utility/react/use-store-selector";
 import { InputMessage } from "@/components/message/input-message";
 import { ResponseMessage } from "@/components/message/response-message";
 import { RoomInput, type SendButtonState } from "@/components/room/room-input";
 import { useFileDrag } from "@/contexts/file-drag-context";
+import { AgentQueueSteerMessage } from "@/features/agent-queue/agent-queue-steer-message";
 import { ConversationScrollContext } from "@/features/conversation/conversation-scroll.context";
 import { ModelRouterAttribution } from "@/features/conversation/model-router-attribution";
 import { useChat } from "@/hooks/use-chat";
@@ -55,6 +57,18 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 	const [showScrollup, setShowScrollup] = useState(false);
 	const [showScrolldown, setShowScrolldown] = useState(false);
 	const [isScrollLocked, setIsScrollLocked] = useState(false);
+
+	// While the room's agent works, or messages wait for it, a message sent
+	// now waits too instead of starting a turn
+	const hasQueued = useStoreSelector(
+		room.agentQueue,
+		(queue) =>
+			queue.activeRun !== null ||
+			queue.waiting.length > 0 ||
+			queue.started.length > 0,
+	);
+	const isAgentBusy =
+		room.mode === "agent" && (room.hasActiveAgentRun || hasQueued);
 
 	/**
 	 * Functions
@@ -431,6 +445,14 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 		let anchor: Entry | null = null;
 
 		return room.history.reduce<Entry[]>((entries, m) => {
+			// What the person sent while the agent worked shows where the
+			// agent read it, though the tool results that hold it stay hidden
+			if (m.type === "INPUT" && m.steers.length > 0) {
+				entries.push({ message: m, subsequentTools: [] });
+				anchor = null;
+				return entries;
+			}
+
 			if (!m.visible) {
 				return entries;
 			}
@@ -449,6 +471,9 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 				m.type === "OUTPUT" &&
 				!m.hasVisibleContent &&
 				!m.isThinking &&
+				// the reply that ends a stopped or failed run says so, also
+				// when the run wrote nothing after a message it read
+				!m.ornaments?.agentRunStatus &&
 				m.findAncestor((a) => a.visible)?.type === "OUTPUT"
 			) {
 				return entries;
@@ -495,7 +520,12 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 							)}
 							{roomHistoryEntries.map(
 								({ message: m, subsequentTools }) => {
+									// a message the agent read mid-run
+									const steers =
+										m.type === "INPUT" ? m.steers : [];
 									const showModelName = (() => {
+										// the tool results that hold it are not a turn
+										if (steers.length > 0) return false;
 										// find the most recent ancestor that actually has a model
 										const ancestor = m.findAncestor(
 											(a) => !!a.modelId,
@@ -516,12 +546,19 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 													<Separator className="absolute top-1/2" />
 												</div>
 											)}
-											{m.type === "INPUT" && (
-												<InputMessage
-													room={room}
-													message={m}
+											{steers.map((steer) => (
+												<AgentQueueSteerMessage
+													key={steer.runId}
+													steer={steer}
 												/>
-											)}
+											))}
+											{m.type === "INPUT" &&
+												steers.length === 0 && (
+													<InputMessage
+														room={room}
+														message={m}
+													/>
+												)}
 											{m.type === "OUTPUT" && (
 												<ResponseMessage
 													room={room}
@@ -662,6 +699,10 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 							})
 						}
 						onPrompt={handlePrompt}
+						queue={
+							room.mode === "agent" ? room.agentQueue : undefined
+						}
+						onQueue={isAgentBusy ? room.queueMessage : undefined}
 						hasOutstandingTools={
 							room.latestResponseMessage.hasUnfinishedTools
 						}
