@@ -2602,21 +2602,6 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 			),
 		},
 		{
-			name: "anthropic.claude-sonnet-4-20250514-v1:0",
-			display: "Claude Sonnet 4 (Bedrock)",
-			icon: "/src/assets/img/CLAUDE_AI.svg",
-			modelBrand: "CLAUDE",
-			embedding: false,
-			link: "https://docs.anthropic.com/en/docs/models-overview",
-			description:
-				"Earlier Sonnet 4 model for balanced intelligence and speed on AWS Bedrock.",
-			formConfig: withModelTokenLimits(
-				AWS_BEDROCK_ANTHROPIC_FORM_CONFIG,
-				64000,
-				200000,
-			),
-		},
-		{
 			name: "anthropic.claude-sonnet-4-5-20250929-v1:0",
 			display: "Claude Sonnet 4.5 (Bedrock)",
 			icon: "/src/assets/img/CLAUDE_AI.svg",
@@ -2697,16 +2682,6 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 			formConfig: withModelTokenLimits(undefined, 65000, 1000000),
 		},
 		{
-			name: "amazon.nova-canvas-v1:0",
-			display: "Amazon Nova Canvas",
-			icon: "/src/assets/img/BEDROCK.svg",
-			embedding: false,
-			image: true,
-			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
-			description:
-				"Amazon Nova Canvas image generation model for text-to-image and visual content creation tasks.",
-		},
-		{
 			name: "amazon.nova-premier-v1:0",
 			display: "Amazon Nova Premier",
 			icon: "/src/assets/img/BEDROCK.svg",
@@ -2715,44 +2690,6 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 			description:
 				"Amazon Nova Premier model for high-capability multimodal reasoning and enterprise workflows.",
 			formConfig: withModelTokenLimits(undefined, 10000, 1000000),
-		},
-		{
-			name: "amazon.nova-reel-v1:0",
-			display: "Amazon Nova Reel",
-			icon: "/src/assets/img/BEDROCK.svg",
-			embedding: false,
-			image: true,
-			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
-			description:
-				"Amazon Nova Reel model for video-focused generation workflows from text and image prompts.",
-		},
-		{
-			name: "amazon.nova-reel-v1:1",
-			display: "Amazon Nova Reel v1.1",
-			icon: "/src/assets/img/BEDROCK.svg",
-			embedding: false,
-			image: true,
-			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
-			description:
-				"Updated Amazon Nova Reel model for video generation workflows on Bedrock.",
-		},
-		{
-			name: "amazon.nova-sonic-v1:0",
-			display: "Amazon Nova Sonic",
-			icon: "/src/assets/img/BEDROCK.svg",
-			embedding: false,
-			audio: true,
-			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
-			description:
-				"Amazon Nova Sonic speech-centric model for voice and text conversational experiences.",
-			formConfig: {
-				fieldOverrides: [
-					{
-						key: "CONTEXT_WINDOW",
-						patch: { default: 300000 },
-					},
-				],
-			},
 		},
 		{
 			name: "amazon.rerank-v1:0",
@@ -3048,16 +2985,6 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 			),
 		},
 		{
-			name: "gemini-2.0-flash-001",
-			display: "Gemini 2.0 Flash 001",
-			icon: "/src/assets/img/GEMINI_COLOR.svg",
-			embedding: false,
-			link: "https://cloud.google.com/vertex-ai/generative-ai/docs/models/gemini/2-0-flash",
-			description:
-				"Multimodal general-purpose model for broad production use.",
-			formConfig: withModelTokenLimits(undefined, 8192, 1048576),
-		},
-		{
 			name: "gemini-embedding-2",
 			display: "Gemini Embedding 2",
 			icon: "/src/assets/img/GEMINI_COLOR.svg",
@@ -3152,40 +3079,22 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 	],
 	OpenAI: [
 		{
-			name: "chatgpt-image-latest",
-			display: "chatgpt-image-latest",
+			name: "gpt-image-2.5-sunburst",
+			display: "GPT Image 2.5 Sunburst",
 			icon: "/src/assets/img/OPEN_AI.svg",
 			image: true,
 			description:
-				"Image model used in ChatGPT for image generation and editing workflows.",
-			link: "https://platform.openai.com/docs/models",
+				"High-quality image generation and editing model for detailed visual work.",
+			link: "https://developers.openai.com/api/docs/models/gpt-image-2.5-sunburst",
 		},
 		{
-			name: "gpt-image-1.5",
-			display: "GPT Image 1.5",
+			name: "gpt-image-2.5-flare",
+			display: "GPT Image 2.5 Flare",
 			icon: "/src/assets/img/OPEN_AI.svg",
 			image: true,
 			description:
-				"State-of-the-art image generation model for high-quality image creation and editing.",
-			link: "https://platform.openai.com/docs/models",
-		},
-		{
-			name: "gpt-image-1",
-			display: "GPT Image 1",
-			icon: "/src/assets/img/OPEN_AI.svg",
-			image: true,
-			description:
-				"Previous image generation model in the GPT Image family.",
-			link: "https://platform.openai.com/docs/models/gpt-image-1",
-		},
-		{
-			name: "gpt-image-1-mini",
-			display: "gpt-image-1-mini",
-			icon: "/src/assets/img/OPEN_AI.svg",
-			image: true,
-			description:
-				"Cost-efficient GPT Image model for lower-cost image generation and editing use cases.",
-			link: "https://platform.openai.com/docs/models",
+				"Fast image generation and editing model for everyday use.",
+			link: "https://developers.openai.com/api/docs/models/gpt-image-2.5-flare",
 		},
 		{
 			name: "gpt-audio",
