@@ -187,6 +187,36 @@
 		"running": "Examen de votre boîte de réception et préparation des brouillons de réponse.",
 		"failed": "L’examen de la boîte de réception n’a pas pu aboutir"
 	},
+	"personaStatus": {
+		"activeOnly": "Personas actifs : {{active}}",
+		"limit_one": "Vous ne pouvez avoir qu’un seul persona actif. Désactivez-le dans ses paramètres avant d’en créer ou d’en réactiver un autre.",
+		"storageUsed": "{{used}} utilisés",
+		"storageOf": "{{used}} utilisés sur {{max}}",
+		"storageFull": "{{used}} utilisés sur {{max}}. Supprimez des fichiers pour en ajouter d’autres.",
+		"create": "Créer un persona",
+		"finish": "Terminer la configuration",
+		"active": "{{active}} sur {{max}} actifs",
+		"limit": "Vous pouvez avoir jusqu’à {{max}} personas actifs. Désactivez un persona dans ses paramètres avant d’en créer ou d’en réactiver un autre.",
+		"inactive": "Personas inactifs",
+		"reactivate": "Réactiver",
+		"reactivating": "Réactivation...",
+		"reactivated": "{{name}} est de nouveau actif.",
+		"reactivateError": "Impossible de réactiver ce persona.",
+		"deactivatePersona": "Désactiver le persona",
+		"confirm": "Désactiver {{name}} ?",
+		"description": "Personne ne peut discuter avec ce persona tant qu’il est inactif. Ses fichiers, son profil et ses paramètres de partage sont conservés. Vous pouvez le réactiver depuis la page Personas.",
+		"deactivate": "Désactiver",
+		"deactivating": "Désactivation...",
+		"deactivated": "Persona désactivé.",
+		"deactivateError": "Impossible de désactiver ce persona."
+	},
+	"personaFiles": {
+		"confirm": "Supprimer le fichier de {{persona}} ?",
+		"description": "La copie sera supprimée pour toutes les personnes qui utilisent ce persona. Le fichier d’origine restera à son emplacement actuel.",
+		"deleting": "Suppression…",
+		"deleted": "Vous avez supprimé « {{name}} » de ce persona.",
+		"failed": "Impossible de supprimer ce fichier. Veuillez réessayer."
+	},
 	"personaTeams": {
 		"addTitle": "Ajouter {{files}} à ce persona ?",
 		"chooseTitle": "Choisir {{files}} pour le nouveau persona ?",

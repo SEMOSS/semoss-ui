@@ -185,6 +185,36 @@
 		"running": "受信トレイを確認し、返信の下書きを作成しています。",
 		"failed": "受信トレイの確認を完了できませんでした"
 	},
+	"personaStatus": {
+		"activeOnly": "{{active}} 件が有効",
+		"limit_one": "同時に有効にできるペルソナは 1 件までです。他のペルソナを作成または再度有効にするには、先に現在のペルソナを設定で無効にしてください。",
+		"storageUsed": "{{used}} 使用中",
+		"storageOf": "{{max}} 中 {{used}} 使用中",
+		"storageFull": "{{max}} 中 {{used}} 使用中です。さらに追加するには、ファイルを削除してください。",
+		"create": "ペルソナを作成",
+		"finish": "設定を完了",
+		"active": "{{max}} 件中 {{active}} 件が有効",
+		"limit": "同時に有効にできるペルソナは最大 {{max}} 件です。他のペルソナを作成または再度有効にするには、先にいずれかのペルソナを設定で無効にしてください。",
+		"inactive": "無効なペルソナ",
+		"reactivate": "再度有効にする",
+		"reactivating": "有効化中...",
+		"reactivated": "{{name}} が再び有効になりました。",
+		"reactivateError": "このペルソナを再度有効にできませんでした。",
+		"deactivatePersona": "ペルソナを無効にする",
+		"confirm": "{{name}} を無効にしますか？",
+		"description": "無効な間は誰もこのペルソナとチャットできません。ファイル、プロフィール、共有設定は保存されます。ペルソナのページで再度有効にできます。",
+		"deactivate": "無効にする",
+		"deactivating": "無効化中...",
+		"deactivated": "ペルソナを無効にしました。",
+		"deactivateError": "このペルソナを無効にできませんでした。"
+	},
+	"personaFiles": {
+		"confirm": "{{persona}} からファイルを削除しますか？",
+		"description": "コピーを削除すると、このペルソナを使う全員がそのコピーにアクセスできなくなります。元のファイルは元の場所に残ります。",
+		"deleting": "削除中…",
+		"deleted": "このペルソナから「{{name}}」を削除しました。",
+		"failed": "このファイルを削除できませんでした。もう一度お試しください。"
+	},
 	"personaTeams": {
 		"addTitle": "このペルソナに{{files}}を追加しますか？",
 		"chooseTitle": "新しいペルソナ用に{{files}}を選択しますか？",

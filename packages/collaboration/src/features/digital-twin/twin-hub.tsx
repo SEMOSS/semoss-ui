@@ -1,6 +1,8 @@
 import { ArrowRight, ArrowUp, ArrowUpRight, Plus, Search } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { Link } from "react-router";
+import { useTranslation } from "@semoss/i18n";
+import { useInsight } from "@semoss/sdk/react";
 import {
 	Alert,
 	AlertDescription,
@@ -14,6 +16,7 @@ import {
 	InputGroupInput,
 	P,
 	Skeleton,
+	toast,
 } from "@semoss/ui/next";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import { agentImageUrl } from "@/features/agents/api/agent-image";
@@ -23,10 +26,15 @@ import { useCollaborationSession } from "@/features/collaboration/state/collabor
 import { useTwinUpdates } from "@/features/dashboard/dashboard.context";
 import { lexicon } from "@/lib/lexicon";
 import { twinChatPath } from "@/lib/workspace-paths";
-import { type DigitalTwin, listTwins } from "./api/digital-twin";
+import {
+	type DigitalTwin,
+	listTwins,
+	setPersonaActive,
+} from "./api/digital-twin";
 import { readOpenedTwins } from "./opened-twins";
 import { OwnedTwinCard } from "./owned-twin-card";
 import { PersonaCard } from "./persona/persona-card";
+import { twinCreationMode } from "./twin-create-draft";
 import { useTwinRead } from "./use-twin-read";
 
 const PREVIEW_COUNT = 3;
@@ -36,17 +44,53 @@ const PREVIEW_COUNT = 3;
  * style, then the personas other people have shared with them.
  */
 export function TwinHub() {
+	const { t } = useTranslation("workspace");
+	const { actions, insightId } = useInsight();
 	const twins = useTwinRead(listTwins);
+	const twinUpdates = useTwinUpdates();
 	const mineId = useId();
+	const inactiveId = useId();
+	const limitId = useId();
 	const sharedId = useId();
 	const searchRef = useRef<HTMLInputElement>(null);
 	const [query, setQuery] = useState("");
 	const [isExpanded, setExpanded] = useState(false);
-	const { profile, liveProfile } = useCollaborationSession().state;
-	const [opened] = useState(() =>
-		readOpenedTwins(profile.email || profile.id),
+	const { profile, liveProfile, settings } = useCollaborationSession().state;
+	const { personaMaxActive } = settings;
+	const person = profile.email || profile.id;
+	const [opened] = useState(() => readOpenedTwins(person));
+	const [reactivating, setReactivating] = useState<string>();
+	const [reactivateError, setReactivateError] = useState("");
+	const activeCount = twins.data?.mine.length ?? 0;
+	const creation = twinCreationMode(
+		person,
+		insightId,
+		twins.data?.mine ?? [],
+		personaMaxActive,
 	);
-	const twinUpdates = useTwinUpdates();
+	const atLimit = creation !== "create";
+	const isBusy = twins.isLoading || reactivating !== undefined;
+	const handleReactivate = async (twin: DigitalTwin): Promise<void> => {
+		if (atLimit || isBusy) return;
+		setReactivating(twin.id);
+		setReactivateError("");
+		try {
+			await setPersonaActive(actions, twin.id, true);
+			setExpanded(true);
+			toast.success(t("personaStatus.reactivated", { name: twin.name }));
+			twinUpdates.refresh();
+		} catch (cause) {
+			setReactivateError(
+				cause instanceof Error
+					? cause.message
+					: t("personaStatus.reactivateError"),
+			);
+		} finally {
+			// A refusal can mean another tab filled the last slot.
+			twins.reload();
+			setReactivating(undefined);
+		}
+	};
 	const waiting = new Map<string, number>();
 	for (const update of twinUpdates.data?.updates ?? [])
 		waiting.set(update.twinId, (waiting.get(update.twinId) ?? 0) + 1);
@@ -55,14 +99,14 @@ export function TwinHub() {
 	const matches = (twin: DigitalTwin, owner = twin.ownerName) =>
 		twin.name.toLocaleLowerCase().includes(term) ||
 		Boolean(owner?.toLocaleLowerCase().includes(term));
-	const mine =
-		twins.data?.mine.filter((twin) =>
-			matches(twin, twin.ownerName || liveProfile?.name || profile.name),
-		) ?? [];
+	const matchesMine = (twin: DigitalTwin) =>
+		matches(twin, twin.ownerName || liveProfile?.name || profile.name);
+	const mine = twins.data?.mine.filter(matchesMine) ?? [];
+	const inactive = twins.data?.inactive.filter(matchesMine) ?? [];
 	const shared = twins.data?.shared.filter((twin) => matches(twin)) ?? [];
 	const visibleMine =
 		isExpanded || term ? mine : mine.slice(0, PREVIEW_COUNT);
-	const hasSearchResults = mine.length + shared.length > 0;
+	const resultCount = mine.length + inactive.length + shared.length;
 	return (
 		<CollaborationPage>
 			<div className="@container/twins">
@@ -75,7 +119,8 @@ export function TwinHub() {
 					actions={
 						<>
 							{twins.data &&
-								twins.data.mine.length +
+								activeCount +
+									twins.data.inactive.length +
 									twins.data.shared.length >
 									0 && (
 									<InputGroup className="bg-card w-full sm:w-56 pointer-coarse:min-h-11">
@@ -94,15 +139,42 @@ export function TwinHub() {
 										/>
 									</InputGroup>
 								)}
-							<Button asChild className="pointer-coarse:min-h-11">
-								<Link to="/twins/mine?create=true">
+							{isBusy || creation === "full" ? (
+								<Button
+									disabled
+									aria-describedby={
+										atLimit ? limitId : undefined
+									}
+									className="pointer-coarse:min-h-11"
+								>
 									<Plus aria-hidden="true" />
-									Create a Persona
-								</Link>
-							</Button>
+									{t("personaStatus.create")}
+								</Button>
+							) : (
+								<Button
+									asChild
+									className="pointer-coarse:min-h-11"
+								>
+									<Link to="/twins/mine?create=true">
+										<Plus aria-hidden="true" />
+										{creation === "resume"
+											? t("personaStatus.finish")
+											: t("personaStatus.create")}
+									</Link>
+								</Button>
+							)}
 						</>
 					}
-				/>
+				>
+					{atLimit && (
+						<P id={limitId} className="text-sm">
+							{t("personaStatus.limit", {
+								count: personaMaxActive,
+								max: personaMaxActive,
+							})}
+						</P>
+					)}
+				</CollaborationPageHeader>
 				{twins.data ? (
 					<div className="flex min-w-0 flex-col gap-6">
 						<PersonaCard
@@ -124,7 +196,14 @@ export function TwinHub() {
 										variant="outline"
 										className="rounded-full tabular-nums"
 									>
-										{mine.length}
+										{personaMaxActive === -1
+											? t("personaStatus.activeOnly", {
+													active: activeCount,
+												})
+											: t("personaStatus.active", {
+													active: activeCount,
+													max: personaMaxActive,
+												})}
 									</Badge>
 									{!term && mine.length > PREVIEW_COUNT && (
 										<Button
@@ -172,14 +251,70 @@ export function TwinHub() {
 											/>
 										))}
 									</ul>
-								) : (
+								) : inactive.length === 0 ? (
 									<P className="text-muted-foreground rounded-xl border border-dashed p-6 text-sm">
 										You are not sharing a persona yet.
 										Create one, choose what it knows, then
 										name the people who can ask it about
 										you.
 									</P>
+								) : null}
+							</section>
+						)}
+						{inactive.length > 0 && (
+							<section
+								aria-labelledby={inactiveId}
+								className="flex flex-col gap-2"
+							>
+								<H2
+									id={inactiveId}
+									className="text-xl font-semibold tracking-tight"
+								>
+									{t("personaStatus.inactive")}
+								</H2>
+								{reactivateError && (
+									<Alert variant="destructive">
+										<AlertDescription>
+											{reactivateError}
+										</AlertDescription>
+									</Alert>
 								)}
+								<ul className="grid gap-x-8 @lg/twins:grid-cols-2">
+									{inactive.map((twin) => (
+										<li
+											key={twin.id}
+											className="flex min-w-0 flex-wrap items-center gap-3 border-b py-3"
+										>
+											<H3 className="min-w-0 flex-1 text-base font-semibold wrap-anywhere">
+												{twin.name}
+											</H3>
+											<Button
+												type="button"
+												variant="outline"
+												size="sm"
+												className="pointer-coarse:min-h-11"
+												disabled={atLimit || isBusy}
+												aria-label={`${t("personaStatus.reactivate")} ${twin.name}`}
+												aria-describedby={
+													atLimit
+														? limitId
+														: undefined
+												}
+												onClick={() =>
+													void handleReactivate(twin)
+												}
+											>
+												{reactivating === twin.id
+													? t(
+															"personaStatus.reactivating",
+														)
+													: t(
+															"personaStatus.reactivate",
+														)}
+											</Button>
+										</li>
+									))}
+								</ul>
 							</section>
 						)}
 						{(!term || shared.length > 0) && (
@@ -262,7 +397,7 @@ export function TwinHub() {
 								)}
 							</section>
 						)}
-						{term && !hasSearchResults && (
+						{term && resultCount === 0 && (
 							<div className="flex flex-col items-start gap-2">
 								<H2 className="text-lg">
 									No matching personas
@@ -284,9 +419,7 @@ export function TwinHub() {
 							</div>
 						)}
 						<output className="sr-only">
-							{term
-								? `${mine.length + shared.length} matching personas`
-								: ""}
+							{term ? `${resultCount} matching personas` : ""}
 						</output>
 					</div>
 				) : twins.error ? (

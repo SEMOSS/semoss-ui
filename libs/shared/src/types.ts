@@ -410,7 +410,7 @@ export interface ThemeMap {
 	};
 
 	/**
-	 * Branding for the Collaboration app. Every field is optional: with no block,
+	 * Defaults for the Collaboration app. Every field is optional: with no block,
 	 * the app shows the plain SEMOSS look and the name "Collaboration".
 	 */
 	collaboration?: {
@@ -422,6 +422,8 @@ export interface ThemeMap {
 		typeface?: "calm" | "standard";
 		/** The Outlook folder routine drafts are saved in. Defaults to "<name> drafts". */
 		draftFolderName?: string;
+		/** MCP app project IDs inherited in private Digital Twin chats, subject to each user's catalog access. */
+		digitalTwinMcpAppIds?: string[];
 		/** Image sources: an https URL, a path on this server, or a data:image URI. */
 		images?: {
 			/** The wordmark on the sign-in page, for a light page. */

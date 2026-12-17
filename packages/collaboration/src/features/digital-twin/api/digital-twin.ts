@@ -114,7 +114,11 @@ const MY_TWIN_PIXEL = pixel("MyProjects", {
 });
 const TWINS_PIXEL = pixel("MyProjects", TWIN_FILTER);
 const twinListSchema = projectListSchema.element
-	.extend({ digital_twin_owner_name: z.string().nullish() })
+	.extend({
+		digital_twin_owner_name: z.string().nullish(),
+		// Personas created before deactivation was supported are active.
+		digital_twin_active: z.boolean().default(true),
+	})
 	.array();
 const twinWelcomeSchema = workspacePayloadSchema.extend({
 	digital_twin_file_access: z
@@ -247,11 +251,17 @@ function withoutGoneCopies(
 		: Object.fromEntries(kept);
 }
 
-/** All twins the signed-in person created and still owns. */
-async function listMyTwins(actions: InsightActions): Promise<DigitalTwin[]> {
-	return (await callPixel(actions, MY_TWIN_PIXEL, twinListSchema)).map(
-		toTwin,
-	);
+/** Only the owner's list includes inactive personas, so they can be reactivated. */
+export async function listMyTwins(
+	actions: InsightActions,
+): Promise<{ mine: DigitalTwin[]; inactive: DigitalTwin[] }> {
+	const rows = await callPixel(actions, MY_TWIN_PIXEL, twinListSchema);
+	const mine: DigitalTwin[] = [];
+	const inactive: DigitalTwin[] = [];
+	for (const row of rows) {
+		(row.digital_twin_active ? mine : inactive).push(toTwin(row));
+	}
+	return { mine, inactive };
 }
 
 /** An owned twin by id; older links without an id work only when there is at most one. */
@@ -259,7 +269,7 @@ export async function getMyTwin(
 	actions: InsightActions,
 	twinId?: string,
 ): Promise<DigitalTwin | null> {
-	const twins = await listMyTwins(actions);
+	const { mine: twins } = await listMyTwins(actions);
 	if (twinId !== undefined) {
 		const twin = twins.find((entry) => entry.id === twinId);
 		if (!twin)
@@ -349,18 +359,26 @@ export async function getTwinChatWelcome(
 	}
 }
 
-/** The signed-in person's own twins, and the twins other people shared with them. */
-export async function listTwins(
-	actions: InsightActions,
-): Promise<{ mine: DigitalTwin[]; shared: DigitalTwin[] }> {
-	const [mine, all] = await Promise.all([
+/** Separate inactive personas from both lists used for chatting and sharing. */
+export async function listTwins(actions: InsightActions): Promise<{
+	mine: DigitalTwin[];
+	inactive: DigitalTwin[];
+	shared: DigitalTwin[];
+}> {
+	const [{ mine, inactive }, all] = await Promise.all([
 		listMyTwins(actions),
 		callPixel(actions, TWINS_PIXEL, twinListSchema),
 	]);
-	const mineIds = new Set(mine.map((twin) => twin.id));
+	const mineIds = new Set([...mine, ...inactive].map((twin) => twin.id));
 	return {
 		mine,
-		shared: all.filter((row) => !mineIds.has(row.project_id)).map(toTwin),
+		inactive,
+		shared: all
+			.filter(
+				(row) =>
+					row.digital_twin_active && !mineIds.has(row.project_id),
+			)
+			.map(toTwin),
 	};
 }
 
@@ -672,18 +690,42 @@ export interface TwinCopy {
 	size?: number;
 }
 
-/** How full a twin is, in bytes. The server counts and sets the limit, and refuses a file that would pass it. */
+/** File usage in bytes and the optional limit enforced by the server. */
 export interface TwinStorage {
 	/** What its files hold. */
 	used: number;
-	/** The most they may hold. */
-	max: number;
+	/** The most they may hold, or null for unlimited storage. */
+	max: number | null;
 }
 
 /** A document in a twin. */
 export interface TwinFile extends FileItem {
 	/** How many bytes it holds; left out where the server did not count it. */
 	size?: number;
+}
+
+/** The root profile note is cleared from Profile, separately from document copies. */
+export function canDeleteTwinFile(file: TwinFile): boolean {
+	return (
+		file.type !== "directory" &&
+		file.path.toLowerCase() !== `/${TWIN_NOTE_FILE.toLowerCase()}`
+	);
+}
+
+/** Remove one library copy and its index and source entries in order with pending copies. */
+export function deleteTwinFile(
+	actions: InsightActions,
+	twinId: string,
+	file: TwinFile,
+): Promise<void> {
+	return queueForTwin(twinId, async () => {
+		const path = `agent:${file.path}`;
+		await callPixel(
+			actions,
+			pixel("WorkDeleteTwinFile", { project: twinId, path }),
+			z.object({ file: z.literal(path) }),
+		);
+	});
 }
 
 /** What a twin holds, as the page that fills it needs it. */
@@ -823,15 +865,16 @@ export async function createTwin(
 	return twinId;
 }
 
-/** Delete the owner's twin, with its files and the access people have to it. */
-export async function deleteTwin(
+/** Pause or resume an owned persona without removing its files or sharing settings. */
+export async function setPersonaActive(
 	actions: InsightActions,
 	twinId: string,
+	active: boolean,
 ): Promise<void> {
 	await callPixel(
 		actions,
-		pixel("DeleteWorkspace", { workspaceId: twinId }),
-		z.unknown(),
+		pixel("WorkSetPersonaActive", { project: twinId, active }),
+		z.object({ project: z.literal(twinId), active: z.literal(active) }),
 	);
 }
 
@@ -886,8 +929,11 @@ export function readTwinHoldings(
 				actions,
 				pixel("WorkMeasureTwinFiles", { project: twinId }),
 				z.object({
-					used: z.number(),
-					max: z.number(),
+					used: z.number().nonnegative(),
+					max: z
+						.number()
+						.positive()
+						.or(z.literal(-1).transform(() => null)),
 					// the bytes of each file, by its path inside the files folder
 					files: z.record(z.string(), z.number()).optional(),
 				}),
