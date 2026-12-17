@@ -21,6 +21,12 @@ import {
 import { getAgent } from "@/features/agents/api/get-agent";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 import { setTwinPersona } from "../persona/api/persona";
+import {
+	ARCHETYPE_NONE,
+	type TwinArchetype,
+	type TwinArchetypeChoice,
+	toArchetype,
+} from "./twin-archetype";
 
 /**
  * The folder of a twin's project that holds what it knows. It is the agent
@@ -49,6 +55,8 @@ export interface DigitalTwin {
 	name: string;
 	/** The person the twin represents, when their display name is known. */
 	ownerName?: string;
+	/** What kind of role the persona is, when its owner chose one. */
+	archetype?: TwinArchetype;
 }
 
 /** What an owner sets on their twin. */
@@ -66,9 +74,14 @@ export interface TwinProfile {
 	image?: File | null;
 	/** Whether the twin answers with its owner's persona. It does until they switch it off, and it means nothing for someone who has none. */
 	usePersona: boolean;
+	/** The role the persona is a tag for; "none" for no role. */
+	archetype: TwinArchetypeChoice;
 }
 
-type WorkspaceProfile = Omit<TwinProfile, "image" | "about" | "usePersona">;
+type WorkspaceProfile = Omit<
+	TwinProfile,
+	"image" | "about" | "usePersona" | "archetype"
+>;
 
 /** The last acknowledged writes for one editor. A null value needs reconciliation after a failure. */
 export interface TwinProfileCheckpoint {
@@ -77,6 +90,8 @@ export interface TwinProfileCheckpoint {
 	about?: string | null;
 	/** Leave absent when the owner’s persona is unavailable. */
 	usePersona?: boolean | null;
+	/** Leave absent when the archetype is not being saved; null needs reconciliation after a failure. */
+	archetype?: TwinArchetypeChoice | null;
 	image?: File | null;
 	/** A rename updates the workspace and the gallery display name separately. */
 	needsDisplayName?: boolean;
@@ -104,7 +119,9 @@ export class TwinSetupError extends Error {
 const TWIN_FILTER = {
 	projectType: "WORKSPACE",
 	metaFilters: { digital_twin: ["true"] },
-	noMeta: true,
+	// only the archetype is read back, for the cards and the Acumen page
+	noMeta: false,
+	metaKeys: ["persona_archetype"],
 };
 const MY_TWIN_PIXEL = pixel("MyProjects", {
 	...TWIN_FILTER,
@@ -118,6 +135,7 @@ const twinListSchema = projectListSchema.element
 		digital_twin_owner_name: z.string().nullish(),
 		// Personas created before deactivation was supported are active.
 		digital_twin_active: z.boolean().default(true),
+		persona_archetype: z.string().nullish(),
 	})
 	.array();
 const twinWelcomeSchema = workspacePayloadSchema.extend({
@@ -132,6 +150,7 @@ const toTwin = (row: z.infer<typeof twinListSchema>[number]): DigitalTwin => ({
 	id: row.project_id,
 	name: row.project_display_name?.trim() || row.project_name,
 	ownerName: row.digital_twin_owner_name?.trim() || undefined,
+	archetype: toArchetype(row.persona_archetype),
 });
 
 // a sentence of its own wherever it is put: the server's reasons come with and without a full stop
@@ -547,11 +566,27 @@ export async function saveTwin(
 	});
 }
 
+/** Set a persona's archetype, or clear it with "none". */
+export async function setTwinArchetype(
+	actions: InsightActions,
+	twinId: string,
+	archetype: TwinArchetypeChoice,
+): Promise<void> {
+	await callPixel(
+		actions,
+		pixel("WorkSetTwinArchetype", {
+			project: twinId,
+			archetype: archetype === ARCHETYPE_NONE ? "" : archetype,
+		}),
+		z.unknown(),
+	);
+}
+
 /** Save a validated snapshot, recording each successful resource before starting the next one. */
 export async function saveTwinChanges(
 	actions: InsightActions,
 	twinId: string,
-	{ image, about, usePersona, ...profile }: TwinProfile,
+	{ image, about, usePersona, archetype, ...profile }: TwinProfile,
 	saved: TwinProfileCheckpoint,
 ): Promise<void> {
 	let hasSaved = await saveWorkspaceChanges(actions, twinId, profile, saved);
@@ -589,6 +624,19 @@ export async function saveTwinChanges(
 			saved.usePersona = null;
 			throw new Error(
 				`${hasSaved ? "Your changes were saved, but your" : "Your"} style could not be switched ${usePersona ? "on" : "off"} for it: ${reason(cause)}`,
+				{ cause },
+			);
+		}
+	}
+	if (saved.archetype !== undefined && archetype !== saved.archetype) {
+		try {
+			await setTwinArchetype(actions, twinId, archetype);
+			saved.archetype = archetype;
+			hasSaved = true;
+		} catch (cause) {
+			saved.archetype = null;
+			throw new Error(
+				`${hasSaved ? "Your changes were saved, but the" : "The"} archetype could not be saved: ${reason(cause)}`,
 				{ cause },
 			);
 		}
@@ -813,6 +861,10 @@ export async function createTwin(
 					type,
 				})),
 				skills: profile.skills,
+				archetype:
+					profile.archetype === ARCHETYPE_NONE
+						? undefined
+						: profile.archetype,
 			}),
 			z.string().min(1),
 		),

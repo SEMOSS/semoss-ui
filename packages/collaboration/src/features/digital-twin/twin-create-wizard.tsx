@@ -46,6 +46,7 @@ import {
 	type TwinSource,
 	twinSetupSteps,
 } from "./api/digital-twin";
+import { ARCHETYPE_NONE, archetypeLabel } from "./api/twin-archetype";
 import { TwinBirthScene } from "./twin-birth-scene";
 import {
 	clearTwinCreateDraft,
@@ -72,7 +73,7 @@ const STEPS = [
 		title: "Who is the new persona?",
 		description:
 			"Give it a name and a face. People see both when they chat with it.",
-		fields: ["image", "name"],
+		fields: ["image", "name", "archetype"],
 	},
 	{
 		id: "voice",
@@ -412,6 +413,14 @@ export function TwinCreateWizard({
 					},
 				]
 			: []),
+		{
+			term: "Archetype",
+			step: 0,
+			value:
+				values.archetype === ARCHETYPE_NONE
+					? "None"
+					: archetypeLabel(values.archetype),
+		},
 		{
 			term: "Instructions",
 			step: 1,

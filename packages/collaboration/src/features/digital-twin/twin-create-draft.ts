@@ -2,6 +2,7 @@ import { Env } from "@semoss/sdk";
 import { z } from "@semoss/ui/next";
 import { tryParseJson } from "@semoss/utility/json";
 import type { DigitalTwin, TwinProfile, TwinSource } from "./api/digital-twin";
+import { ARCHETYPE_NONE, toArchetypeChoice } from "./api/twin-archetype";
 import { twinProfileSchema } from "./twin-profile-schema";
 
 /** A persona someone is part-way through creating. */
@@ -30,6 +31,8 @@ const draftSchema = z.object({
 		name: z.string(),
 		greeting: z.string(),
 		about: z.string(),
+		// drafts kept before archetypes existed have none; one this build does not know reads as none
+		archetype: z.string().catch(ARCHETYPE_NONE),
 	}),
 	hadImage: z.boolean(),
 	step: z.number().int().nonnegative(),
@@ -120,7 +123,11 @@ export function readTwinCreateDraft(
 			(item) => item.isCopied || saved.data.insightId === insightId,
 		);
 		return {
-			profile: { ...profile, image },
+			profile: {
+				...profile,
+				archetype: toArchetypeChoice(profile.archetype),
+				image,
+			},
 			step,
 			knowledge: kept,
 			twinId,

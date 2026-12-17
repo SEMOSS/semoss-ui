@@ -43,6 +43,7 @@ import {
 	readTwinNote,
 	setPersonaActive,
 } from "./api/digital-twin";
+import { toArchetypeChoice } from "./api/twin-archetype";
 import { getTwinPersona } from "./persona/api/persona";
 import { twinCreationMode } from "./twin-create-draft";
 import { TwinCreateWizard } from "./twin-create-wizard";
@@ -365,6 +366,9 @@ export function TwinSettings() {
 									usePersona:
 										persona?.offTwins.includes(twinId) !==
 										true,
+									archetype: toArchetypeChoice(
+										agent.persona_archetype,
+									),
 								},
 							}}
 							skills={catalog.skills}

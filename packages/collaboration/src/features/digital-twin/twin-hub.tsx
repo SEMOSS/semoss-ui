@@ -15,6 +15,11 @@ import {
 	InputGroupAddon,
 	InputGroupInput,
 	P,
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
 	Skeleton,
 	toast,
 } from "@semoss/ui/next";
@@ -31,9 +36,11 @@ import {
 	listTwins,
 	setPersonaActive,
 } from "./api/digital-twin";
+import { TWIN_ARCHETYPES } from "./api/twin-archetype";
 import { readOpenedTwins } from "./opened-twins";
 import { OwnedTwinCard } from "./owned-twin-card";
 import { PersonaCard } from "./persona/persona-card";
+import { TwinArchetypeBadge } from "./twin-archetype-badge";
 import { twinCreationMode } from "./twin-create-draft";
 import { useTwinRead } from "./use-twin-read";
 
@@ -54,6 +61,7 @@ export function TwinHub() {
 	const sharedId = useId();
 	const searchRef = useRef<HTMLInputElement>(null);
 	const [query, setQuery] = useState("");
+	const [archetypeFilter, setArchetypeFilter] = useState("all");
 	const [isExpanded, setExpanded] = useState(false);
 	const { profile, liveProfile, settings } = useCollaborationSession().state;
 	const { personaMaxActive } = settings;
@@ -96,16 +104,24 @@ export function TwinHub() {
 		waiting.set(update.twinId, (waiting.get(update.twinId) ?? 0) + 1);
 
 	const term = query.trim().toLocaleLowerCase();
+	const isFiltering = Boolean(term) || archetypeFilter !== "all";
 	const matches = (twin: DigitalTwin, owner = twin.ownerName) =>
-		twin.name.toLocaleLowerCase().includes(term) ||
-		Boolean(owner?.toLocaleLowerCase().includes(term));
+		(archetypeFilter === "all" || twin.archetype === archetypeFilter) &&
+		(twin.name.toLocaleLowerCase().includes(term) ||
+			Boolean(owner?.toLocaleLowerCase().includes(term)));
+	// the filter shows only once some persona has an archetype to filter by
+	const hasArchetypes = [
+		...(twins.data?.mine ?? []),
+		...(twins.data?.inactive ?? []),
+		...(twins.data?.shared ?? []),
+	].some((twin) => twin.archetype);
 	const matchesMine = (twin: DigitalTwin) =>
 		matches(twin, twin.ownerName || liveProfile?.name || profile.name);
 	const mine = twins.data?.mine.filter(matchesMine) ?? [];
 	const inactive = twins.data?.inactive.filter(matchesMine) ?? [];
 	const shared = twins.data?.shared.filter((twin) => matches(twin)) ?? [];
 	const visibleMine =
-		isExpanded || term ? mine : mine.slice(0, PREVIEW_COUNT);
+		isExpanded || isFiltering ? mine : mine.slice(0, PREVIEW_COUNT);
 	const resultCount = mine.length + inactive.length + shared.length;
 	return (
 		<CollaborationPage>
@@ -139,6 +155,32 @@ export function TwinHub() {
 										/>
 									</InputGroup>
 								)}
+							{hasArchetypes && (
+								<Select
+									value={archetypeFilter}
+									onValueChange={setArchetypeFilter}
+								>
+									<SelectTrigger
+										aria-label="Filter by archetype"
+										className="bg-card w-full sm:w-48 pointer-coarse:min-h-11"
+									>
+										<SelectValue />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectItem value="all">
+											All archetypes
+										</SelectItem>
+										{TWIN_ARCHETYPES.map((archetype) => (
+											<SelectItem
+												key={archetype.id}
+												value={archetype.id}
+											>
+												{archetype.label}
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
+							)}
 							{isBusy || creation === "full" ? (
 								<Button
 									disabled
@@ -180,7 +222,7 @@ export function TwinHub() {
 						<PersonaCard
 							twinIds={twins.data.mine.map((twin) => twin.id)}
 						/>
-						{(!term || mine.length > 0) && (
+						{(!isFiltering || mine.length > 0) && (
 							<section
 								aria-labelledby={mineId}
 								className="flex flex-col gap-3"
@@ -205,31 +247,34 @@ export function TwinHub() {
 													max: personaMaxActive,
 												})}
 									</Badge>
-									{!term && mine.length > PREVIEW_COUNT && (
-										<Button
-											type="button"
-											size="sm"
-											variant="ghost"
-											className="ms-auto pointer-coarse:min-h-11"
-											aria-expanded={isExpanded}
-											aria-controls={`${mineId}-cards`}
-											onClick={() =>
-												setExpanded((value) => !value)
-											}
-										>
-											{isExpanded ? (
-												<>
-													Show fewer{" "}
-													<ArrowUp aria-hidden="true" />
-												</>
-											) : (
-												<>
-													View all {mine.length}{" "}
-													<ArrowRight aria-hidden="true" />
-												</>
-											)}
-										</Button>
-									)}
+									{!isFiltering &&
+										mine.length > PREVIEW_COUNT && (
+											<Button
+												type="button"
+												size="sm"
+												variant="ghost"
+												className="ms-auto pointer-coarse:min-h-11"
+												aria-expanded={isExpanded}
+												aria-controls={`${mineId}-cards`}
+												onClick={() =>
+													setExpanded(
+														(value) => !value,
+													)
+												}
+											>
+												{isExpanded ? (
+													<>
+														Show fewer{" "}
+														<ArrowUp aria-hidden="true" />
+													</>
+												) : (
+													<>
+														View all {mine.length}{" "}
+														<ArrowRight aria-hidden="true" />
+													</>
+												)}
+											</Button>
+										)}
 								</div>
 								{mine.length > 0 && (
 									<P className="text-muted-foreground -mt-2 text-sm">
@@ -317,7 +362,7 @@ export function TwinHub() {
 								</ul>
 							</section>
 						)}
-						{(!term || shared.length > 0) && (
+						{(!isFiltering || shared.length > 0) && (
 							<section
 								aria-labelledby={sharedId}
 								className="flex flex-col gap-2"
@@ -363,6 +408,13 @@ export function TwinHub() {
 																New
 															</Badge>
 														)}
+														{twin.archetype && (
+															<TwinArchetypeBadge
+																archetype={
+																	twin.archetype
+																}
+															/>
+														)}
 													</div>
 													{twin.ownerName && (
 														<P className="text-muted-foreground text-sm wrap-anywhere">
@@ -397,13 +449,14 @@ export function TwinHub() {
 								)}
 							</section>
 						)}
-						{term && resultCount === 0 && (
+						{isFiltering && resultCount === 0 && (
 							<div className="flex flex-col items-start gap-2">
 								<H2 className="text-lg">
 									No matching personas
 								</H2>
 								<P className="text-muted-foreground text-sm">
-									Try a different persona or owner name.
+									Try a different persona, owner name or
+									archetype.
 								</P>
 								<Button
 									type="button"
@@ -411,15 +464,18 @@ export function TwinHub() {
 									size="sm"
 									onClick={() => {
 										setQuery("");
+										setArchetypeFilter("all");
 										searchRef.current?.focus();
 									}}
 								>
-									Clear search
+									Clear search and filter
 								</Button>
 							</div>
 						)}
 						<output className="sr-only">
-							{term ? `${resultCount} matching personas` : ""}
+							{isFiltering
+								? `${resultCount} matching personas`
+								: ""}
 						</output>
 					</div>
 				) : twins.error ? (
