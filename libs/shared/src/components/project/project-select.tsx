@@ -1,6 +1,7 @@
 import { CheckIcon, ChevronDown } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "@semoss/i18n";
 import { useSessionIteratorPixel } from "@semoss/sdk/react";
 import {
 	Button,
@@ -45,6 +46,8 @@ export interface ProjectSelectProps {
 	projectTypes?: Project["project_type"][];
 	/** Additional metadata filters for the project query. */
 	metaFilters?: unknown[];
+	/** Set to false to hide projects tagged SYSTEM. Defaults to true. */
+	showSystemProjects?: boolean;
 	/**
 	 * Lists every project through the admin read, for an admin in admin mode.
 	 * Outside it the list is the projects the user can see.
@@ -108,6 +111,7 @@ export const ProjectSelect = ({
 	onChange,
 	projectTypes,
 	metaFilters,
+	showSystemProjects = true,
 	admin = false,
 	isOwnedOnly = false,
 	popoverContentProps = {},
@@ -117,6 +121,7 @@ export const ProjectSelect = ({
 	noneOption,
 	selectedIds,
 }: ProjectSelectProps) => {
+	const { t } = useTranslation("mcp");
 	const [open, setOpen] = useState(false);
 	const [search, setSearch] = useState("");
 	const debouncedSearch = useDebouncedValue(search);
@@ -143,12 +148,20 @@ export const ProjectSelect = ({
 					}limit=[${limit}], offset=[${offset}]);`
 				: "",
 		(response) => (response.length === 0 ? -1 : Infinity),
-		(response) => response,
+		(response) =>
+			showSystemProjects
+				? response
+				: response.filter(({ tag }) =>
+						Array.isArray(tag)
+							? !tag.includes("SYSTEM")
+							: tag !== "SYSTEM",
+					),
 		{ limit: 15 },
 		[
 			open,
 			admin,
 			isOwnedOnly,
+			showSystemProjects,
 			debouncedSearch,
 			JSON.stringify(projectTypes),
 			JSON.stringify(metaFilters),
@@ -163,7 +176,11 @@ export const ProjectSelect = ({
 		nextRef.current();
 	}, []);
 	const { setScroll } = useInfiniteScroll({
-		disabled: getProjects.isLoading || !getProjects.hasMore || !open,
+		disabled:
+			getProjects.isLoading ||
+			getProjects.isError ||
+			!getProjects.hasMore ||
+			!open,
 		onNext: handleNext,
 	});
 	const listRef = useCallback(
@@ -219,16 +236,33 @@ export const ProjectSelect = ({
 						onValueChange={setSearch}
 					/>
 					<CommandList ref={listRef}>
-						<CommandEmpty>
-							{getProjects.isLoading &&
-							getProjects.data.length === 0 ? (
-								<div className="flex items-center justify-center py-4">
-									<Spinner />
-								</div>
-							) : (
-								"Not Found"
-							)}
-						</CommandEmpty>
+						{getProjects.isError ? (
+							<div
+								role="alert"
+								className="flex items-center justify-between gap-2 p-2 text-sm"
+							>
+								{t("selector.loadError")}
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									onClick={getProjects.reset}
+								>
+									{t("selector.retry")}
+								</Button>
+							</div>
+						) : (
+							<CommandEmpty>
+								{getProjects.isLoading &&
+								getProjects.data.length === 0 ? (
+									<div className="flex items-center justify-center py-4">
+										<Spinner />
+									</div>
+								) : (
+									"Not Found"
+								)}
+							</CommandEmpty>
+						)}
 						<CommandGroup>
 							{noneOption && !debouncedSearch ? (
 								<CommandItem

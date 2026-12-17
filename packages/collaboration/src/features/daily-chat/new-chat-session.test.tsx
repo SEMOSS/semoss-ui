@@ -15,7 +15,10 @@ import {
 	type WorkUpdatesStatus,
 } from "@/features/collaboration/live/work-updates.context";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
-import type { MainTwin } from "@/features/collaboration/state/collaboration.types";
+import type {
+	MainTwin,
+	Settings,
+} from "@/features/collaboration/state/collaboration.types";
 import { CollaborationSessionProvider } from "@/features/collaboration/state/collaboration-session.context";
 import { FOCUS_ASK_BOX } from "@/features/digital-twin/use-main-twin";
 import { linkRoomTopic } from "@/features/rooms/api/room-topics";
@@ -266,7 +269,7 @@ function setup(
 	pathname = "/",
 	updates: WorkUpdatesStatus | null = null,
 	mainTwin?: MainTwin,
-	webSearchEnabled = false,
+	settings: Partial<Settings> = {},
 ) {
 	const router = createMemoryRouter(
 		[
@@ -302,7 +305,7 @@ function setup(
 		},
 	);
 	const state = createInitialCollaborationState();
-	state.settings.webSearchEnabled = webSearchEnabled;
+	state.settings = { ...state.settings, ...settings };
 	render(
 		<CollaborationSessionProvider initialState={{ ...state, mainTwin }}>
 			<WorkUpdatesContext.Provider value={updates}>
@@ -1220,15 +1223,36 @@ it("puts the focus in the ask box only when the page was opened to ask", async (
 	await waitFor(() => expect(screen.getByRole("textbox")).toHaveFocus());
 });
 
-it("shows the personal twin's default web search as locked and saves no room copy", async () => {
+it("locks the personal twin's app and web search defaults and saves only room tools", async () => {
 	const user = userEvent.setup();
-	setup(undefined, "", "/today", null, ROBIN, true);
+	const app = { id: "jira", name: "Jira", type: "PROJECT" } as const;
+	const local = {
+		id: "room-app",
+		name: "Room app",
+		type: "PROJECT",
+	} as const;
+	setup(undefined, "", "/today", null, ROBIN, {
+		webSearchEnabled: true,
+		digitalTwinMcpApps: [app],
+	});
+	act(() =>
+		sessions[0].update({
+			settings: {
+				...sessions[0].getSnapshot().settings,
+				mcp: [app, local],
+			},
+		}),
+	);
 	await user.click(
 		screen.getByRole("button", { name: "Open composer actions" }),
 	);
 	await user.click(screen.getByRole("menuitem", { name: "Settings" }));
 	expect(await screen.findByText("Web Search MCP")).toBeVisible();
-	expect(screen.getByText("From agent")).toBeVisible();
+	expect(screen.getByText("Jira")).toBeVisible();
+	expect(screen.getAllByText("From agent")).toHaveLength(2);
+	expect(
+		screen.queryByRole("button", { name: "Remove Jira" }),
+	).not.toBeInTheDocument();
 	expect(
 		screen.queryByRole("button", { name: "Remove Web Search MCP" }),
 	).not.toBeInTheDocument();
@@ -1236,7 +1260,7 @@ it("shows the personal twin's default web search as locked and saves no room cop
 	await waitFor(() =>
 		expect(sessions[0].saveSettings).toHaveBeenCalledWith(
 			expect.any(String),
-			expect.objectContaining({ mcp: [] }),
+			expect.objectContaining({ mcp: [local] }),
 		),
 	);
 });

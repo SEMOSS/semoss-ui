@@ -106,10 +106,41 @@ describe("useChatAgent", () => {
 		renderHook(() => useChatAgent(input), withSession(state)).result
 			.current;
 
-	it("inherits web search once in personal chats when the deployment enables it", () => {
+	it("inherits each app once in personal chats independently of web search", () => {
+		const app = { id: "jira", name: "Jira", type: "PROJECT" } as const;
 		const enabled = {
 			...ROBIN,
-			settings: { ...ROBIN.settings, webSearchEnabled: true },
+			settings: { ...ROBIN.settings, digitalTwinMcpApps: [app, app] },
+		};
+		expect(chat({ agentId: "" }, enabled).inheritedMcp).toEqual([app]);
+		const saved = { ...app, name: "Agent's Jira" };
+		const agent = { name: "Collaboration Agent", mcp: [saved] };
+		expect(chat({ agentId: SEEDED, agent }, enabled).inheritedMcp).toEqual([
+			saved,
+		]);
+		expect(
+			chat(
+				{
+					agentId: SEEDED,
+					options: {
+						collaboration_routine: true,
+						collaboration_routine_handed_over: true,
+					},
+				},
+				enabled,
+			).inheritedMcp,
+		).toEqual([app]);
+	});
+
+	it("keeps personal chat tools off other agents, delegated tasks and unattended runs", () => {
+		const app = { id: "jira", name: "Jira", type: "PROJECT" } as const;
+		const enabled = {
+			...ROBIN,
+			settings: {
+				...ROBIN.settings,
+				webSearchEnabled: true,
+				digitalTwinMcpApps: [app],
+			},
 		};
 		const existing = {
 			id: "pixabay",
@@ -124,12 +155,16 @@ describe("useChatAgent", () => {
 		const agent = { name: "Collaboration Agent", mcp: [existing] };
 		const input = { agentId: SEEDED, agent };
 		expect(chat(input).inheritedMcp).toEqual([existing]);
-		expect(chat(input, enabled).inheritedMcp).toEqual([existing, search]);
+		expect(chat(input, enabled).inheritedMcp).toEqual([
+			existing,
+			search,
+			app,
+		]);
 		expect(agent.mcp).toEqual([existing]);
 		expect(
 			chat({ ...input, agent: { ...agent, mcp: [search] } }, enabled)
 				.inheritedMcp,
-		).toEqual([search]);
+		).toEqual([search, app]);
 
 		for (const overrides of [
 			{ agentId: "another-agent" },

@@ -83,25 +83,25 @@ export function useChatAgent({
 		delegation != null &&
 		(typeof delegation !== "string" || delegation.trim() !== "");
 	const isMainTwin = isSeeded && !isOwnPage && !isDelegation;
-	const webSearchEnabled =
-		useOptionalCollaborationSession()?.state.settings.webSearchEnabled ===
-		true;
+	const { webSearchEnabled, digitalTwinMcpApps } =
+		useOptionalCollaborationSession()?.state.settings ?? {};
 	const isUnattended =
 		options?.collaboration_routine === true &&
 		options.collaboration_routine_handed_over !== true;
-	const inheritsWebSearch =
-		isMainTwin &&
-		webSearchEnabled &&
-		!isUnattended &&
-		options?.subagent_parent_room_id == null;
+	const inheritsTwinTools =
+		isMainTwin && !isUnattended && options?.subagent_parent_room_id == null;
 	// A new list resets the open room settings form. Keep it stable across chat updates.
 	const inheritedMcp = useMemo(() => {
 		const tools = agent?.mcp ?? [];
-		return inheritsWebSearch &&
-			!tools.some(({ id }) => id === WEB_SEARCH_MCP.id)
-			? [...tools, WEB_SEARCH_MCP]
-			: tools;
-	}, [agent?.mcp, inheritsWebSearch]);
+		if (!inheritsTwinTools) return tools;
+		const inherited = new Map(tools.map((tool) => [tool.id, tool]));
+		if (webSearchEnabled && !inherited.has(WEB_SEARCH_MCP.id))
+			inherited.set(WEB_SEARCH_MCP.id, WEB_SEARCH_MCP);
+		for (const app of digitalTwinMcpApps ?? []) {
+			if (!inherited.has(app.id)) inherited.set(app.id, app);
+		}
+		return [...inherited.values()];
+	}, [agent?.mcp, inheritsTwinTools, webSearchEnabled, digitalTwinMcpApps]);
 	if (isMainTwin)
 		return {
 			name: twin.name,
