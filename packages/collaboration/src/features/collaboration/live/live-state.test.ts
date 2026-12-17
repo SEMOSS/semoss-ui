@@ -121,18 +121,65 @@ it("loads only 4 lightweight calls when brainEnabled is false", async () => {
 	expect(state.reviews).toEqual([]);
 });
 
+async function loadWithSettings(settings: Record<string, unknown>) {
+	const run = vi.fn(async (statement: string) => ({
+		pixelReturn: (statement === "BrainGetSettings();"
+			? [settings]
+			: statement.startsWith("BrainGetTopic")
+				? []
+				: [{}, ...Array.from({ length: 12 }, () => ({ items: [] }))]
+		).map((output) => ({ output, operationType: [] })),
+	}));
+	return loadLiveState({ run } as unknown as InsightActions);
+}
+
+it.each([
+	[{}, false],
+	[{ webSearchEnabled: false }, false],
+	[{ webSearchEnabled: "true" }, false],
+	[{ webSearchEnabled: true }, true],
+] as const)(
+	"only enables web search for an explicit true from BrainGetSettings (%j)",
+	async (settings, expected) => {
+		const state = await loadWithSettings(settings);
+		expect(state.settings.webSearchEnabled).toBe(expected);
+	},
+);
+
+it.each([
+	[{}, 5],
+	[{ personaMaxActive: 2 }, 2],
+	[{ personaMaxActive: -1 }, -1],
+	[{ personaMaxActive: -2 }, 5],
+	[{ personaMaxActive: 0 }, 5],
+	[{ personaMaxActive: 2.5 }, 5],
+	[{ personaMaxActive: "-1" }, 5],
+] as const)(
+	"respects the active persona limit from BrainGetSettings (%j)",
+	async (settings, expected) => {
+		const state = await loadWithSettings(settings);
+		expect(state.settings.personaMaxActive).toBe(expected);
+	},
+);
+
+it("reads only valid Digital Twin app MCPs and defaults to none on older servers", async () => {
+	const app = { id: "jira", name: "Jira", type: "PROJECT" };
+	const { settings } = await loadWithSettings({
+		digitalTwinMcpApps: [
+			null,
+			{ ...app, type: "DATABASE" },
+			{ ...app, id: " " },
+			app,
+			{ ...app, name: null },
+		],
+	});
+	expect(settings.digitalTwinMcpApps).toEqual([app]);
+	expect((await loadWithSettings({})).settings.digitalTwinMcpApps).toEqual(
+		[],
+	);
+});
+
 it("maps the person's own Digital Twin from the settings, with the seeded agent's id and a picture address built once", async () => {
-	const load = async (settings: Record<string, unknown>) => {
-		const run = vi.fn(async (statement: string) => ({
-			pixelReturn: (statement === "BrainGetSettings();"
-				? [settings]
-				: statement.startsWith("BrainGetTopic")
-					? []
-					: [{}, ...Array.from({ length: 12 }, () => ({ items: [] }))]
-			).map((output) => ({ output, operationType: [] })),
-		}));
-		return loadLiveState({ run } as unknown as InsightActions);
-	};
 	const assistantAgent = {
 		id: "collaboration-agent",
 		name: "Collaboration Agent",
@@ -141,7 +188,7 @@ it("maps the person's own Digital Twin from the settings, with the seeded agent'
 	// a name only: the person's Microsoft photo stands in, so no picture is held
 	expect(
 		(
-			await load({
+			await loadWithSettings({
 				assistantAgent,
 				mainTwin: { name: "Robin's Digital Twin" },
 			})
@@ -154,7 +201,7 @@ it("maps the person's own Digital Twin from the settings, with the seeded agent'
 	// a chosen picture arrives bare and is held as an address
 	expect(
 		(
-			await load({
+			await loadWithSettings({
 				assistantAgent,
 				mainTwin: { name: "Rob", image: "AAAA" },
 			})
@@ -165,9 +212,13 @@ it("maps the person's own Digital Twin from the settings, with the seeded agent'
 		agentId: "collaboration-agent",
 	});
 	// an older server sends none, and the state holds none
-	expect((await load({ assistantAgent })).mainTwin).toBeUndefined();
+	expect(
+		(await loadWithSettings({ assistantAgent })).mainTwin,
+	).toBeUndefined();
 	// no seeded agent to name: the twin is still held, for its name and picture
-	expect((await load({ mainTwin: { name: "Rob" } })).mainTwin).toEqual({
+	expect(
+		(await loadWithSettings({ mainTwin: { name: "Rob" } })).mainTwin,
+	).toEqual({
 		name: "Rob",
 		avatar: "",
 		agentId: "",
@@ -478,4 +529,21 @@ describe("mapStyle", () => {
 			pending: null,
 		});
 	});
+});
+
+it("exposes the studio only when supported and keeps the saved gallery flag beside the thumbnail", async () => {
+	const { settings, mainTwin } = await loadWithSettings({
+		twinStudio: true,
+		avatarGeneration: true,
+		mainTwin: { name: "Rob", image: "THUMB", hasStudio: true },
+	});
+	expect(settings.twinStudio).toBe(true);
+	expect(mainTwin).toMatchObject({
+		hasStudio: true,
+		avatar: "data:image/png;base64,THUMB",
+	});
+	expect(
+		(await loadWithSettings({ avatarGeneration: true })).settings
+			.twinStudio,
+	).toBe(false);
 });

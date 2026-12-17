@@ -1,9 +1,13 @@
 import { Env } from "../env";
 import type {
+	AgentRunDelivery,
 	AgentRunItemEvent,
+	AgentRunQueue,
 	AgentRunSnapshot,
 	AgentRunStatusValue,
+	AgentRunSteer,
 	AgentToolDecision,
+	QueuedAgentRun,
 	SubagentRunSummary,
 } from "../types";
 import { post } from "../utility";
@@ -45,6 +49,11 @@ import { runPixel } from "./base";
  * model. The semoss harness reads `userText`: what the user typed when
  * `command` wraps it in extra context; it names the room and is what the
  * message shows.
+ * @param params.delivery - For a message sent while a run already works in
+ * the room: `steer` lets that run read it at its next step, `after` runs it
+ * as the next turn. Either way the message is a run that waits, listed by
+ * {@link getQueuedAgentRuns} until it is read, starts or is removed. Left
+ * out, the run queues as it always did and is not listed.
  * @param insightId - Insight to run the pixel against.
  * @returns The submitted run's id, room id, and initial status (always
  * "SUBMITTED") — not a full snapshot.
@@ -64,6 +73,7 @@ export const runAgent = async (
 		subdir?: string;
 		paramValues?: Record<string, unknown>;
 		agentParams?: Record<string, unknown>;
+		delivery?: AgentRunDelivery;
 	},
 	insightId?: string,
 ): Promise<{ runId: string; roomId: string; status: AgentRunStatusValue }> => {
@@ -80,6 +90,7 @@ export const runAgent = async (
 		space,
 		subdir,
 		agentParams,
+		delivery,
 	} = params;
 	const paramValues =
 		subdir !== undefined
@@ -107,6 +118,7 @@ export const runAgent = async (
 		agentParams && Object.keys(agentParams).length > 0
 			? `agentParams=[${JSON.stringify(agentParams)}]`
 			: null,
+		delivery ? `delivery=${JSON.stringify([delivery])}` : null,
 		"wait=false",
 	].filter((clause): clause is string => clause !== null);
 
@@ -225,6 +237,157 @@ export const stopAgentRun = async (
 	// Same normalization as getAgentRun — the backend omits pendingActions
 	// unless the run is INPUT_REQUIRED.
 	return { ...output, pendingActions: output.pendingActions ?? [] };
+};
+
+/** A value as a string, or null when it is not a non-empty string. */
+const readString = (value: unknown): string | null =>
+	typeof value === "string" && value !== "" ? value : null;
+
+/** A value as a plain record, or null when it is not one. */
+const readRecord = (value: unknown): Record<string, unknown> | null =>
+	typeof value === "object" && value !== null && !Array.isArray(value)
+		? (value as Record<string, unknown>)
+		: null;
+
+/**
+ * Read the room's working run and the caller's waiting messages
+ * (GetQueuedAgentRuns): the messages sent with a `delivery` while a run
+ * worked that have not started, oldest first. A room that is not the
+ * caller's has neither. Entries the backend sends without a run id are left
+ * out. Prefer {@link AgentQueueStore}, which keeps this read current.
+ *
+ * @param roomId - The room.
+ * @param insightId - Insight to run the pixel against.
+ * @returns The working run, or null, and the waiting messages.
+ */
+export const getQueuedAgentRuns = async (
+	roomId: string,
+	insightId?: string,
+): Promise<AgentRunQueue> => {
+	if (!roomId) {
+		throw new Error("Missing roomId");
+	}
+
+	const response = await runPixel<[unknown]>(
+		`GetQueuedAgentRuns(roomId=${JSON.stringify([roomId])});`,
+		insightId,
+	);
+
+	if (response.errors.length > 0) {
+		throw new Error(response.errors.join(""));
+	}
+
+	const output = readRecord(response.pixelReturn[0].output) ?? {};
+	const active = readRecord(output.activeRun);
+	const activeRunId = readString(active?.runId);
+	const waiting: QueuedAgentRun[] = [];
+	for (const entry of Array.isArray(output.waiting) ? output.waiting : []) {
+		const message = readRecord(entry);
+		const runId = readString(message?.runId);
+		if (!message || !runId) {
+			continue;
+		}
+		waiting.push({
+			runId: runId,
+			delivery: message.delivery === "after" ? "after" : "steer",
+			input: readString(message.input) ?? "",
+			userContentFormat:
+				readString(message.userContentFormat) ?? undefined,
+			hasAttachments: message.hasAttachments === true,
+			dateCreated: readString(message.dateCreated),
+			state: message.state === "STALLED" ? "STALLED" : "WAITING",
+		});
+	}
+
+	return {
+		roomId: roomId,
+		activeRun:
+			active && activeRunId
+				? {
+						runId: activeRunId,
+						status: (readString(active.status) ??
+							"RUNNING") as AgentRunStatusValue,
+						steerable: active.steerable === true,
+					}
+				: null,
+		waiting: waiting,
+	};
+};
+
+/**
+ * Remove one of the caller's waiting messages so it never runs
+ * (RemoveQueuedAgentRun). The backend removes it only while it still waits:
+ * when it started as a run, or the working run read it, first, nothing is
+ * removed and the answer says what became of it.
+ *
+ * @param runId - The run id `runAgent` returned for the message.
+ * @param insightId - Insight to run the pixel against.
+ * @returns `removed`, and the message's `status` and `queueState` after the
+ * call: `CANCELLED` with `REMOVED` when it was removed, `COMPLETED` with
+ * `READ` when the working run had read it, another status when it started.
+ */
+export const removeQueuedAgentRun = async (
+	runId: string,
+	insightId?: string,
+): Promise<{
+	runId: string;
+	removed: boolean;
+	status?: AgentRunStatusValue;
+	queueState?: AgentRunSnapshot["queueState"];
+}> => {
+	if (!runId) {
+		throw new Error("Missing runId");
+	}
+
+	const response = await runPixel<[unknown]>(
+		`RemoveQueuedAgentRun(runId=${JSON.stringify([runId])});`,
+		insightId,
+	);
+
+	if (response.errors.length > 0) {
+		throw new Error(response.errors.join(""));
+	}
+
+	const output = readRecord(response.pixelReturn[0].output) ?? {};
+	return {
+		runId: runId,
+		removed: output.removed === true,
+		status: (readString(output.status) ?? undefined) as
+			| AgentRunStatusValue
+			| undefined,
+		queueState: (readString(output.queueState) ??
+			undefined) as AgentRunSnapshot["queueState"],
+	};
+};
+
+/**
+ * The messages a run read as it worked, from a saved room message's
+ * ornaments: the tool-results message they were read with keeps them under
+ * `agentSteers`. A screen shows each as the person's own message at that
+ * point of the conversation.
+ *
+ * @param ornaments - A room message's `ornaments`, in any shape.
+ * @returns The messages, oldest first; empty when the message holds none.
+ */
+export const readAgentSteers = (ornaments: unknown): AgentRunSteer[] => {
+	const entries = readRecord(ornaments)?.agentSteers;
+	const steers: AgentRunSteer[] = [];
+	for (const entry of Array.isArray(entries) ? entries : []) {
+		const steer = readRecord(entry);
+		const runId = readString(steer?.runId);
+		const text = readString(steer?.text);
+		if (!steer || !runId || !text) {
+			continue;
+		}
+		steers.push({
+			runId: runId,
+			text: text,
+			userContentFormat: readString(steer.userContentFormat) ?? undefined,
+			dateCreated: readString(steer.dateCreated) ?? undefined,
+			readAt: readString(steer.readAt) ?? undefined,
+		});
+	}
+	return steers;
 };
 
 /**

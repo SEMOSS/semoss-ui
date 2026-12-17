@@ -104,7 +104,6 @@ function setup(overrides: Partial<EmailContext> = {}, messageId?: string) {
 		replyToSource: vi.fn(),
 		openDraft: vi.fn(),
 		openItem: vi.fn(),
-		requestSend: vi.fn(),
 		...overrides,
 	};
 	const store = createWorkbenchStore({

@@ -168,5 +168,74 @@
 			"newest": "Newest",
 			"edited": "Recently Edited"
 		}
+	},
+	"routineSchedule": {
+		"saveWhileOff": "You can still save the schedule while this routine is off.",
+		"pauseToEdit": "Pause this routine to save schedule changes while setup is incomplete."
+	},
+	"executiveEmail": {
+		"title": "Executive Email Assistant",
+		"description": "Reviews the last 24 hours of Outlook mail and checks Sent Items. It drafts replies in your style only for messages that still need your response.",
+		"enable": "Enable Executive Email Assistant",
+		"hint": "Changes save automatically. Replies stay in Outlook Drafts with the original thread. Nothing is sent.",
+		"unavailable": "Connect your inbox and check service availability before enabling this routine.",
+		"report": "Latest Report",
+		"empty": "Your first report will appear here",
+		"scheduled": "After each run, see which messages needed a reply, which drafts were saved and which messages were skipped.",
+		"disabled": "Choose a schedule and enable the assistant to start reviewing your inbox.",
+		"running": "Reviewing your inbox and preparing reply drafts.",
+		"failed": "The inbox review could not be completed"
+	},
+	"personaStatus": {
+		"activeOnly": "{{active}} active",
+		"limit_one": "You can have up to {{max}} active persona. Deactivate it in its settings before creating or reactivating another.",
+		"storageUsed": "{{used}} used",
+		"storageOf": "{{used}} of {{max}} used",
+		"storageFull": "{{used}} of {{max}} used. Remove files to add more.",
+		"create": "Create a Persona",
+		"finish": "Finish Setup",
+		"active": "{{active}} of {{max}} active",
+		"limit": "You can have up to {{max}} active personas. Deactivate one in its settings before creating or reactivating another.",
+		"inactive": "Inactive Personas",
+		"reactivate": "Reactivate",
+		"reactivating": "Reactivating...",
+		"reactivated": "{{name}} is active again.",
+		"reactivateError": "This persona could not be reactivated.",
+		"deactivatePersona": "Deactivate Persona",
+		"confirm": "Deactivate {{name}}?",
+		"description": "No one can chat with this persona while it’s inactive. Its files, profile and sharing settings are saved. You can reactivate it from the Personas page.",
+		"deactivate": "Deactivate",
+		"deactivating": "Deactivating...",
+		"deactivated": "Persona deactivated.",
+		"deactivateError": "This persona could not be deactivated."
+	},
+	"personaFiles": {
+		"confirm": "Delete File From {{persona}}?",
+		"description": "This removes the copy for everyone who uses this persona. The original file stays where it is.",
+		"deleting": "Deleting…",
+		"deleted": "Deleted “{{name}}” from this persona.",
+		"failed": "Couldn’t delete this file. Please try again."
+	},
+	"personaTeams": {
+		"addTitle": "Add {{files}} to This Persona?",
+		"chooseTitle": "Choose {{files}} for the New Persona?",
+		"adding": "Adding Files",
+		"choosing": "Choosing Files",
+		"added": "Added {{files}} to this persona.",
+		"chose": "Chose {{files}} for the new persona. They are added when the new persona is created.",
+		"failed": "Could not save {{files}}.",
+		"skipped": "Skipped {{files}} already in this persona.",
+		"skippedChosen": "Skipped {{files}} you already chose.",
+		"add": "Add",
+		"choose": "Choose",
+		"keepOpen": "Keep this page open until the files finish copying.",
+		"copyingFrom": "Copying files from “{{location}}”. Keep this page open."
+	},
+	"personaSearch": {
+		"description": "Describe what this persona should know. Search Outlook, Teams chats, OneDrive and Teams files, then choose which results to add.",
+		"signIn": "Sign in to Microsoft 365 to search your selected sources.",
+		"searching": "Searching your {{source}}",
+		"messageFrom": "Message from",
+		"lastChangedBy": "Last changed by"
 	}
 }

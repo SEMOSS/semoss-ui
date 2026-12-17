@@ -25,6 +25,7 @@ libs/i18n/src/
         ├── shared/
         ├── client/
         ├── playground/
+        ├── collaboration/
         ├── terminal/
         └── connectors/
 ```
@@ -33,6 +34,9 @@ The core namespaces (`common`, `validation`, and `notifications`) are available 
 Package-owned namespaces live under their owner directory; `shared/` contains namespaces used by
 more than one app. The supported languages are `en`, `es`, `fr`, `nl`, `ar`, `hi`, and `ja`;
 English is the fallback and Arabic is right-to-left.
+
+Collaboration uses the playground resource map and loads its own `twinStudio` namespace on demand.
+The client loads `adminTheme` on demand for the admin theme editor.
 
 ## Initialize an app
 

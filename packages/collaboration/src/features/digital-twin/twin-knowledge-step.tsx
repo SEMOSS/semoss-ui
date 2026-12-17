@@ -61,8 +61,8 @@ interface TwinKnowledgeStepProps {
  * of what was picked. There is no twin yet to copy into, so each pick only
  * waits in the page's files for the create that copies it, marked in the list
  * it was picked from until it is taken back out. After an email, its
- * attachments can be chosen in one go. The Outlook list can be chosen whole
- * with Select All, after a go-ahead.
+ * attachments can be chosen in one go. Select All previews Outlook
+ * conversations or Teams files before choosing them.
  */
 export function TwinKnowledgeStep({
 	items,
@@ -76,7 +76,7 @@ export function TwinKnowledgeStep({
 	const [status, setStatus] = useState("");
 	// the emails chosen here, whose attachments can be chosen too
 	const attachments = useTwinMailAttachments();
-	// a whole Outlook folder chosen at once, after a go-ahead
+	// A batch is staged here until the persona is created.
 	const folderAdd = useTwinFolderAdd({ isNew: true });
 
 	const handleAdd = (source: TwinSource): void => {
@@ -137,10 +137,13 @@ export function TwinKnowledgeStep({
 			title: "Add from",
 			places: [
 				TWIN_FINDER,
-				...Object.entries(TWIN_SOURCES).map(([id, source]) => ({
-					id,
-					...source,
-				})),
+				...Object.entries(TWIN_SOURCES).map(
+					([id, { label, icon }]) => ({
+						id,
+						label,
+						icon,
+					}),
+				),
 				{ id: "upload", label: UPLOAD.label, icon: Upload },
 			],
 		},

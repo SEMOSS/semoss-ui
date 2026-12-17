@@ -1,4 +1,27 @@
 {
+	"responseShare": {
+		"selfRecipient": "{{name}}（自分）",
+		"peopleGroup": "ユーザー",
+		"recentChats": "最近の Teams チャット",
+		"matchingChats": "一致する Teams チャット",
+		"searchDestinations": "ユーザーまたはチャットを検索",
+		"directoryLoading": "Microsoft 365 ディレクトリを検索中…",
+		"directoryUnavailable": "Microsoft 365 ディレクトリを利用できません。",
+		"searchEmpty": "一致する宛先はありません。",
+		"messageYourself": "自分にメッセージを送る",
+		"people": "Microsoft 365 の連絡先",
+		"peopleSearch": "名前またはメール アドレスで検索",
+		"peopleLoading": "Microsoft 365 の連絡先を読み込み中…",
+		"peopleUnavailable": "Microsoft 365 の連絡先を読み込めませんでした。",
+		"peopleEmpty": "Microsoft 365 のアクティビティに一致する連絡先はありません。",
+		"email": "メール",
+		"teams": "Teams",
+		"teamsTitle": "新しい Teams メッセージ",
+		"to": "宛先",
+		"removeRecipient": "{{name}} を削除",
+		"sent": "Teams メッセージを送信しました。",
+		"sendError": "配信を確認できませんでした。再送信する前に Teams を確認してください。"
+	},
 	"welcome": "{{name}}さん、ようこそ",
 	"suggestions": {
 		"title": "次のメッセージの提案"

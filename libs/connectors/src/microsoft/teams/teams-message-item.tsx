@@ -42,8 +42,6 @@ export const TeamsMessageItem = ({
 	isMatch = false,
 }: TeamsMessageItemProps) => {
 	const { t, i18n } = useTranslation("connectors");
-	const files = message.attachments.filter((attachment) => attachment.isFile);
-
 	const author = message.fromName ?? t("teams.someone");
 
 	return (
@@ -68,6 +66,33 @@ export const TeamsMessageItem = ({
 					{formatFullDate(message.createdDateTime, i18n.language)}
 				</span>
 			</div>
+			<TeamsMessageBody
+				message={message}
+				saver={saver}
+				serviceName={serviceName}
+				getAttachmentRequest={getAttachmentRequest}
+			/>
+		</article>
+	);
+};
+
+/** Props for {@link TeamsMessageBody}. */
+type TeamsMessageBodyProps = Pick<
+	TeamsMessageItemProps,
+	"message" | "saver" | "serviceName" | "getAttachmentRequest"
+>;
+
+/** What a Teams message says, and the files attached to it. */
+export const TeamsMessageBody = ({
+	message,
+	saver,
+	serviceName,
+	getAttachmentRequest,
+}: TeamsMessageBodyProps) => {
+	const { t } = useTranslation("connectors");
+	const files = message.attachments.filter((attachment) => attachment.isFile);
+	return (
+		<div className="flex min-w-0 flex-col gap-2">
 			{message.isDeleted ? (
 				<Muted>{t("teams.deleted")}</Muted>
 			) : (
@@ -127,6 +152,6 @@ export const TeamsMessageItem = ({
 					})}
 				</ul>
 			) : null}
-		</article>
+		</div>
 	);
 };

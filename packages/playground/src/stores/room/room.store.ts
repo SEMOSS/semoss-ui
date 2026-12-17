@@ -7,6 +7,7 @@ import {
 	getFilePanelType,
 	isFilePanelType,
 } from "@semoss/panels";
+import { AgentQueueStore, type AgentRunDelivery, runAgent } from "@semoss/sdk";
 import {
 	getPixelAsyncResult,
 	console as getPixelConsole,
@@ -32,8 +33,10 @@ import { CONNECTOR_SOURCES } from "@/features/connectors/sources/connector-sourc
 import { ContextItemsStore } from "@/features/conversation/context-items.store";
 import type { AbstractMessageStore } from "@/stores/message/abstract-message.store";
 import {
+	AGENT_HARNESS_TYPE,
 	reconnectAgentRun,
 	reconstructAllSubagents,
+	runAgentMessage,
 } from "@/stores/message/agent-harness";
 import { InputMessageStore } from "@/stores/message/input-message.store";
 import { ResponseMessageStore } from "@/stores/message/response-message.store";
@@ -75,6 +78,15 @@ const getStoredMcp = (mcp: MCPConfig[] = []): MCPConfig[] =>
  */
 const getStoredOptionsKey = (options: { mcp?: MCPConfig[] }): string =>
 	stringifyJsonWithSortedKeys({ ...options, mcp: getStoredMcp(options.mcp) });
+
+/** A file sent with a message, as it is in the room's insight. */
+interface MessageFile {
+	/** The file's name */
+	fileName: string;
+
+	/** Where the file is in the insight */
+	fileLocation: string;
+}
 
 /** An agent run the room is watching, as the room's Stop needs it. */
 export interface ActiveAgentRun {
@@ -287,6 +299,20 @@ export class RoomStore {
 	/** The files queued for the room's next message. */
 	readonly contextItems: ContextItemsStore;
 
+	/**
+	 * The messages sent while the room's agent worked that have not started
+	 * yet, and the run that holds the room. An SDK store with its own
+	 * subscription model: read it with `useStoreSelector`.
+	 */
+	readonly agentQueue = new AgentQueueStore();
+
+	/**
+	 * The files sent with each waiting message, by its run id. The waiting
+	 * list keeps only the words, so the turn shows them once the message
+	 * starts.
+	 */
+	private readonly queuedFiles = new Map<string, MessageFile[]>();
+
 	constructor(options: {
 		theme: ThemeMap["playground"];
 		roomId: string;
@@ -338,14 +364,40 @@ export class RoomStore {
 
 		// make it observable -- the dock is a zustand store with its own
 		// subscription model, and deep-observing it would be nonsense
-		makeAutoObservable<RoomStore, "activeAgentRun">(this, {
+		makeAutoObservable<RoomStore, "activeAgentRun" | "queuedFiles">(this, {
 			workbench: false,
 			chatTools: false,
 			connectors: false,
 			contextItems: false,
+			agentQueue: false,
+			queuedFiles: false,
 			sidebarSnapshot: observable.ref,
 			activeAgentRun: observable.ref,
 		});
+
+		this.agentQueue.setRoom(roomId, insightId);
+		// once a watched run ends, what waited for the agent is read again; a
+		// failed read shows on the waiting list
+		reaction(
+			() => this.activeAgentRun,
+			(agentRun) => {
+				if (!agentRun) {
+					void this.agentQueue.refresh().catch(() => undefined);
+				}
+			},
+		);
+		// a message that waited starts as a run of its own once the agent is
+		// free, and then shows as a turn: looked for on every change to the
+		// waiting list and whenever the room is free again
+		this.agentQueue.subscribe(() => this.watchStartedMessage());
+		reaction(
+			() => this._store.isLoading,
+			(isLoading) => {
+				if (!isLoading) {
+					this.watchStartedMessage();
+				}
+			},
+		);
 
 		this._watchSidebar();
 		// a viewer closes when its connector can no longer be shown
@@ -485,6 +537,14 @@ export class RoomStore {
 			(this.activeAgentRun !== null && !this.cancellingAgentRun) ||
 			(!this.cancellingTools && this.replyWithUnfinishedTools !== null)
 		);
+	}
+
+	/**
+	 * Whether the room is watching an agent run. A message sent now waits
+	 * for that run instead of starting a turn (see queueMessage).
+	 */
+	get hasActiveAgentRun() {
+		return this.activeAgentRun !== null;
 	}
 
 	/** A stop has been issued and it's still unwinding. */
@@ -766,6 +826,7 @@ export class RoomStore {
 			runInAction(() => {
 				this._store.insightId = response.insightId;
 			});
+			this.agentQueue.setRoom(this._store.roomId, response.insightId);
 			this._syncSidebarFileMode();
 
 			// the insight is bound to the room now, so the room's tool file can
@@ -1433,6 +1494,227 @@ export class RoomStore {
 	};
 
 	/**
+	 * A message the user sends, as the conversation shows it until the
+	 * backend names the message it saved.
+	 * @param prompt - user message
+	 * @param visible - whether the user's bubble renders
+	 */
+	private createInputMessage = (
+		prompt: string,
+		visible: boolean = true,
+	): InputMessageStore =>
+		new InputMessageStore(this, {
+			io: "INPUT",
+			type: "INPUT_TEXT",
+			messageId: "ASK_PLACEHOLDER_ID",
+			visible,
+			platform_generated: true,
+			modelId: this.model?.engine_id,
+			modelType: this.model?.engine_type,
+			dateCreated: new Date().toISOString(),
+			parts: [{ type: "TEXT", text: prompt, uiText: prompt }],
+			tokens: 0,
+			ornaments: {
+				modelName:
+					this.model.engine_display_name || this.model.engine_name,
+			},
+			pruneToolsAbove: false,
+		});
+
+	/**
+	 * Upload a message's files to the room's insight.
+	 * @param files - the files to upload
+	 * @returns where each file is in the insight
+	 */
+	private uploadMessageFiles = async (
+		files: File[],
+	): Promise<MessageFile[]> => {
+		if (files.length === 0) {
+			return [];
+		}
+
+		const response = await uploadInsight(this._store.insightId, "", files);
+
+		const uploaded = response.data;
+
+		// If files were sent but the server returned nothing, the files
+		// couldn't be read — most likely locked by another program (e.g.
+		// a .docx open in Word). Surface this as an UploadError so the
+		// caller can show a "file is in use" message instead of silently
+		// proceeding with no attachment.
+		if (uploaded.length === 0) {
+			const uploadError = new Error("File is in use");
+			uploadError.name = "UploadError";
+			throw uploadError;
+		}
+
+		return uploaded;
+	};
+
+	/**
+	 * Show a message's files on its bubble. Files outside the theme's list
+	 * stay in the room for tools and are left off. Must already be inside a
+	 * mobx action.
+	 * @param inputMessage - the message the files were sent with
+	 * @param files - the files, as they are in the insight
+	 */
+	private attachMessageFiles = (
+		inputMessage: InputMessageStore,
+		files: MessageFile[],
+	): void => {
+		files
+			.filter((file) => this.shouldAttachToModel(file.fileName))
+			.forEach((file) => {
+				inputMessage.parts.push({
+					type: "MEDIA",
+					mediaInfo: {
+						base64Data: "",
+						fileFormat: "",
+						fileName: file.fileName,
+						fileLocation: file.fileLocation,
+						mediaInputType: "FILE",
+						mimeType: "",
+					},
+				});
+			});
+	};
+
+	/**
+	 * Send a message while the room's agent works. The backend keeps it
+	 * waiting: sent as "steer", the working run reads it at its next step,
+	 * and it runs as the next turn when the run ends first; sent as "after",
+	 * it runs as the next turn. Until then it is listed in `agentQueue` and
+	 * no turn shows for it. The room's options are not saved: the working run
+	 * keeps the ones it started with.
+	 *
+	 * @param prompt - user message
+	 * @param files - files
+	 * @param delivery - how the working run takes the message
+	 * @throws when the backend did not take the message; nothing waits then
+	 */
+	queueMessage = async (
+		prompt: string,
+		files: File[],
+		delivery: AgentRunDelivery,
+	): Promise<void> => {
+		if (!this.model) {
+			throw new Error("Model is required");
+		}
+
+		if (!prompt) {
+			throw new Error("Prompt is required");
+		}
+
+		// files queued from the sidebar go with the message, as in askMessage
+		const queuedFiles = this.contextItems.take();
+
+		try {
+			let uploaded: MessageFile[];
+			try {
+				uploaded = await this.uploadMessageFiles(files);
+			} catch (e) {
+				// as in askMessage: the browser could not send the file, most
+				// likely because another program holds it
+				if (e instanceof TypeError) {
+					const uploadError = new Error("File is in use");
+					uploadError.name = "UploadError";
+					throw uploadError;
+				}
+				throw e;
+			}
+
+			const sent = [
+				...uploaded,
+				...queuedFiles.map((item) => ({
+					fileName: item.name,
+					fileLocation: item.path,
+				})),
+			].filter((file) => this.shouldAttachToModel(file.fileName));
+
+			const { runId } = await runAgent(
+				{
+					roomId: this._store.roomId,
+					command: prompt,
+					engine: this.model.engine_id,
+					harnessType: AGENT_HARNESS_TYPE,
+					agentId: this.options.workspace?.workspace_id,
+					media: sent.map((file) => file.fileLocation),
+					delivery: delivery,
+				},
+				this._store.insightId,
+			);
+
+			this.queuedFiles.set(runId, sent);
+			this.agentQueue.added({
+				runId: runId,
+				delivery: delivery,
+				input: prompt,
+				hasAttachments: sent.length > 0,
+				dateCreated: null,
+				state: "WAITING",
+			});
+		} catch (e) {
+			// the queued files were not sent, so they wait for the next try
+			this.contextItems.restore(queuedFiles);
+			throw e;
+		}
+	};
+
+	/**
+	 * Show the oldest message that waited for the agent and has started as
+	 * a run of its own, and watch that run: its turn appears now, since a
+	 * waiting message has none. One at a time: does nothing while a turn is
+	 * in flight.
+	 */
+	watchStartedMessage = (): void => {
+		if (
+			this._store.isLoading ||
+			this.activeAgentRun !== null ||
+			this.agentQueue.getSnapshot().started.length === 0
+		) {
+			return;
+		}
+
+		const parentMessage = this.latestResponseMessage ?? this.tail;
+		if (!(parentMessage instanceof ResponseMessageStore)) {
+			return;
+		}
+
+		// Before the message is taken: taking it changes the list, which
+		// calls this again
+		this.setIsLoading(true);
+		this._store.error = null;
+
+		const started = this.agentQueue.takeStarted();
+		if (!started) {
+			this.setIsLoading(false);
+			return;
+		}
+
+		const inputMessage = this.createInputMessage(started.input);
+		this.attachMessageFiles(
+			inputMessage,
+			this.queuedFiles.get(started.runId) ?? [],
+		);
+		this.queuedFiles.delete(started.runId);
+
+		// A started run's failure shows on the room and the call still
+		// resolves, as for a turn the composer sent
+		void runAgentMessage(
+			parentMessage,
+			inputMessage,
+			undefined,
+			started.runId,
+		).then(() => {
+			// a run can change the room's tools on the backend, so they are
+			// read again, as after a turn the composer sent
+			if (!this.error) {
+				void this.syncRoomOptions();
+			}
+		});
+	};
+
+	/**
 	 * Ask a message to the room
 	 * @param prompt - user message
 	 * @param files - files
@@ -1461,23 +1743,7 @@ export class RoomStore {
 		// Create the input message immediately so the user's bubble and the
 		// thinking placeholder are visible while the options save and the
 		// files upload
-		const inputMessage = new InputMessageStore(this, {
-			io: "INPUT",
-			type: "INPUT_TEXT",
-			messageId: "ASK_PLACEHOLDER_ID",
-			visible,
-			platform_generated: true,
-			modelId: this.model?.engine_id,
-			modelType: this.model?.engine_type,
-			dateCreated: new Date().toISOString(),
-			parts: [{ type: "TEXT", text: prompt, uiText: prompt }],
-			tokens: 0,
-			ornaments: {
-				modelName:
-					this.model.engine_display_name || this.model.engine_name,
-			},
-			pruneToolsAbove: false,
-		});
+		const inputMessage = this.createInputMessage(prompt, visible);
 
 		// Anchor to the latest REAL response. this.tail can be an un-synced
 		// STREAMING_PLACEHOLDER_ID node left behind by a turn that errored mid-stream;
@@ -1515,41 +1781,15 @@ export class RoomStore {
 		const queuedFiles = visible ? this.contextItems.take() : [];
 
 		// upload the files
-		let mediaInputs: {
-			fileName: string;
-			fileLocation: string;
-		}[] = [];
+		let mediaInputs: MessageFile[] = [];
 
 		try {
 			// save the settings this turn runs with, when they changed
 			await this.updateRoomOptions(this.options);
 
 			// upload the files if there are any
-			if (files.length > 0) {
-				const response = await uploadInsight(
-					this._store.insightId,
-					"",
-					files,
-				);
-
-				const uploaded = response.data;
-
-				// If files were sent but the server returned nothing, the files
-				// couldn't be read — most likely locked by another program (e.g.
-				// a .docx open in Word). Surface this as an UploadError so the
-				// caller can show a "file is in use" message instead of silently
-				// proceeding with no attachment.
-				if (uploaded.length === 0) {
-					const uploadError = new Error("File is in use");
-					uploadError.name = "UploadError";
-					throw uploadError;
-				}
-
-				mediaInputs = uploaded;
-			}
-
 			mediaInputs = [
-				...mediaInputs,
+				...(await this.uploadMessageFiles(files)),
 				...queuedFiles.map((item) => ({
 					fileName: item.name,
 					fileLocation: item.path,
@@ -1559,21 +1799,7 @@ export class RoomStore {
 			// Append media parts to the already-visible input message; files
 			// outside the theme's list stay in the room for tools
 			runInAction(() => {
-				mediaInputs
-					.filter((file) => this.shouldAttachToModel(file.fileName))
-					.forEach((file) => {
-						inputMessage.parts.push({
-							type: "MEDIA",
-							mediaInfo: {
-								base64Data: "",
-								fileFormat: "",
-								fileName: file.fileName,
-								fileLocation: file.fileLocation,
-								mediaInputType: "FILE",
-								mimeType: "",
-							},
-						});
-					});
+				this.attachMessageFiles(inputMessage, mediaInputs);
 			});
 		} catch (e) {
 			// the queued files were not sent, so they wait for the next try
