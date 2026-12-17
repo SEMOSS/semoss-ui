@@ -1,8 +1,8 @@
 import {
 	CalendarClock,
 	ChevronRight,
+	CircleCheck,
 	Fingerprint,
-	Layers,
 	Tags,
 	UsersRound,
 } from "lucide-react";
@@ -119,8 +119,8 @@ export function CollaborationNavigation({
 	const productivity = [
 		{
 			to: "/work",
-			label: "Work",
-			icon: Layers,
+			label: "Tasks",
+			icon: CircleCheck,
 			iconClassName: "fill-chart-2/15 text-chart-2",
 			count: 0,
 			// its topic index has a link of its own

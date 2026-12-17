@@ -3,7 +3,6 @@ import {
 	CircleDashed,
 	CornerDownRight,
 	Hourglass,
-	Inbox,
 } from "lucide-react";
 import type { FocusEvent, PointerEvent, ReactNode } from "react";
 import { Link } from "react-router";
@@ -11,14 +10,10 @@ import { cn, P, Skeleton } from "@semoss/ui/next";
 import {
 	dueLabel,
 	itemPath,
-	mineNext,
-	split,
 	useWorkItems,
-	waitingOn,
 } from "@/features/collaboration/components/work-items-list";
 import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
-import { givenFirst } from "@/lib/person-name";
 import { BriefPanel } from "./brief-panel";
 
 /** How many of the owner's items Today shows; the rest wait behind Work. */
@@ -43,7 +38,7 @@ function hideGlide(event: { currentTarget: HTMLElement }) {
 		?.removeAttribute("data-glide");
 }
 
-/** Today's view of Work (D25): what waits for review, then the owner's top items with whose move each one is. */
+/** Today's view of Work: the owner's top open items, each with its next step. */
 export function BriefWork({
 	hideWhenEmpty = false,
 }: {
@@ -52,9 +47,9 @@ export function BriefWork({
 	const brainEnabled = isBrainEnabled(
 		useOptionalCollaborationSession()?.state.settings,
 	);
-	const { items, error, isMine } = useWorkItems();
-	const { review, mine } = split(items ?? []);
-	const shown = mine.slice(0, SHOWN);
+	const { items, error } = useWorkItems();
+	const all = items ?? [];
+	const shown = all.slice(0, SHOWN);
 	if (hideWhenEmpty && items !== null && !shown.length && !error) return null;
 
 	let content: ReactNode;
@@ -75,11 +70,9 @@ export function BriefWork({
 	} else if (!shown.length) {
 		content = (
 			<P className="text-muted-foreground text-sm">
-				{brainEnabled && review.length
-					? "Review the new items to start your list."
-					: brainEnabled
-						? "No work items yet. They come from your mail and chats, or ask in chat to add one."
-						: 'No tracked work items yet. Scan "What needs me?" or add one in chat.'}
+				{brainEnabled
+					? "No open tasks. Add one on the Tasks page, or ask in chat."
+					: "No open tasks. Check your inbox for asks, or add one in chat."}
 			</P>
 		);
 	} else {
@@ -94,7 +87,7 @@ export function BriefWork({
 						className="work-glide bg-accent rounded-lg"
 					/>
 					<ol
-						aria-label="Your work items"
+						aria-label="Your tasks"
 						onPointerLeave={hideGlide}
 						onBlur={(event) => {
 							if (
@@ -106,13 +99,13 @@ export function BriefWork({
 						}}
 					>
 						{shown.map((item) => {
-							const next = mineNext(item, isMine);
-							const wait = waitingOn(item, isMine);
+							const next = item.openSteps[0];
+							const isWaiting = item.status === "waiting";
 							const due = dueLabel(item.due);
-							// whose move it is; the line under the title says the same in words
+							// what is next; the line under the title says the same in words
 							const MoveIcon = next
 								? CornerDownRight
-								: wait
+								: isWaiting
 									? Hourglass
 									: CircleDashed;
 							return (
@@ -140,15 +133,8 @@ export function BriefWork({
 											<P className="text-muted-foreground truncate text-sm">
 												{next
 													? `Next: ${next.text}`
-													: wait
-														? wait.text
-																.trim()
-																.toLowerCase() ===
-															item.title
-																.trim()
-																.toLowerCase()
-															? `Waiting on ${wait.assigneeName ? givenFirst(wait.assigneeName) : "someone"}`
-															: `Waiting on ${wait.assigneeName ? givenFirst(wait.assigneeName) : "someone"}: ${wait.text}`
+													: isWaiting
+														? "Waiting"
 														: "No open steps"}
 											</P>
 										</div>
@@ -169,12 +155,12 @@ export function BriefWork({
 						})}
 					</ol>
 				</div>
-				{mine.length > SHOWN ? (
+				{all.length > SHOWN ? (
 					<Link
 						to="/work"
 						className="group text-muted-foreground hover:text-foreground focus-visible:outline-ring flex items-center gap-1 self-start rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
 					>
-						See all {mine.length}
+						See all {all.length}
 						<ArrowRight
 							aria-hidden="true"
 							className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
@@ -187,41 +173,17 @@ export function BriefWork({
 
 	return (
 		<BriefPanel
-			title="Your work"
+			title="Tasks"
 			detail={
 				<Link
 					to="/work"
 					className="text-foreground focus-visible:outline-ring flex items-center gap-1 rounded-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
 				>
-					All work items
+					All tasks
 					<ArrowRight aria-hidden="true" className="size-4" />
 				</Link>
 			}
 		>
-			{brainEnabled && review.length ? (
-				// items Brain found that nobody has looked at yet
-				<Link
-					to="/work/review"
-					className="group bg-primary/10 focus-visible:outline-ring flex items-center gap-3 rounded-lg py-2 pr-2 pl-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
-				>
-					<Inbox aria-hidden="true" className="size-4 shrink-0" />
-					<span className="min-w-0 flex-1">
-						<span className="font-bold">
-							{review.length} new work item
-							{review.length === 1 ? "" : "s"}
-						</span>{" "}
-						from your mail and chats
-					</span>
-					{/* the blue is too dim to read on the dark card */}
-					<span className="bg-card text-primary dark:text-foreground flex shrink-0 items-center gap-1 rounded-md px-3 py-1.5 font-medium">
-						Review
-						<ArrowRight
-							aria-hidden="true"
-							className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-						/>
-					</span>
-				</Link>
-			) : null}
 			{content}
 		</BriefPanel>
 	);

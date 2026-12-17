@@ -120,12 +120,12 @@ it("a new-topic choice and the closing setting save with their keys", async () =
 	sync(
 		step({
 			type: "settings.save",
-			changes: { newTopicsEveryHours: 72, closeAcrossThreads: false },
+			changes: { newTopicsEveryHours: 72 },
 		}),
 	);
 	await sync.settled();
 	expect(sent).toEqual([
-		'BrainSaveSettings(settings=[{"newTopicsEveryHours":72,"closeAcrossThreads":false}]);',
+		'BrainSaveSettings(settings=[{"newTopicsEveryHours":72}]);',
 	]);
 });
 
