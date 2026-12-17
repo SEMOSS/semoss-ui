@@ -297,7 +297,7 @@ export interface Settings {
 	twinStudio?: boolean;
 	/** Read-only: the server's Microsoft sign in asks for the scope a meeting's transcript is read with. */
 	meetingTranscripts: boolean;
-	/** Read-only: this deployment offers the Web Search MCP for custom routines. */
+	/** Whether the deployment offers the Web Search MCP to personal chats and custom routines. */
 	webSearchEnabled: boolean;
 	/** Hours between looks for new topics in mail no topic holds: 0 never, 24 daily, 72 every 3 days, 168 weekly. */
 	newTopicsEveryHours: number;

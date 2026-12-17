@@ -69,7 +69,7 @@ export function DraftChatComposer({
 	return (
 		<>
 			{snapshot.isLoading && (
-				<output className="flex items-center gap-2 text-muted-foreground">
+				<output className="text-muted-foreground flex items-center gap-2">
 					<Spinner aria-hidden="true" /> Opening chat...
 				</output>
 			)}
@@ -167,7 +167,7 @@ export function DraftChatComposer({
 				hideSettingsAction
 				actionsTriggerId={actionsTriggerId}
 				panelActions={panelActions}
-				inheritedMcp={snapshot.agent?.mcp ?? []}
+				inheritedMcp={chat.inheritedMcp}
 				isSettingsDisabled={!snapshot.isReady || isBusy}
 				onModelChange={(engine) =>
 					session.selectModel(
@@ -194,7 +194,7 @@ export function DraftChatComposer({
 						isAgentLocked={isAgentLocked}
 					/>
 				) : (
-					<div className="@md/composer:w-36 w-28 min-w-0 shrink-0">
+					<div className="w-28 min-w-0 shrink-0 @md/composer:w-36">
 						<ThreadAgentSelect
 							compact
 							value={snapshot.settings.agentId}
