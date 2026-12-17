@@ -1,6 +1,7 @@
 import { Navigate, type RouteObject } from "react-router";
 import { AuthorizedLayout } from "@/components/layouts/authorized-layout";
 import { RootLayout } from "@/components/layouts/root-layout";
+import { ACUMEN_DEMO_ENABLED } from "@/features/acumen/acumen-demo"; // ACUMEN-DEMO
 import { CollaborationLayout } from "@/features/collaboration/components/collaboration-layout";
 import { settingsSections } from "@/features/settings/settings-sections";
 import { ErrorPage } from "@/pages/error.page";
@@ -48,6 +49,22 @@ export const routes: RouteObject[] = [
 									).TwinsPage,
 								}),
 							},
+							// ACUMEN-DEMO
+							...(ACUMEN_DEMO_ENABLED
+								? [
+										{
+											path: "acumen",
+											id: "acumen",
+											lazy: async () => ({
+												Component: (
+													await import(
+														"@/features/acumen/acumen-page"
+													)
+												).AcumenPage,
+											}),
+										},
+									]
+								: []),
 							{
 								path: "twins/mine",
 								id: "twins/mine",

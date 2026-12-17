@@ -10,6 +10,7 @@ import {
 	MessageSquareText,
 	NotebookPen,
 	Sparkles,
+	Tag,
 	UserRound,
 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
@@ -46,6 +47,7 @@ import {
 	type TwinSource,
 	twinSetupSteps,
 } from "./api/digital-twin";
+import { ARCHETYPE_NONE, archetypeLabel } from "./api/twin-archetype";
 import { TwinBirthScene } from "./twin-birth-scene";
 import {
 	clearTwinCreateDraft,
@@ -72,7 +74,7 @@ const STEPS = [
 		title: "Who is the new persona?",
 		description:
 			"Give it a name and a face. People see both when they chat with it.",
-		fields: ["image", "name"],
+		fields: ["image", "name", "archetype"],
 	},
 	{
 		id: "voice",
@@ -121,6 +123,7 @@ const SETUP: Record<
 	image: { label: "Upload its image", icon: ImageIcon },
 	note: { label: "Save your note", icon: NotebookPen },
 	persona: { label: "Switch your style off for it", icon: Fingerprint },
+	archetype: { label: "Save its archetype", icon: Tag },
 	knowledge: { label: "Add what you chose", icon: Library },
 	finish: { label: "Finish setting it up", icon: Sparkles },
 };
@@ -412,6 +415,14 @@ export function TwinCreateWizard({
 					},
 				]
 			: []),
+		{
+			term: "Archetype",
+			step: 0,
+			value:
+				values.archetype === ARCHETYPE_NONE
+					? "None"
+					: archetypeLabel(values.archetype),
+		},
 		{
 			term: "Instructions",
 			step: 1,

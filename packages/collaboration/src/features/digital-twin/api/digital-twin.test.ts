@@ -89,6 +89,7 @@ const PROFILE: TwinProfile = {
 	toolboxes: [{ id: "db-2", name: "Pipeline", type: "DATABASE" }],
 	image: null,
 	usePersona: true,
+	archetype: "none",
 };
 
 /**

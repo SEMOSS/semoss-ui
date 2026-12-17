@@ -3,15 +3,18 @@ import {
 	FieldGroup,
 	FormField,
 	FormInput,
+	FormSelect,
 	FormSwitch,
 	FormTextarea,
 	P,
+	SelectItem,
 	useFormContext,
 } from "@semoss/ui/next";
 import { CapabilityPicker } from "@/features/agents/components/capability-picker";
 import { CapabilitySection } from "@/features/agents/components/capability-section";
 import type { CatalogSkill } from "@/features/routines/custom-routine-schema";
 import type { TwinProfile } from "./api/digital-twin";
+import { ARCHETYPE_NONE, TWIN_ARCHETYPES } from "./api/twin-archetype";
 import { TwinImageField } from "./twin-image-field";
 import { TwinSkillCreate } from "./twin-skill-create";
 import { TwinSkillView } from "./twin-skill-view";
@@ -80,6 +83,24 @@ export function TwinProfileFields({
 								disabled={isSubmitting}
 								description="What people see. Start with a letter, then use letters, numbers, spaces, hyphens and underscores."
 							/>
+							<FormSelect
+								name="archetype"
+								label="Archetype"
+								disabled={isSubmitting}
+								description="The kind of role this persona holds. It is only a tag for now."
+							>
+								<SelectItem value={ARCHETYPE_NONE}>
+									None
+								</SelectItem>
+								{TWIN_ARCHETYPES.map((archetype) => (
+									<SelectItem
+										key={archetype.id}
+										value={archetype.id}
+									>
+										{archetype.label}
+									</SelectItem>
+								))}
+							</FormSelect>
 						</>
 					)}
 					{shows("voice") &&
