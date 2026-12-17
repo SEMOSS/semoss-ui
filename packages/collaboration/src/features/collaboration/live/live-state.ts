@@ -204,7 +204,6 @@ function mapSettings(row: Row): Settings {
 			return result.success ? [result.data] : [];
 		}),
 		newTopicsEveryHours: Number(row.newTopicsEveryHours ?? 24),
-		closeAcrossThreads: row.closeAcrossThreads !== false,
 		// older servers send none and check no twins
 		twinCheckEveryHours: Number(row.twinCheckEveryHours ?? 24),
 		version: Number(row.version ?? 0),

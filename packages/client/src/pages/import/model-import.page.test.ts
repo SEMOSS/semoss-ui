@@ -216,6 +216,59 @@ describe("static model metadata defaults", () => {
 		}
 	});
 
+	it.each([
+		["xAI", "XAI"],
+		["Azure OpenAI", "AZURE_OPENAI"],
+		["Google Gemini", "GOOGLE_VERTEX"],
+	])("names xAI as the maker of a Grok model on %s", (provider, host) => {
+		const fields = buildModelMetadataFields(
+			provider,
+			{
+				name: "grok-4.7",
+				display: "Grok 4.7",
+				icon: "",
+				modelBrand: "GROK",
+			},
+			null,
+		);
+
+		expect(getField(fields, "MODEL_PROVIDER").default).toBe("XAI");
+		expect(getField(fields, "SERVING_PROVIDER").default).toBe(host);
+	});
+
+	it("starts from the card's own token limits when it has them", () => {
+		const fields = buildModelMetadataFields(
+			"OpenAI",
+			{
+				...GPT_5,
+				hostTokenLimits: { maxTokens: 1000, contextWindow: 2000 },
+			},
+			GPT_5_STATIC_METADATA,
+		);
+
+		expect(getField(fields, "MAX_TOKENS").default).toBe(1000);
+		expect(getField(fields, "CONTEXT_WINDOW").default).toBe(2000);
+	});
+
+	it("starts from the card's own input types when it has them", () => {
+		const fields = buildModelMetadataFields(
+			"Google Gemini",
+			{
+				name: "mistral-medium-3",
+				display: "Mistral Medium 3",
+				icon: "",
+				modelBrand: "MISTRAL_AI",
+				hostInputModalities: ["TEXT", "IMAGE"],
+			},
+			{ input_modalities: ["text", "image", "pdf"] },
+		);
+
+		const input = getField(fields, "INPUT_MODALITIES");
+		expect(input.default).toEqual(["TEXT", "IMAGE"]);
+		expect(input.warningOptions).toContain("PDF");
+		expect(getField(fields, "MODEL_PROVIDER").default).toBe("MISTRAL_AI");
+	});
+
 	it("uses individual NIM model capabilities without assuming OpenAI features", () => {
 		const reasoningConfig = { default_enabled: true, mandatory: false };
 		const fields = buildModelMetadataFields("NVIDIA NIM", null, {

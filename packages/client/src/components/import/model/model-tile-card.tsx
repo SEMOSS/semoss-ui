@@ -25,6 +25,7 @@ const MODEL_PROVIDER_SUBTYPE_BY_NAME: Record<string, string> = {
 	"NVIDIA NIM": "NEMO",
 	"Self Hosted": "HUGGINGFACE",
 	Perplexity: "PERPLEXITY",
+	xAI: "GROK",
 	Embedded: "BRAIN",
 	"Model Router": "MODEL_ROUTER",
 };
@@ -37,8 +38,10 @@ const MODEL_SUBTYPE_BY_ICON_FILE_NAME: Record<string, string> = {
 	"FALCON_AI.png": "FALCON",
 	"FLAN.jpg": "FLAN_T5_LARGE",
 	"GEMINI_COLOR.svg": "GEMINI",
+	"GROK.svg": "GROK",
 	"HUGGINGFACE_COLOR.svg": "HUGGINGFACE",
 	"META_COLOR.svg": "META",
+	"MISTRAL_AI.svg": "MISTRAL_AI",
 	"model_routing.svg": "MODEL_ROUTER",
 	"MOSAIC.png": "MOSAIC_ML",
 	"NEMO.png": "NEMO",

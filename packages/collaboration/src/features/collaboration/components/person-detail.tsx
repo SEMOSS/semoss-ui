@@ -25,7 +25,6 @@ import { Section } from "./section";
 import { TextEntryForm } from "./text-entry-form";
 import { ThreadMenu } from "./thread-menu";
 import { TopicChip } from "./topic-chip";
-import { itemPath, useWorkItems } from "./work-items-list";
 
 /** Contact settings apply consistently to topic memberships and future context. */
 export function PersonDetail() {
@@ -33,14 +32,13 @@ export function PersonDetail() {
 	const fieldId = useId();
 	const { state, dispatch } = useCollaborationSession();
 	const [topicToAdd, setTopicToAdd] = useState("");
-	const { items } = useWorkItems();
 	const person = state.people.find((candidate) => candidate.id === personId);
 	if (!person)
 		return (
 			<CollaborationSurface
 				header={<CollaborationPageHeader title="Person" />}
 			>
-				<P className="p-6 text-muted-foreground">
+				<P className="text-muted-foreground p-6">
 					Person not found in this session.
 				</P>
 			</CollaborationSurface>
@@ -72,13 +70,6 @@ export function PersonDetail() {
 			(participant) => participant.personId === person.id,
 		),
 	);
-	// work items with a step this person owes
-	const owed = (items ?? []).flatMap((item) => {
-		const step = item.proposed
-			? undefined
-			: item.openSteps.find((s) => s.assigneeId === person.id);
-		return step ? [{ item, step }] : [];
-	});
 	const memories = memoriesAbout(state.memories, {
 		type: "person",
 		id: person.id,
@@ -109,7 +100,7 @@ export function PersonDetail() {
 						</>
 					}
 				>
-					<div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-muted-foreground text-sm">
+					<div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
 						<span className="min-w-0 break-words">
 							{person.email || "Email unavailable"}
 						</span>
@@ -121,57 +112,29 @@ export function PersonDetail() {
 			}
 			asideTitle="Person context"
 			aside={
-				<>
-					<Section title="How you work together" variant="card">
-						<div className="grid grid-cols-2 gap-2">
-							{[
-								["Threads", threads.length],
-								["Topics", topics.length],
-							].map(([label, count]) => (
-								<div
-									key={label}
-									className="rounded-lg bg-muted/60 px-3 py-2"
-								>
-									<P className="font-medium text-lg tabular-nums">
-										{count}
-									</P>
-									<Small className="font-normal text-muted-foreground text-xs">
-										{label}
-									</Small>
-								</div>
-							))}
-						</div>
-						<Small className="font-normal text-muted-foreground text-xs leading-5">
-							Topics and threads linked to this person.
-						</Small>
-					</Section>
-					<Section
-						title={`Waiting on ${person.name.split(" ")[0]}`}
-						variant="card"
-					>
-						{owed.map(({ item, step }) => (
+				<Section title="How you work together" variant="card">
+					<div className="grid grid-cols-2 gap-2">
+						{[
+							["Threads", threads.length],
+							["Topics", topics.length],
+						].map(([label, count]) => (
 							<div
-								key={item.id}
-								className="space-y-1 border-b pb-3 last:border-0 last:pb-0"
+								key={label}
+								className="bg-muted/60 rounded-lg px-3 py-2"
 							>
-								<Link
-									className="break-words text-sm hover:underline"
-									to={itemPath(item)}
-								>
-									{item.title}
-								</Link>
-								<Small className="block break-words font-normal text-muted-foreground text-xs">
-									{step.text}
+								<P className="text-lg font-medium tabular-nums">
+									{count}
+								</P>
+								<Small className="text-muted-foreground text-xs font-normal">
+									{label}
 								</Small>
 							</div>
 						))}
-						{!owed.length && (
-							<Small className="font-normal text-muted-foreground text-xs">
-								No work waits on this person.
-							</Small>
-						)}
-					</Section>
-				</>
+					</div>
+					<Small className="text-muted-foreground text-xs leading-5 font-normal">
+						Topics and threads linked to this person.
+					</Small>
+				</Section>
 			}
 		>
 			<div>
@@ -243,13 +206,13 @@ export function PersonDetail() {
 							}
 						/>
 					</div>
-					<Small className="font-normal text-muted-foreground text-xs leading-5">
+					<Small className="text-muted-foreground text-xs leading-5 font-normal">
 						This preference does not delete provider messages or
 						existing conversations.
 					</Small>
 					{person.neverIngest && memories.length > 0 && (
-						<div className="space-y-2 rounded-lg border border-border p-3">
-							<Small className="block font-normal text-sm leading-6">
+						<div className="border-border space-y-2 rounded-lg border p-3">
+							<Small className="block text-sm leading-6 font-normal">
 								Your Digital Twin no longer sees the{" "}
 								{memories.length === 1
 									? "memory"
@@ -307,7 +270,7 @@ export function PersonDetail() {
 					</div>
 					{vipTopics.length > 0 && (
 						<div className="flex flex-wrap items-center gap-2">
-							<Small className="font-normal text-muted-foreground text-xs">
+							<Small className="text-muted-foreground text-xs font-normal">
 								VIP in
 							</Small>
 							{vipTopics.map((topic) => (
@@ -317,7 +280,7 @@ export function PersonDetail() {
 					)}
 					{ignoredTopics.length > 0 && (
 						<div className="flex flex-wrap items-center gap-2">
-							<Small className="font-normal text-muted-foreground text-xs">
+							<Small className="text-muted-foreground text-xs font-normal">
 								Ignored in
 							</Small>
 							{ignoredTopics.map((topic) => (
@@ -381,7 +344,7 @@ export function PersonDetail() {
 					title={`Threads with ${person.name}`}
 					className="space-y-3 px-4 py-4 md:px-6"
 					action={
-						<Small className="font-normal text-muted-foreground text-xs">
+						<Small className="text-muted-foreground text-xs font-normal">
 							{threads.length}
 						</Small>
 					}
@@ -396,12 +359,12 @@ export function PersonDetail() {
 									<div className="flex items-center justify-between gap-3 border-b pb-3 last:border-0">
 										<div className="min-w-0 flex-1">
 											<Link
-												className="break-words font-medium text-sm hover:underline"
+												className="text-sm font-medium break-words hover:underline"
 												to={`/brain/threads/${encodeURIComponent(thread.id)}`}
 											>
 												{thread.subject}
 											</Link>
-											<Small className="mt-1 font-normal text-muted-foreground text-xs">
+											<Small className="text-muted-foreground mt-1 text-xs font-normal">
 												{thread.channel} {"\u00b7"}{" "}
 												{participant?.role}
 												{participant?.included &&

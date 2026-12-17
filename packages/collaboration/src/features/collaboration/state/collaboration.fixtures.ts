@@ -1472,7 +1472,6 @@ const SAMPLE_STATE: CollaborationState = {
 		webSearchEnabled: false,
 		digitalTwinMcpApps: [],
 		newTopicsEveryHours: 24,
-		closeAcrossThreads: true,
 		twinCheckEveryHours: 24,
 		version: 1,
 	},
