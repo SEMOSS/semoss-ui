@@ -3,6 +3,7 @@ import { JEV_MODEL_VERSIONS } from "@/components/import/model/jev-model-import.c
 import {
 	type FieldDefinition,
 	IMPORTABLE_MODELS,
+	MODEL_VERSIONS,
 	type ModelVersionDefinition,
 } from "@/components/import/model/model-import.constants";
 import {
@@ -267,6 +268,43 @@ describe("static model metadata defaults", () => {
 		expect(input.default).toEqual(["TEXT", "IMAGE"]);
 		expect(input.warningOptions).toContain("PDF");
 		expect(getField(fields, "MODEL_PROVIDER").default).toBe("MISTRAL_AI");
+	});
+
+	it("reads a reranking card as a reranking model", () => {
+		const fields = buildModelMetadataFields(
+			"NVIDIA NIM",
+			{
+				name: "other-nvidia-nim-reranking-model",
+				display: "Other NVIDIA NIM Reranking Model",
+				icon: "/src/assets/img/NEMO.png",
+				modelType: "reranking",
+			},
+			null,
+		);
+
+		expect(getField(fields, "CAPABILITY").default).toBe("RERANKING");
+	});
+
+	it("has a form for every card that can be picked", () => {
+		const missing = Object.entries(MODEL_VERSIONS).flatMap(
+			([providerName, cards]) => {
+				const formTypes = IMPORTABLE_MODELS.providers
+					.find(({ name }) => name === providerName)
+					?.types.flatMap(({ model_types }) => model_types);
+				return cards
+					.filter(
+						(card) =>
+							!card.disable &&
+							!formTypes?.includes(
+								card.modelType ??
+									(card.embedding ? "embedding" : "llm"),
+							),
+					)
+					.map((card) => `${providerName}: ${card.name}`);
+			},
+		);
+
+		expect(missing).toEqual([]);
 	});
 
 	it("uses individual NIM model capabilities without assuming OpenAI features", () => {

@@ -253,7 +253,8 @@ const inferModelProvider = (
 const inferCapability = (model: ModelVersionDefinition | null) => {
 	const modelName = model?.name.toLowerCase() || "";
 	if (model?.embedding) return "EMBEDDING";
-	if (modelName.includes("rerank")) return "RERANKING";
+	if (model?.modelType === "reranking" || modelName.includes("rerank"))
+		return "RERANKING";
 	if (modelName.includes("whisper") || modelName.includes("transcribe"))
 		return "TRANSCRIPTION";
 	if (modelName.includes("tts") || modelName.includes("text-to-speech"))
@@ -1245,8 +1246,8 @@ export const ModelImportPage: React.FC = () => {
 				let advanced: FieldDefinition[] = [];
 
 				if (providerDef) {
-					// Evaluation engines have their own schema; older cards retain
-					// the embedding/LLM inference used before explicit model types.
+					// Reranking and evaluation cards name their form; any other
+					// card gets the embedding or LLM one.
 					const targetType =
 						selectedModelMetadata?.modelType ??
 						(selectedModelMetadata?.embedding
@@ -1543,7 +1544,7 @@ export const ModelImportPage: React.FC = () => {
 				>
 					{selectedModel?.trim()
 						? "Fill out all the model details in order to add the model to the catalog."
-						: "Choose a provider and model to connect to your catalog, including chat, embedding, and evaluation models."}
+						: "Choose a provider and model to connect to your catalog, including chat, embedding, reranking, and evaluation models."}
 				</P>
 			</div>
 			{view}

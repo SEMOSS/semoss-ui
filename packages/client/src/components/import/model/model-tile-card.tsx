@@ -214,6 +214,16 @@ export const ModelTileCard: React.FC<ModelTileCardProps> = ({
 								Embedding
 							</Badge>
 						)}
+						{!model.disable && model.modelType === "reranking" && (
+							<Badge
+								variant="default"
+								data-testid={formatToDataTestId(
+									`importPageContent-${model.name}-reranking-tag`,
+								)}
+							>
+								Reranking
+							</Badge>
+						)}
 						{!model.disable && model.image && (
 							<Badge
 								className="bg-primary/10 text-primary rounded-2xl border-none px-2.5 text-[13px] font-semibold"

@@ -127,6 +127,46 @@ const submitConfiguration = async (): Promise<Record<string, unknown>> => {
 	return JSON.parse(details ?? "{}");
 };
 
+describe("Bedrock reranking import", () => {
+	it.each([
+		[/^Amazon Rerank 1\.0 /, "amazon.rerank-v1:0"],
+		[/^Cohere Rerank 3\.5 /, "cohere.rerank-v3-5:0"],
+	])("connects %s through the reranking client", async (card, model) => {
+		await openCard(card);
+		fillField("Catalog Name", "Bedrock Rerank Test");
+		fillField("AWS Access Key", "test-access-key");
+		fillField("AWS Secret Access Key", "test-secret-key");
+		const payload = await submitConfiguration();
+		expect(payload).toMatchObject({
+			MODEL: model,
+			MODEL_TYPE: "RERANK",
+			AWS_REGION: "us-west-2",
+			CAPABILITY: "RERANKING",
+		});
+		expect(payload.INIT_MODEL_ENGINE).toBe(
+			// biome-ignore lint/suspicious/noTemplateCurlyInString: The server expands Python init placeholders.
+			"import genai_client;${VAR_NAME} = genai_client.BedrockReranker(modelId = '${MODEL}', region='${AWS_REGION}', access_key = '${AWS_ACCESS_KEY}', secret_key = '${AWS_SECRET_KEY}')",
+		);
+	});
+});
+
+describe("local reranking import", () => {
+	it("connects the small reranking model without any credentials", async () => {
+		await openCard(/^MiniLM Reranker /);
+		fillField("Catalog Name", "Local Rerank Test");
+		const payload = await submitConfiguration();
+		expect(payload).toMatchObject({
+			MODEL: "cross-encoder/ms-marco-MiniLM-L6-v2",
+			MODEL_TYPE: "RERANK",
+			CAPABILITY: "RERANKING",
+		});
+		expect(payload.INIT_MODEL_ENGINE).toBe(
+			// biome-ignore lint/suspicious/noTemplateCurlyInString: The server expands Python init placeholders.
+			"import genai_client;${VAR_NAME} = genai_client.LocalReranker(model_name='${MODEL}')",
+		);
+	});
+});
+
 describe("partner model import", () => {
 	it("connects a typed model to xAI through the Responses API", async () => {
 		await openCard(/^Other xAI Model /);
