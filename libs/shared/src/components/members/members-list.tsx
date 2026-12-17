@@ -1,5 +1,5 @@
 import { ChevronDown, Pencil, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
 	editEngineUserPermissions,
 	editProjectUserPermissions,
@@ -65,6 +65,8 @@ export interface MemberUser {
 	 * Shown under the date added; left out for access with no end.
 	 */
 	access_ends?: string;
+	/** When the access ends, as the server sends it; left out for access with no end */
+	access_ends_on?: string;
 	/** On a model engine, the usage limit on their own grant, or null for no limit defined */
 	usage_limit?: ModelUsageLimit | null;
 }
@@ -102,6 +104,12 @@ export interface MembersListSource {
 	remove: (members: MemberUser[]) => Promise<void>;
 	/** What one member is called, such as "Manager", in place of "Member" */
 	memberLabel?: string;
+	/**
+	 * Draws what the date column shows under the date added, in place of the
+	 * `access_ends` text, such as a control to change the end. Its state should
+	 * belong to the row, keyed by the member, so the list keeps it when it changes.
+	 */
+	renderAccessEnds?: (user: MemberUser) => ReactNode;
 }
 
 /** Props for {@link MembersList}. */
@@ -669,10 +677,18 @@ export const MembersList = ({
 											<span className="text-muted-foreground text-sm">
 												{user.date_added ?? "-"}
 											</span>
-											{user.access_ends && (
+											{source?.renderAccessEnds ? (
 												<span className="block text-sm">
-													{user.access_ends}
+													{source.renderAccessEnds(
+														user,
+													)}
 												</span>
+											) : (
+												user.access_ends && (
+													<span className="block text-sm">
+														{user.access_ends}
+													</span>
+												)
 											)}
 										</TableCell>
 										{showSelectionAndActions && (

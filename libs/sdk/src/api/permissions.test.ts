@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { get, post } from "../utility";
 import {
 	addProjectUserPermissions,
+	editProjectUserPermissions,
 	getEngineUsers,
 	getEngineUsersNoCredentials,
 	getProjectUsersNoCredentials,
@@ -210,6 +211,43 @@ describe("getEngineUsers", () => {
 
 		expect(members[0].usage_limit).toEqual(usageLimit);
 		expect(members[1].usage_limit).toEqual({ unlimited: true, rules: [] });
+	});
+});
+
+describe("editProjectUserPermissions", () => {
+	const ANN = {
+		userid: "ann",
+		type: "NATIVE",
+		permission: "READ_ONLY",
+	} as const;
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		mockPost.mockResolvedValue({
+			data: { success: true },
+		} as unknown as Awaited<ReturnType<typeof post>>);
+	});
+
+	it("leaves the end as it is when no end is passed", async () => {
+		await editProjectUserPermissions("p1", [ANN]);
+		expect(mockPost).toHaveBeenCalledExactlyOnceWith(
+			expect.stringContaining(
+				"/api/auth/project/editProjectUserPermissions",
+			),
+			{ projectId: "p1", userpermissions: [ANN] },
+			{},
+		);
+	});
+
+	it("sends a blank end, not the text null, to clear the end", async () => {
+		await editProjectUserPermissions("p1", [ANN], false, null);
+		expect(mockPost).toHaveBeenCalledExactlyOnceWith(
+			expect.stringContaining(
+				"/api/auth/project/editProjectUserPermissions",
+			),
+			{ projectId: "p1", userpermissions: [ANN], endDate: "" },
+			{},
+		);
 	});
 });
 

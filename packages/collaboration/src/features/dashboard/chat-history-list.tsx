@@ -177,7 +177,7 @@ export function ChatHistoryList({
 							<Button
 								variant="ghost"
 								size="sm"
-								className="text-muted-foreground w-full justify-start px-2 text-xs pointer-coarse:min-h-11"
+								className="text-primary w-full justify-start px-2 text-xs pointer-coarse:min-h-11"
 								onClick={() => setIsShowingAll(false)}
 							>
 								Show recent chats
@@ -327,7 +327,7 @@ export function ChatHistoryList({
 								<Button
 									variant="ghost"
 									size="sm"
-									className="text-muted-foreground w-full justify-start px-2 text-xs pointer-coarse:min-h-11"
+									className="text-primary w-full justify-start px-2 text-xs pointer-coarse:min-h-11"
 									onClick={() => setIsShowingAll(true)}
 								>
 									All chats

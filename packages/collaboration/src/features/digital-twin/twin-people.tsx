@@ -1,21 +1,19 @@
 import { CalendarDays, ChevronDown } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useConfig } from "@semoss/sdk/react";
 import { type AddMembersCandidate, MembersTable } from "@semoss/shared";
 import {
 	Button,
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-	Field,
-	FieldDescription,
-	FieldError,
-	FieldLabel,
+	Calendar,
 	H2,
-	Input,
 	P,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+	toast,
 } from "@semoss/ui/next";
-import { formatLocalDateKey, parseLocalWallClock } from "@semoss/utility/date";
+import { formatLocalDateKey } from "@semoss/utility/date";
+import { getErrorMessage } from "@semoss/utility/error";
 import { TwinInviteDialog } from "./twin-invite-dialog";
 import { useTwinPeopleSource } from "./use-twin-people-source";
 
@@ -38,33 +36,90 @@ interface AddedPeople {
  * next keep their access, and a note to the ones just added.
  */
 export function TwinPeople({ twin }: TwinPeopleProps) {
-	const endsId = useId();
 	const isDirectoryAvailable = useConfig(
 		(config) => config.config?.msGraphLookup === true,
 	);
 	const [endDay, setEndDay] = useState("");
+	const [draftDate, setDraftDate] = useState<Date | undefined>(undefined);
+	const [isOpen, setIsOpen] = useState(false);
+	const [isSaving, setIsSaving] = useState(false);
 	const [added, setAdded] = useState<AddedPeople | null>(null);
 	const [isInviteOpen, setIsInviteOpen] = useState(false);
 	const tellRef = useRef<HTMLButtonElement>(null);
+
+	const today = new Date();
+	today.setHours(0, 0, 0, 0);
+
 	const people = useTwinPeopleSource(twin.id, {
 		accessEnds: endDay,
 		onAdded: (list) =>
 			setAdded({
 				people: list,
-				endsOn:
-					parseLocalWallClock(endDay)?.toLocaleDateString(undefined, {
-						dateStyle: "medium",
-					}) ?? "",
+				endsOn: endDay
+					? new Date(`${endDay}T00:00:00`).toLocaleDateString(
+							undefined,
+							{ dateStyle: "medium" },
+						)
+					: "",
 				isTold: false,
 			}),
 	});
-	const today = formatLocalDateKey(new Date());
-	// day keys sort as dates
-	const isPast = endDay !== "" && endDay < today;
+
 	const names =
 		added?.people.map(
 			(person) => person.name || person.email || person.id,
 		) ?? [];
+
+	const handleOpenChange = (open: boolean) => {
+		if (open) {
+			setDraftDate(endDay ? new Date(`${endDay}T00:00:00`) : undefined);
+		}
+		setIsOpen(open);
+	};
+
+	const handleDayClick = async (date: Date | undefined) => {
+		if (!date) return;
+		const selectedDay = formatLocalDateKey(date);
+		setDraftDate(date);
+		setIsSaving(true);
+		try {
+			setEndDay(selectedDay);
+			setIsOpen(false);
+		} catch (error) {
+			toast.error(getErrorMessage(error));
+			setDraftDate(endDay ? new Date(`${endDay}T00:00:00`) : undefined);
+		} finally {
+			setIsSaving(false);
+		}
+	};
+
+	const handleClear = async () => {
+		setIsSaving(true);
+		try {
+			setEndDay("");
+			setDraftDate(undefined);
+			setIsOpen(false);
+		} catch (error) {
+			toast.error(getErrorMessage(error));
+		} finally {
+			setIsSaving(false);
+		}
+	};
+
+	const handleToday = async () => {
+		const todayString = formatLocalDateKey(today);
+		setDraftDate(new Date(today));
+		setIsSaving(true);
+		try {
+			setEndDay(todayString);
+			setIsOpen(false);
+		} catch (error) {
+			toast.error(getErrorMessage(error));
+			setDraftDate(endDay ? new Date(`${endDay}T00:00:00`) : undefined);
+		} finally {
+			setIsSaving(false);
+		}
+	};
 
 	return (
 		<>
@@ -78,53 +133,66 @@ export function TwinPeople({ twin }: TwinPeopleProps) {
 						shared files and instructions. Only you see this list.
 					</P>
 				</div>
-				<Collapsible className="w-full @3xl/twins:w-auto @3xl/twins:max-w-72">
-					<CollapsibleTrigger asChild>
-						<Button
-							type="button"
-							size="sm"
-							variant="outline"
-							className="group pointer-coarse:min-h-11"
-						>
-							<CalendarDays aria-hidden="true" />
-							{endDay
-								? `New access ends ${parseLocalWallClock(endDay)?.toLocaleDateString(undefined, { dateStyle: "medium" }) ?? endDay}`
-								: "Set an end date"}
-							<ChevronDown
-								aria-hidden="true"
-								className="group-data-[state=open]:rotate-180"
-							/>
-						</Button>
-					</CollapsibleTrigger>
-					<CollapsibleContent className="pt-3">
-						<Field data-invalid={isPast} className="max-w-md">
-							<FieldLabel htmlFor={endsId}>
-								Access ends
-							</FieldLabel>
-							<Input
-								id={endsId}
-								type="date"
-								min={today}
-								value={endDay}
-								aria-invalid={isPast}
-								aria-describedby={`${endsId}-hint${isPast ? ` ${endsId}-error` : ""}`}
-								onChange={(event) =>
-									setEndDay(event.target.value)
-								}
-							/>
-							<FieldDescription id={`${endsId}-hint`}>
-								New people keep access until the end of this
-								day. Leave blank for ongoing access.
-							</FieldDescription>
-							{isPast && (
-								<FieldError id={`${endsId}-error`}>
-									This day has already passed. Choose today or
-									a later day.
-								</FieldError>
-							)}
-						</Field>
-					</CollapsibleContent>
-				</Collapsible>
+				<div className="flex w-full flex-col gap-2 @3xl/twins:w-auto @3xl/twins:max-w-72">
+					<Popover open={isOpen} onOpenChange={handleOpenChange}>
+						<PopoverTrigger asChild>
+							<Button
+								type="button"
+								size="sm"
+								variant="outline"
+								className="group flex justify-between pointer-coarse:min-h-11"
+							>
+								<span className="flex items-center gap-2">
+									<CalendarDays aria-hidden="true" />
+									{endDay
+										? `New access ends ${endDay}`
+										: "Set an end date"}
+								</span>
+								<ChevronDown
+									aria-hidden="true"
+									className="group-data-[state=open]:rotate-180"
+								/>
+							</Button>
+						</PopoverTrigger>
+						<PopoverContent align="start" className="w-auto p-3">
+							<div className="space-y-3">
+								<Calendar
+									mode="single"
+									selected={draftDate}
+									onSelect={handleDayClick}
+									disabled={(date) => date < today}
+									initialFocus
+								/>
+								<div className="flex items-center justify-between gap-2">
+									<Button
+										type="button"
+										variant="ghost"
+										size="sm"
+										disabled={isSaving}
+										onClick={handleClear}
+									>
+										Clear
+									</Button>
+									<Button
+										type="button"
+										variant="ghost"
+										size="sm"
+										disabled={isSaving}
+										onClick={handleToday}
+									>
+										Today
+									</Button>
+								</div>
+							</div>
+						</PopoverContent>
+					</Popover>
+					{endDay && (
+						<div className="text-muted-foreground text-sm">
+							New people keep access until the end of this day.
+							Leave blank for ongoing access.
+						</div>
+					)}
+				</div>
 			</div>
 			{added && (
 				<div className="bg-card flex flex-col items-start gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
