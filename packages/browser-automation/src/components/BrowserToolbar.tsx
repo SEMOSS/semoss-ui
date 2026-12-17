@@ -5,7 +5,6 @@ import {
 	Globe2,
 	Play,
 	RefreshCw,
-	Save,
 	Send,
 	Square,
 } from "lucide-react";
@@ -31,10 +30,8 @@ interface BrowserToolbarProps {
 	onForward: () => void;
 	onReload: () => void;
 	isRecording: boolean;
-	isSaving: boolean;
-	canSaveRecording: boolean;
+	recordingControlsDisabled: boolean;
 	onToggleRecording: () => void;
-	onOpenSaveRecording: () => void;
 }
 
 function ToolbarTip({
@@ -63,10 +60,8 @@ export const BrowserToolbar: React.FC<BrowserToolbarProps> = ({
 	onForward,
 	onReload,
 	isRecording,
-	isSaving,
-	canSaveRecording,
+	recordingControlsDisabled,
 	onToggleRecording,
-	onOpenSaveRecording,
 }) => {
 	const [urlInput, setUrlInput] = useState(currentUrl);
 	const isActive =
@@ -161,14 +156,16 @@ export const BrowserToolbar: React.FC<BrowserToolbarProps> = ({
 				>
 					<Button
 						size="sm"
-						className="max-sm:px-2"
-						variant={isRecording ? "destructive" : "default"}
-						disabled={connectionState !== "connected"}
+						variant="ghost"
+						disabled={
+							recordingControlsDisabled ||
+							connectionState !== "connected"
+						}
 						onClick={onToggleRecording}
 						aria-label={isRecording ? "Stop recording" : "Record"}
 					>
 						{isRecording ? (
-							<Square className="fill-current" />
+							<Square className="text-destructive fill-current" />
 						) : (
 							<Circle className="fill-current" />
 						)}
@@ -177,20 +174,6 @@ export const BrowserToolbar: React.FC<BrowserToolbarProps> = ({
 						</span>
 					</Button>
 				</ToolbarTip>
-				{isRecording && (
-					<ToolbarTip label="Save recording">
-						<Button
-							size="sm"
-							variant="outline"
-							disabled={!canSaveRecording || isSaving}
-							aria-label="Save recording"
-							onClick={onOpenSaveRecording}
-						>
-							{isSaving ? <Spinner /> : <Save />}
-							<span className="hidden sm:inline">Save</span>
-						</Button>
-					</ToolbarTip>
-				)}
 			</div>
 		</div>
 	);

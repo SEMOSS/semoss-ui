@@ -296,7 +296,11 @@ export function SaveRecordingDialog(props: SaveRecordingDialogProps) {
 						}
 					>
 						{props.isSaving && <Spinner />}
-						{props.isSaving ? "Saving..." : "Save"}
+						{props.isSaving
+							? "Saving..."
+							: props.showPlaygroundDestinations
+								? "Save and return"
+								: "Save"}
 					</Button>
 				</DialogFooter>
 			</DialogContent>

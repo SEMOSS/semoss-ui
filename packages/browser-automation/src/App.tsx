@@ -2,7 +2,8 @@ import {
 	ArrowLeft,
 	Copy,
 	MoreHorizontal,
-	PanelRight,
+	Pause,
+	Play,
 	ScanLine,
 	X,
 } from "lucide-react";
@@ -11,7 +12,6 @@ import { useInsight } from "@semoss/sdk/react";
 import {
 	Alert,
 	AlertDescription,
-	Badge,
 	Button,
 	DropdownMenu,
 	DropdownMenuContent,
@@ -45,7 +45,6 @@ import {
 } from "./components/dialogs/SaveRecordingDialog";
 import { StopRecordingDialog } from "./components/dialogs/StopRecordingDialog";
 import { PlaygroundStartPrompt } from "./components/PlaygroundStartPrompt";
-import { RecordingStatus } from "./components/RecordingStatus";
 import {
 	type BrowserPanel,
 	ReplaySidebar,
@@ -206,6 +205,7 @@ export function App() {
 	>([]);
 	const [panel, setPanel] = useState<BrowserPanel | null>(null);
 	const panelButton = useRef<HTMLButtonElement>(null);
+	const [showAutomationControls, setShowAutomationControls] = useState(false);
 	const showReplay = useCallback(() => setPanel("replay"), []);
 	const { theme, setTheme } = useTheme();
 	const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
@@ -539,6 +539,7 @@ export function App() {
 		setIsReturningToPlayground(false);
 		setSaveDialogOpen(false);
 		setPanel(null);
+		setShowAutomationControls(false);
 		setSelectedTextContexts([]);
 		setRecordedSteps([]);
 		setAutomationGoal("");
@@ -1493,6 +1494,39 @@ export function App() {
 		],
 	);
 
+	const returnSavedRecordingToPlayground = useCallback(
+		(
+			saved: Awaited<ReturnType<typeof saveRecordingToRoom>>,
+			sessionId: string,
+			appRecording?: { projectId: string; fileName: string },
+		) => {
+			if (!toolContext) return;
+			sendMcpResponseToRoom(
+				{
+					saved: true,
+					returnToPlayground: true,
+					destination: "room",
+					savedToPlaywrightApp: !!appRecording,
+					appProjectId: appRecording?.projectId ?? null,
+					appFileName: appRecording?.fileName ?? null,
+					recordingPath: saved.roomPath,
+					fileName: saved.fileName,
+					sessionId,
+					roomId: toolContext.roomId,
+					startUrl: getRecordingStartUrl(saved.envelope, mcpStartUrl),
+					title: saved.envelope.meta?.title,
+					description: saved.envelope.meta?.description,
+					contextCount: selectedTextContexts.length,
+					contexts:
+						selectedContextsForPlayground(selectedTextContexts),
+				},
+				"success",
+				toolContext.parameters,
+			);
+		},
+		[mcpStartUrl, selectedTextContexts, toolContext],
+	);
+
 	const handleSaveRecording = useCallback(async () => {
 		const title = saveTitle.trim();
 		const description = saveDescription.trim();
@@ -1525,18 +1559,19 @@ export function App() {
 			recordingStopped = true;
 			setIsRecording(false);
 
-			let roomPath = "";
-			let roomBoundInsightId = effectiveInsightId;
+			let roomSaved:
+				| Awaited<ReturnType<typeof saveRecordingToRoom>>
+				| undefined;
 			if (saveToPlayground) {
-				const roomSaved = await saveRecordingToRoom(
+				roomSaved = await saveRecordingToRoom(
 					async () => ({ success: true, title, description, intent }),
 					() => defaultRecordingName,
 				);
-				roomBoundInsightId = roomSaved.insightId;
-				roomPath = roomSaved.roomPath;
 			}
 
-			let appFileName = "";
+			let appRecording:
+				| { projectId: string; fileName: string }
+				| undefined;
 			if (saveToApp && saveProject) {
 				const appSaved = await saveRecording({
 					project: saveProject.value,
@@ -1550,19 +1585,32 @@ export function App() {
 						"Failed to save recording to the selected app",
 					);
 				}
-				await saveProjectMcpEntry(roomBoundInsightId, appSaved.project);
+				await saveProjectMcpEntry(
+					roomSaved?.insightId ?? effectiveInsightId,
+					appSaved.project,
+				);
 				playback.selectSavedRecording(saveProject, appSaved.fileName);
-				appFileName = appSaved.fileName;
+				appRecording = {
+					projectId: appSaved.project,
+					fileName: appSaved.fileName,
+				};
 			}
 
 			setSaveDialogOpen(false);
 			await closeBrowserSession();
 			browserClosed = true;
 
+			if (roomSaved) {
+				returnSavedRecordingToPlayground(
+					roomSaved,
+					session.sessionId,
+					appRecording,
+				);
+			}
 			setSnackMessage(
-				roomPath && appFileName
+				roomSaved && appRecording
 					? "Saved recording to Playground and app"
-					: `Saved recording: ${roomPath || appFileName}`,
+					: `Saved recording: ${roomSaved?.roomPath || appRecording?.fileName}`,
 			);
 		} catch (error) {
 			if (recordingStopped && !browserClosed) {
@@ -1577,7 +1625,12 @@ export function App() {
 					// Preserve the original save error below.
 				}
 			}
-			const message = getErrorMessage(error, "Failed to save recording");
+			const message = getErrorMessage(
+				error,
+				browserClosed
+					? "Recording saved, but could not return to Playground"
+					: "Failed to save recording",
+			);
 			setSnackError(message);
 		} finally {
 			setIsSavingRecording(false);
@@ -1587,6 +1640,7 @@ export function App() {
 		defaultRecordingName,
 		effectiveInsightId,
 		isPlaygroundMode,
+		returnSavedRecordingToPlayground,
 		saveDescription,
 		saveDestination,
 		saveIntent,
@@ -1649,35 +1703,10 @@ export function App() {
 						enrichedEnvelope.meta?.title || "",
 					),
 			);
-			const enrichedEnvelope = saved.envelope;
-
 			await closeBrowserSession();
 			browserClosed = true;
 
-			sendMcpResponseToRoom(
-				{
-					saved: true,
-					destination: "room",
-					savedToPlaywrightApp: false,
-					appProjectId: null,
-					appFileName: null,
-					recordingPath: saved.roomPath,
-					fileName: saved.fileName,
-					sessionId: session.sessionId,
-					roomId,
-					startUrl: getRecordingStartUrl(
-						enrichedEnvelope,
-						mcpStartUrl,
-					),
-					title: enrichedEnvelope.meta?.title,
-					description: enrichedEnvelope.meta?.description,
-					contextCount: selectedTextContexts.length,
-					contexts:
-						selectedContextsForPlayground(selectedTextContexts),
-				},
-				"success",
-				toolContext.parameters,
-			);
+			returnSavedRecordingToPlayground(saved, session.sessionId);
 			setRecordedSteps([]);
 			setSnackMessage(`Saved recording: ${saved.roomPath}`);
 		} catch (error) {
@@ -1717,7 +1746,7 @@ export function App() {
 		mcpRecordingNameHint,
 		mcpStartUrl,
 		saveRecordingToRoom,
-		selectedTextContexts,
+		returnSavedRecordingToPlayground,
 		sendRecordingControlEvent,
 		session,
 		toolContext,
@@ -2355,6 +2384,15 @@ export function App() {
 
 	const showStart =
 		isPlaygroundMode && !isMcpPlaybackMode && !session && !mcpStartUrl;
+	const canReturnToPlayground = isPlaygroundMode && !!session;
+	const showAutomation =
+		canReturnToPlayground &&
+		(showAutomationControls ||
+			automationMode ||
+			isAutomationGenerating ||
+			isGoalAutomationRunning);
+	const savingRecording =
+		isReturningToPlayground || isSaving || isSavingRecording;
 	const sidebar = panel && (
 		<ReplaySidebar
 			panel={panel}
@@ -2374,64 +2412,65 @@ export function App() {
 	return (
 		<div className="bg-background text-foreground flex h-dvh flex-col overflow-hidden">
 			<header className="bg-card border-b">
-				<div className="bg-muted/50 flex min-h-11 items-center gap-2 px-2 py-1">
-					<BrowserTabStrip
-						tabs={browserTabs}
-						activeTabId={activeBrowserTabId}
-						connectionState={connectionState}
-						isRecording={isRecording}
-						onSwitch={handleSwitchBrowserTab}
-						onClose={handleCloseBrowserTab}
-						onNew={() => void handleNewBrowserTab()}
-					/>
-
-					<div className="ml-auto flex shrink-0 items-center gap-1">
-						{isRecording && (
-							<RecordingStatus
-								count={recordedSteps.length}
-								onOpen={() => setPanel("steps")}
-							/>
-						)}
-						{playback.isPaused ? (
-							<Badge variant="outline" className="text-warning">
-								Paused
-							</Badge>
-						) : playback.isRunning ? (
-							<Badge>Step {playback.runningStepId}</Badge>
-						) : null}
-						<span
-							className="text-muted-foreground flex items-center gap-2 px-2 text-xs capitalize"
-							title={connectionState}
-						>
-							<span
-								className={`size-2 rounded-full ${connectionState === "connected" ? "bg-success" : connectionState === "connecting" ? "bg-warning motion-safe:animate-pulse" : connectionState === "error" ? "bg-destructive" : "bg-muted-foreground"}`}
-							/>
-							<span className="hidden md:inline">
-								{connectionState}
-							</span>
-						</span>
-						{!showStart && (
-							<Button
-								size="sm"
-								variant={panel ? "secondary" : "ghost"}
-								aria-label="Automation panel"
-								ref={panelButton}
-								aria-expanded={!!panel}
-								onClick={() =>
-									setPanel(
-										panel
-											? null
-											: isRecording
-												? "steps"
-												: "replay",
-									)
-								}
-							>
-								<PanelRight />
-								<span className="hidden sm:inline">
-									{isRecording ? "Steps" : "Replay"}
-								</span>
-							</Button>
+				{browserTabs.length > 0 && (
+					<div className="bg-muted/50 flex min-h-11 min-w-0 items-center px-2 py-1">
+						<BrowserTabStrip
+							tabs={browserTabs}
+							activeTabId={activeBrowserTabId}
+							connectionState={connectionState}
+							isRecording={isRecording}
+							onSwitch={handleSwitchBrowserTab}
+							onClose={handleCloseBrowserTab}
+							onNew={() => void handleNewBrowserTab()}
+						/>
+					</div>
+				)}
+				<div className="flex items-center justify-end gap-2 px-2 py-2 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)]">
+					{!showStart && (
+						<BrowserToolbar
+							currentUrl={currentUrl}
+							connectionState={connectionState}
+							isCreating={isCreating}
+							isLoading={isBrowserLoading}
+							onStart={handleStart}
+							onNavigate={handleNavigate}
+							onBack={handleBack}
+							onForward={handleForward}
+							onReload={handleReload}
+							isRecording={isRecording}
+							recordingControlsDisabled={savingRecording}
+							onToggleRecording={handleToggleRecording}
+						/>
+					)}
+					<div className="col-start-2 ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
+						{panel !== "replay" &&
+							(playback.isRunning || playback.isPaused) && (
+								<Button
+									size="sm"
+									variant="ghost"
+									aria-label={
+										playback.isRunning
+											? "Pause replay"
+											: "Show paused replay"
+									}
+									onClick={() => {
+										if (playback.isRunning)
+											playback.requestPause(
+												"Playback pause requested",
+											);
+										showReplay();
+									}}
+								>
+									{playback.isRunning ? <Pause /> : <Play />}
+									<span className="hidden sm:inline">
+										{playback.isRunning
+											? "Pause"
+											: "Paused"}
+									</span>
+								</Button>
+							)}
+						{isReturningToPlayground && (
+							<Spinner aria-label="Returning to Playground" />
 						)}
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
@@ -2439,11 +2478,65 @@ export function App() {
 									size="icon-sm"
 									variant="ghost"
 									aria-label="Browser options"
+									ref={panelButton}
 								>
 									<MoreHorizontal />
 								</Button>
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="end">
+								{!showStart && (
+									<>
+										<DropdownMenuItem
+											onSelect={() => setPanel("steps")}
+										>
+											Recording steps
+										</DropdownMenuItem>
+										<DropdownMenuItem onSelect={showReplay}>
+											Replay recording
+										</DropdownMenuItem>
+										<DropdownMenuItem
+											onSelect={() => setPanel("context")}
+										>
+											Context (
+											{selectedTextContexts.length})
+										</DropdownMenuItem>
+										{canReturnToPlayground && (
+											<DropdownMenuItem
+												onSelect={() =>
+													setShowAutomationControls(
+														(visible) => !visible,
+													)
+												}
+											>
+												{showAutomationControls
+													? "Hide automation controls"
+													: "Show automation controls"}
+											</DropdownMenuItem>
+										)}
+										{isRecording && (
+											<DropdownMenuItem
+												disabled={savingRecording}
+												onSelect={
+													handleOpenSaveRecording
+												}
+											>
+												Save recording
+											</DropdownMenuItem>
+										)}
+										{canReturnToPlayground && (
+											<DropdownMenuItem
+												disabled={savingRecording}
+												onSelect={() =>
+													void handleReturnToPlayground()
+												}
+											>
+												<ArrowLeft /> Return to
+												Playground
+											</DropdownMenuItem>
+										)}
+										<DropdownMenuSeparator />
+									</>
+								)}
 								<DropdownMenuLabel>Theme</DropdownMenuLabel>
 								<DropdownMenuRadioGroup
 									aria-label="Theme"
@@ -2468,115 +2561,55 @@ export function App() {
 										Dark
 									</DropdownMenuRadioItem>
 								</DropdownMenuRadioGroup>
-								{!showStart && (
-									<>
-										<DropdownMenuSeparator />
-										<DropdownMenuItem onSelect={showReplay}>
-											Replay recording
-										</DropdownMenuItem>
-										<DropdownMenuItem
-											onSelect={() => setPanel("context")}
-										>
-											Context (
-											{selectedTextContexts.length})
-										</DropdownMenuItem>
-									</>
-								)}
 							</DropdownMenuContent>
 						</DropdownMenu>
-						{isPlaygroundMode && session && (
-							<Button
-								size="sm"
-								variant="outline"
-								aria-label="Return to Playground"
-								disabled={
-									isReturningToPlayground ||
-									isSaving ||
-									isSavingRecording
-								}
-								onClick={() => void handleReturnToPlayground()}
-							>
-								{isReturningToPlayground ? (
-									<Spinner />
-								) : (
-									<ArrowLeft />
-								)}
-								<span className="hidden lg:inline">
-									Return to Playground
-								</span>
-							</Button>
-						)}
 					</div>
 				</div>
-				{!showStart && (
-					<div className="flex items-center gap-2 px-2 py-2 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)]">
-						<BrowserToolbar
-							currentUrl={currentUrl}
-							connectionState={connectionState}
-							isCreating={isCreating}
-							isLoading={isBrowserLoading}
-							onStart={handleStart}
-							onNavigate={handleNavigate}
-							onBack={handleBack}
-							onForward={handleForward}
-							onReload={handleReload}
-							isRecording={isRecording}
-							isSaving={isSaving || isSavingRecording}
-							canSaveRecording={!!session && isRecording}
-							onToggleRecording={handleToggleRecording}
-							onOpenSaveRecording={handleOpenSaveRecording}
+				{showAutomation && (
+					<div className="flex justify-end border-t px-2 py-1.5">
+						<AutomationControls
+							insightId={effectiveInsightId}
+							isActive={
+								automationMode ||
+								isAutomationGenerating ||
+								isGoalAutomationRunning
+							}
+							isGoalRunning={isGoalAutomationRunning}
+							modelId={automationModelId}
+							subMode={automationSubMode}
+							goal={automationGoal}
+							maxIterations={automationMaxIterations}
+							isGoalGenerating={isAutomationGoalGenerating}
+							goalGenerationError={
+								automationGoalGenerationError || undefined
+							}
+							progressLabel={
+								automationProgress
+									? `Step ${automationProgress.iteration}/${automationProgress.maxIterations}`
+									: undefined
+							}
+							onToggle={() => {
+								if (isGoalAutomationRunning) {
+									cancelGoalAutomation();
+								} else if (automationSubMode === "run-goal") {
+									void runGoalAutomation();
+								} else if (automationSubMode === "fill-page") {
+									void fillVisibleFieldsFromContext();
+								} else {
+									setAutomationMode((on) => !on);
+								}
+							}}
+							onSubModeChange={setAutomationSubMode}
+							onModelChange={setAutomationModelId}
+							onGoalChange={(goal) => {
+								setAutomationGoal(goal);
+								setAutomationGoalGenerationError("");
+							}}
+							onRegenerateGoal={() =>
+								void generateAutomationGoal(true)
+							}
+							onMaxIterationsChange={setAutomationMaxIterations}
 						/>
-						{isPlaygroundMode && session && (
-							<AutomationControls
-								insightId={effectiveInsightId}
-								isActive={
-									automationMode ||
-									isAutomationGenerating ||
-									isGoalAutomationRunning
-								}
-								isGoalRunning={isGoalAutomationRunning}
-								modelId={automationModelId}
-								subMode={automationSubMode}
-								goal={automationGoal}
-								maxIterations={automationMaxIterations}
-								isGoalGenerating={isAutomationGoalGenerating}
-								goalGenerationError={
-									automationGoalGenerationError || undefined
-								}
-								progressLabel={
-									automationProgress
-										? `Step ${automationProgress.iteration}/${automationProgress.maxIterations}`
-										: undefined
-								}
-								onToggle={() => {
-									if (isGoalAutomationRunning) {
-										cancelGoalAutomation();
-									} else if (
-										automationSubMode === "run-goal"
-									) {
-										void runGoalAutomation();
-									} else if (
-										automationSubMode === "fill-page"
-									) {
-										void fillVisibleFieldsFromContext();
-									} else {
-										setAutomationMode((on) => !on);
-									}
-								}}
-								onSubModeChange={setAutomationSubMode}
-								onModelChange={setAutomationModelId}
-								onGoalChange={(goal) => {
-									setAutomationGoal(goal);
-									setAutomationGoalGenerationError("");
-								}}
-								onRegenerateGoal={() =>
-									void generateAutomationGoal(true)
-								}
-								onMaxIterationsChange={
-									setAutomationMaxIterations
-								}
-							/>
-						)}
 					</div>
 				)}
 			</header>
