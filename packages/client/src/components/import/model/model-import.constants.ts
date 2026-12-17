@@ -72,7 +72,7 @@ export interface FieldDefinition {
 }
 
 interface ModelTypeDefinition {
-	model_types: string[]; // e.g. ["llm"] | ["embedding"]
+	model_types: string[]; // e.g. ["llm"] | ["embedding"] | ["reranking"]
 	fields: FieldDefinition[];
 	advanced: FieldDefinition[];
 }
@@ -127,7 +127,7 @@ export interface ModelVersionDefinition {
 	audio?: boolean;
 	image?: boolean;
 	/** Selects the provider's form schema; older cards infer it from embedding. */
-	modelType?: "llm" | "embedding" | "evaluation";
+	modelType?: "llm" | "embedding" | "reranking" | "evaluation";
 	/**
 	 * Skip generative-model metadata lookups and fields for engines such as
 	 * model routers and TypeSafe evaluations, where they do not apply.
@@ -812,6 +812,105 @@ export const IMPORTABLE_MODELS = {
 						},
 					],
 				},
+				{
+					model_types: ["reranking"],
+					fields: [
+						{
+							key: CATALOG_NAME_KEY,
+							label: "Catalog Name",
+							type: "text",
+							required: true,
+							category: "General",
+							rules: {
+								pattern: CATALOG_NAME_PATTERN_RULE,
+								custom_rules: {
+									value: 'CheckEngineName ( "[VALUE]") ;',
+									message:
+										"This Catalog name has already been used, please try another.",
+								},
+							},
+						},
+						{
+							key: "MODEL_TYPE",
+							label: "Model Type",
+							type: "hidden",
+							disabled: true,
+							required: true,
+							default: "RERANK",
+							category: "General",
+						},
+						{
+							key: "MODEL_BRAND",
+							label: "Model Brand",
+							type: "hidden",
+							disabled: true,
+							required: true,
+							default: "BEDROCK",
+							category: "General",
+						},
+						{
+							key: "MODEL",
+							label: "Model ID",
+							type: "text",
+							disabled: true,
+							required: true,
+							category: "General",
+						},
+						{
+							key: "VAR_NAME",
+							label: "Variable Name",
+							type: "hidden",
+							required: true,
+							disabled: true,
+							value: "myModel",
+							category: "General",
+						},
+						{
+							key: "AWS_REGION",
+							label: "Region",
+							type: "text",
+							required: true,
+							default: "us-west-2",
+							category: "Credentials",
+							helperText:
+								"Use a region where Bedrock offers this reranking model, such as us-west-2.",
+						},
+						{
+							key: "AWS_ACCESS_KEY",
+							label: "AWS Access Key",
+							type: "password",
+							required: true,
+							category: "Credentials",
+						},
+						{
+							key: "AWS_SECRET_KEY",
+							label: "AWS Secret Access Key",
+							type: "password",
+							required: true,
+							category: "Credentials",
+						},
+						{
+							key: "KEEP_INPUT_OUTPUT",
+							label: "Record Questions and Responses",
+							type: "select",
+							options: ["true", "false"],
+							required: true,
+							default: "true",
+							category: "Settings",
+						},
+						{
+							key: "INIT_MODEL_ENGINE",
+							label: "Init Script",
+							type: "text",
+							required: true,
+							disabled: true,
+							default:
+								"import genai_client;${VAR_NAME} = genai_client.BedrockReranker(modelId = '${MODEL}', region='${AWS_REGION}', access_key = '${AWS_ACCESS_KEY}', secret_key = '${AWS_SECRET_KEY}')",
+							category: "Settings",
+						},
+					],
+					advanced: [],
+				},
 			],
 		},
 		{
@@ -1259,6 +1358,81 @@ export const IMPORTABLE_MODELS = {
 							category: "Settings",
 						},
 					],
+				},
+				{
+					model_types: ["reranking"],
+					fields: [
+						{
+							key: CATALOG_NAME_KEY,
+							label: "Catalog Name",
+							type: "text",
+							required: true,
+							category: "General",
+							rules: {
+								pattern: CATALOG_NAME_PATTERN_RULE,
+								custom_rules: {
+									value: 'CheckEngineName ( "[VALUE]") ;',
+									message:
+										"This Catalog name has already been used, please try another.",
+								},
+							},
+						},
+						{
+							key: "MODEL_TYPE",
+							label: "Model Type",
+							type: "hidden",
+							disabled: true,
+							required: true,
+							default: "RERANK",
+							category: "General",
+						},
+						{
+							key: "MODEL_BRAND",
+							label: "Model Brand",
+							type: "hidden",
+							disabled: true,
+							required: true,
+							default: "HUGGINGFACE",
+							category: "General",
+						},
+						{
+							key: "MODEL",
+							label: "Model Name",
+							type: "text",
+							disabled: true,
+							required: true,
+							category: "General",
+						},
+						{
+							key: "VAR_NAME",
+							label: "Variable Name",
+							type: "hidden",
+							required: true,
+							disabled: true,
+							value: "myModel",
+							category: "General",
+						},
+						{
+							key: "KEEP_INPUT_OUTPUT",
+							label: "Record Questions and Responses",
+							type: "select",
+							options: ["true", "false"],
+							required: true,
+							default: "true",
+							category: "Settings",
+						},
+						{
+							key: "INIT_MODEL_ENGINE",
+							label: "Init Script",
+							type: "text",
+							required: true,
+							disabled: true,
+							default:
+								"import genai_client;${VAR_NAME} = genai_client.LocalReranker(model_name='${MODEL}')",
+							category: "Settings",
+						},
+					],
+					advanced: [],
 				},
 			],
 		},
@@ -1742,18 +1916,32 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 						},
 						{
+							key: "VAR_NAME",
+							label: "Variable Name",
+							type: "hidden",
+							required: true,
+							disabled: true,
+							value: "myModel",
+							category: "General",
+						},
+						{
+							key: "ENDPOINT",
+							label: "API Base URL",
+							type: "url",
+							required: true,
+							default: "https://integrate.api.nvidia.com/v1",
+							category: "Credentials",
+							helperText:
+								"Use the hosted NVIDIA endpoint or your self-hosted NIM base URL, including /v1.",
+						},
+						{
 							key: "API_KEY",
 							label: "API Key",
 							type: "password",
 							required: true,
 							category: "Credentials",
-						},
-						{
-							key: "ENDPOINT",
-							label: "Endpoint",
-							type: "url",
-							required: true,
-							category: "Credentials",
+							helperText:
+								"Use your NVIDIA API key for the hosted service. For a self-hosted endpoint without authentication, enter EMPTY.",
 						},
 						{
 							key: "KEEP_INPUT_OUTPUT",
@@ -1773,7 +1961,112 @@ export const IMPORTABLE_MODELS = {
 							default: "true",
 							category: "Settings",
 						},
+						{
+							key: "INIT_MODEL_ENGINE",
+							label: "Init Script",
+							type: "text",
+							required: true,
+							disabled: true,
+							default:
+								"import genai_client;${VAR_NAME} = genai_client.NvidiaEmbedder(model_name='${MODEL}', api_key='${API_KEY}', base_url='${ENDPOINT}')",
+							category: "Settings",
+						},
 					],
+				},
+				{
+					model_types: ["reranking"],
+					fields: [
+						{
+							key: CATALOG_NAME_KEY,
+							label: "Catalog Name",
+							type: "text",
+							required: true,
+							category: "General",
+							rules: {
+								pattern: CATALOG_NAME_PATTERN_RULE,
+								custom_rules: {
+									value: 'CheckEngineName ( "[VALUE]") ;',
+									message:
+										"This Catalog name has already been used, please try another.",
+								},
+							},
+						},
+						{
+							key: "MODEL_TYPE",
+							label: "Model Type",
+							type: "hidden",
+							disabled: true,
+							required: true,
+							default: "RERANK",
+							category: "General",
+						},
+						{
+							key: "MODEL_BRAND",
+							label: "Model Brand",
+							type: "hidden",
+							disabled: true,
+							required: true,
+							default: "NEMO",
+							category: "General",
+						},
+						{
+							key: "MODEL",
+							label: "Model Name",
+							type: "text",
+							disabled: true,
+							required: true,
+							category: "General",
+						},
+						{
+							key: "VAR_NAME",
+							label: "Variable Name",
+							type: "hidden",
+							required: true,
+							disabled: true,
+							value: "myModel",
+							category: "General",
+						},
+						{
+							key: "ENDPOINT",
+							label: "Reranking URL",
+							type: "url",
+							required: true,
+							default:
+								"https://ai.api.nvidia.com/v1/retrieval/nvidia/nemotron-3.5-rerank-8b/reranking",
+							category: "Credentials",
+							helperText:
+								"Use the model's hosted NVIDIA reranking URL or your self-hosted NIM base URL, including /v1.",
+						},
+						{
+							key: "API_KEY",
+							label: "API Key",
+							type: "password",
+							required: true,
+							category: "Credentials",
+							helperText:
+								"Use your NVIDIA API key for the hosted service. For a self-hosted endpoint without authentication, enter EMPTY.",
+						},
+						{
+							key: "KEEP_INPUT_OUTPUT",
+							label: "Record Questions and Responses",
+							type: "select",
+							options: ["true", "false"],
+							required: true,
+							default: "true",
+							category: "Settings",
+						},
+						{
+							key: "INIT_MODEL_ENGINE",
+							label: "Init Script",
+							type: "text",
+							required: true,
+							disabled: true,
+							default:
+								"import genai_client;${VAR_NAME} = genai_client.NvidiaReranker(model_name='${MODEL}', api_key='${API_KEY}', endpoint='${ENDPOINT}')",
+							category: "Settings",
+						},
+					],
+					advanced: [],
 				},
 			],
 		},
@@ -2968,7 +3261,7 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 			embedding: true,
 			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
 			description:
-				"Amazon Nova multimodal embedding model for text, image, audio, and video representation use cases.",
+				"Amazon Nova embedding model for semantic search across text, images, and video.",
 		},
 		{
 			name: "amazon.nova-2-sonic-v1:0",
@@ -2976,6 +3269,7 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 			icon: "/src/assets/img/BEDROCK.svg",
 			embedding: false,
 			audio: true,
+			disable: true,
 			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
 			description:
 				"Amazon Nova 2 Sonic model for speech and text interaction workflows on Bedrock.",
@@ -2995,10 +3289,21 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 			name: "amazon.rerank-v1:0",
 			display: "Amazon Rerank 1.0",
 			icon: "/src/assets/img/BEDROCK.svg",
+			modelType: "reranking",
 			embedding: false,
-			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
+			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/rerank-supported.html",
 			description:
 				"Amazon reranking model for improving search relevance and retrieval quality in RAG pipelines.",
+		},
+		{
+			name: "cohere.rerank-v3-5:0",
+			display: "Cohere Rerank 3.5",
+			icon: "/src/assets/img/BEDROCK.svg",
+			modelType: "reranking",
+			embedding: false,
+			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/rerank-supported.html",
+			description:
+				"Cohere's multilingual reranking model on Bedrock for ordering search results by how well they answer a question.",
 		},
 		{
 			name: "amazon.titan-embed-text-v1",
@@ -3038,15 +3343,6 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 				"Amazon Titan V2 text embeddings model for large-scale semantic indexing and retrieval.",
 		},
 		{
-			name: "amazon.titan-embed-g1-text-02",
-			display: "Amazon Titan Text Embeddings v2",
-			icon: "/src/assets/img/BEDROCK.svg",
-			embedding: true,
-			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
-			description:
-				"Amazon Titan embedding model variant for text embedding workloads on Bedrock.",
-		},
-		{
 			name: "amazon.titan-tg1-large",
 			display: "Amazon Titan Text Large",
 			icon: "/src/assets/img/BEDROCK.svg",
@@ -3054,15 +3350,6 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
 			description:
 				"Amazon Titan large text generation model for long-form and higher-quality language tasks.",
-		},
-		{
-			name: "amazon.titan-e1m-medium",
-			display: "Amazon Titan Text/Image Embeddings",
-			icon: "/src/assets/img/BEDROCK.svg",
-			embedding: true,
-			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
-			description:
-				"Amazon Titan text-image embedding model for multimodal search and retrieval applications.",
 		},
 		{
 			name: "other-aws-bedrock-model",
@@ -3252,6 +3539,17 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 			disable: true,
 		},
 		{
+			name: "cross-encoder/ms-marco-MiniLM-L6-v2",
+			display: "MiniLM Reranker",
+			icon: "/src/assets/img/HUGGINGFACE_COLOR.svg",
+			modelBrand: "HUGGINGFACE",
+			modelType: "reranking",
+			embedding: false,
+			link: "https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2",
+			description:
+				"Small English reranking model that runs on your own machine, without an API key, and orders search results by how well they answer a question.",
+		},
+		{
 			name: "other-embedded-model",
 			display: "Other Embedded Model",
 			icon: "/src/assets/img/BRAIN.png",
@@ -3387,7 +3685,7 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 	],
 	"NVIDIA NIM": [
 		{
-			name: "embed-qa-4",
+			name: "nvidia/embed-qa-4",
 			display: "EMBED QA 4",
 			icon: "/src/assets/img/NEMO.png",
 			embedding: true,
@@ -3396,13 +3694,44 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 				"NVIDIA's question-answering embedding model optimized for semantic search and information retrieval tasks.",
 		},
 		{
-			name: "rerank-qa-mistral-4b",
-			display: "Rerank QA Mistral 4B",
+			name: "nvidia/nemotron-3.5-rerank-8b",
+			display: "Nemotron 3.5 Rerank 8B",
 			icon: "/src/assets/img/NEMO.png",
+			modelType: "reranking",
 			embedding: false,
-			link: "https://build.nvidia.com/nvidia/rerank-qa-mistral-4b",
+			link: "https://build.nvidia.com/nvidia/nemotron-3_5-rerank-8b",
 			description:
 				"NVIDIA's reranking model for improving search result relevance and document retrieval accuracy.",
+		},
+		{
+			name: "other-nvidia-nim-embedding-model",
+			display: "Other NVIDIA NIM Embedding Model",
+			icon: "/src/assets/img/NEMO.png",
+			modelBrand: "NEMO",
+			embedding: true,
+			link: "https://build.nvidia.com/models",
+			description:
+				"Connect an embedding model through the hosted NVIDIA API or a self-hosted NIM endpoint.",
+			formConfig: OTHER_MODEL_FORM_CONFIG_BY_PROVIDER["NVIDIA NIM"],
+		},
+		{
+			name: "other-nvidia-nim-reranking-model",
+			display: "Other NVIDIA NIM Reranking Model",
+			icon: "/src/assets/img/NEMO.png",
+			modelBrand: "NEMO",
+			modelType: "reranking",
+			embedding: false,
+			link: "https://build.nvidia.com/models",
+			description:
+				"Connect a reranking model through the hosted NVIDIA API or a self-hosted NIM endpoint.",
+			formConfig: {
+				fieldOverrides: [
+					...(OTHER_MODEL_FORM_CONFIG_BY_PROVIDER["NVIDIA NIM"]
+						.fieldOverrides ?? []),
+					// each hosted reranking model has its own URL
+					{ key: "ENDPOINT", patch: { default: "" } },
+				],
+			},
 		},
 		{
 			name: "other-nvidia-nim-model",
