@@ -175,12 +175,15 @@ export const getEngineUsers = async (
  * @param projectId - The project ID
  * @param users - Array of users with their updated permissions
  * @param admin - Whether to use admin endpoint
+ * @param endDate - When the access ends, as an ISO date and time with a zone;
+ * null for access with no end, and left out to keep the server's default
  * @returns Whether the operation was successful
  */
 export const editProjectUserPermissions = async (
 	projectId: string,
 	users: PostUser[],
 	admin = false,
+	endDate?: string | null,
 ): Promise<boolean> => {
 	let url = `${Env.MODULE}/api/auth/`;
 	if (admin) {
@@ -193,6 +196,8 @@ export const editProjectUserPermissions = async (
 		{
 			projectId,
 			userpermissions: users,
+			// the form sends null as the text "null", which is not a date; blank clears the end
+			...(endDate !== undefined ? { endDate: endDate ?? "" } : {}),
 		},
 		{},
 	);

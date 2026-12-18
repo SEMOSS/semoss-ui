@@ -1,4 +1,5 @@
 import { cleanup, renderHook } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
 	accessEndLabel,
@@ -10,6 +11,7 @@ const sdk = vi.hoisted(() => ({
 	getProjectUsers: vi.fn(),
 	getProjectUsersNoCredentials: vi.fn(),
 	addProjectUserPermissions: vi.fn(),
+	editProjectUserPermissions: vi.fn(),
 	removeProjectUserPermissions: vi.fn(),
 }));
 vi.mock("@semoss/sdk", () => sdk);
@@ -165,6 +167,59 @@ it("ends the access of the people added from now on at the end of the day the ow
 		new Date(2999, 11, 31, 23, 59, 59).toISOString(),
 	);
 	expect(onAdded).toHaveBeenCalledExactlyOnceWith([ANN]);
+});
+
+it("changes a person's due date by the day picked, or removes it when the day is empty", async () => {
+	sdk.editProjectUserPermissions.mockResolvedValue(true);
+	const { result } = renderHook(() => useTwinPeopleSource("twin-1"));
+	const member = {
+		id: "ann",
+		type: "MICROSOFT",
+		name: "Ann Lee",
+		email: "",
+		permission: "READ_ONLY",
+		permission_granted_by: "",
+		permission_granted_by_type: "",
+		date_added: "",
+	};
+	const editor = result.current.renderAccessEnds?.(member) as ReactElement<{
+		onSave: (day: string) => Promise<void>;
+	}>;
+	await editor.props.onSave("2999-12-31");
+	expect(sdk.editProjectUserPermissions).toHaveBeenLastCalledWith(
+		"twin-1",
+		[{ userid: "ann", type: "MICROSOFT", permission: "READ_ONLY" }],
+		false,
+		new Date(2999, 11, 31, 23, 59, 59).toISOString(),
+	);
+	await editor.props.onSave("");
+	expect(sdk.editProjectUserPermissions).toHaveBeenLastCalledWith(
+		"twin-1",
+		[expect.objectContaining({ userid: "ann", permission: "READ_ONLY" })],
+		false,
+		null,
+	);
+});
+
+it("says when the server did not change a person's due date", async () => {
+	sdk.editProjectUserPermissions.mockResolvedValue(false);
+	const { result } = renderHook(() => useTwinPeopleSource("twin-1"));
+	const member = {
+		id: "ann",
+		type: "MICROSOFT",
+		name: "Ann Lee",
+		email: "",
+		permission: "READ_ONLY",
+		permission_granted_by: "",
+		permission_granted_by_type: "",
+		date_added: "",
+	};
+	const editor = result.current.renderAccessEnds?.(member) as ReactElement<{
+		onSave: (day: string) => Promise<void>;
+	}>;
+	await expect(editor.props.onSave("")).rejects.toThrow(
+		"Could not change the due date.",
+	);
 });
 
 it("gives no access at all when the end the owner asked for cannot be kept", async () => {

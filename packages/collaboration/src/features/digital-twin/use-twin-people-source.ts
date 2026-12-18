@@ -1,13 +1,19 @@
-import { useEffect, useMemo, useRef } from "react";
+import { createElement, useEffect, useMemo, useRef } from "react";
 import {
 	addProjectUserPermissions,
+	editProjectUserPermissions,
 	getProjectUsers,
 	getProjectUsersNoCredentials,
 	type PostUser,
 	removeProjectUserPermissions,
 } from "@semoss/sdk";
-import type { AddMembersCandidate, MembersSource } from "@semoss/shared";
+import type {
+	AddMembersCandidate,
+	MembersSource,
+	MemberUser,
+} from "@semoss/shared";
 import { parseTimestampWithUtcDefault } from "@semoss/utility/date";
+import { AccessEndsEditor } from "./access-ends-editor";
 
 // the one level a twin is shared at: people chat with it and read what it knows, and change nothing
 const ACCESS = "READ_ONLY";
@@ -57,6 +63,36 @@ export function accessEndOf(day: string): string | undefined {
 }
 
 /**
+ * Sets when a person's access ends: read-only, to the end of the day picked, or
+ * with no end when the day is empty. The change keeps the same access level.
+ *
+ * @param twinId - The owner's twin.
+ * @param member - The person whose end changes.
+ * @param day - A date input's value; empty to remove the end.
+ * @throws when the day is over or the server does not save it.
+ */
+async function saveAccessEnds(
+	twinId: string,
+	member: MemberUser,
+	day: string,
+): Promise<void> {
+	const endDate = accessEndOf(day) ?? null;
+	const isSaved = await editProjectUserPermissions(
+		twinId,
+		[
+			{
+				userid: member.id,
+				type: member.type || null,
+				permission: ACCESS,
+			},
+		],
+		false,
+		endDate,
+	);
+	if (!isSaved) throw new Error("Could not change the due date.");
+}
+
+/**
  * The source the shared members table reads a twin's people from: the people
  * the owner named, who can chat with it. Only read-only access is listed,
  * given and taken away, so the owner (and anyone made an editor elsewhere) is
@@ -89,23 +125,37 @@ export function useTwinPeopleSource(
 					offset,
 				);
 				return {
-					members: (members ?? []).map((member) => ({
-						id: member.id,
-						name: member.name || member.email || member.id,
-						type: member.type ?? "",
-						email: member.email ?? "",
-						permission: "",
-						permission_granted_by: "",
-						permission_granted_by_type: "",
-						date_added: member.date_added ?? "",
-						// the server sends it with each person; the user type leaves it out
-						access_ends: accessEndLabel(
-							"end_date" in member ? member.end_date : undefined,
-						),
-					})),
+					members: (members ?? []).map((member) => {
+						const endsOn =
+							"end_date" in member &&
+							typeof member.end_date === "string"
+								? member.end_date
+								: undefined;
+						return {
+							id: member.id,
+							name: member.name || member.email || member.id,
+							type: member.type ?? "",
+							email: member.email ?? "",
+							permission: "",
+							permission_granted_by: "",
+							permission_granted_by_type: "",
+							date_added: member.date_added ?? "",
+							// the server sends it with each person; the user type leaves it out
+							access_ends: accessEndLabel(endsOn),
+							access_ends_on: endsOn || undefined,
+						};
+					}),
 					total: Number(totalMembers) || 0,
 				};
 			},
+			renderAccessEnds: (member) =>
+				createElement(AccessEndsEditor, {
+					key: `${member.type}:${member.id}`,
+					name: member.name,
+					endsOn: member.access_ends_on,
+					onSave: (day: string) =>
+						saveAccessEnds(twinId, member, day),
+				}),
 			remove: async (members) => {
 				const isRemoved = await removeProjectUserPermissions(
 					twinId,
