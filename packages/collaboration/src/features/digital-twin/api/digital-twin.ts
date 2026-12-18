@@ -21,6 +21,12 @@ import {
 import { getAgent } from "@/features/agents/api/get-agent";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 import { setTwinPersona } from "../persona/api/persona";
+import {
+	ARCHETYPE_NONE,
+	type TwinArchetype,
+	type TwinArchetypeChoice,
+	toArchetype,
+} from "./twin-archetype";
 
 /**
  * The folder of a twin's project that holds what it knows. It is the agent
@@ -49,6 +55,8 @@ export interface DigitalTwin {
 	name: string;
 	/** The person the twin represents, when their display name is known. */
 	ownerName?: string;
+	/** What kind of role the persona is, when its owner chose one. */
+	archetype?: TwinArchetype;
 }
 
 /** What an owner sets on their twin. */
@@ -66,9 +74,14 @@ export interface TwinProfile {
 	image?: File | null;
 	/** Whether the twin answers with its owner's persona. It does until they switch it off, and it means nothing for someone who has none. */
 	usePersona: boolean;
+	/** The role the persona is a tag for; "none" for no role. */
+	archetype: TwinArchetypeChoice;
 }
 
-type WorkspaceProfile = Omit<TwinProfile, "image" | "about" | "usePersona">;
+type WorkspaceProfile = Omit<
+	TwinProfile,
+	"image" | "about" | "usePersona" | "archetype"
+>;
 
 /** The last acknowledged writes for one editor. A null value needs reconciliation after a failure. */
 export interface TwinProfileCheckpoint {
@@ -77,6 +90,8 @@ export interface TwinProfileCheckpoint {
 	about?: string | null;
 	/** Leave absent when the owner’s persona is unavailable. */
 	usePersona?: boolean | null;
+	/** Leave absent when the archetype is not being saved; null needs reconciliation after a failure. */
+	archetype?: TwinArchetypeChoice | null;
 	image?: File | null;
 	/** A rename updates the workspace and the gallery display name separately. */
 	needsDisplayName?: boolean;
@@ -104,7 +119,9 @@ export class TwinSetupError extends Error {
 const TWIN_FILTER = {
 	projectType: "WORKSPACE",
 	metaFilters: { digital_twin: ["true"] },
-	noMeta: true,
+	// only the archetype is read back, for the cards and the Acumen page
+	noMeta: false,
+	metaKeys: ["persona_archetype"],
 };
 const MY_TWIN_PIXEL = pixel("MyProjects", {
 	...TWIN_FILTER,
@@ -114,7 +131,12 @@ const MY_TWIN_PIXEL = pixel("MyProjects", {
 });
 const TWINS_PIXEL = pixel("MyProjects", TWIN_FILTER);
 const twinListSchema = projectListSchema.element
-	.extend({ digital_twin_owner_name: z.string().nullish() })
+	.extend({
+		digital_twin_owner_name: z.string().nullish(),
+		// Personas created before deactivation was supported are active.
+		digital_twin_active: z.boolean().default(true),
+		persona_archetype: z.string().nullish(),
+	})
 	.array();
 const twinWelcomeSchema = workspacePayloadSchema.extend({
 	digital_twin_file_access: z
@@ -128,6 +150,7 @@ const toTwin = (row: z.infer<typeof twinListSchema>[number]): DigitalTwin => ({
 	id: row.project_id,
 	name: row.project_display_name?.trim() || row.project_name,
 	ownerName: row.digital_twin_owner_name?.trim() || undefined,
+	archetype: toArchetype(row.persona_archetype),
 });
 
 // a sentence of its own wherever it is put: the server's reasons come with and without a full stop
@@ -247,11 +270,17 @@ function withoutGoneCopies(
 		: Object.fromEntries(kept);
 }
 
-/** All twins the signed-in person created and still owns. */
-async function listMyTwins(actions: InsightActions): Promise<DigitalTwin[]> {
-	return (await callPixel(actions, MY_TWIN_PIXEL, twinListSchema)).map(
-		toTwin,
-	);
+/** Only the owner's list includes inactive personas, so they can be reactivated. */
+export async function listMyTwins(
+	actions: InsightActions,
+): Promise<{ mine: DigitalTwin[]; inactive: DigitalTwin[] }> {
+	const rows = await callPixel(actions, MY_TWIN_PIXEL, twinListSchema);
+	const mine: DigitalTwin[] = [];
+	const inactive: DigitalTwin[] = [];
+	for (const row of rows) {
+		(row.digital_twin_active ? mine : inactive).push(toTwin(row));
+	}
+	return { mine, inactive };
 }
 
 /** An owned twin by id; older links without an id work only when there is at most one. */
@@ -259,7 +288,7 @@ export async function getMyTwin(
 	actions: InsightActions,
 	twinId?: string,
 ): Promise<DigitalTwin | null> {
-	const twins = await listMyTwins(actions);
+	const { mine: twins } = await listMyTwins(actions);
 	if (twinId !== undefined) {
 		const twin = twins.find((entry) => entry.id === twinId);
 		if (!twin)
@@ -279,7 +308,9 @@ export async function getMyTwin(
 /** The signed-in person's own twin with its full configuration, or null when they have none. */
 export async function getMyTwinAgent(actions: InsightActions, twinId?: string) {
 	const twin = await getMyTwin(actions, twinId);
-	return twin ? getAgent(actions, twin.id) : null;
+	if (!twin) return null;
+	// the archetype is metadata of the list row; the workspace itself does not carry it
+	return { ...(await getAgent(actions, twin.id)), archetype: twin.archetype };
 }
 
 /**
@@ -349,18 +380,26 @@ export async function getTwinChatWelcome(
 	}
 }
 
-/** The signed-in person's own twins, and the twins other people shared with them. */
-export async function listTwins(
-	actions: InsightActions,
-): Promise<{ mine: DigitalTwin[]; shared: DigitalTwin[] }> {
-	const [mine, all] = await Promise.all([
+/** Separate inactive personas from both lists used for chatting and sharing. */
+export async function listTwins(actions: InsightActions): Promise<{
+	mine: DigitalTwin[];
+	inactive: DigitalTwin[];
+	shared: DigitalTwin[];
+}> {
+	const [{ mine, inactive }, all] = await Promise.all([
 		listMyTwins(actions),
 		callPixel(actions, TWINS_PIXEL, twinListSchema),
 	]);
-	const mineIds = new Set(mine.map((twin) => twin.id));
+	const mineIds = new Set([...mine, ...inactive].map((twin) => twin.id));
 	return {
 		mine,
-		shared: all.filter((row) => !mineIds.has(row.project_id)).map(toTwin),
+		inactive,
+		shared: all
+			.filter(
+				(row) =>
+					row.digital_twin_active && !mineIds.has(row.project_id),
+			)
+			.map(toTwin),
 	};
 }
 
@@ -529,11 +568,27 @@ export async function saveTwin(
 	});
 }
 
+/** Set a persona's archetype, or clear it with "none". */
+export async function setTwinArchetype(
+	actions: InsightActions,
+	twinId: string,
+	archetype: TwinArchetypeChoice,
+): Promise<void> {
+	await callPixel(
+		actions,
+		pixel("WorkSetTwinArchetype", {
+			project: twinId,
+			archetype: archetype === ARCHETYPE_NONE ? "" : archetype,
+		}),
+		z.unknown(),
+	);
+}
+
 /** Save a validated snapshot, recording each successful resource before starting the next one. */
 export async function saveTwinChanges(
 	actions: InsightActions,
 	twinId: string,
-	{ image, about, usePersona, ...profile }: TwinProfile,
+	{ image, about, usePersona, archetype, ...profile }: TwinProfile,
 	saved: TwinProfileCheckpoint,
 ): Promise<void> {
 	let hasSaved = await saveWorkspaceChanges(actions, twinId, profile, saved);
@@ -571,6 +626,19 @@ export async function saveTwinChanges(
 			saved.usePersona = null;
 			throw new Error(
 				`${hasSaved ? "Your changes were saved, but your" : "Your"} style could not be switched ${usePersona ? "on" : "off"} for it: ${reason(cause)}`,
+				{ cause },
+			);
+		}
+	}
+	if (saved.archetype !== undefined && archetype !== saved.archetype) {
+		try {
+			await setTwinArchetype(actions, twinId, archetype);
+			saved.archetype = archetype;
+			hasSaved = true;
+		} catch (cause) {
+			saved.archetype = null;
+			throw new Error(
+				`${hasSaved ? "Your changes were saved, but the" : "The"} archetype could not be saved: ${reason(cause)}`,
 				{ cause },
 			);
 		}
@@ -672,18 +740,42 @@ export interface TwinCopy {
 	size?: number;
 }
 
-/** How full a twin is, in bytes. The server counts and sets the limit, and refuses a file that would pass it. */
+/** File usage in bytes and the optional limit enforced by the server. */
 export interface TwinStorage {
 	/** What its files hold. */
 	used: number;
-	/** The most they may hold. */
-	max: number;
+	/** The most they may hold, or null for unlimited storage. */
+	max: number | null;
 }
 
 /** A document in a twin. */
 export interface TwinFile extends FileItem {
 	/** How many bytes it holds; left out where the server did not count it. */
 	size?: number;
+}
+
+/** The root profile note is cleared from Profile, separately from document copies. */
+export function canDeleteTwinFile(file: TwinFile): boolean {
+	return (
+		file.type !== "directory" &&
+		file.path.toLowerCase() !== `/${TWIN_NOTE_FILE.toLowerCase()}`
+	);
+}
+
+/** Remove one library copy and its index and source entries in order with pending copies. */
+export function deleteTwinFile(
+	actions: InsightActions,
+	twinId: string,
+	file: TwinFile,
+): Promise<void> {
+	return queueForTwin(twinId, async () => {
+		const path = `agent:${file.path}`;
+		await callPixel(
+			actions,
+			pixel("WorkDeleteTwinFile", { project: twinId, path }),
+			z.object({ file: z.literal(path) }),
+		);
+	});
 }
 
 /** What a twin holds, as the page that fills it needs it. */
@@ -706,14 +798,15 @@ export type TwinSetupStep =
 	| "image"
 	| "note"
 	| "persona"
+	| "archetype"
 	| "knowledge";
 
 /**
  * The steps creating this profile takes, in the order they run: the agent,
  * its files folder, then its greeting, its image and its owner's note when it
  * has them, none of which the create call takes, then switching its owner's
- * persona off for it when they chose that, then the copies of what the owner
- * chose.
+ * persona off for it when they chose that, then its archetype when they chose
+ * one, then the copies of what the owner chose.
  */
 export function twinSetupSteps(
 	profile: TwinProfile,
@@ -727,6 +820,9 @@ export function twinSetupSteps(
 		...(profile.about.trim() ? (["note"] as const) : []),
 		// a new twin uses its owner's persona, so only switching it off is a step
 		...(profile.usePersona ? [] : (["persona"] as const)),
+		...(profile.archetype === ARCHETYPE_NONE
+			? []
+			: (["archetype"] as const)),
 		...(knowledge.length ? (["knowledge"] as const) : []),
 	];
 }
@@ -803,6 +899,10 @@ export async function createTwin(
 			failure: "your style could not be switched off for it",
 			run: () => setTwinPersona(actions, twinId, false),
 		},
+		archetype: {
+			failure: "its archetype could not be saved",
+			run: () => setTwinArchetype(actions, twinId, profile.archetype),
+		},
 		knowledge: {
 			failure: "not everything you chose could be added",
 			run: () => addTwinKnowledge(actions, twinId, knowledge, onCopied),
@@ -823,15 +923,16 @@ export async function createTwin(
 	return twinId;
 }
 
-/** Delete the owner's twin, with its files and the access people have to it. */
-export async function deleteTwin(
+/** Pause or resume an owned persona without removing its files or sharing settings. */
+export async function setPersonaActive(
 	actions: InsightActions,
 	twinId: string,
+	active: boolean,
 ): Promise<void> {
 	await callPixel(
 		actions,
-		pixel("DeleteWorkspace", { workspaceId: twinId }),
-		z.unknown(),
+		pixel("WorkSetPersonaActive", { project: twinId, active }),
+		z.object({ project: z.literal(twinId), active: z.literal(active) }),
 	);
 }
 
@@ -886,8 +987,11 @@ export function readTwinHoldings(
 				actions,
 				pixel("WorkMeasureTwinFiles", { project: twinId }),
 				z.object({
-					used: z.number(),
-					max: z.number(),
+					used: z.number().nonnegative(),
+					max: z
+						.number()
+						.positive()
+						.or(z.literal(-1).transform(() => null)),
 					// the bytes of each file, by its path inside the files folder
 					files: z.record(z.string(), z.number()).optional(),
 				}),

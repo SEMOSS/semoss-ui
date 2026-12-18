@@ -7,6 +7,7 @@ import { AGENT_MAX_GREETING_LENGTH } from "@semoss/shared";
 import { z } from "@semoss/ui/next";
 import { mcpConfigSchema } from "@/features/agents/api/agent-schemas";
 import { TWIN_NOTE_MAX_LENGTH, type TwinProfile } from "./api/digital-twin";
+import { ARCHETYPE_NONE, TWIN_ARCHETYPE_IDS } from "./api/twin-archetype";
 
 // How a new twin is asked to sound, with NAME standing for its owner. Who it is, what it answers from and
 // naming its sources are not here: the server adds those rules to every twin, whatever its instructions say.
@@ -46,6 +47,7 @@ export const twinProfileSchema = z.object({
 			if (message) context.addIssue({ code: "custom", message });
 		}),
 	usePersona: z.boolean(),
+	archetype: z.enum([ARCHETYPE_NONE, ...TWIN_ARCHETYPE_IDS]),
 });
 
 /**
@@ -71,6 +73,7 @@ export function newTwinProfile(
 		toolboxes: [],
 		image: null,
 		usePersona: true,
+		archetype: ARCHETYPE_NONE,
 	};
 }
 

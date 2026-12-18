@@ -1,7 +1,8 @@
 import { Env } from "@semoss/sdk";
 import { z } from "@semoss/ui/next";
 import { tryParseJson } from "@semoss/utility/json";
-import type { TwinProfile, TwinSource } from "./api/digital-twin";
+import type { DigitalTwin, TwinProfile, TwinSource } from "./api/digital-twin";
+import { ARCHETYPE_NONE, toArchetypeChoice } from "./api/twin-archetype";
 import { twinProfileSchema } from "./twin-profile-schema";
 
 /** A persona someone is part-way through creating. */
@@ -30,6 +31,8 @@ const draftSchema = z.object({
 		name: z.string(),
 		greeting: z.string(),
 		about: z.string(),
+		// drafts kept before archetypes existed have none; one this build does not know reads as none
+		archetype: z.string().catch(ARCHETYPE_NONE),
 	}),
 	hadImage: z.boolean(),
 	step: z.number().int().nonnegative(),
@@ -120,7 +123,11 @@ export function readTwinCreateDraft(
 			(item) => item.isCopied || saved.data.insightId === insightId,
 		);
 		return {
-			profile: { ...profile, image },
+			profile: {
+				...profile,
+				archetype: toArchetypeChoice(profile.archetype),
+				image,
+			},
 			step,
 			knowledge: kept,
 			twinId,
@@ -130,6 +137,18 @@ export function readTwinCreateDraft(
 	} catch {
 		return null;
 	}
+}
+
+/** A failed setup can be finished even if creating the persona filled the last slot. */
+export function twinCreationMode(
+	person: string,
+	insightId: string,
+	active: readonly DigitalTwin[],
+	maxActive: number,
+): "create" | "resume" | "full" {
+	if (maxActive === -1 || active.length < maxActive) return "create";
+	const id = readTwinCreateDraft(person, insightId)?.twinId;
+	return active.some((twin) => twin.id === id) ? "resume" : "full";
 }
 
 /** Forget a person's draft: it was created, or they started over. */
