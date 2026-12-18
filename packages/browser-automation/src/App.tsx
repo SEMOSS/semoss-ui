@@ -85,6 +85,7 @@ import {
 } from "./semoss/client";
 import { runPixel } from "./semoss/pixel";
 import type {
+	BrowserLinkTarget,
 	BrowserScrollMetrics,
 	BrowserTabInfo,
 	ClientToServerEvent,
@@ -391,6 +392,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 	const {
 		connectionState,
 		sendEvent,
+		sendBrowserAction,
 		sendReplayEvent,
 		sendTabControlEvent,
 		sendRecordingControlEvent,
@@ -627,6 +629,46 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 			void runBrowserAction(tabScopedEvent);
 		},
 		[runBrowserAction, sendEvent],
+	);
+
+	const resolveBrowserLink = useCallback(
+		async (point: {
+			x: number;
+			y: number;
+		}): Promise<BrowserLinkTarget | null> => {
+			const scope = {
+				...point,
+				expectedTabId: activeBrowserTabIdRef.current,
+				expectedUrl: currentUrl || undefined,
+			};
+			const url = await sendBrowserAction({
+				type: "link-at-point",
+				...scope,
+				requestId: crypto.randomUUID(),
+			});
+			return url ? { ...scope, url } : null;
+		},
+		[currentUrl, sendBrowserAction],
+	);
+
+	const openBrowserLink = useCallback(
+		async (link: BrowserLinkTarget) => {
+			try {
+				await sendBrowserAction({
+					type: "open-link-in-new-tab",
+					...link,
+					requestId: crypto.randomUUID(),
+				});
+			} catch (error) {
+				setSnackError(
+					getErrorMessage(
+						error,
+						"Could not open the link in a new tab",
+					),
+				);
+			}
+		},
+		[sendBrowserAction],
 	);
 
 	const defaultRecordingName = useMemo(() => {
@@ -2835,6 +2877,9 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 								scrollMetrics={browserScrollMetrics}
 								browserCursor={browserCursor}
 								sendEvent={sendViewerEvent}
+								onResolveLink={resolveBrowserLink}
+								onOpenLink={openBrowserLink}
+								onReload={handleReload}
 								onTextDragComplete={handleTextDragComplete}
 								onUserInput={() => {
 									playback.requestPause(

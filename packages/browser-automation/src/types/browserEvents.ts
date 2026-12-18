@@ -29,7 +29,18 @@ type ReplayMetadata = {
 	replayTriggerTabId?: string;
 };
 
+/** A link resolved against the page that was visible when the menu opened. */
+export interface BrowserLinkTarget {
+	x: number;
+	y: number;
+	url: string;
+	expectedTabId: string;
+	expectedUrl?: string;
+}
+
 export type ClientToServerEvent =
+	| ({ type: "link-at-point"; x: number; y: number } & ReplayMetadata)
+	| ({ type: "open-link-in-new-tab" } & BrowserLinkTarget & ReplayMetadata)
 	| ({
 			type: "mouse-click";
 			x: number;

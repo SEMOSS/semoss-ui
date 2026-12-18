@@ -1,4 +1,4 @@
-import { PanelsTopLeft } from "lucide-react";
+import { ExternalLink, PanelsTopLeft, RefreshCw } from "lucide-react";
 import type React from "react";
 import {
 	useCallback,
@@ -8,8 +8,15 @@ import {
 	useRef,
 	useState,
 } from "react";
+import {
+	ContextMenu,
+	ContextMenuContent,
+	ContextMenuItem,
+	ContextMenuTrigger,
+} from "@semoss/ui/next";
 import { scrollDeltaForViewport } from "../domain/scroll";
 import type {
+	BrowserLinkTarget,
 	BrowserScrollMetrics,
 	ClientToServerEvent,
 	ConnectionState,
@@ -24,6 +31,12 @@ interface BrowserViewerProps {
 	scrollMetrics: BrowserScrollMetrics;
 	browserCursor?: string;
 	sendEvent: (event: ClientToServerEvent) => void;
+	onResolveLink: (point: {
+		x: number;
+		y: number;
+	}) => Promise<BrowserLinkTarget | null>;
+	onOpenLink: (target: BrowserLinkTarget) => void;
+	onReload: () => void;
 	onUserInput?: () => void;
 	onTextDragComplete?: (
 		bounds: SelectionBounds,
@@ -57,6 +70,9 @@ export const BrowserViewer: React.FC<BrowserViewerProps> = ({
 	scrollMetrics,
 	browserCursor = "default",
 	sendEvent,
+	onResolveLink,
+	onOpenLink,
+	onReload,
 	onUserInput,
 	onTextDragComplete,
 	automationMode = false,
@@ -222,6 +238,39 @@ export const BrowserViewer: React.FC<BrowserViewerProps> = ({
 		[remoteHeight, remoteWidth],
 	);
 
+	const linkRequest = useRef(0);
+	const [linkTarget, setLinkTarget] = useState<BrowserLinkTarget | null>(
+		null,
+	);
+	const [isResolvingLink, setIsResolvingLink] = useState(false);
+	const handleContextMenu = useCallback(
+		(event: React.MouseEvent<HTMLCanvasElement>) => {
+			if (connectionState !== "connected") {
+				event.preventDefault();
+				return;
+			}
+			onUserInput?.();
+			const request = ++linkRequest.current;
+			setLinkTarget(null);
+			setIsResolvingLink(true);
+			void onResolveLink(toRemoteCoords(event.clientX, event.clientY))
+				.then(
+					(target) => {
+						if (request === linkRequest.current)
+							setLinkTarget(target);
+					},
+					() => {
+						// Reload stays available if the connection cannot inspect this point.
+					},
+				)
+				.finally(() => {
+					if (request === linkRequest.current)
+						setIsResolvingLink(false);
+				});
+		},
+		[connectionState, onResolveLink, onUserInput, toRemoteCoords],
+	);
+
 	// Drag detection: only send mouse-click for clean clicks; send
 	// mouse-down/mouse-up only for real drags. Without this, mousedown+mouseup
 	// fires an implicit browser click AND the explicit mouse-click event fires
@@ -233,6 +282,7 @@ export const BrowserViewer: React.FC<BrowserViewerProps> = ({
 
 	const handleMouseDown = useCallback(
 		(event: React.MouseEvent) => {
+			if (event.button !== 0) return;
 			onUserInput?.();
 			suppressNextClickRef.current = false;
 			const point = toRemoteCoords(event.clientX, event.clientY);
@@ -244,6 +294,7 @@ export const BrowserViewer: React.FC<BrowserViewerProps> = ({
 	);
 	const handleMouseUp = useCallback(
 		(event: React.MouseEvent) => {
+			if (event.button !== 0) return;
 			onUserInput?.();
 			const point = toRemoteCoords(event.clientX, event.clientY);
 			const dragStart = dragDownPosRef.current;
@@ -448,28 +499,60 @@ export const BrowserViewer: React.FC<BrowserViewerProps> = ({
 					height: fittedCanvasSize.height,
 				}}
 			>
-				<canvas
-					id={canvasId}
-					ref={canvasRef}
-					tabIndex={0}
-					className="bg-background ring-border relative block h-full w-full rounded-lg shadow-md ring-1 outline-none"
-					style={{
-						objectFit: "contain",
-						cursor:
-							automationMode && isConnected
-								? "crosshair"
-								: isConnected
-									? browserCursor
-									: "default",
+				<ContextMenu
+					onOpenChange={(open) => {
+						if (!open) {
+							linkRequest.current += 1;
+							setLinkTarget(null);
+							setIsResolvingLink(false);
+						}
 					}}
-					onMouseDown={handleMouseDown}
-					onMouseUp={handleMouseUp}
-					onClick={handleClick}
-					onMouseMove={handleMouseMove}
-					onContextMenu={(event) => event.preventDefault()}
-					onWheel={handleWheel}
-					onKeyDown={handleKeyDown}
-				/>
+				>
+					<ContextMenuTrigger asChild disabled={!isConnected}>
+						<canvas
+							id={canvasId}
+							ref={canvasRef}
+							tabIndex={0}
+							className="bg-background ring-border relative block h-full w-full rounded-lg shadow-md ring-1 outline-none"
+							style={{
+								objectFit: "contain",
+								cursor:
+									automationMode && isConnected
+										? "crosshair"
+										: isConnected
+											? browserCursor
+											: "default",
+							}}
+							onMouseDown={handleMouseDown}
+							onMouseUp={handleMouseUp}
+							onClick={handleClick}
+							onMouseMove={handleMouseMove}
+							onContextMenu={handleContextMenu}
+							onWheel={handleWheel}
+							onKeyDown={handleKeyDown}
+						/>
+					</ContextMenuTrigger>
+					<ContextMenuContent>
+						{isResolvingLink && (
+							<ContextMenuItem disabled>
+								Checking for link…
+							</ContextMenuItem>
+						)}
+						{isConnected && linkTarget && (
+							<ContextMenuItem
+								onSelect={() => onOpenLink(linkTarget)}
+							>
+								<ExternalLink /> Open link in new tab
+							</ContextMenuItem>
+						)}
+						<ContextMenuItem
+							disabled={!isConnected}
+							onSelect={onReload}
+						>
+							<RefreshCw /> Reload page
+						</ContextMenuItem>
+					</ContextMenuContent>
+				</ContextMenu>
 				{isConnected && remoteScrollableHeight > 0 && (
 					<div
 						ref={scrollbarTrackRef}
