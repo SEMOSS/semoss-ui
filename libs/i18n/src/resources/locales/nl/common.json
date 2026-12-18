@@ -1,4 +1,11 @@
 {
+	"resourceName": {
+		"placeholder": "Voer een naam in",
+		"checking": "Controleren of de naam beschikbaar is…",
+		"available": "De naam is beschikbaar",
+		"taken": "De naam is al in gebruik",
+		"error": "Kon niet controleren of de naam beschikbaar is"
+	},
 	"buttons": {
 		"save": "Opslaan",
 		"cancel": "Annuleren",

@@ -49,23 +49,19 @@ export const NewWorkspacePage = observer(() => {
 	}>("GetAgentFormOptions();");
 	const isLoadingOptions =
 		formOptions.status === "INITIAL" || formOptions.status === "LOADING";
-	// the agent is created with the name trimmed
 	const nameError = hasTriedCreate
-		? getResourceNameError(formValues.name.trim())
+		? getResourceNameError(formValues.name)
 		: null;
 
 	const handleCreate = async () => {
-		const name = formValues.name.trim();
-		if (isSaving || isLoadingOptions || !name) return;
+		if (isSaving || isLoadingOptions || !formValues.name.trim()) return;
 		setHasTriedCreate(true);
-		if (getResourceNameError(name)) return;
+		if (getResourceNameError(formValues.name)) return;
 		setIsSaving(true);
 		setSaveError(null);
 		try {
-			const { workspaceId, settingsFailed } = await chat.createAgent({
-				...formValues,
-				name,
-			});
+			const { workspaceId, settingsFailed } =
+				await chat.createAgent(formValues);
 			if (settingsFailed) {
 				toast.add({
 					type: "error",
@@ -117,6 +113,7 @@ export const NewWorkspacePage = observer(() => {
 							featureFlags.showPlatformLinks,
 						)}
 						showName
+						isNew
 						nameError={nameError}
 						enableKnowledgeMCP={featureFlags.enableKnowledgeMCP}
 						showSystemTools={featureFlags.showSystemTools}

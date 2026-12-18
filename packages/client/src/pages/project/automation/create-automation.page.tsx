@@ -5,6 +5,7 @@ import { useTranslation } from "@semoss/i18n";
 import { getResourceNameError } from "@semoss/sdk";
 import { useSession, useSessionInsight } from "@semoss/sdk/react";
 import {
+	CatalogNewInput,
 	ImportActions,
 	ImportField,
 	ImportGrid,
@@ -24,7 +25,6 @@ import {
 } from "@semoss/ui/breadcrumb";
 import { Button } from "@semoss/ui/button";
 import { FileDropzone } from "@semoss/ui/file-dropzone";
-import { Input } from "@semoss/ui/input";
 import { Progress } from "@semoss/ui/progress";
 import { Textarea } from "@semoss/ui/textarea";
 import { toast } from "@semoss/ui/toast";
@@ -150,18 +150,20 @@ export const CreateAutomationPage = () => {
 								required
 								error={nameError}
 							>
-								<Input
-									id={nameId}
+								<CatalogNewInput
+									kind="project"
 									placeholder="My Automation"
 									value={name}
 									disabled={isLoading}
-									aria-invalid={!!nameError || undefined}
-									aria-describedby={
-										nameError
+									onChange={setName}
+									inputProps={{
+										id: nameId,
+										"aria-invalid":
+											!!nameError || undefined,
+										"aria-describedby": nameError
 											? `${nameId}-error`
-											: undefined
-									}
-									onChange={(e) => setName(e.target.value)}
+											: undefined,
+									}}
 								/>
 							</ImportField>
 						</ImportGridItem>

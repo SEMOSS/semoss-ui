@@ -4,7 +4,7 @@ import { Controller, useForm } from "react-hook-form";
 import type { SerializedState } from "@semoss/renderer";
 import { getResourceNameError, readPixelMessages } from "@semoss/sdk";
 import { useConfig, useSession, useSessionInsight } from "@semoss/sdk/react";
-import type { Project } from "@semoss/shared";
+import { CatalogNewInput, type Project } from "@semoss/shared";
 import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
 import {
@@ -250,20 +250,23 @@ export const NewAppModal = (props: NewAppModalProps) => {
 							render={({ field }) => (
 								<div className="flex flex-col gap-1.5">
 									<Label htmlFor={nameId}>Name</Label>
-									<Input
-										id={nameId}
+									<CatalogNewInput
+										kind="project"
 										value={field.value ?? ""}
 										disabled={isLoading}
-										aria-invalid={!!errors.APP_NAME}
-										aria-describedby={
-											errors.APP_NAME
+										onChange={field.onChange}
+										inputProps={{
+											id: nameId,
+											name: field.name,
+											ref: field.ref,
+											onBlur: field.onBlur,
+											"aria-invalid": !!errors.APP_NAME,
+											"aria-describedby": errors.APP_NAME
 												? `${nameId}-error`
-												: undefined
-										}
-										onChange={(e) =>
-											field.onChange(e.target.value)
-										}
-										data-testid="newAppModal-textField-name"
+												: undefined,
+											"data-testid":
+												"newAppModal-textField-name",
+										}}
 									/>
 									{errors.APP_NAME && (
 										<p

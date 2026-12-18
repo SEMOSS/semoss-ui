@@ -17,7 +17,10 @@ import { TwinProfileForm } from "./twin-profile-form";
 const insight = vi.hoisted(() => ({ actions: { run: vi.fn() } }));
 const upload = vi.hoisted(() => vi.fn());
 
-vi.mock("@semoss/sdk/react", () => ({ useInsight: () => insight }));
+vi.mock("@semoss/sdk/react", () => ({
+	useInsight: () => insight,
+	useSessionPixel: () => ({ status: "INITIAL" }),
+}));
 vi.mock("@semoss/sdk", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk")>()),
 	uploadProjectImage: upload,

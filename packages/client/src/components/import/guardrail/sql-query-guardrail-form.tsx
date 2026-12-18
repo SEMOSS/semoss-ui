@@ -2,6 +2,7 @@ import { ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import { useState } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
 import {
+	CatalogNewFormInput,
 	ImportActions,
 	ImportGrid,
 	ImportHeader,
@@ -316,7 +317,8 @@ export const SqlQueryGuardrailForm = ({
 				title="General"
 				description="Basic information used to identify the guardrail in the catalog."
 			>
-				<FormInput
+				<CatalogNewFormInput
+					kind="engine"
 					name={CATALOG_NAME_KEY}
 					label="Catalog Name"
 					description="Name used to identify this guardrail in the catalog."

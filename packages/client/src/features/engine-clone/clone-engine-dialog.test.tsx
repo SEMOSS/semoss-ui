@@ -24,6 +24,7 @@ vi.mock("@semoss/sdk", async (importOriginal) => ({
 
 vi.mock("@semoss/sdk/react", () => ({
 	useSessionInsight: () => ({ insightId: "insight-1" }),
+	useSessionPixel: () => ({ status: "SUCCESS", data: { exists: true } }),
 }));
 
 vi.mock("@semoss/ui/toast", async (importOriginal) => {
@@ -82,6 +83,10 @@ test("asks for a model id only for a model", () => {
 test("a clone that keeps the model id only clones", async () => {
 	const onSubmit = renderDialog("gpt-5");
 
+	expect(screen.getByRole("status")).toHaveTextContent(
+		/resourceName\.taken|Name is already taken/,
+	);
+	expect(screen.getByTestId("cloneEngineDialog-clone-btn")).toBeEnabled();
 	clone();
 
 	await waitFor(() => expect(onSubmit).toHaveBeenCalledWith("clone-1"));

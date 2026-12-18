@@ -62,7 +62,7 @@ export interface Project {
 		| "AUTOMATION";
 	project_cost?: string;
 	project_global?: string;
-	/** Whether the project is a template, which anyone who can see it can clone */
+	/** Whether viewers with access can use the project as a template. */
 	project_is_template?: boolean;
 	/**
 	 * Whether the project's portal has its own login page, so it is served to

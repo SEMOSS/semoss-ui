@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@semoss/sdk/react", () => ({
 	usePixel: mocks.usePixel,
 	useSessionInsight: () => ({ insightId: "insight-1" }),
+	useSessionPixel: () => ({ status: "INITIAL" }),
 	// the judge picker lists the models it is given, so it reads no pages
 	useIteratorPixel: () => ({
 		data: [],

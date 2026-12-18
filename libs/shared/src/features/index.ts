@@ -1,4 +1,5 @@
 export * from "./agent";
+export * from "./catalog";
 export * from "./engine";
 export * from "./error";
 export * from "./import";

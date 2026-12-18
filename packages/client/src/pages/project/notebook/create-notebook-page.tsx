@@ -5,6 +5,7 @@ import { useTranslation } from "@semoss/i18n";
 import { getResourceNameError } from "@semoss/sdk";
 import { runPixel } from "@semoss/sdk/react";
 import {
+	CatalogNewInput,
 	ImportActions,
 	ImportField,
 	ImportGrid,
@@ -22,7 +23,6 @@ import {
 	BreadcrumbSeparator,
 } from "@semoss/ui/breadcrumb";
 import { Button } from "@semoss/ui/button";
-import { Input } from "@semoss/ui/input";
 import { Progress } from "@semoss/ui/progress";
 import { Textarea } from "@semoss/ui/textarea";
 import { toast } from "@semoss/ui/toast";
@@ -168,20 +168,22 @@ export const CreateNotebookPage = () => {
 								required
 								error={nameError}
 							>
-								<Input
-									id={nameId}
+								<CatalogNewInput
+									kind="project"
 									placeholder="My Notebook"
 									value={form.name}
-									aria-invalid={!!nameError || undefined}
-									aria-describedby={
-										nameError
+									inputProps={{
+										id: nameId,
+										"aria-invalid":
+											!!nameError || undefined,
+										"aria-describedby": nameError
 											? `${nameId}-error`
-											: undefined
-									}
-									onChange={(e) =>
+											: undefined,
+									}}
+									onChange={(name) =>
 										setForm((prev) => ({
 											...prev,
-											name: e.target.value,
+											name,
 										}))
 									}
 								/>

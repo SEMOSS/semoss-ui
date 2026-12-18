@@ -1,7 +1,8 @@
 import type { FormField } from "./import-form.types";
 
+/** Whether a configured form field is visible for the current values. */
 export function computeVisibility(
-	field: FormField,
+	field: Pick<FormField, "hidden" | "showWhen">,
 	watched: Record<string, unknown>,
 ): boolean {
 	if (!field.showWhen) return field.hidden !== true;

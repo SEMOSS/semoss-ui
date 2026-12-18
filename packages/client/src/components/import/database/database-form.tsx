@@ -10,6 +10,7 @@ import {
 	useSessionInsight,
 } from "@semoss/sdk/react";
 import {
+	CatalogNewFormInput,
 	ImportActions,
 	ImportAdvanced,
 	ImportGrid,
@@ -127,8 +128,6 @@ export const DatabaseForm = ({
 	const [tableName, setTableName] = useState<string[]>([]);
 	const [filePath, setFilePath] = useState<string>();
 	const [formValues, setFormValues] = useState({});
-	const [isValidDatabaseName, setIsValidDatabaseName] =
-		useState<boolean>(false);
 	type ConnectionValuesType = {
 		tables?: unknown[];
 		views?: unknown[];
@@ -151,29 +150,17 @@ export const DatabaseForm = ({
 		}
 	};
 
-	const {
-		control,
-		handleSubmit,
-		watch,
-		getValues,
-		setValue,
-		setFocus,
-		formState,
-		setError,
-		clearErrors,
-	} = useForm({
-		mode: "onChange",
-		reValidateMode: "onChange",
-		defaultValues: fields.reduce((acc, f) => {
-			acc[f.key] = f.value || "";
-			return acc;
-		}, {}),
-	});
+	const { control, handleSubmit, watch, getValues, setValue, formState } =
+		useForm({
+			mode: "onChange",
+			reValidateMode: "onChange",
+			defaultValues: fields.reduce((acc, f) => {
+				acc[f.key] = f.value || "";
+				return acc;
+			}, {}),
+		});
 
 	const watchedFieldRef = useRef({});
-	const debounceTimeoutsRef = useRef<
-		Record<string, ReturnType<typeof setTimeout>>
-	>({});
 	const { run: runPixel, upload, insightId } = useSessionInsight();
 	const { t } = useTranslation();
 	const navigate = useNavigate();
@@ -1039,33 +1026,29 @@ export const DatabaseForm = ({
 		});
 	}, [resolvedFields, fieldsToWatch, watch, executeWatchedFieldPixel]);
 
-	const validateFormField = async (field, userInput) => {
-		if (!field.rules?.custom?.value) return true;
-		const pixelToExecute = field.rules.custom.value.replace(
-			"[VALUE]",
-			userInput.trim(),
+	const renderControllerField = (val) =>
+		val.key === CATALOG_NAME_KEY &&
+		val.type === "text" &&
+		computeVisibility(val, watchedValues) ? (
+			<CatalogNewFormInput
+				kind="engine"
+				control={control}
+				name={val.key}
+				id={val.key}
+				rules={{ required: val.required, pattern: val.rules?.pattern }}
+				label={val.label}
+				aria-required={val.required}
+				disabled={val.disabled}
+				description={val.helperText}
+				autoComplete="off"
+				fieldTestId={`database-form-field-${val.key}`}
+				data-testid={`database-form-input-${val.key}`}
+			/>
+		) : (
+			renderStandardField(val)
 		);
 
-		const response = await runPixel(pixelToExecute);
-		const output = response.pixelReturn[0].output;
-		const operationType = response.pixelReturn[0].operationType;
-
-		if (operationType.includes("ERROR")) {
-			toast.add({ type: "error", title: output as string });
-			return false;
-		}
-
-		if ((output as { exists?: boolean }).exists) {
-			setFocus(field.key);
-			setIsValidDatabaseName(true);
-			return false;
-		}
-		setIsValidDatabaseName(false);
-
-		return true;
-	};
-
-	const renderControllerField = (val) => (
+	const renderStandardField = (val) => (
 		<Controller
 			key={val.key}
 			name={val.key}
@@ -1115,49 +1098,6 @@ export const DatabaseForm = ({
 									disabled={val.disabled}
 									autoComplete="off"
 									data-testid={`database-form-input-${val.key}`}
-									onChange={(e) => {
-										field.onChange(e);
-										if (val.rules?.custom) {
-											if (
-												debounceTimeoutsRef.current[
-													val.key
-												]
-											) {
-												clearTimeout(
-													debounceTimeoutsRef.current[
-														val.key
-													],
-												);
-											}
-											debounceTimeoutsRef.current[
-												val.key
-											] = setTimeout(async () => {
-												const value = e.target.value;
-												if (
-													!val.rules.pattern.value.test(
-														value,
-													)
-												) {
-													return;
-												}
-												const isValid =
-													await validateFormField(
-														val,
-														value,
-													);
-												if (!isValid) {
-													setError(val.key, {
-														message:
-															val.rules?.custom
-																?.message ||
-															"Database name already exists.",
-													});
-												} else {
-													clearErrors(val.key);
-												}
-											}, 300);
-										}
-									}}
 								/>
 								{error && (
 									<FieldDescription className="text-destructive">
@@ -1559,9 +1499,6 @@ export const DatabaseForm = ({
 
 	const getHelperText = (error, val) => {
 		if (!error) return val.helperText || "";
-		if (error.type === "checkField" && val.rules?.custom?.message) {
-			return val.rules.custom.message;
-		}
 		return error.message;
 	};
 
@@ -1845,11 +1782,7 @@ export const DatabaseForm = ({
 						<Button
 							data-testid="database-form-connect-button"
 							type="submit"
-							disabled={
-								loading ||
-								!formState.isValid ||
-								isValidDatabaseName
-							}
+							disabled={loading || !formState.isValid}
 						>
 							Connect
 						</Button>

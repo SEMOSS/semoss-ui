@@ -1,6 +1,7 @@
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "@semoss/i18n";
 import { getResourceNameError } from "@semoss/sdk";
+import { CatalogNewFormInput } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
 import {
@@ -11,14 +12,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@semoss/ui/dialog";
-import {
-	Form,
-	FormInput,
-	FormTextarea,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/form";
+import { Form, FormTextarea, useForm, z, zodResolver } from "@semoss/ui/form";
 import { Spinner } from "@semoss/ui/spinner";
 import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
@@ -124,7 +118,8 @@ export const SaveWorkspaceDialog = observer(
 						aria-busy={isLoading}
 						className="flex flex-col gap-4"
 					>
-						<FormInput
+						<CatalogNewFormInput
+							kind="project"
 							name="name"
 							label={t("workspace.nameLabel")}
 							placeholder={t("workspace.namePlaceholder")}

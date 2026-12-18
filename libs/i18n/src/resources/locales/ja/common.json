@@ -1,4 +1,11 @@
 {
+	"resourceName": {
+		"placeholder": "名前を入力",
+		"checking": "名前が利用可能か確認しています…",
+		"available": "この名前は使用できます",
+		"taken": "この名前はすでに使われています",
+		"error": "名前が利用可能か確認できませんでした"
+	},
 	"buttons": {
 		"save": "保存",
 		"cancel": "キャンセル",

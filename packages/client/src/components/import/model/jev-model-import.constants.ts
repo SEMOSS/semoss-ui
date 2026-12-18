@@ -33,10 +33,6 @@ export const JEV_PROVIDER: ImportableModels["providers"][number] = {
 					category: "General",
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom_rules: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message: "This catalog name is already in use.",
-						},
 					},
 				},
 				{

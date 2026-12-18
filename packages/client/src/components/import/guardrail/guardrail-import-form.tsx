@@ -8,6 +8,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "@semoss/i18n";
 import { useSessionInsight } from "@semoss/sdk/react";
 import {
+	CatalogNewFormInput,
 	ImportActions,
 	ImportAdvanced,
 	ImportGrid,
@@ -89,35 +90,24 @@ export const GuardrailForm = ({
 }: GuardrailFormProps) => {
 	const { t } = useTranslation();
 	const [resolvedFields, setResolvedFields] = useState(fields);
-	const [isValidDatabaseName, setIsValidDatabaseName] =
-		useState<boolean>(false);
 	const [initScriptCallback, setInitScriptCallback] = useState(null);
 	const [updateFieldName, setUpdateFieldName] = useState("");
 	const [isReturnStructureCopied, setIsReturnStructureCopied] =
 		useState(false);
 
-	const {
-		control,
-		handleSubmit,
-		watch,
-		setValue,
-		setFocus,
-		formState,
-		getValues,
-		setError,
-		clearErrors,
-	} = useForm({
-		mode: "onChange",
-		reValidateMode: "onChange",
-		defaultValues: [...fields].reduce((acc, f) => {
-			if (f.type === "parameter-list" || f.type === "string-list") {
-				acc[f.key] = Array.isArray(f.value) ? f.value : [];
-			} else {
-				acc[f.key] = f.value || "";
-			}
-			return acc;
-		}, {}),
-	});
+	const { control, handleSubmit, watch, setValue, formState, getValues } =
+		useForm({
+			mode: "onChange",
+			reValidateMode: "onChange",
+			defaultValues: [...fields].reduce((acc, f) => {
+				if (f.type === "parameter-list" || f.type === "string-list") {
+					acc[f.key] = Array.isArray(f.value) ? f.value : [];
+				} else {
+					acc[f.key] = f.value || "";
+				}
+				return acc;
+			}, {}),
+		});
 
 	const watchedFieldRef = useRef({});
 	const { run: runPixel, insightId } = useSessionInsight();
@@ -126,9 +116,6 @@ export const GuardrailForm = ({
 	const advancedFields = advanced;
 	const categoryDescriptions = categoryDescription;
 	const [loading, setLoading] = useState(false);
-	const debounceTimeoutsRef = useRef<
-		Record<string, ReturnType<typeof setTimeout>>
-	>({});
 	const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
 	//  Group fields by category
@@ -415,32 +402,6 @@ export const GuardrailForm = ({
 		}
 	};
 
-	const validateFormField = async (field, userInput) => {
-		if (!field.rules?.custom_rules?.value) return true;
-		const pixelToExecute = field.rules.custom_rules.value.replace(
-			"[VALUE]",
-			userInput.trim(),
-		);
-
-		const response = await runPixel(pixelToExecute);
-		const output = response.pixelReturn[0].output;
-		const operationType = response.pixelReturn[0].operationType;
-
-		if (operationType.includes("ERROR")) {
-			toast.add({ type: "error", title: output as string });
-			return false;
-		}
-
-		if ((output as { exists?: boolean }).exists) {
-			setFocus(field.key);
-			setIsValidDatabaseName(true);
-			return false;
-		}
-		setIsValidDatabaseName(false);
-
-		return true;
-	};
-
 	// Helper functions for file upload (matching database-form.tsx)
 	const onFileUpload = (
 		files: File | File[],
@@ -531,7 +492,29 @@ export const GuardrailForm = ({
 		}
 	};
 
-	const renderControllerField = (val) => (
+	const renderControllerField = (val) =>
+		val.key === CATALOG_NAME_KEY &&
+		val.type === "text" &&
+		computeVisibility(val, {}) ? (
+			<CatalogNewFormInput
+				kind="engine"
+				control={control}
+				name={val.key}
+				id={val.key}
+				rules={{ required: val.required }}
+				label={val.label}
+				aria-required={val.required}
+				disabled={val.disabled}
+				description={val.helperText}
+				autoComplete="off"
+				fieldTestId={`guardrail-form-field-${val.key}`}
+				data-testid={`guardrail-form-input-${val.key}`}
+			/>
+		) : (
+			renderStandardField(val)
+		);
+
+	const renderStandardField = (val) => (
 		<Controller
 			key={val.key}
 			name={val.key}
@@ -600,60 +583,6 @@ export const GuardrailForm = ({
 									id={val.key}
 									disabled={val.disabled}
 									data-testid={`guardrail-form-input-${val.key}`}
-									onChange={(e) => {
-										field.onChange(e);
-										if (val.rules?.custom_rules) {
-											if (
-												debounceTimeoutsRef.current[
-													val.key
-												]
-											) {
-												clearTimeout(
-													debounceTimeoutsRef.current[
-														val.key
-													],
-												);
-											}
-											debounceTimeoutsRef.current[
-												val.key
-											] = setTimeout(async () => {
-												const value = e.target.value;
-												if (value === "") {
-													setError(val.key, {});
-													return;
-												}
-												if (
-													!val.rules.pattern.value.test(
-														value,
-													)
-												) {
-													setError(val.key, {
-														message:
-															val.rules.pattern
-																.message ||
-															"Invalid characters in input.",
-													});
-													return;
-												}
-												const isValid =
-													await validateFormField(
-														val,
-														value,
-													);
-												if (!isValid) {
-													setError(val.key, {
-														message:
-															val.rules
-																?.custom_rules
-																?.message ||
-															"Invalid value.",
-													});
-												} else {
-													clearErrors(val.key);
-												}
-											}, 300);
-										}
-									}}
 								/>
 								{error && (
 									<FieldDescription className="text-destructive">
@@ -1484,9 +1413,6 @@ export const GuardrailForm = ({
 
 	const getHelperText = (error, val) => {
 		if (!error) return val.helperText || "";
-		if (error.type === "checkField" && val.rules?.custom_rules?.message) {
-			return val.rules.custom_rules.message;
-		}
 		return error.message;
 	};
 
@@ -1574,7 +1500,7 @@ export const GuardrailForm = ({
 				<Button
 					type="submit"
 					data-testid="guardrail-form-submit"
-					disabled={!formState.isValid || isValidDatabaseName}
+					disabled={!formState.isValid}
 				>
 					Connect
 				</Button>

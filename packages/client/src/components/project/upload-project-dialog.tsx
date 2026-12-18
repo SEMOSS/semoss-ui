@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { useId, useState } from "react";
 import { getResourceNameError } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
+import { CatalogNewInput } from "@semoss/shared";
 import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
 import {
@@ -335,18 +336,18 @@ export const UploadProjectDialog = ({
 									<FieldLabel htmlFor={nameId}>
 										Name
 									</FieldLabel>
-									<Input
-										id={nameId}
+									<CatalogNewInput
+										kind="project"
 										value={name}
-										aria-invalid={!!nameError || undefined}
-										aria-describedby={
-											nameError
+										onChange={setName}
+										inputProps={{
+											id: nameId,
+											"aria-invalid":
+												!!nameError || undefined,
+											"aria-describedby": nameError
 												? `${nameId}-error`
-												: undefined
-										}
-										onChange={(e) =>
-											setName(e.target.value)
-										}
+												: undefined,
+										}}
 									/>
 									{nameError ? (
 										<FieldError id={`${nameId}-error`}>

@@ -5,6 +5,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "@semoss/i18n";
 import { useSessionInsight } from "@semoss/sdk/react";
 import {
+	CatalogNewFormInput,
 	ImportActions,
 	ImportAdvanced,
 	ImportGrid,
@@ -69,19 +70,7 @@ export const StorageForm = ({
 	categoryDescription,
 }: StorageFormProps) => {
 	const [resolvedFields, setResolvedFields] = useState(fields);
-	const [isValidDatabaseName, setIsValidDatabaseName] =
-		useState<boolean>(false);
-
-	const {
-		control,
-		handleSubmit,
-		watch,
-		setValue,
-		setFocus,
-		formState,
-		setError,
-		clearErrors,
-	} = useForm({
+	const { control, handleSubmit, watch, setValue, formState } = useForm({
 		mode: "onChange",
 		reValidateMode: "onChange",
 		defaultValues: [...fields].reduce((acc, f) => {
@@ -98,9 +87,6 @@ export const StorageForm = ({
 	const advancedFields = advanced;
 	const categoryDescriptions = categoryDescription;
 	const [loading, setLoading] = useState(false);
-	const debounceTimeoutsRef = useRef<
-		Record<string, ReturnType<typeof setTimeout>>
-	>({});
 
 	const grouped = defaultFields.reduce((acc, f) => {
 		if (!acc[f.category]) acc[f.category] = [];
@@ -234,33 +220,29 @@ export const StorageForm = ({
 		}
 	};
 
-	const validateFormField = async (field, userInput) => {
-		if (!field.rules?.custom?.value) return true;
-		const pixelToExecute = field.rules.custom.value.replace(
-			"[VALUE]",
-			userInput.trim(),
+	const renderControllerField = (val) =>
+		val.key === CATALOG_NAME_KEY &&
+		val.type === "text" &&
+		computeVisibility(val, {}) ? (
+			<CatalogNewFormInput
+				kind="engine"
+				control={control}
+				name={val.key}
+				id={val.key}
+				rules={{ required: val.required, pattern: val.rules?.pattern }}
+				label={val.label}
+				aria-required={val.required}
+				disabled={val.disabled}
+				description={val.helperText}
+				autoComplete="off"
+				fieldTestId={`storage-form-field-${val.key}`}
+				data-testid={`storage-form-input-${val.key}`}
+			/>
+		) : (
+			renderStandardField(val)
 		);
 
-		const response = await runPixel(pixelToExecute);
-		const output = response.pixelReturn[0].output;
-		const operationType = response.pixelReturn[0].operationType;
-
-		if (operationType.includes("ERROR")) {
-			toast.add({ type: "error", title: output as string });
-			return false;
-		}
-
-		if ((output as { exists?: boolean }).exists) {
-			setFocus(field.key);
-			setIsValidDatabaseName(true);
-			return false;
-		}
-		setIsValidDatabaseName(false);
-
-		return true;
-	};
-
-	const renderControllerField = (val) => (
+	const renderStandardField = (val) => (
 		<Controller
 			key={val.key}
 			name={val.key}
@@ -294,49 +276,6 @@ export const StorageForm = ({
 									disabled={val.disabled}
 									autoComplete="off"
 									data-testid={`storage-form-input-${val.key}`}
-									onChange={(e) => {
-										field.onChange(e);
-										if (val.rules?.custom) {
-											if (
-												debounceTimeoutsRef.current[
-													val.key
-												]
-											) {
-												clearTimeout(
-													debounceTimeoutsRef.current[
-														val.key
-													],
-												);
-											}
-											debounceTimeoutsRef.current[
-												val.key
-											] = setTimeout(async () => {
-												const value = e.target.value;
-												if (
-													!val.rules.pattern.value.test(
-														value,
-													)
-												) {
-													return;
-												}
-												const isValid =
-													await validateFormField(
-														val,
-														value,
-													);
-												if (!isValid) {
-													setError(val.key, {
-														message:
-															val.rules?.custom
-																?.message ||
-															"Database name already exists.",
-													});
-												} else {
-													clearErrors(val.key);
-												}
-											}, 300);
-										}
-									}}
 								/>
 								{error && (
 									<FieldDescription className="text-destructive">
@@ -741,9 +680,6 @@ export const StorageForm = ({
 
 	const getHelperText = (error, val) => {
 		if (!error) return val.helperText || "";
-		if (error.type === "checkField" && val.rules?.custom?.message) {
-			return val.rules.custom.message;
-		}
 		return error.message;
 	};
 
@@ -823,7 +759,7 @@ export const StorageForm = ({
 				<Button
 					data-testid="storage-form-submit"
 					type="submit"
-					disabled={!formState.isValid || isValidDatabaseName}
+					disabled={!formState.isValid}
 				>
 					Connect
 				</Button>

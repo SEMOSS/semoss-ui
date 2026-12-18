@@ -7,6 +7,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "@semoss/i18n";
 import { useSessionInsight } from "@semoss/sdk/react";
 import {
+	CatalogNewFormInput,
 	ImportActions,
 	ImportAdvanced,
 	ImportGrid,
@@ -73,22 +74,7 @@ export const VectorForm = ({
 }: VectorFormProps) => {
 	const { t } = useTranslation();
 	const [resolvedFields, setResolvedFields] = useState(fields);
-	const [isValidDatabaseName, setIsValidDatabaseName] =
-		useState<boolean>(false);
-	const debounceTimeoutsRef = useRef<
-		Record<string, ReturnType<typeof setTimeout>>
-	>({});
-
-	const {
-		control,
-		handleSubmit,
-		watch,
-		setValue,
-		setFocus,
-		formState,
-		setError,
-		clearErrors,
-	} = useForm({
+	const { control, handleSubmit, watch, setValue, formState } = useForm({
 		mode: "onChange",
 		reValidateMode: "onChange",
 		defaultValues: [...fields, ...advanced].reduce((acc, f) => {
@@ -260,33 +246,28 @@ export const VectorForm = ({
 		}
 	};
 
-	const validateFormField = async (field, userInput) => {
-		if (!field.rules?.custom?.value) return true;
-		const pixelToExecute = field.rules.custom.value.replace(
-			"[VALUE]",
-			userInput.trim(),
+	const renderControllerField = (val) =>
+		val.key === CATALOG_NAME_KEY &&
+		val.type === "text" &&
+		computeVisibility(val, {}) ? (
+			<CatalogNewFormInput
+				kind="engine"
+				control={control}
+				name={val.key}
+				id={val.key}
+				rules={{ required: val.required, pattern: val.rules?.pattern }}
+				label={val.label}
+				aria-required={val.required}
+				disabled={val.disabled}
+				description={val.helperText}
+				autoComplete="off"
+				data-testid={`vector-form-input-${val.key}`}
+			/>
+		) : (
+			renderStandardField(val)
 		);
 
-		const response = await runPixel(pixelToExecute);
-		const output = response.pixelReturn[0].output as { exists: boolean };
-		const operationType = response.pixelReturn[0].operationType;
-
-		if (operationType.includes("ERROR")) {
-			toast.add({ type: "error", title: String(output) });
-			return false;
-		}
-
-		if (output.exists) {
-			setFocus(field.key);
-			setIsValidDatabaseName(true);
-			return false;
-		}
-		setIsValidDatabaseName(false);
-
-		return true;
-	};
-
-	const renderControllerField = (val) => (
+	const renderStandardField = (val) => (
 		<Controller
 			key={val.key}
 			name={val.key}
@@ -317,49 +298,6 @@ export const VectorForm = ({
 									id={val.key}
 									disabled={val.disabled}
 									data-testid={`vector-form-input-${val.key}`}
-									onChange={(e) => {
-										field.onChange(e);
-										if (val.rules?.custom) {
-											if (
-												debounceTimeoutsRef.current[
-													val.key
-												]
-											) {
-												clearTimeout(
-													debounceTimeoutsRef.current[
-														val.key
-													],
-												);
-											}
-											debounceTimeoutsRef.current[
-												val.key
-											] = setTimeout(async () => {
-												const value = e.target.value;
-												if (
-													!val.rules.pattern.value.test(
-														value,
-													)
-												) {
-													return;
-												}
-												const isValid =
-													await validateFormField(
-														val,
-														value,
-													);
-												if (!isValid) {
-													setError(val.key, {
-														message:
-															val.rules?.custom
-																?.message ||
-															"Database name already exists.",
-													});
-												} else {
-													clearErrors(val.key);
-												}
-											}, 300);
-										}
-									}}
 								/>
 								{error ? (
 									<FieldDescription className="text-destructive">
@@ -907,7 +845,7 @@ export const VectorForm = ({
 					type="submit"
 					variant="default"
 					data-testid="vector-form-submit"
-					disabled={!formState.isValid || isValidDatabaseName}
+					disabled={!formState.isValid}
 				>
 					Connect
 				</Button>

@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { usePixel, useSessionInsight } from "@semoss/sdk/react";
 import {
+	CatalogNewFormInput,
 	type Engine,
 	EngineSelect,
 	EngineSubtypeIcon,
@@ -135,7 +136,8 @@ export const JevPolicyGuardrailForm = ({
 				title="General"
 				description="Basic information used to identify the guardrail in the catalog."
 			>
-				<FormInput
+				<CatalogNewFormInput
+					kind="engine"
 					name={CATALOG_NAME_KEY}
 					label="Catalog Name"
 					description="Name used to identify this guardrail in the catalog."

@@ -6,6 +6,7 @@ import { Input } from "@semoss/ui/input";
 import { Switch } from "@semoss/ui/switch";
 import { Textarea } from "@semoss/ui/textarea";
 import { cn } from "@semoss/ui/utils";
+import { CatalogNewInput } from "../catalog";
 import { ImportField, ImportSection } from "../import";
 import type { AgentDefaultTool, AgentLinks } from "./agent.types";
 import { AGENT_MAX_GREETING_LENGTH, type AgentFormValues } from "./agent.types";
@@ -41,6 +42,8 @@ export interface AgentFormProps {
 	links?: AgentLinks;
 	/** Shows an editable Name field (hosts that rename agents here). */
 	showName?: boolean;
+	/** Checks name availability for a new agent; existing agents can be renamed freely. */
+	isNew?: boolean;
 	/**
 	 * What is wrong with the name, shown under the Name field. A host that
 	 * creates an agent sets it after a create attempt, since a new agent's name
@@ -73,6 +76,7 @@ export const AgentForm = ({
 	workspaceId,
 	links,
 	showName,
+	isNew = false,
 	nameError,
 	enableKnowledgeMCP = true,
 	showSystemTools = true,
@@ -117,25 +121,44 @@ export const AgentForm = ({
 						<Controller
 							name="name"
 							control={control}
-							render={({ field }) => (
-								<ImportField
-									htmlFor={nameId}
-									label={t("form.name")}
-									error={nameError}
-								>
-									<Input
-										id={nameId}
-										placeholder={t("form.namePlaceholder")}
-										aria-invalid={!!nameError || undefined}
-										aria-describedby={
-											nameError
-												? `${nameId}-error`
-												: undefined
-										}
-										{...field}
-									/>
-								</ImportField>
-							)}
+							render={({
+								field: { value, onChange, ...field },
+							}) => {
+								const inputProps = {
+									...field,
+									id: nameId,
+									"aria-invalid": !!nameError || undefined,
+									"aria-describedby": nameError
+										? `${nameId}-error`
+										: undefined,
+								};
+								const placeholder = t("form.namePlaceholder");
+								return (
+									<ImportField
+										htmlFor={nameId}
+										label={t("form.name")}
+										error={nameError}
+									>
+										{isNew ? (
+											<CatalogNewInput
+												kind="project"
+												value={value}
+												onChange={onChange}
+												placeholder={placeholder}
+												inputProps={inputProps}
+												disabled={disabled}
+											/>
+										) : (
+											<Input
+												{...inputProps}
+												value={value}
+												onChange={onChange}
+												placeholder={placeholder}
+											/>
+										)}
+									</ImportField>
+								);
+							}}
 						/>
 					)}
 					<Controller

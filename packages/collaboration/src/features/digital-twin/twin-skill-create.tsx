@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
+import { CatalogNewFormInput } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
 import {
@@ -11,13 +12,7 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "@semoss/ui/dialog";
-import {
-	Form,
-	FormInput,
-	FormTextarea,
-	useForm,
-	zodResolver,
-} from "@semoss/ui/form";
+import { Form, FormTextarea, useForm, zodResolver } from "@semoss/ui/form";
 import { Spinner } from "@semoss/ui/spinner";
 import type { CatalogSkill } from "@/features/routines/custom-routine-schema";
 import {
@@ -100,7 +95,8 @@ export function TwinSkillCreate({ disabled, onCreated }: TwinSkillCreateProps) {
 					aria-busy={isSubmitting}
 					className="flex min-w-0 flex-col gap-4"
 				>
-					<FormInput
+					<CatalogNewFormInput
+						kind="project"
 						name="name"
 						label="Skill name (required)"
 						required

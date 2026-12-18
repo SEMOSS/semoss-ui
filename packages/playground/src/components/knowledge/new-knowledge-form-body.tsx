@@ -3,7 +3,7 @@ import { useEffect, useId, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { getResourceNameError } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { type Engine, EngineSelect, NewEngineInput } from "@semoss/shared";
+import { CatalogNewInput, type Engine, EngineSelect } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@semoss/ui/field";
 import {
@@ -197,8 +197,10 @@ export const NewKnowledgeFormBody = observer(
 								<FieldLabel htmlFor={`${id}-name`}>
 									{t("knowledge:form.nameLabel")}
 								</FieldLabel>
-								<NewEngineInput
+								<CatalogNewInput
+									kind="engine"
 									value={field.value}
+									checkValue={field.value.trim()}
 									onChange={field.onChange}
 									inputProps={{
 										id: `${id}-name`,

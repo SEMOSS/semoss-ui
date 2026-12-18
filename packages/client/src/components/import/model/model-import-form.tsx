@@ -7,6 +7,7 @@ import { useWatch } from "react-hook-form";
 import { useTranslation } from "@semoss/i18n";
 import { usePixel, useSessionInsight } from "@semoss/sdk/react";
 import {
+	CatalogNewFormInput,
 	ImportActions,
 	ImportAdvanced,
 	ImportGrid,
@@ -198,19 +199,13 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 	const debounceTimeoutsRef = useRef<
 		Record<string, ReturnType<typeof setTimeout>>
 	>({});
-	const [isValidDatabaseName, setIsValidDatabaseName] =
-		useState<boolean>(false);
 
 	// prepare default values from fields + advanced
 	const {
 		control,
 		handleSubmit,
 		reset,
-		setError,
-		clearErrors,
-		setFocus,
 		setValue,
-		trigger,
 		formState: { isValid },
 	} = useForm({
 		mode: "onChange",
@@ -221,18 +216,6 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 			},
 			{},
 		),
-	});
-
-	const _lastField = useRef<{
-		lastFocussedField: string;
-		lastFocussedValue: string;
-		lastValidatedValue: unknown;
-		runValidate: boolean;
-	}>({
-		lastFocussedField: "",
-		lastFocussedValue: "",
-		lastValidatedValue: "",
-		runValidate: false,
 	});
 
 	//  Group fields by category
@@ -332,9 +315,6 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 		if (!error) return val.helperText || "";
 		if (typeof error === "string") return error;
 		if (error?.message) return error.message;
-		if (error.type === "checkField" && val.rules?.custom?.message) {
-			return val.rules.custom.message;
-		}
 		return "";
 	};
 
@@ -550,6 +530,27 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 		const fieldInputTestId = getModelFieldTestId(f.key, "input");
 		const fieldErrorTestId = getModelFieldTestId(f.key, "error");
 
+		if (f.type === "text" && f.key === CATALOG_NAME_KEY) {
+			return (
+				<CatalogNewFormInput
+					kind="engine"
+					control={control}
+					name={f.key}
+					id={f.key}
+					defaultValue={defaultVal}
+					rules={{ required: f.required, pattern: f.rules?.pattern }}
+					label={f.label}
+					aria-required={f.required}
+					disabled={f.disabled}
+					description={f.helperText}
+					autoComplete="off"
+					fieldTestId={fieldWrapperTestId}
+					data-testid={fieldInputTestId}
+					messageTestId={fieldErrorTestId}
+				/>
+			);
+		}
+
 		if (f.type === "hidden") {
 			return (
 				<Controller
@@ -576,35 +577,6 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 			);
 		}
 
-		const validateFormField = async (
-			field,
-			userInput,
-		): Promise<boolean> => {
-			const pixelToExecute = field.rules.custom_rules.value.replace(
-				"[VALUE]",
-				userInput,
-			);
-
-			const response = await runPixel(pixelToExecute);
-			const output = response.pixelReturn[0].output,
-				operationType = response.pixelReturn[0].operationType;
-
-			if (operationType.indexOf("ERROR") > -1) {
-				toast.add({ type: "error", title: String(output) });
-				return;
-			}
-
-			//if the name already exists then the engine name is not valid
-			if ((output as { exists?: boolean }).exists) {
-				setFocus(field.fieldName);
-				setIsValidDatabaseName(true);
-				return false;
-			}
-			setIsValidDatabaseName(false);
-
-			return true;
-		};
-
 		return (
 			<Controller
 				key={f.key}
@@ -628,11 +600,6 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 								validate: (value: unknown) =>
 									validateRouterConfig(value),
 							}
-						: {}),
-					// the backend refuses a new engine's name outside this
-					// rule, so the name is checked again on submit
-					...(f.key === CATALOG_NAME_KEY && f.rules?.pattern
-						? { pattern: f.rules.pattern }
 						: {}),
 				}}
 				render={({
@@ -683,57 +650,6 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 												] = setTimeout(() => {
 													onModelIdChange(typed);
 												}, MODEL_ID_LOOKUP_DEBOUNCE_MS);
-											}
-											if (f.rules?.custom_rules) {
-												if (
-													debounceTimeoutsRef.current[
-														f.key
-													]
-												) {
-													clearTimeout(
-														debounceTimeoutsRef
-															.current[f.key],
-													);
-												}
-												debounceTimeoutsRef.current[
-													f.key
-												] = setTimeout(async () => {
-													const value =
-														v.target.value;
-													if (value === "") {
-														setError(f.key, {});
-														return;
-													}
-													if (
-														!f.rules.pattern.value.test(
-															value,
-														)
-													) {
-														setError(f.key, {
-															message:
-																f.rules.pattern
-																	.message ||
-																"Invalid characters in input.",
-														});
-														return;
-													}
-													const isValid =
-														await validateFormField(
-															f,
-															value,
-														);
-													if (!isValid) {
-														setError(f.key, {
-															message:
-																f.rules
-																	?.custom_rules
-																	?.message ||
-																"Invalid value.",
-														});
-													} else {
-														clearErrors(f.key);
-													}
-												}, 300);
 											}
 										}}
 										disabled={
@@ -1023,22 +939,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 										disabled={f.disabled}
 										autoComplete="off"
 										data-testid={fieldInputTestId}
-										onFocus={() => {
-											_lastField.current = {
-												..._lastField.current,
-												lastFocussedField: field.name,
-												lastFocussedValue: String(
-													field.value ?? "",
-												),
-												lastValidatedValue: field.value,
-											};
-										}}
-										onBlur={() => {
-											if (f.rules?.custom_rules) {
-												_lastField.current.runValidate = true;
-												trigger(field.name);
-											}
-										}}
+										onBlur={field.onBlur}
 									/>
 									{f.helperText && !error && (
 										<FieldDescription
@@ -1429,7 +1330,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 				<Button
 					data-testid="model-importForm-connect-button"
 					type="submit"
-					disabled={isLoading || !isValid || isValidDatabaseName}
+					disabled={isLoading || !isValid}
 				>
 					Connect
 				</Button>

@@ -159,6 +159,7 @@ export const CreateAgentPage = () => {
 						defaultTools={formOptions.data?.default_tools ?? []}
 						links={CLIENT_AGENT_LINKS}
 						showName
+						isNew
 						nameError={nameError}
 						className="px-0"
 					/>

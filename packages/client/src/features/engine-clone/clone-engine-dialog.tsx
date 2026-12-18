@@ -6,6 +6,7 @@ import {
 	toResourceName,
 } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
+import { CatalogNewFormInput } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
 import {
@@ -193,7 +194,8 @@ export const CloneEngineDialog = ({
 							there.
 						</DialogDescription>
 					</DialogHeader>
-					<FormInput
+					<CatalogNewFormInput
+						kind="engine"
 						name="name"
 						label="Name"
 						required

@@ -1,4 +1,11 @@
 {
+	"resourceName": {
+		"placeholder": "Saisissez un nom",
+		"checking": "Vérification de la disponibilité du nom…",
+		"available": "Le nom est disponible",
+		"taken": "Le nom est déjà utilisé",
+		"error": "Impossible de vérifier la disponibilité du nom"
+	},
 	"buttons": {
 		"save": "Enregistrer",
 		"cancel": "Annuler",

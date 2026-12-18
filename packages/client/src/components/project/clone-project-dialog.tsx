@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { getResourceNameError } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
-import type { Project } from "@semoss/shared";
+import { CatalogNewFormInput, type Project } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import {
 	Dialog,
@@ -14,7 +14,6 @@ import {
 import { FieldGroup } from "@semoss/ui/field";
 import {
 	Form,
-	FormInput,
 	FormSwitch,
 	FormTextarea,
 	useForm,
@@ -167,7 +166,8 @@ export const CloneProjectDialog = (props: CloneProjectDialogProps) => {
 
 				<Form form={form} onSubmit={handleSubmit}>
 					<FieldGroup className="py-2">
-						<FormInput
+						<CatalogNewFormInput
+							kind="project"
 							name="name"
 							label="Name"
 							placeholder={`Enter ${label.toLowerCase()} name`}

@@ -154,7 +154,7 @@ interface ProjectCatalogProps {
 /**
  * A project catalog: the user's projects, bookmarked first, the ones they can
  * discover, and for apps the system apps, with search, sort, filters and a
- * page at a time as the page scrolls.
+ * page at a time as the page scrolls. App cloning is only shown to owners.
  */
 export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 	const config = CATALOG_CONFIG[type as keyof typeof CATALOG_CONFIG];
@@ -571,7 +571,9 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 											showFavorite={true}
 											showGlobal={true}
 											showInfo={true}
-											showClone={true}
+											showClone={isOwnerPermission(
+												project.user_permission,
+											)}
 											showDelete={isOwnerPermission(
 												project.user_permission,
 											)}
@@ -616,7 +618,9 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 										showFavorite={true}
 										showGlobal={true}
 										showInfo={true}
-										showClone={true}
+										showClone={isOwnerPermission(
+											project.user_permission,
+										)}
 										showDelete={isOwnerPermission(
 											project.user_permission,
 										)}

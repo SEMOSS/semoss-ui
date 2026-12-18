@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useSessionInsight } from "@semoss/sdk/react";
 import {
+	CatalogNewFormInput,
 	ImportActions,
 	ImportAdvanced,
 	ImportGrid,
@@ -204,12 +205,6 @@ export const FunctionForm = ({
 	categoryDescription,
 }: FunctionFormProps) => {
 	const [resolvedFields, setResolvedFields] = useState(fields);
-	const [isValidDatabaseName, setIsValidDatabaseName] =
-		useState<boolean>(false);
-	const debounceTimeoutsRef = useRef<
-		Record<string, ReturnType<typeof setTimeout>>
-	>({});
-
 	const allFormFields = useMemo(
 		() => [...fields, ...(advanced ?? [])],
 		[fields, advanced],
@@ -416,33 +411,26 @@ export const FunctionForm = ({
 		}
 	};
 
-	const validateFormField = async (field, userInput) => {
-		if (!field.rules?.custom?.value) return true;
-		const pixelToExecute = field.rules.custom.value.replace(
-			"[VALUE]",
-			userInput.trim(),
-		);
-
-		const response = await runPixel(pixelToExecute);
-		const output = response.pixelReturn[0].output;
-		const operationType = response.pixelReturn[0].operationType;
-
-		if (operationType.includes("ERROR")) {
-			toast.add({ type: "error", title: output as string });
-			return false;
-		}
-
-		if ((output as { exists: boolean }).exists) {
-			form.setFocus(field.key);
-			setIsValidDatabaseName(true);
-			return false;
-		}
-		setIsValidDatabaseName(false);
-
-		return true;
-	};
-
 	const renderControllerField = (val) => {
+		if (
+			val.key === CATALOG_NAME_KEY &&
+			val.type === "text" &&
+			computeVisibility(val, watchedValues)
+		) {
+			return (
+				<CatalogNewFormInput
+					kind="engine"
+					name={val.key}
+					id={val.key}
+					label={val.label}
+					aria-required={val.required}
+					disabled={val.disabled}
+					description={val.helperText}
+					autoComplete="off"
+					data-testid={`function-form-input-${val.key}`}
+				/>
+			);
+		}
 		if (val.type === "file-upload") {
 			return (
 				<FormFileDropzone
@@ -500,52 +488,6 @@ export const FunctionForm = ({
 										id={val.key}
 										disabled={val.disabled}
 										data-testid={`function-form-input-${val.key}`}
-										onChange={(e) => {
-											field.onChange(e);
-											if (val.rules?.custom) {
-												if (
-													debounceTimeoutsRef.current[
-														val.key
-													]
-												) {
-													clearTimeout(
-														debounceTimeoutsRef
-															.current[val.key],
-													);
-												}
-												debounceTimeoutsRef.current[
-													val.key
-												] = setTimeout(async () => {
-													const value =
-														e.target.value;
-													if (
-														!val.rules.pattern.value.test(
-															value,
-														)
-													) {
-														return;
-													}
-													const isValid =
-														await validateFormField(
-															val,
-															value,
-														);
-													if (!isValid) {
-														form.setError(val.key, {
-															message:
-																val.rules
-																	?.custom
-																	?.message ||
-																"Database name already exists.",
-														});
-													} else {
-														form.clearErrors(
-															val.key,
-														);
-													}
-												}, 300);
-											}
-										}}
 									/>
 									{error ? (
 										<FieldError>{error.message}</FieldError>
@@ -1212,9 +1154,7 @@ export const FunctionForm = ({
 						type="submit"
 						variant="default"
 						data-testid="function-form-submit"
-						disabled={
-							!form.formState.isValid || isValidDatabaseName
-						}
+						disabled={!form.formState.isValid}
 					>
 						Connect
 					</Button>

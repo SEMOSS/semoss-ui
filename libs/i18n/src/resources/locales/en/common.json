@@ -1,4 +1,11 @@
 {
+	"resourceName": {
+		"placeholder": "Enter name",
+		"checking": "Checking name availability…",
+		"available": "Name is available",
+		"taken": "Name is already taken",
+		"error": "Could not check name availability"
+	},
 	"buttons": {
 		"save": "Save",
 		"cancel": "Cancel",

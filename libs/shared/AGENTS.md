@@ -30,6 +30,8 @@ parts, tool views, the activity log. **Check here first** before building a doma
 - **Components, not pages.** Export components such as `LoginForm` and the app shell parts; each
   app composes its own pages (its `/login` page or gate redirects itself once `AUTHENTICATED` and
   takes Retry from `useSessionRetry()`) in the one layout ([DESIGN.md: Sign In](../../DESIGN.md#sign-in)).
+- **New catalog names** use `CatalogNewFormInput` for React Hook Form or `CatalogNewInput` for
+  controlled fields in `features/catalog/`. Availability is advisory and never blocks submission.
 - **The login form's strings are the shared `login` namespace.** Every app that can show it lists
   `login` in its loader map's `ns`, since it renders before anything else loads.
 - **One app shell.** Every app's top bar, menu button, and brand come from

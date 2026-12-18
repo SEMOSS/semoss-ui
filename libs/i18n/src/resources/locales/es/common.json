@@ -1,4 +1,11 @@
 {
+	"resourceName": {
+		"placeholder": "Introduce un nombre",
+		"checking": "Comprobando si el nombre está disponible…",
+		"available": "El nombre está disponible",
+		"taken": "El nombre ya está en uso",
+		"error": "No se pudo comprobar la disponibilidad del nombre"
+	},
 	"buttons": {
 		"save": "Guardar",
 		"cancel": "Cancelar",
