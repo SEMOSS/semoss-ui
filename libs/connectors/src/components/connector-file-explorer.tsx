@@ -1,5 +1,5 @@
 import { DownloadIcon, MessageSquarePlusIcon } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { useTranslation } from "@semoss/i18n";
 import {
 	FileExplorer,
@@ -14,7 +14,7 @@ import {
 	NewFileOverlay,
 	useFileExplorer,
 } from "@semoss/shared";
-import { Spinner } from "@semoss/ui/next";
+import { Button, Spinner } from "@semoss/ui/next";
 import { safeHttpsUrl } from "@semoss/utility/browser";
 import type { ConnectorAccount } from "../core/connector.types";
 import {
@@ -64,6 +64,15 @@ interface ConnectorFileExplorerProps {
 	 * saving. Undefined for a row it does not apply to, such as a folder.
 	 */
 	getItemAction?: (item: FileItem) => FileExplorerPrimaryAction | undefined;
+	/** An action on the current directory (path only) and each folder row (path and name). */
+	getFolderAction?: (
+		path: string,
+		name?: string,
+	) => {
+		name: string;
+		icon: ReactNode;
+		action: () => Promise<void>;
+	};
 	/** Open the account's sign in. Must be called inside the click. */
 	onSignIn?: () => Promise<boolean>;
 	/** Whether the host is showing the viewer. Defaults to true. */
@@ -111,6 +120,7 @@ export const ConnectorFileExplorer = ({
 	getSaveRequest,
 	getWebUrl,
 	getItemAction,
+	getFolderAction,
 	onSignIn,
 	isVisible = true,
 	refreshRequestId,
@@ -161,8 +171,14 @@ export const ConnectorFileExplorer = ({
 					},
 				}
 			: null;
-		if (getItemAction) {
-			const hostAction = getItemAction(item) ?? null;
+		const folderAction =
+			item.type === "directory"
+				? getFolderAction?.(item.path, item.name)
+				: undefined;
+		if (folderAction || getItemAction) {
+			const hostAction = folderAction
+				? { ...folderAction, tooltip: folderAction.name }
+				: (getItemAction?.(item) ?? null);
 			return {
 				actions: [hostAction],
 				secondaryActions: [
@@ -246,6 +262,7 @@ export const ConnectorFileExplorer = ({
 		};
 	};
 
+	const currentFolderAction = getFolderAction?.(explorer.header.path);
 	return (
 		<FileExplorer
 			explorer={explorer}
@@ -256,6 +273,20 @@ export const ConnectorFileExplorer = ({
 						<>
 							<FileExplorerNewAction explorer={explorer} />
 							<FileExplorerRefreshAction explorer={explorer} />
+							{currentFolderAction && (
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									className="pointer-coarse:min-h-11"
+									onClick={currentFolderAction.action}
+								>
+									<span className="hidden @sm:inline-flex">
+										{currentFolderAction.icon}
+									</span>
+									{currentFolderAction.name}
+								</Button>
+							)}
 						</>
 					}
 				/>

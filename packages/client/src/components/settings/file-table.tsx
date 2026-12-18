@@ -257,7 +257,7 @@ export const FileTable = (props: FileTableProps) => {
 	/**
 	 * Handle drag and drop file upload.
 	 * Validates file types to ensure only supported formats are accepted.
-	 * Supported formats: PDF, CSV, TXT, DOC/X, PPT/X, JSON, XML, EML, MSG
+	 * Supported formats: PDF, CSV, TXT, MD, DOC/X, PPT/X, JSON, XML, EML, MSG
 	 */
 	const handleDrop = (e: React.DragEvent<HTMLElement>) => {
 		e.preventDefault();
@@ -270,6 +270,7 @@ export const FileTable = (props: FileTableProps) => {
 				".pdf",
 				".csv",
 				".txt",
+				".md",
 				".doc",
 				".ppt",
 				".docx",
@@ -550,7 +551,7 @@ export const FileTable = (props: FileTableProps) => {
 			<TableRow>
 				<TableCell colSpan={5} className="h-[200px]">
 					<div className="flex flex-col items-center justify-center gap-2">
-						<Spinner className="size-8 text-muted-foreground" />
+						<Spinner className="text-muted-foreground size-8" />
 						<P className="text-muted-foreground text-sm">
 							Loading documents...
 						</P>
@@ -569,8 +570,8 @@ export const FileTable = (props: FileTableProps) => {
 			<TableRow>
 				<TableCell colSpan={5} className="h-[200px]">
 					<div className="flex flex-col items-center justify-center gap-2 text-center">
-						<Upload className="h-12 w-12 text-muted-foreground" />
-						<P className="font-medium text-foreground">
+						<Upload className="text-muted-foreground h-12 w-12" />
+						<P className="text-foreground font-medium">
 							{isFiltered
 								? "No files match your search"
 								: "No files uploaded yet"}
@@ -605,10 +606,10 @@ export const FileTable = (props: FileTableProps) => {
 		<div className="flex w-full shrink-0 flex-col items-start justify-between gap-6">
 			{showEmbeddingResults && embeddingResults.length > 0 && (
 				<div
-					className="w-full rounded-xl border border-border bg-background shadow-[0px_5px_22px_0px_rgba(0,0,0,0.06)]"
+					className="border-border bg-background w-full rounded-xl border shadow-[0px_5px_22px_0px_rgba(0,0,0,0.06)]"
 					data-testid="embedding-results-panel"
 				>
-					<div className="flex items-center justify-between border-border border-b px-4 py-3">
+					<div className="border-border flex items-center justify-between border-b px-4 py-3">
 						<div className="flex min-w-0 flex-1 items-center gap-3">
 							<Button
 								variant="ghost"
@@ -618,7 +619,7 @@ export const FileTable = (props: FileTableProps) => {
 										(prev) => !prev,
 									)
 								}
-								className="h-8 gap-2 px-2 text-foreground"
+								className="text-foreground h-8 gap-2 px-2"
 								data-testid="embedding-results-toggle"
 							>
 								{isEmbeddingResultsCollapsed ? (
@@ -631,20 +632,20 @@ export const FileTable = (props: FileTableProps) => {
 
 							{successResults.length > 0 && (
 								<span
-									className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-2.5 py-0.5 font-medium text-foreground text-xs"
+									className="border-border bg-secondary text-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium"
 									data-testid="embedding-results-success-badge"
 								>
-									<CheckCircle2 className="size-3 text-success" />
+									<CheckCircle2 className="text-success size-3" />
 									{successResults.length} Succeeded
 								</span>
 							)}
 
 							{failedResults.length > 0 && (
 								<span
-									className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-2.5 py-0.5 font-medium text-foreground text-xs"
+									className="border-border bg-secondary text-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium"
 									data-testid="embedding-results-failed-badge"
 								>
-									<AlertCircle className="size-3 text-destructive" />
+									<AlertCircle className="text-destructive size-3" />
 									{failedResults.length} Failed
 								</span>
 							)}
@@ -665,7 +666,7 @@ export const FileTable = (props: FileTableProps) => {
 					</div>
 
 					{!isEmbeddingResultsCollapsed && (
-						<div className="max-h-60 divide-y divide-border overflow-y-auto">
+						<div className="divide-border max-h-60 divide-y overflow-y-auto">
 							{embeddingResults.map((result) => {
 								const isFailed = result.status === "FAILED";
 								const isExpanded = expandedErrors.has(
@@ -680,12 +681,12 @@ export const FileTable = (props: FileTableProps) => {
 										<div className="flex items-center justify-between gap-3">
 											<div className="flex min-w-0 flex-1 items-center gap-2.5">
 												{isFailed ? (
-													<AlertCircle className="size-4 shrink-0 text-destructive" />
+													<AlertCircle className="text-destructive size-4 shrink-0" />
 												) : (
-													<CheckCircle2 className="size-4 shrink-0 text-success" />
+													<CheckCircle2 className="text-success size-4 shrink-0" />
 												)}
 												<span
-													className="truncate font-medium text-foreground text-sm"
+													className="text-foreground truncate text-sm font-medium"
 													title={result.fileName}
 												>
 													{result.fileName}
@@ -722,7 +723,7 @@ export const FileTable = (props: FileTableProps) => {
 																result.fileName,
 															)
 														}
-														className="h-7 gap-1 px-2 text-muted-foreground text-xs hover:text-foreground"
+														className="text-muted-foreground hover:text-foreground h-7 gap-1 px-2 text-xs"
 														data-testid={`embedding-result-details-${result.fileName}`}
 													>
 														Details
@@ -740,16 +741,16 @@ export const FileTable = (props: FileTableProps) => {
 											isExpanded &&
 											result.error && (
 												<div
-													className="mt-2.5 ml-[26px] rounded-md border border-border bg-secondary p-3"
+													className="border-border bg-secondary mt-2.5 ml-[26px] rounded-md border p-3"
 													data-testid={`embedding-result-error-${result.fileName}`}
 												>
-													<P className="mb-1.5 font-semibold text-destructive text-xs">
+													<P className="text-destructive mb-1.5 text-xs font-semibold">
 														{
 															result.error
 																.errorMessage
 														}
 													</P>
-													<P className="break-all font-mono text-muted-foreground text-xs leading-relaxed">
+													<P className="text-muted-foreground font-mono text-xs leading-relaxed break-all">
 														{
 															result.error
 																.techErrorMessage
@@ -765,15 +766,15 @@ export const FileTable = (props: FileTableProps) => {
 				</div>
 			)}
 
-			<div className="w-full rounded-xl bg-background shadow-[0px_5px_22px_0px_rgba(0,0,0,0.06)]">
-				<div className="flex flex-wrap items-center justify-between gap-y-2 self-stretch bg-background shadow-[0px_-1px_0px_0px_rgba(0,0,0,0.12)_inset]">
+			<div className="bg-background w-full rounded-xl shadow-[0px_5px_22px_0px_rgba(0,0,0,0.06)]">
+				<div className="bg-background flex flex-wrap items-center justify-between gap-y-2 self-stretch shadow-[0px_-1px_0px_0px_rgba(0,0,0,0.12)_inset]">
 					<div className="flex items-center gap-2.5 px-4 py-3">
 						<H4>Files</H4>
 					</div>
 
 					<div className="flex flex-wrap items-center gap-2 px-4 pb-2 sm:pb-0">
 						<div className="relative">
-							<Search className="-translate-y-1/2 absolute top-1/2 left-3 size-4 text-muted-foreground" />
+							<Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
 							<Input
 								ref={fileSearchRef}
 								placeholder="Search Files"
@@ -901,7 +902,7 @@ export const FileTable = (props: FileTableProps) => {
 
 												return (
 													<TableRow
-														key={`${file.fileName}-${i}`}
+														key={file.fileName}
 													>
 														<TableCell>
 															<Checkbox
@@ -1082,7 +1083,7 @@ export const FileTable = (props: FileTableProps) => {
 					data-testid="file-upload-modal"
 				>
 					<div className="flex h-full w-full flex-col gap-4">
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Upload files
 						</DialogTitle>
 						<Controller
@@ -1094,7 +1095,7 @@ export const FileTable = (props: FileTableProps) => {
 									<button
 										type="button"
 										disabled={isLoading}
-										className="flex min-h-[220px] w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-input border-dashed bg-secondary px-6 py-8 text-center transition-colors hover:border-primary hover:bg-accent"
+										className="border-input bg-secondary hover:border-primary hover:bg-accent flex min-h-[220px] w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-8 text-center transition-colors"
 										onClick={() =>
 											fileInputRef.current?.click()
 										}
@@ -1105,7 +1106,7 @@ export const FileTable = (props: FileTableProps) => {
 										<input
 											ref={fileInputRef}
 											type="file"
-											accept=".pdf,.csv,.txt,.doc,.ppt,.docx,.pptx,.json,.xml,.eml,.msg"
+											accept=".pdf,.csv,.txt,.md,.doc,.ppt,.docx,.pptx,.json,.xml,.eml,.msg"
 											className="hidden"
 											onChange={handleFileChange}
 											multiple={true}
@@ -1113,30 +1114,30 @@ export const FileTable = (props: FileTableProps) => {
 										{field.value &&
 										field.value.length > 0 ? (
 											<div className="flex w-full max-w-[420px] flex-col items-center justify-center gap-2">
-												<Upload className="h-12 w-12 text-muted-foreground" />
-												<P className="font-medium text-foreground">
+												<Upload className="text-muted-foreground h-12 w-12" />
+												<P className="text-foreground font-medium">
 													{field.value.length} file
 													{field.value.length > 1
 														? "s"
 														: ""}{" "}
 													selected
 												</P>
-												<P className="wrap-break-word text-center text-muted-foreground text-sm">
+												<P className="text-muted-foreground text-center text-sm wrap-break-word">
 													{field.value
 														.map((f) => f.name)
 														.join(", ")}
 												</P>
-												<P className="mt-1 text-muted-foreground text-sm">
+												<P className="text-muted-foreground mt-1 text-sm">
 													Click or drag to replace
 												</P>
 											</div>
 										) : (
 											<div className="flex w-full max-w-[420px] flex-col items-center justify-center gap-3">
-												<div className="flex h-14 w-14 items-center justify-center rounded-full bg-background">
-													<Upload className="h-8 w-8 text-muted-foreground" />
+												<div className="bg-background flex h-14 w-14 items-center justify-center rounded-full">
+													<Upload className="text-muted-foreground h-8 w-8" />
 												</div>
 												<div className="flex flex-col items-center gap-1 text-center">
-													<P className="font-medium text-foreground">
+													<P className="text-foreground font-medium">
 														Drop your files here or
 														click to browse
 													</P>
@@ -1189,10 +1190,10 @@ export const FileTable = (props: FileTableProps) => {
 			<Dialog open={deleteFileModal} onOpenChange={setDeleteFileModal}>
 				<DialogContent
 					aria-describedby={undefined}
-					className="max-w-md border-border bg-background"
+					className="border-border bg-background max-w-md"
 				>
 					<div className="flex flex-col gap-4">
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Delete files?
 						</DialogTitle>
 						{fileToDelete && (
@@ -1232,10 +1233,10 @@ export const FileTable = (props: FileTableProps) => {
 			<Dialog open={deleteFilesModal} onOpenChange={setDeleteFilesModal}>
 				<DialogContent
 					aria-describedby={undefined}
-					className="max-w-md border-border bg-background"
+					className="border-border bg-background max-w-md"
 				>
 					<div className="flex flex-col gap-4">
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Delete files?
 						</DialogTitle>
 						<P>Would you like to delete all selected files?</P>

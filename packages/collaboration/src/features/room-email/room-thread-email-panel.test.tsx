@@ -85,7 +85,6 @@ function setup(config: Record<string, string> = {}) {
 		replyToSource: vi.fn(),
 		openDraft: vi.fn(),
 		openItem: vi.fn(),
-		requestSend: vi.fn(),
 	};
 	const store = createWorkbenchStore({
 		components: ROOM_THREAD_EMAIL_PANEL_COMPONENTS,

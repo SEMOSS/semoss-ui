@@ -72,7 +72,7 @@ export interface FieldDefinition {
 }
 
 interface ModelTypeDefinition {
-	model_types: string[]; // e.g. ["llm"] | ["embedding"]
+	model_types: string[]; // e.g. ["llm"] | ["embedding"] | ["reranking"]
 	fields: FieldDefinition[];
 	advanced: FieldDefinition[];
 }
@@ -127,12 +127,22 @@ export interface ModelVersionDefinition {
 	audio?: boolean;
 	image?: boolean;
 	/** Selects the provider's form schema; older cards infer it from embedding. */
-	modelType?: "llm" | "embedding" | "evaluation";
+	modelType?: "llm" | "embedding" | "reranking" | "evaluation";
 	/**
 	 * Skip generative-model metadata lookups and fields for engines such as
 	 * model routers and TypeSafe evaluations, where they do not apply.
 	 */
 	skipCatalogMetadata?: boolean;
+	/**
+	 * The token limits the form starts with, in place of the model catalog's. The
+	 * catalog holds one pair per model, and some hosts allow less.
+	 */
+	hostTokenLimits?: { maxTokens: number; contextWindow: number };
+	/**
+	 * What the model takes as input on this host, in place of the model catalog's
+	 * list. The platform sends any other document as its text.
+	 */
+	hostInputModalities?: string[];
 	formConfig?: ModelFormConfig;
 }
 
@@ -229,6 +239,18 @@ const OTHER_MODEL_FORM_CONFIG_BY_PROVIDER: Record<string, ModelFormConfig> = {
 		],
 	},
 	Perplexity: {
+		fieldOverrides: [
+			{
+				key: "MODEL",
+				patch: { default: "", value: "", disabled: false },
+			},
+			{
+				key: "INIT_MODEL_ENGINE",
+				patch: { disabled: false },
+			},
+		],
+	},
+	xAI: {
 		fieldOverrides: [
 			{
 				key: "MODEL",
@@ -381,6 +403,14 @@ export const IMPORTABLE_MODELS = {
 				"Set your model, token limits, and init configuration for OpenAI-compatible Perplexity API usage.",
 			Credentials:
 				"Enter your Perplexity API key and verify the fixed endpoint for secure access to Perplexity models.",
+		},
+		xAI: {
+			General:
+				"Connect to xAI-hosted Grok models for chat, coding, reasoning, and agent workflows.",
+			Settings:
+				"Set your model, token limits, and init configuration for OpenAI-compatible xAI API usage.",
+			Credentials:
+				"Enter your xAI API key and endpoint to securely connect to Grok models.",
 		},
 		"Model Router": {
 			General:
@@ -781,6 +811,105 @@ export const IMPORTABLE_MODELS = {
 							category: "Settings",
 						},
 					],
+				},
+				{
+					model_types: ["reranking"],
+					fields: [
+						{
+							key: CATALOG_NAME_KEY,
+							label: "Catalog Name",
+							type: "text",
+							required: true,
+							category: "General",
+							rules: {
+								pattern: CATALOG_NAME_PATTERN_RULE,
+								custom_rules: {
+									value: 'CheckEngineName ( "[VALUE]") ;',
+									message:
+										"This Catalog name has already been used, please try another.",
+								},
+							},
+						},
+						{
+							key: "MODEL_TYPE",
+							label: "Model Type",
+							type: "hidden",
+							disabled: true,
+							required: true,
+							default: "RERANK",
+							category: "General",
+						},
+						{
+							key: "MODEL_BRAND",
+							label: "Model Brand",
+							type: "hidden",
+							disabled: true,
+							required: true,
+							default: "BEDROCK",
+							category: "General",
+						},
+						{
+							key: "MODEL",
+							label: "Model ID",
+							type: "text",
+							disabled: true,
+							required: true,
+							category: "General",
+						},
+						{
+							key: "VAR_NAME",
+							label: "Variable Name",
+							type: "hidden",
+							required: true,
+							disabled: true,
+							value: "myModel",
+							category: "General",
+						},
+						{
+							key: "AWS_REGION",
+							label: "Region",
+							type: "text",
+							required: true,
+							default: "us-west-2",
+							category: "Credentials",
+							helperText:
+								"Use a region where Bedrock offers this reranking model, such as us-west-2.",
+						},
+						{
+							key: "AWS_ACCESS_KEY",
+							label: "AWS Access Key",
+							type: "password",
+							required: true,
+							category: "Credentials",
+						},
+						{
+							key: "AWS_SECRET_KEY",
+							label: "AWS Secret Access Key",
+							type: "password",
+							required: true,
+							category: "Credentials",
+						},
+						{
+							key: "KEEP_INPUT_OUTPUT",
+							label: "Record Questions and Responses",
+							type: "select",
+							options: ["true", "false"],
+							required: true,
+							default: "true",
+							category: "Settings",
+						},
+						{
+							key: "INIT_MODEL_ENGINE",
+							label: "Init Script",
+							type: "text",
+							required: true,
+							disabled: true,
+							default:
+								"import genai_client;${VAR_NAME} = genai_client.BedrockReranker(modelId = '${MODEL}', region='${AWS_REGION}', access_key = '${AWS_ACCESS_KEY}', secret_key = '${AWS_SECRET_KEY}')",
+							category: "Settings",
+						},
+					],
+					advanced: [],
 				},
 			],
 		},
@@ -1229,6 +1358,81 @@ export const IMPORTABLE_MODELS = {
 							category: "Settings",
 						},
 					],
+				},
+				{
+					model_types: ["reranking"],
+					fields: [
+						{
+							key: CATALOG_NAME_KEY,
+							label: "Catalog Name",
+							type: "text",
+							required: true,
+							category: "General",
+							rules: {
+								pattern: CATALOG_NAME_PATTERN_RULE,
+								custom_rules: {
+									value: 'CheckEngineName ( "[VALUE]") ;',
+									message:
+										"This Catalog name has already been used, please try another.",
+								},
+							},
+						},
+						{
+							key: "MODEL_TYPE",
+							label: "Model Type",
+							type: "hidden",
+							disabled: true,
+							required: true,
+							default: "RERANK",
+							category: "General",
+						},
+						{
+							key: "MODEL_BRAND",
+							label: "Model Brand",
+							type: "hidden",
+							disabled: true,
+							required: true,
+							default: "HUGGINGFACE",
+							category: "General",
+						},
+						{
+							key: "MODEL",
+							label: "Model Name",
+							type: "text",
+							disabled: true,
+							required: true,
+							category: "General",
+						},
+						{
+							key: "VAR_NAME",
+							label: "Variable Name",
+							type: "hidden",
+							required: true,
+							disabled: true,
+							value: "myModel",
+							category: "General",
+						},
+						{
+							key: "KEEP_INPUT_OUTPUT",
+							label: "Record Questions and Responses",
+							type: "select",
+							options: ["true", "false"],
+							required: true,
+							default: "true",
+							category: "Settings",
+						},
+						{
+							key: "INIT_MODEL_ENGINE",
+							label: "Init Script",
+							type: "text",
+							required: true,
+							disabled: true,
+							default:
+								"import genai_client;${VAR_NAME} = genai_client.LocalReranker(model_name='${MODEL}')",
+							category: "Settings",
+						},
+					],
+					advanced: [],
 				},
 			],
 		},
@@ -1712,18 +1916,32 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 						},
 						{
+							key: "VAR_NAME",
+							label: "Variable Name",
+							type: "hidden",
+							required: true,
+							disabled: true,
+							value: "myModel",
+							category: "General",
+						},
+						{
+							key: "ENDPOINT",
+							label: "API Base URL",
+							type: "url",
+							required: true,
+							default: "https://integrate.api.nvidia.com/v1",
+							category: "Credentials",
+							helperText:
+								"Use the hosted NVIDIA endpoint or your self-hosted NIM base URL, including /v1.",
+						},
+						{
 							key: "API_KEY",
 							label: "API Key",
 							type: "password",
 							required: true,
 							category: "Credentials",
-						},
-						{
-							key: "ENDPOINT",
-							label: "Endpoint",
-							type: "url",
-							required: true,
-							category: "Credentials",
+							helperText:
+								"Use your NVIDIA API key for the hosted service. For a self-hosted endpoint without authentication, enter EMPTY.",
 						},
 						{
 							key: "KEEP_INPUT_OUTPUT",
@@ -1743,7 +1961,112 @@ export const IMPORTABLE_MODELS = {
 							default: "true",
 							category: "Settings",
 						},
+						{
+							key: "INIT_MODEL_ENGINE",
+							label: "Init Script",
+							type: "text",
+							required: true,
+							disabled: true,
+							default:
+								"import genai_client;${VAR_NAME} = genai_client.NvidiaEmbedder(model_name='${MODEL}', api_key='${API_KEY}', base_url='${ENDPOINT}')",
+							category: "Settings",
+						},
 					],
+				},
+				{
+					model_types: ["reranking"],
+					fields: [
+						{
+							key: CATALOG_NAME_KEY,
+							label: "Catalog Name",
+							type: "text",
+							required: true,
+							category: "General",
+							rules: {
+								pattern: CATALOG_NAME_PATTERN_RULE,
+								custom_rules: {
+									value: 'CheckEngineName ( "[VALUE]") ;',
+									message:
+										"This Catalog name has already been used, please try another.",
+								},
+							},
+						},
+						{
+							key: "MODEL_TYPE",
+							label: "Model Type",
+							type: "hidden",
+							disabled: true,
+							required: true,
+							default: "RERANK",
+							category: "General",
+						},
+						{
+							key: "MODEL_BRAND",
+							label: "Model Brand",
+							type: "hidden",
+							disabled: true,
+							required: true,
+							default: "NEMO",
+							category: "General",
+						},
+						{
+							key: "MODEL",
+							label: "Model Name",
+							type: "text",
+							disabled: true,
+							required: true,
+							category: "General",
+						},
+						{
+							key: "VAR_NAME",
+							label: "Variable Name",
+							type: "hidden",
+							required: true,
+							disabled: true,
+							value: "myModel",
+							category: "General",
+						},
+						{
+							key: "ENDPOINT",
+							label: "Reranking URL",
+							type: "url",
+							required: true,
+							default:
+								"https://ai.api.nvidia.com/v1/retrieval/nvidia/nemotron-3.5-rerank-8b/reranking",
+							category: "Credentials",
+							helperText:
+								"Use the model's hosted NVIDIA reranking URL or your self-hosted NIM base URL, including /v1.",
+						},
+						{
+							key: "API_KEY",
+							label: "API Key",
+							type: "password",
+							required: true,
+							category: "Credentials",
+							helperText:
+								"Use your NVIDIA API key for the hosted service. For a self-hosted endpoint without authentication, enter EMPTY.",
+						},
+						{
+							key: "KEEP_INPUT_OUTPUT",
+							label: "Record Questions and Responses",
+							type: "select",
+							options: ["true", "false"],
+							required: true,
+							default: "true",
+							category: "Settings",
+						},
+						{
+							key: "INIT_MODEL_ENGINE",
+							label: "Init Script",
+							type: "text",
+							required: true,
+							disabled: true,
+							default:
+								"import genai_client;${VAR_NAME} = genai_client.NvidiaReranker(model_name='${MODEL}', api_key='${API_KEY}', endpoint='${ENDPOINT}')",
+							category: "Settings",
+						},
+					],
+					advanced: [],
 				},
 			],
 		},
@@ -2327,6 +2650,153 @@ export const IMPORTABLE_MODELS = {
 			],
 		},
 		{
+			name: "xAI",
+			types: [
+				{
+					model_types: ["llm"],
+					fields: [
+						{
+							key: CATALOG_NAME_KEY,
+							label: "Catalog Name",
+							type: "text",
+							required: true,
+							category: "General",
+							rules: {
+								pattern: CATALOG_NAME_PATTERN_RULE,
+								custom_rules: {
+									value: 'CheckEngineName ( "[VALUE]") ;',
+									message:
+										"This Catalog name has already been used, please try another.",
+								},
+							},
+						},
+						{
+							key: "MODEL_TYPE",
+							label: "Model Type",
+							type: "hidden",
+							disabled: true,
+							required: true,
+							default: "OPEN_AI",
+							category: "General",
+						},
+						{
+							key: "MODEL_BRAND",
+							label: "Model Brand",
+							type: "hidden",
+							disabled: true,
+							required: true,
+							default: "GROK",
+							category: "General",
+						},
+						{
+							key: "MODEL",
+							label: "Model ID",
+							type: "text",
+							disabled: true,
+							required: true,
+							category: "General",
+						},
+						{
+							key: "VAR_NAME",
+							label: "Variable Name",
+							type: "hidden",
+							required: true,
+							disabled: true,
+							value: "myModel",
+							category: "General",
+						},
+						{
+							key: "CHAT_TYPE",
+							label: "Chat Type",
+							type: "select",
+							options: ["chat-completion", "responses"],
+							required: true,
+							default: "responses",
+							category: "General",
+						},
+						{
+							key: "OPEN_AI_KEY",
+							label: "xAI API Key",
+							type: "password",
+							required: true,
+							category: "Credentials",
+							helperText: "https://console.x.ai",
+						},
+						{
+							key: "ENDPOINT",
+							label: "Endpoint",
+							type: "url",
+							required: true,
+							default: "https://api.x.ai/v1",
+							category: "Credentials",
+							helperText:
+								"For models that xAI offers in its US region, https://us.api.x.ai/v1 keeps requests in the United States.",
+						},
+						{
+							key: "MAX_TOKENS",
+							label: "Max Tokens (Max Completion Tokens)",
+							type: "number",
+							required: true,
+							default: 128000,
+							rules: {
+								pattern: {
+									value: /^[1-9]\d*$/,
+									message:
+										"Max Token must be a positive integer",
+								},
+							},
+							category: "Settings",
+						},
+						{
+							key: "CONTEXT_WINDOW",
+							label: "Context Window",
+							type: "number",
+							required: true,
+							default: 500000,
+							rules: {
+								pattern: {
+									value: /^[1-9]\d*$/,
+									message:
+										"Context Window must be a positive integer",
+								},
+							},
+							category: "Settings",
+						},
+						{
+							key: "KEEP_INPUT_OUTPUT",
+							label: "Record Questions and Responses",
+							type: "select",
+							options: ["true", "false"],
+							required: true,
+							default: "true",
+							category: "Settings",
+						},
+						{
+							key: "KEEP_CONVERSATION_HISTORY",
+							label: "Keep Conversation History",
+							type: "select",
+							options: ["true", "false"],
+							required: true,
+							default: "true",
+							category: "Settings",
+						},
+						{
+							key: "INIT_MODEL_ENGINE",
+							label: "Init Script",
+							type: "text",
+							required: true,
+							disabled: true,
+							helperText:
+								"Note: xAI is connected using the OpenAI specification.",
+							default:
+								"import genai_client;${VAR_NAME} = genai_client.OpenAiClient(endpoint = '${ENDPOINT}', model_name = '${MODEL}', api_key = '${OPEN_AI_KEY}', chat_type = '${CHAT_TYPE}')",
+							category: "Settings",
+						},
+					],
+				},
+			],
+		},
+		{
 			name: "Model Router",
 			types: [
 				{
@@ -2531,6 +3001,129 @@ export const GOOGLE_ANTHROPIC_FORM_CONFIG = buildAnthropicProviderFormConfig({
 	providerFieldType: "text",
 });
 
+const AZURE_GROK_INIT_MODEL_ENGINE =
+	"import genai_client;${VAR_NAME} = genai_client.AzureOpenAiClient(api_key = '${OPEN_AI_KEY}', endpoint = '${ENDPOINT}', model_name = '${MODEL}', chat_type = '${CHAT_TYPE}')";
+
+/**
+ * A Grok deployment on Microsoft Foundry. Foundry serves it from its OpenAI v1
+ * endpoint, which takes the deployment name as the model and no API version.
+ */
+const AZURE_GROK_FORM_CONFIG: ModelFormConfig = {
+	fieldOverrides: [
+		{
+			key: "MODEL",
+			patch: {
+				label: "Model (Deployment Name)",
+				default: "",
+				value: "",
+				disabled: false,
+				helperText:
+					"Enter your Foundry deployment name for this model.",
+			},
+		},
+		{
+			key: "ENDPOINT",
+			patch: {
+				label: "Foundry Endpoint",
+				helperText:
+					"Enter the endpoint of your Foundry resource or project, ending in /openai/v1.",
+			},
+		},
+		{
+			key: "OPEN_AI_KEY",
+			patch: { label: "Foundry API Key" },
+		},
+		{
+			key: "API_VERSION",
+			remove: true,
+		},
+		{
+			key: "INIT_MODEL_ENGINE",
+			patch: {
+				default: AZURE_GROK_INIT_MODEL_ENGINE,
+				value: AZURE_GROK_INIT_MODEL_ENGINE,
+			},
+		},
+	],
+};
+
+/**
+ * A partner model on Google Cloud that runs through OpenAiClient rather than the
+ * Gemini client. It signs in with the same service account.
+ */
+const buildGooglePartnerFormConfig = ({
+	initModelEngine,
+	region,
+	regionHelperText,
+}: {
+	initModelEngine: string;
+	region: string;
+	regionHelperText: string;
+}): ModelFormConfig => ({
+	fieldOverrides: [
+		{
+			key: "GCP_REGION",
+			patch: {
+				default: region,
+				helperText: regionHelperText,
+			},
+		},
+		// the choice between Gemini's own two APIs
+		{
+			key: "GENERATION_API",
+			remove: true,
+		},
+		{
+			key: "INIT_MODEL_ENGINE",
+			patch: {
+				default: initModelEngine,
+				value: initModelEngine,
+				disabled: true,
+			},
+		},
+	],
+	appendFields: [
+		{
+			insertAfterKey: "MODEL",
+			field: {
+				key: "PROVIDER",
+				label: "Provider",
+				type: "text",
+				required: true,
+				disabled: true,
+				default: "google",
+				value: "google",
+				category: "General",
+			},
+		},
+	],
+});
+
+/**
+ * A Grok model on Google Cloud, which Google serves in the OpenAI format. The
+ * Responses API is the one that takes a reasoning effort for Grok there.
+ */
+export const GOOGLE_GROK_FORM_CONFIG = buildGooglePartnerFormConfig({
+	initModelEngine:
+		"import genai_client;${VAR_NAME} = genai_client.OpenAiClient(model_name = '${MODEL}', provider = '${PROVIDER}', region='${GCP_REGION}', project='${PROJECT}', service_account_credentials = ${SERVICE_ACCOUNT_CREDENTIALS}, chat_type = 'responses')",
+	region: "global",
+	regionHelperText:
+		"Google serves Grok from global. Grok 4.6 and 4.7 are also served from us, which keeps requests in the United States.",
+});
+
+/**
+ * A Mistral model on Google Cloud, which Google serves from Mistral's own address
+ * in Mistral's version of Chat Completions. Its models there have no reasoning
+ * setting.
+ */
+export const GOOGLE_MISTRAL_FORM_CONFIG = buildGooglePartnerFormConfig({
+	initModelEngine:
+		"import genai_client;${VAR_NAME} = genai_client.OpenAiClient(model_name = '${MODEL}', provider = '${PROVIDER}', publisher = 'mistralai', region='${GCP_REGION}', project='${PROJECT}', service_account_credentials = ${SERVICE_ACCOUNT_CREDENTIALS}, chat_type = 'chat-completion', chat_reasoning_mode = 'none')",
+	region: "us-central1",
+	regionHelperText:
+		"Google serves Mistral from us-central1 and europe-west4.",
+});
+
 export const withModelTokenLimits = (
 	baseFormConfig: ModelFormConfig | undefined,
 	maxTokens: number,
@@ -2595,21 +3188,6 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 			link: "https://docs.anthropic.com/en/docs/models-overview",
 			description:
 				"Fast Claude model with near-frontier intelligence served through AWS Bedrock.",
-			formConfig: withModelTokenLimits(
-				AWS_BEDROCK_ANTHROPIC_FORM_CONFIG,
-				64000,
-				200000,
-			),
-		},
-		{
-			name: "anthropic.claude-sonnet-4-20250514-v1:0",
-			display: "Claude Sonnet 4 (Bedrock)",
-			icon: "/src/assets/img/CLAUDE_AI.svg",
-			modelBrand: "CLAUDE",
-			embedding: false,
-			link: "https://docs.anthropic.com/en/docs/models-overview",
-			description:
-				"Earlier Sonnet 4 model for balanced intelligence and speed on AWS Bedrock.",
 			formConfig: withModelTokenLimits(
 				AWS_BEDROCK_ANTHROPIC_FORM_CONFIG,
 				64000,
@@ -2683,7 +3261,7 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 			embedding: true,
 			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
 			description:
-				"Amazon Nova multimodal embedding model for text, image, audio, and video representation use cases.",
+				"Amazon Nova embedding model for semantic search across text, images, and video.",
 		},
 		{
 			name: "amazon.nova-2-sonic-v1:0",
@@ -2691,20 +3269,11 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 			icon: "/src/assets/img/BEDROCK.svg",
 			embedding: false,
 			audio: true,
+			disable: true,
 			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
 			description:
 				"Amazon Nova 2 Sonic model for speech and text interaction workflows on Bedrock.",
 			formConfig: withModelTokenLimits(undefined, 65000, 1000000),
-		},
-		{
-			name: "amazon.nova-canvas-v1:0",
-			display: "Amazon Nova Canvas",
-			icon: "/src/assets/img/BEDROCK.svg",
-			embedding: false,
-			image: true,
-			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
-			description:
-				"Amazon Nova Canvas image generation model for text-to-image and visual content creation tasks.",
 		},
 		{
 			name: "amazon.nova-premier-v1:0",
@@ -2717,51 +3286,24 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 			formConfig: withModelTokenLimits(undefined, 10000, 1000000),
 		},
 		{
-			name: "amazon.nova-reel-v1:0",
-			display: "Amazon Nova Reel",
-			icon: "/src/assets/img/BEDROCK.svg",
-			embedding: false,
-			image: true,
-			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
-			description:
-				"Amazon Nova Reel model for video-focused generation workflows from text and image prompts.",
-		},
-		{
-			name: "amazon.nova-reel-v1:1",
-			display: "Amazon Nova Reel v1.1",
-			icon: "/src/assets/img/BEDROCK.svg",
-			embedding: false,
-			image: true,
-			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
-			description:
-				"Updated Amazon Nova Reel model for video generation workflows on Bedrock.",
-		},
-		{
-			name: "amazon.nova-sonic-v1:0",
-			display: "Amazon Nova Sonic",
-			icon: "/src/assets/img/BEDROCK.svg",
-			embedding: false,
-			audio: true,
-			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
-			description:
-				"Amazon Nova Sonic speech-centric model for voice and text conversational experiences.",
-			formConfig: {
-				fieldOverrides: [
-					{
-						key: "CONTEXT_WINDOW",
-						patch: { default: 300000 },
-					},
-				],
-			},
-		},
-		{
 			name: "amazon.rerank-v1:0",
 			display: "Amazon Rerank 1.0",
 			icon: "/src/assets/img/BEDROCK.svg",
+			modelType: "reranking",
 			embedding: false,
-			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
+			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/rerank-supported.html",
 			description:
 				"Amazon reranking model for improving search relevance and retrieval quality in RAG pipelines.",
+		},
+		{
+			name: "cohere.rerank-v3-5:0",
+			display: "Cohere Rerank 3.5",
+			icon: "/src/assets/img/BEDROCK.svg",
+			modelType: "reranking",
+			embedding: false,
+			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/rerank-supported.html",
+			description:
+				"Cohere's multilingual reranking model on Bedrock for ordering search results by how well they answer a question.",
 		},
 		{
 			name: "amazon.titan-embed-text-v1",
@@ -2801,15 +3343,6 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 				"Amazon Titan V2 text embeddings model for large-scale semantic indexing and retrieval.",
 		},
 		{
-			name: "amazon.titan-embed-g1-text-02",
-			display: "Amazon Titan Text Embeddings v2",
-			icon: "/src/assets/img/BEDROCK.svg",
-			embedding: true,
-			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
-			description:
-				"Amazon Titan embedding model variant for text embedding workloads on Bedrock.",
-		},
-		{
 			name: "amazon.titan-tg1-large",
 			display: "Amazon Titan Text Large",
 			icon: "/src/assets/img/BEDROCK.svg",
@@ -2817,15 +3350,6 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
 			description:
 				"Amazon Titan large text generation model for long-form and higher-quality language tasks.",
-		},
-		{
-			name: "amazon.titan-e1m-medium",
-			display: "Amazon Titan Text/Image Embeddings",
-			icon: "/src/assets/img/BEDROCK.svg",
-			embedding: true,
-			link: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
-			description:
-				"Amazon Titan text-image embedding model for multimodal search and retrieval applications.",
 		},
 		{
 			name: "other-aws-bedrock-model",
@@ -2898,6 +3422,45 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 				64000,
 				200000,
 			),
+		},
+		{
+			name: "grok-4.7",
+			display: "Grok 4.7 (Azure)",
+			icon: "/src/assets/img/GROK.svg",
+			modelBrand: "GROK",
+			embedding: false,
+			link: "https://learn.microsoft.com/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure",
+			description:
+				"xAI's frontier model for long-running agents, coding, and knowledge work, hosted on Microsoft Foundry.",
+			formConfig: AZURE_GROK_FORM_CONFIG,
+			// Foundry counts input and output together, so the output default
+			// leaves space in the window for the prompt
+			hostTokenLimits: { maxTokens: 128000, contextWindow: 500000 },
+		},
+		{
+			name: "grok-4.6",
+			display: "Grok 4.6 (Azure)",
+			icon: "/src/assets/img/GROK.svg",
+			modelBrand: "GROK",
+			embedding: false,
+			link: "https://learn.microsoft.com/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure",
+			description:
+				"xAI's model for agents, coding, and knowledge work, hosted on Microsoft Foundry.",
+			formConfig: {
+				...AZURE_GROK_FORM_CONFIG,
+				fieldOverrides: [
+					...(AZURE_GROK_FORM_CONFIG.fieldOverrides ?? []),
+					// Foundry serves this version through Chat Completions only
+					{
+						key: "CHAT_TYPE",
+						patch: {
+							options: ["chat-completion"],
+							default: "chat-completion",
+						},
+					},
+				],
+			},
+			hostTokenLimits: { maxTokens: 128000, contextWindow: 200000 },
 		},
 		{
 			name: "other-azure-openai-model",
@@ -2976,6 +3539,17 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 			disable: true,
 		},
 		{
+			name: "cross-encoder/ms-marco-MiniLM-L6-v2",
+			display: "MiniLM Reranker",
+			icon: "/src/assets/img/HUGGINGFACE_COLOR.svg",
+			modelBrand: "HUGGINGFACE",
+			modelType: "reranking",
+			embedding: false,
+			link: "https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2",
+			description:
+				"Small English reranking model that runs on your own machine, without an API key, and orders search results by how well they answer a question.",
+		},
+		{
 			name: "other-embedded-model",
 			display: "Other Embedded Model",
 			icon: "/src/assets/img/BRAIN.png",
@@ -3048,16 +3622,6 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 			),
 		},
 		{
-			name: "gemini-2.0-flash-001",
-			display: "Gemini 2.0 Flash 001",
-			icon: "/src/assets/img/GEMINI_COLOR.svg",
-			embedding: false,
-			link: "https://cloud.google.com/vertex-ai/generative-ai/docs/models/gemini/2-0-flash",
-			description:
-				"Multimodal general-purpose model for broad production use.",
-			formConfig: withModelTokenLimits(undefined, 8192, 1048576),
-		},
-		{
 			name: "gemini-embedding-2",
 			display: "Gemini Embedding 2",
 			icon: "/src/assets/img/GEMINI_COLOR.svg",
@@ -3121,7 +3685,7 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 	],
 	"NVIDIA NIM": [
 		{
-			name: "embed-qa-4",
+			name: "nvidia/embed-qa-4",
 			display: "EMBED QA 4",
 			icon: "/src/assets/img/NEMO.png",
 			embedding: true,
@@ -3130,13 +3694,44 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 				"NVIDIA's question-answering embedding model optimized for semantic search and information retrieval tasks.",
 		},
 		{
-			name: "rerank-qa-mistral-4b",
-			display: "Rerank QA Mistral 4B",
+			name: "nvidia/nemotron-3.5-rerank-8b",
+			display: "Nemotron 3.5 Rerank 8B",
 			icon: "/src/assets/img/NEMO.png",
+			modelType: "reranking",
 			embedding: false,
-			link: "https://build.nvidia.com/nvidia/rerank-qa-mistral-4b",
+			link: "https://build.nvidia.com/nvidia/nemotron-3_5-rerank-8b",
 			description:
 				"NVIDIA's reranking model for improving search result relevance and document retrieval accuracy.",
+		},
+		{
+			name: "other-nvidia-nim-embedding-model",
+			display: "Other NVIDIA NIM Embedding Model",
+			icon: "/src/assets/img/NEMO.png",
+			modelBrand: "NEMO",
+			embedding: true,
+			link: "https://build.nvidia.com/models",
+			description:
+				"Connect an embedding model through the hosted NVIDIA API or a self-hosted NIM endpoint.",
+			formConfig: OTHER_MODEL_FORM_CONFIG_BY_PROVIDER["NVIDIA NIM"],
+		},
+		{
+			name: "other-nvidia-nim-reranking-model",
+			display: "Other NVIDIA NIM Reranking Model",
+			icon: "/src/assets/img/NEMO.png",
+			modelBrand: "NEMO",
+			modelType: "reranking",
+			embedding: false,
+			link: "https://build.nvidia.com/models",
+			description:
+				"Connect a reranking model through the hosted NVIDIA API or a self-hosted NIM endpoint.",
+			formConfig: {
+				fieldOverrides: [
+					...(OTHER_MODEL_FORM_CONFIG_BY_PROVIDER["NVIDIA NIM"]
+						.fieldOverrides ?? []),
+					// each hosted reranking model has its own URL
+					{ key: "ENDPOINT", patch: { default: "" } },
+				],
+			},
 		},
 		{
 			name: "other-nvidia-nim-model",
@@ -3152,40 +3747,22 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 	],
 	OpenAI: [
 		{
-			name: "chatgpt-image-latest",
-			display: "chatgpt-image-latest",
+			name: "gpt-image-2.5-sunburst",
+			display: "GPT Image 2.5 Sunburst",
 			icon: "/src/assets/img/OPEN_AI.svg",
 			image: true,
 			description:
-				"Image model used in ChatGPT for image generation and editing workflows.",
-			link: "https://platform.openai.com/docs/models",
+				"High-quality image generation and editing model for detailed visual work.",
+			link: "https://developers.openai.com/api/docs/models/gpt-image-2.5-sunburst",
 		},
 		{
-			name: "gpt-image-1.5",
-			display: "GPT Image 1.5",
+			name: "gpt-image-2.5-flare",
+			display: "GPT Image 2.5 Flare",
 			icon: "/src/assets/img/OPEN_AI.svg",
 			image: true,
 			description:
-				"State-of-the-art image generation model for high-quality image creation and editing.",
-			link: "https://platform.openai.com/docs/models",
-		},
-		{
-			name: "gpt-image-1",
-			display: "GPT Image 1",
-			icon: "/src/assets/img/OPEN_AI.svg",
-			image: true,
-			description:
-				"Previous image generation model in the GPT Image family.",
-			link: "https://platform.openai.com/docs/models/gpt-image-1",
-		},
-		{
-			name: "gpt-image-1-mini",
-			display: "gpt-image-1-mini",
-			icon: "/src/assets/img/OPEN_AI.svg",
-			image: true,
-			description:
-				"Cost-efficient GPT Image model for lower-cost image generation and editing use cases.",
-			link: "https://platform.openai.com/docs/models",
+				"Fast image generation and editing model for everyday use.",
+			link: "https://developers.openai.com/api/docs/models/gpt-image-2.5-flare",
 		},
 		{
 			name: "gpt-audio",
@@ -3475,6 +4052,38 @@ export const MODEL_VERSIONS: ModelVersionsByProvider = {
 			description:
 				"Configure any Perplexity model not listed above with a custom model ID while keeping the fixed Perplexity endpoint.",
 			formConfig: OTHER_MODEL_FORM_CONFIG_BY_PROVIDER.Perplexity,
+		},
+	],
+	xAI: [
+		{
+			name: "grok-4.20-multi-agent-0309",
+			display: "Grok 4.20 Multi-Agent",
+			icon: "/src/assets/img/GROK.svg",
+			modelBrand: "GROK",
+			embedding: false,
+			link: "https://docs.x.ai/developers/model-capabilities/text/multi-agent",
+			description:
+				"Grok model that runs several agents in parallel for research, reasoning, and long tasks.",
+			formConfig: {
+				fieldOverrides: [
+					// xAI serves this model through the Responses API only
+					{
+						key: "CHAT_TYPE",
+						patch: { options: ["responses"] },
+					},
+				],
+			},
+		},
+		{
+			name: "other-xai-model",
+			display: "Other xAI Model",
+			icon: "/src/assets/img/GROK.svg",
+			modelBrand: "GROK",
+			embedding: false,
+			link: "https://docs.x.ai/developers/models",
+			description:
+				"Configure any xAI model not listed above with a custom model ID.",
+			formConfig: OTHER_MODEL_FORM_CONFIG_BY_PROVIDER.xAI,
 		},
 	],
 };

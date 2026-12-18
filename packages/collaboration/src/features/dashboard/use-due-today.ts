@@ -1,7 +1,4 @@
-import {
-	split,
-	useWorkItems,
-} from "@/features/collaboration/components/work-items-list";
+import { useWorkItems } from "@/features/collaboration/components/work-items-list";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { countDueToday } from "./today-selectors";
 
@@ -9,5 +6,5 @@ import { countDueToday } from "./today-selectors";
 export function useDueToday(now?: Date): number {
 	const { state } = useCollaborationSession();
 	const { items } = useWorkItems();
-	return countDueToday(split(items ?? []).mine, state.profile.timezone, now);
+	return countDueToday(items ?? [], state.profile.timezone, now);
 }

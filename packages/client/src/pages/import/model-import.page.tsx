@@ -185,8 +185,10 @@ const MODEL_PROVIDER_BY_BRAND: Record<string, string> = {
 	FALCON: "TII",
 	FLAN_T5_LARGE: "GOOGLE",
 	GEMINI: "GOOGLE",
+	GROK: "XAI",
 	HUGGINGFACE: "OTHER",
 	META: "META",
+	MISTRAL_AI: "MISTRAL_AI",
 	MOSAIC_ML: "DATABRICKS",
 	NEMO: "NVIDIA",
 	OPEN_AI: "OPENAI",
@@ -206,6 +208,7 @@ const SERVING_PROVIDER_BY_NAME: Record<string, string> = {
 	OpenAI: "OPENAI",
 	Perplexity: "PERPLEXITY",
 	"Self Hosted": "SELF_HOSTED",
+	xAI: "XAI",
 };
 
 const inferModelProvider = (
@@ -250,7 +253,8 @@ const inferModelProvider = (
 const inferCapability = (model: ModelVersionDefinition | null) => {
 	const modelName = model?.name.toLowerCase() || "";
 	if (model?.embedding) return "EMBEDDING";
-	if (modelName.includes("rerank")) return "RERANKING";
+	if (model?.modelType === "reranking" || modelName.includes("rerank"))
+		return "RERANKING";
 	if (modelName.includes("whisper") || modelName.includes("transcribe"))
 		return "TRANSCRIPTION";
 	if (modelName.includes("tts") || modelName.includes("text-to-speech"))
@@ -406,8 +410,9 @@ export const buildModelMetadataFields = (
 ): FieldDefinition[] => {
 	const capability = inferStaticCapability(staticMetadata, model);
 	const inferredModalities = getDefaultModalities(capability, model);
+	// the card's own list wins, as the catalog's is not specific to a host
 	const staticInputModalities = normalizeStaticModalities(
-		staticMetadata?.input_modalities,
+		model?.hostInputModalities ?? staticMetadata?.input_modalities,
 	);
 	const staticOutputModalities = normalizeStaticModalities(
 		staticMetadata?.output_modalities,
@@ -509,10 +514,16 @@ export const buildModelMetadataFields = (
 		},
 	];
 
+	// the card's own limits win, as the catalog's are not specific to a host
+	const contextWindow =
+		model?.hostTokenLimits?.contextWindow ?? staticMetadata?.context_length;
+	const maxTokens =
+		model?.hostTokenLimits?.maxTokens ?? staticMetadata?.max_output_tokens;
+
 	if (
-		typeof staticMetadata?.context_length === "number" &&
-		Number.isSafeInteger(staticMetadata.context_length) &&
-		staticMetadata.context_length > 0
+		typeof contextWindow === "number" &&
+		Number.isSafeInteger(contextWindow) &&
+		contextWindow > 0
 	) {
 		metadataFields.push({
 			key: "CONTEXT_WINDOW",
@@ -520,14 +531,14 @@ export const buildModelMetadataFields = (
 			type: "number",
 			required: true,
 			category: "Settings",
-			default: staticMetadata.context_length,
+			default: contextWindow,
 		});
 	}
 
 	if (
-		typeof staticMetadata?.max_output_tokens === "number" &&
-		Number.isSafeInteger(staticMetadata.max_output_tokens) &&
-		staticMetadata.max_output_tokens > 0
+		typeof maxTokens === "number" &&
+		Number.isSafeInteger(maxTokens) &&
+		maxTokens > 0
 	) {
 		metadataFields.push({
 			key: "MAX_TOKENS",
@@ -535,7 +546,7 @@ export const buildModelMetadataFields = (
 			type: "number",
 			required: true,
 			category: "Settings",
-			default: staticMetadata.max_output_tokens,
+			default: maxTokens,
 		});
 	}
 
@@ -1099,7 +1110,7 @@ export const ModelImportPage: React.FC = () => {
 						<div className="mt-3 mb-4 flex w-full flex-col items-stretch gap-2 sm:flex-row sm:items-start">
 							<InputGroup className="flex-1 border-b-2 border-none">
 								<InputGroupAddon>
-									<SearchIcon className="size-4 text-muted-foreground" />
+									<SearchIcon className="text-muted-foreground size-4" />
 								</InputGroupAddon>
 								<InputGroupInput
 									aria-label="Search models"
@@ -1139,7 +1150,7 @@ export const ModelImportPage: React.FC = () => {
 											data-testid={formatToDataTestId(
 												"connect-to-all-providers-tab",
 											)}
-											className="h-auto shrink-0 rounded-xl border border-border bg-background px-4 py-2.5 font-medium text-sm transition-colors hover:bg-muted/70 data-[state=active]:border-primary/40 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+											className="border-border bg-background hover:bg-muted/70 data-[state=active]:border-primary/40 data-[state=active]:bg-primary/10 data-[state=active]:text-primary h-auto shrink-0 rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors"
 										>
 											<span className="text-sm leading-none">
 												All Providers
@@ -1152,7 +1163,7 @@ export const ModelImportPage: React.FC = () => {
 												data-testid={formatToDataTestId(
 													`connect-to-${provider.name}-tab`,
 												)}
-												className="h-auto shrink-0 rounded-xl border border-border bg-background px-4 py-2.5 font-medium text-sm transition-colors hover:bg-muted/70 data-[state=active]:border-primary/40 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+												className="border-border bg-background hover:bg-muted/70 data-[state=active]:border-primary/40 data-[state=active]:bg-primary/10 data-[state=active]:text-primary h-auto shrink-0 rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors"
 											>
 												<ProviderIcon
 													provider={provider.name}
@@ -1235,8 +1246,8 @@ export const ModelImportPage: React.FC = () => {
 				let advanced: FieldDefinition[] = [];
 
 				if (providerDef) {
-					// Evaluation engines have their own schema; older cards retain
-					// the embedding/LLM inference used before explicit model types.
+					// Reranking and evaluation cards name their form; any other
+					// card gets the embedding or LLM one.
 					const targetType =
 						selectedModelMetadata?.modelType ??
 						(selectedModelMetadata?.embedding
@@ -1446,7 +1457,7 @@ export const ModelImportPage: React.FC = () => {
 								Zip File
 							</DialogTitle>
 							<div
-								className="flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-input border-dashed bg-secondary p-6 transition-colors hover:border-primary hover:bg-accent"
+								className="border-input bg-secondary hover:border-primary hover:bg-accent flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 transition-colors"
 								onClick={() => fileInputRef.current?.click()}
 								onDragOver={handleDragOver}
 								onDrop={handleDrop}
@@ -1461,7 +1472,7 @@ export const ModelImportPage: React.FC = () => {
 								/>
 								{filedata ? (
 									<div className="text-center">
-										<P className="font-medium text-foreground">
+										<P className="text-foreground font-medium">
 											{filedata.name}
 										</P>
 										<P className="text-muted-foreground text-sm">
@@ -1470,8 +1481,8 @@ export const ModelImportPage: React.FC = () => {
 									</div>
 								) : (
 									<div className="text-center">
-										<UploadIcon className="mb-2 h-12 w-12 text-muted-foreground" />
-										<P className="font-medium text-foreground">
+										<UploadIcon className="text-muted-foreground mb-2 h-12 w-12" />
+										<P className="text-foreground font-medium">
 											Drop your file here or click to
 											browse
 										</P>
@@ -1528,12 +1539,12 @@ export const ModelImportPage: React.FC = () => {
 					</H3>
 				</div>
 				<P
-					className="mb-3 text-muted-foreground"
+					className="text-muted-foreground mb-3"
 					data-testid="model-import-description"
 				>
 					{selectedModel?.trim()
 						? "Fill out all the model details in order to add the model to the catalog."
-						: "Choose a provider and model to connect to your catalog, including chat, embedding, and evaluation models."}
+						: "Choose a provider and model to connect to your catalog, including chat, embedding, reranking, and evaluation models."}
 				</P>
 			</div>
 			{view}

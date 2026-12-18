@@ -27,10 +27,12 @@ export interface Engine {
 	markdown?: string;
 	"data classification"?: string[];
 	"data restrictions"?: string[];
-	/** What a model engine is, from GetEngineMetadata; model engines only */
+	/** What a model engine is, from GetEngineMetadata or MyEngines; model engines only */
 	capabilities?: {
 		/** The provider model id the model calls */
 		modelId?: string;
+		/** What the model does, such as TEXT_GENERATION or RERANKING; empty when not set */
+		capability?: string;
 	};
 	/** @deprecated legacy keys from MyEngines */
 	app_id?: string;
@@ -352,6 +354,21 @@ export interface ThemeMap {
 			  }
 		)[];
 
+		/** Who the connectors are offered to. */
+		connectors?: {
+			/**
+			 * The groups a user must be in, any one of them, to be offered a
+			 * connector account, by account (`MICROSOFT` or `GOOGLE`). The
+			 * groups are those `GetUserInfo` reports for the user's own sign
+			 * in, compared without regard to case. Everyone else is not
+			 * offered signing in to the account, and its viewers, tools and
+			 * prompts are hidden. An account left out, or given an empty
+			 * list, is offered to everyone. This hides the account in the
+			 * playground; it does not stop the server's sign in.
+			 */
+			providerGroups?: Partial<Record<"MICROSOFT" | "GOOGLE", string[]>>;
+		};
+
 		/**
 		 * Feature flags to enable/disable features in the UI. The keys are the names of the features, and the values are booleans indicating whether the feature is enabled or disabled.
 		 */
@@ -395,7 +412,7 @@ export interface ThemeMap {
 	};
 
 	/**
-	 * Branding for the Collaboration app. Every field is optional: with no block,
+	 * Defaults for the Collaboration app. Every field is optional: with no block,
 	 * the app shows the plain SEMOSS look and the name "Collaboration".
 	 */
 	collaboration?: {
@@ -407,6 +424,8 @@ export interface ThemeMap {
 		typeface?: "calm" | "standard";
 		/** The Outlook folder routine drafts are saved in. Defaults to "<name> drafts". */
 		draftFolderName?: string;
+		/** MCP app project IDs inherited in private Digital Twin chats, subject to each user's catalog access. */
+		digitalTwinMcpAppIds?: string[];
 		/** Image sources: an https URL, a path on this server, or a data:image URI. */
 		images?: {
 			/** The wordmark on the sign-in page, for a light page. */

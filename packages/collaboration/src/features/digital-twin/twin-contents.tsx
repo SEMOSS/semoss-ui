@@ -12,7 +12,6 @@ import type { ConnectorSavedFile } from "@semoss/connectors";
 import { FILE_PANEL_COMPONENTS } from "@semoss/panels";
 import { getProjectUsers } from "@semoss/sdk";
 import { useInsight } from "@semoss/sdk/react";
-import type { FileExplorerApi } from "@semoss/shared";
 import {
 	Alert,
 	AlertDescription,
@@ -30,6 +29,7 @@ import { formatByteSize } from "@semoss/utility";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { useTwinUpdates } from "@/features/dashboard/dashboard.context";
 import { uploadRoomFiles } from "@/features/rooms/api/upload-room-files";
+import type { RenderDocumentOverview } from "@/features/routines/document-library-panel";
 import { RoutineDocumentsDock } from "@/features/routines/routine-documents-dock";
 import {
 	TopicContentsNav,
@@ -40,6 +40,7 @@ import { twinSettingsPath } from "@/lib/workspace-paths";
 import {
 	copyToTwin,
 	createTwinFolder,
+	deleteTwinFile,
 	getMyTwin,
 	hasTwinFolder,
 	type MeetingTranscript,
@@ -106,9 +107,10 @@ const GROUPS: TopicPlaceGroup[] = [
 		places: [
 			TWIN_FINDER,
 			{ id: "wiki", ...PLACES.wiki },
-			...Object.entries(TWIN_SOURCES).map(([id, source]) => ({
+			...Object.entries(TWIN_SOURCES).map(([id, { label, icon }]) => ({
 				id,
-				...source,
+				label,
+				icon,
 			})),
 		],
 	},
@@ -122,8 +124,8 @@ const GROUPS: TopicPlaceGroup[] = [
  * and the page then copies it into the twin. After an email, its attachments
  * can be added in one go. Where the server can read transcripts, the calendar
  * marks the meetings that have one, and an opened meeting offers its
- * transcript on its own. The Outlook list can be taken whole with Select All,
- * after a go-ahead. A list marks what the twin already holds a copy of,
+ * transcript on its own. Select All previews Outlook conversations or Teams
+ * files before copying. A list marks what the twin already holds a copy of,
  * whenever it was added. The copy is a snapshot: its Updates place lists the
  * copies whose original has changed since, and nothing is written over one
  * until the owner chooses. The header says how full the twin is against the
@@ -149,7 +151,7 @@ export function TwinContents() {
 	const contents = useTwinRead(readContents);
 	// what each copy holds is described for the twin's chats a moment after the page opens and after each change here
 	const requestIndex = useTwinIndex(contents.data?.id);
-	// a whole Outlook folder taken at once: it waits for a go-ahead, reports once, and has the index asked for once
+	// A batch reports once and requests indexing once, even if stopped partway through.
 	const folderAdd = useTwinFolderAdd({ onAdded: requestIndex });
 	// what a check found in the owner's twins, the read the sidebar and Today share
 	const twinUpdates = useTwinUpdates();
@@ -160,7 +162,7 @@ export function TwinContents() {
 	// what a viewer's list marks as in the twin, by what the viewer knows each item by: what the page
 	// read, until the page adds to it or reads it again
 	const [heldKeys, setHeldKeys] = useState<ReadonlySet<string>>();
-	// how full the persona is: what the page last read, grown by each copy it has made since
+	// Keep confirmed changes to usage until the server measures the files again.
 	const [storageNow, setStorageNow] = useState<TwinStorage>();
 	// the emails added here, whose attachments can be added too
 	const attachments = useTwinMailAttachments();
@@ -254,6 +256,12 @@ export function TwinContents() {
 			return keys;
 		});
 	};
+	const adjustStorage = (bytes: number): void => {
+		setStorageNow((current) => {
+			const known = current ?? twin?.storage;
+			return known && { ...known, used: Math.max(0, known.used + bytes) };
+		});
+	};
 	/**
 	 * Copy a file in the page's files into the twin. Resolves to whether it is in. It says how it went,
 	 * unless it is one of a run that reports once at its end (`isQuiet`): of those it says only why one
@@ -294,11 +302,7 @@ export function TwinContents() {
 		setFolderExists(true);
 		const { size } = copy;
 		// what the copy took, without reading the persona again: a folder's run would read it once a conversation
-		if (size)
-			setStorageNow((current) => {
-				const known = current ?? twin?.storage;
-				return known && { ...known, used: known.used + size };
-			});
+		if (size) adjustStorage(size);
 		if (copy.recordError) {
 			toast.warning(
 				`"${file.name}" will not show as added once this page is reloaded.`,
@@ -418,8 +422,22 @@ export function TwinContents() {
 			(heldKeys ?? twin?.itemKeys)?.has(itemKey) ?? false,
 		label: "In This Persona",
 	};
-	const renderLibrary = (explorer?: FileExplorerApi): ReactNode =>
-		twin && (
+	const renderLibrary: RenderDocumentOverview = (explorer, onDeleted) => {
+		if (!twin) return null;
+		const handleDelete = async (file: TwinFile): Promise<void> => {
+			await deleteTwinFile(actions, twin.id, file);
+			// Keep the confirmed removal visible even if the fresh listing fails.
+			setListedFiles((current) =>
+				(current ?? twin.files).filter(
+					(item) => item.path !== file.path,
+				),
+			);
+			if (file.size) adjustStorage(-file.size);
+			setStatus("");
+			onDeleted?.(file);
+			twinUpdates.refresh();
+		};
+		return (
 			<TwinDocumentLibrary
 				twin={twin}
 				files={listedFiles ?? twin.files}
@@ -428,6 +446,7 @@ export function TwinContents() {
 						? (item) => explorer.tree.selectItem(item)
 						: undefined
 				}
+				onDelete={onDeleted ? handleDelete : undefined}
 				onPlaceChange={handlePlaceChange}
 				onAddFolder={
 					!hasFolder ? () => void handleAddFolder(twin.id) : undefined
@@ -437,6 +456,7 @@ export function TwinContents() {
 				onRefresh={refreshHoldings}
 			/>
 		);
+	};
 	let body: ReactNode;
 	if (!twin) {
 		body = contents.error ? (
@@ -507,7 +527,7 @@ export function TwinContents() {
 			</div>
 		);
 	} else {
-		body = renderLibrary();
+		body = renderLibrary(undefined);
 	}
 
 	const currentFiles = listedFiles ?? twin?.files ?? [];
@@ -609,6 +629,8 @@ export function TwinContents() {
 					aria-labelledby={labelId}
 					className={cn(
 						"flex min-h-0 min-w-0 flex-1 flex-col",
+						// At high zoom, let the heading scroll away to keep folder actions reachable.
+						place === "teams-files" && "overflow-y-auto",
 						// rows with nothing to read beside them stay a readable width on a wide screen
 						place !== "files" && "xl:max-w-4xl xl:border-r",
 					)}
@@ -659,6 +681,7 @@ export function TwinContents() {
 						key={place}
 						className={cn(
 							"min-h-0 flex-1",
+							place === "teams-files" && "min-h-64",
 							twin && isFinding && "hidden",
 						)}
 					>

@@ -1,0 +1,9 @@
+{
+	"collaboration": "Samenwerking",
+	"digitalTwin": "Digitale tweeling",
+	"defaultMcpApps": "Standaard MCP-apps",
+	"description": "Kies welke apps de digitale tweeling in privéchats kan gebruiken. Iedereen kan alleen apps gebruiken waartoe diegene al toegang heeft.",
+	"selectApps": "MCP-apps selecteren",
+	"unavailable": "App niet beschikbaar",
+	"remove": "{{name}} verwijderen"
+}

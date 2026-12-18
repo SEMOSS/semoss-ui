@@ -25,17 +25,10 @@ describe("work items", () => {
 
 	it("makes an item without a taskId and returns its id", async () => {
 		const actions = actionsReturning({ id: "new-1" });
-		const id = await createWorkItem(actions, {
-			title: "Plan offsite",
-			topicId: "top1",
-		});
+		const id = await createWorkItem(actions, { title: "Plan offsite" });
 		expect(id).toBe("new-1");
 		expect(actions.run).toHaveBeenCalledWith(
-			'WorkSaveWork(title=["Plan offsite"], topicIds=["top1"]);',
-		);
-		await createWorkItem(actions, { title: "Plain" });
-		expect(actions.run).toHaveBeenLastCalledWith(
-			'WorkSaveWork(title=["Plain"]);',
+			'WorkSaveWork(title=["Plan offsite"]);',
 		);
 	});
 

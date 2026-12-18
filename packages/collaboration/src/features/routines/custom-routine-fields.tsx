@@ -28,6 +28,7 @@ import {
 } from "@semoss/ui/next";
 import { CapabilityPicker } from "@/features/agents/components/capability-picker";
 import { CapabilitySection } from "@/features/agents/components/capability-section";
+import { WEB_SEARCH_MCP } from "@/features/collaboration/collaboration-web-search";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import {
 	type CatalogSkill,
@@ -39,12 +40,6 @@ import {
 } from "./custom-routine-schema";
 import { ROUTINE_DAY_NAMES, ROUTINE_DAYS } from "./routine-schema";
 import { RoutineTimeFields } from "./routine-time-fields";
-
-const WEB_SEARCH_MCP = {
-	id: "web-search",
-	name: "Web Search MCP",
-	type: "PROJECT",
-} as const;
 
 const CAPABILITY_ICON =
 	"bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-lg";
