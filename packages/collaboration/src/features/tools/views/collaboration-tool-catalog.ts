@@ -86,6 +86,16 @@ export const COLLABORATION_TOOL_VIEWS = {
 	},
 	DownloadAttachment: { title: "Email attachment", family: "files" },
 	ShowItem: { title: "Item preview", family: "files" },
+	ShowUI: {
+		title: "Interactive interface",
+		family: "skills",
+		view: "a2ui/surface",
+	},
+	RenderUI: {
+		title: "Visual summary",
+		family: "skills",
+		view: "a2ui/surface?mode=display",
+	},
 	ListTeams: { title: "Teams", family: "teams", collection: "teams" },
 	ListChannels: {
 		title: "Channels",

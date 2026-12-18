@@ -3,6 +3,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { FILE_PANEL_TYPES } from "@semoss/panels";
 import type { ThemeMap } from "@semoss/shared";
 import { ROOM_PANEL_COMPONENTS } from "@/components/room/panels/room-panel.components";
+import { ResponseMessageStore } from "@/stores/message/response-message.store";
 import { ToolStore } from "@/stores/tool/tool.store";
 import { RoomStore } from "./room.store";
 import { ROOM_PANEL_TYPES } from "./room-sidebar";
@@ -252,6 +253,64 @@ test("moving the last sidebar tool inline leaves it open once", () => {
 
 	expect(tool.isOpen).toBe(true);
 	expect(tool.display).toBe("inline");
+	expect(openedPanelIds(room)).toHaveLength(0);
+});
+
+test("closing a visual summary's tab keeps its result out of the transcript", () => {
+	const room = createRoom("room-visual-summary");
+	const tool = new ToolStore(room, "t1");
+	const message = new ResponseMessageStore(room, {
+		io: "OUTPUT",
+		messageId: "response",
+		visible: true,
+		platform_generated: true,
+		modelId: "model",
+		modelType: "",
+		dateCreated: "",
+		parts: [],
+		tokens: 0,
+		ornaments: {},
+		pruneToolsAbove: false,
+	});
+	room.tools.t1 = tool;
+	tool.syncMessage(message, {
+		type: "TOOL_CALL",
+		toolCall: {
+			id: tool.id,
+			type: "function",
+			name: "RenderUI",
+			original_name: "RenderUI",
+			_tool_found: true,
+			title: "Render UI",
+			description: "",
+			arguments: {},
+			_meta: {
+				SMSS_ENGINE_NAME: "",
+				SMSS_ENGINE_ID: "",
+				SMSS_ENGINE_TYPE: "",
+				SMSS_PROJECT_NAME: "",
+				SMSS_PROJECT_ID: "",
+				SMSS_MCP_EXECUTION: "auto",
+				SMSS_MCP_UI: {
+					resourceURI: "component://a2ui/surface?mode=display",
+					displayLocation: "inline",
+				},
+			},
+		},
+	});
+	expect(tool.displayName).toBe("Visual Summary");
+	expect(tool.display).toBe("sidebar");
+	const panelId = room.openSidebarPanel(
+		ROOM_PANEL_TYPES.TOOL,
+		tool.panelConfig,
+	);
+	tool.openTool("inline");
+
+	expect(tool.display).toBe("sidebar");
+	room.workbench.getState().layout.actions.closePanel(panelId);
+
+	expect(tool.isOpen).toBe(false);
+	expect(tool.display).toBe("sidebar");
 	expect(openedPanelIds(room)).toHaveLength(0);
 });
 

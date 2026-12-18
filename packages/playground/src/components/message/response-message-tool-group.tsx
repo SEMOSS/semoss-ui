@@ -36,8 +36,21 @@ export const ResponseMessageToolGroup = observer(
 			(tool.isResolved &&
 				tool.status === "INITIAL" &&
 				isAskExecutionMode(tool.json._meta?.SMSS_MCP_EXECUTION));
+		const isInlineComponentView = (tool: ToolStore): boolean =>
+			Boolean(
+				tool.isOpen &&
+					tool.display === "inline" &&
+					tool.json._meta?.SMSS_MCP_UI?.resourceURI?.startsWith(
+						"component://",
+					),
+			);
+		const isPinned = (tool: ToolStore): boolean =>
+			needsDecision(tool) ||
+			(tool.isSidebarOnly && tool.status === "SUCCESS") ||
+			isInlineComponentView(tool);
 		const pending = visibleTools.filter(needsDecision);
-		const activity = visibleTools.filter((tool) => !needsDecision(tool));
+		const pinned = visibleTools.filter(isPinned);
+		const activity = visibleTools.filter((tool) => !isPinned(tool));
 		const isRunning = visibleTools.some(
 			(tool) =>
 				!tool.isResolved ||
@@ -78,15 +91,15 @@ export const ResponseMessageToolGroup = observer(
 				/>
 			);
 		}
-		// every call is waiting on the user, so there is no activity to summarize
+		// every call is pinned outside the activity accordion, so there is no activity to summarize
 		if (!activity.length) {
 			return (
 				<div className="flex min-w-0 flex-col gap-2">
-					{pending.map((tool) => (
+					{pinned.map((tool) => (
 						<ResponseMessageTool
 							key={tool.id}
 							tool={tool}
-							isLarge
+							isLarge={needsDecision(tool)}
 						/>
 					))}
 				</div>
@@ -97,7 +110,7 @@ export const ResponseMessageToolGroup = observer(
 				<Collapsible
 					open={isOpen}
 					onOpenChange={setManualOpen}
-					className="overflow-hidden rounded-lg border bg-accent/40 dark:bg-accent/20"
+					className="bg-accent/40 dark:bg-accent/20 overflow-hidden rounded-lg border"
 				>
 					<CollapsibleTrigger asChild>
 						<Button
@@ -124,7 +137,7 @@ export const ResponseMessageToolGroup = observer(
 									className="text-success"
 								/>
 							)}
-							<span className="min-w-0 flex-1 whitespace-normal break-words">
+							<span className="min-w-0 flex-1 break-words whitespace-normal">
 								{isOpen
 									? t("activity.steps", {
 											count: visibleTools.length,
@@ -134,7 +147,7 @@ export const ResponseMessageToolGroup = observer(
 											count: visibleTools.length - 1,
 										})}
 							</span>
-							<Muted className="whitespace-normal text-xs">
+							<Muted className="text-xs whitespace-normal">
 								{hasPartialError && status === "completed"
 									? [
 											t("group.summaryCompleted", {
@@ -169,8 +182,12 @@ export const ResponseMessageToolGroup = observer(
 						</div>
 					</CollapsibleContent>
 				</Collapsible>
-				{pending.map((tool) => (
-					<ResponseMessageTool key={tool.id} tool={tool} isLarge />
+				{pinned.map((tool) => (
+					<ResponseMessageTool
+						key={tool.id}
+						tool={tool}
+						isLarge={needsDecision(tool)}
+					/>
 				))}
 			</div>
 		);

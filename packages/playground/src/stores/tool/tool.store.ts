@@ -1,5 +1,6 @@
 import { makeAutoObservable } from "mobx";
 import type { PendingAgentAction } from "@semoss/sdk";
+import { getA2uiSurfaceMode, getA2uiToolTitle } from "@semoss/shared";
 import { MCP_EXECUTION_ASK } from "@/constants";
 import {
 	type InputMessageStore,
@@ -187,11 +188,20 @@ export class ToolStore {
 	get displayName(): string {
 		const json = this.json;
 		return (
+			getA2uiToolTitle(json._meta?.SMSS_MCP_UI?.resourceURI) ||
 			json.title ||
 			json._meta?.SMSS_ORIGINAL_TOOL_NAME ||
 			json.original_name ||
 			json.name ||
 			""
+		);
+	}
+
+	/** A visual summary belongs in the workbench even if a saved call declares inline placement. */
+	get isSidebarOnly(): boolean {
+		return (
+			getA2uiSurfaceMode(this.json._meta?.SMSS_MCP_UI?.resourceURI) ===
+			"display"
 		);
 	}
 
@@ -261,8 +271,9 @@ export class ToolStore {
 			// set the display from the resolved json, which is where a work
 			// folder call gets its metadata. Server tools default to sidebar
 			// since they have no SMSS_MCP_UI block
-			this.display =
-				this.json._meta?.SMSS_MCP_UI?.displayLocation || "sidebar";
+			this.display = this.isSidebarOnly
+				? "sidebar"
+				: this.json._meta?.SMSS_MCP_UI?.displayLocation || "sidebar";
 
 			// once the final part has arrived, clear streaming bookkeeping
 			if (!this.isStreamingPlaceholder) {
@@ -345,6 +356,7 @@ export class ToolStore {
 	 * Update the parameters of the tool
 	 */
 	openTool = (display?: "inline" | "sidebar" | "hidden") => {
+		if (this.isSidebarOnly) display = "sidebar";
 		if (this.isOpen) {
 			// Tool is already open. If the new display is the same or undefined, move to front
 			// if the new display is different, close and reopen in the new location

@@ -4,5 +4,20 @@
 		"running": "En cours d'exécution",
 		"completed": "Terminé",
 		"failed": "Échoué"
+	},
+	"a2ui": {
+		"visualSummary": "Résumé visuel",
+		"inputForm": "Formulaire de saisie",
+		"defaultTitle": "Interface interactive",
+		"dismiss": "Ignorer",
+		"loading": "Chargement de l'interface",
+		"savingResponse": "Enregistrement de la réponse…",
+		"updatingAgent": "Mise à jour de l'agent…",
+		"displayError": "Impossible d'afficher cette interface. {{error}}",
+		"agentNotified": "L'agent a été informé de l'erreur et peut réessayer.",
+		"responseSent": "Réponse envoyée. Cette interface est fermée.",
+		"dismissed": "Ignorée.",
+		"closed": "Cette interface n'accepte plus de réponses.",
+		"dismissRetryHint": "Ignorez ceci et demandez à l'agent de réessayer."
 	}
 }

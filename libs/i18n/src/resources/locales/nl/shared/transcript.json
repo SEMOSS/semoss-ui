@@ -4,5 +4,20 @@
 		"running": "Bezig",
 		"completed": "Voltooid",
 		"failed": "Mislukt"
+	},
+	"a2ui": {
+		"visualSummary": "Visueel overzicht",
+		"inputForm": "Invoerformulier",
+		"defaultTitle": "Interactieve interface",
+		"dismiss": "Sluiten",
+		"loading": "Interface laden",
+		"savingResponse": "Antwoord opslaan…",
+		"updatingAgent": "Agent bijwerken…",
+		"displayError": "Deze interface kan niet worden weergegeven. {{error}}",
+		"agentNotified": "De agent weet waarom en kan het opnieuw proberen.",
+		"responseSent": "Antwoord verzonden. Deze interface is gesloten.",
+		"dismissed": "Gesloten.",
+		"closed": "Deze interface accepteert geen antwoorden meer.",
+		"dismissRetryHint": "Sluit dit en vraag de agent om het opnieuw te proberen."
 	}
 }

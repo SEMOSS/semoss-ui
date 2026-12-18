@@ -9,12 +9,15 @@ import type { WorkbenchPanelProps } from "@semoss/workbench";
 import { useWorkbenchPanel, WORKBENCH_STYLES } from "@semoss/workbench";
 import { useToolWorkbench } from "../tool-workbench.context";
 import type { ToolPanelConfig } from "../types/tool-workbench";
+import { isToolWorkbenchOnly } from "../utils/tool-metadata";
 
 /** Move the active workbench tool back into its transcript card. */
 export function ToolPanelInlineControl({ id }: WorkbenchPanelProps) {
 	const { config } = useWorkbenchPanel<ToolPanelConfig>(id);
-	const { openInline } = useToolWorkbench();
+	const { openInline, tools } = useToolWorkbench();
 	if (!config?.toolId) return null;
+	const tool = tools[config.toolId];
+	if (tool && isToolWorkbenchOnly(tool)) return null;
 
 	return (
 		<Tooltip>

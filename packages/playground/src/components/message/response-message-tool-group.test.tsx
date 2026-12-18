@@ -115,3 +115,46 @@ test("keeps a single approval visible even when other tools are hidden", () => {
 	).toBeVisible();
 	expect(screen.queryByRole("button", { name: /activity.steps/ })).toBeNull();
 });
+
+test("pins open form views outside the collapsed activity box", () => {
+	const showUi = {
+		...tool("show-ui", "SUCCESS"),
+		isOpen: true,
+		json: {
+			_meta: {
+				SMSS_MCP_EXECUTION: "ask",
+				SMSS_MCP_UI: {
+					resourceURI: "component://a2ui/surface",
+					displayLocation: "inline",
+					autoOpen: true,
+				},
+			},
+		},
+	} as unknown as ToolStore;
+	render(
+		<ResponseMessageToolGroup
+			tools={[tool("Search", "SUCCESS"), showUi]}
+		/>,
+	);
+	const trigger = screen.getByRole("button", { name: /group.labelClosed/ });
+	expect(trigger).toHaveAttribute("aria-expanded", "false");
+	expect(
+		screen
+			.getByLabelText("show-ui")
+			.closest('[data-slot="collapsible-content"]'),
+	).toBeNull();
+});
+
+test("keeps a closed visual summary easy to reopen from grouped activity", () => {
+	const visual = tool("visual-summary", "SUCCESS");
+	Object.assign(visual, { isSidebarOnly: true, display: "sidebar" });
+	render(
+		<ResponseMessageToolGroup
+			tools={[tool("Search", "SUCCESS"), visual]}
+		/>,
+	);
+	expect(screen.getByLabelText("visual-summary")).toBeVisible();
+	expect(
+		screen.getByRole("button", { name: /group.labelClosed/ }),
+	).toHaveAttribute("aria-expanded", "false");
+});

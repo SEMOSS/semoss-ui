@@ -70,6 +70,20 @@ beforeEach(() => {
 	mocks.isSidebarActive = false;
 });
 
+test.each([false, true])(
+	"a completed visual summary opens in the workbench on mobile=%s",
+	(isMobile) => {
+		mocks.isMobile = isMobile;
+		const tool = createTool("agent");
+		Object.assign(tool, { isSidebarOnly: true, status: "SUCCESS" });
+		render(<ResponseMessageTool tool={tool} />);
+		expect(tool.openTool).toHaveBeenCalledWith("sidebar");
+		expect(
+			screen.queryByRole("button", { name: "actions.openInline" }),
+		).toBeNull();
+	},
+);
+
 test("the card expands and collapses an inline tool in place", () => {
 	const closedTool = createTool("chat", false, { display: "inline" });
 	const { rerender } = render(<ResponseMessageTool tool={closedTool} />);

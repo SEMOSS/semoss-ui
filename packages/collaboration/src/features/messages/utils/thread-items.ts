@@ -1,7 +1,9 @@
+import { getA2uiToolTitle } from "@semoss/shared";
 import { parseTimestampWithUtcDefault } from "@semoss/utility/date";
 import type { PendingToolApproval } from "@/features/rooms/types/room";
 import { resolveToolUiUrl } from "@/features/tools/utils/tool-metadata";
 import { readableToolTitle } from "@/features/tools/utils/tool-title";
+import { collaborationToolViewUri } from "@/features/tools/views/collaboration-tool-catalog";
 import {
 	delegationReplySchema,
 	delegationRequestSchema,
@@ -394,6 +396,10 @@ export function toolsFromMessages(
 				approval.parentMessageId || existing?.parentMessageId || "",
 			status: "INPUT_REQUIRED",
 		};
+	}
+	for (const tool of Object.values(tools)) {
+		const title = getA2uiToolTitle(collaborationToolViewUri(tool));
+		if (title) tool.title = title;
 	}
 	return tools;
 }

@@ -4,5 +4,20 @@
 		"running": "En ejecución",
 		"completed": "Completado",
 		"failed": "Fallido"
+	},
+	"a2ui": {
+		"visualSummary": "Resumen visual",
+		"inputForm": "Formulario de entrada",
+		"defaultTitle": "Interfaz interactiva",
+		"dismiss": "Descartar",
+		"loading": "Cargando interfaz",
+		"savingResponse": "Guardando respuesta…",
+		"updatingAgent": "Actualizando al agente…",
+		"displayError": "No se pudo mostrar esta interfaz. {{error}}",
+		"agentNotified": "Se informó al agente el motivo para que lo intente de nuevo.",
+		"responseSent": "Respuesta enviada. Esta interfaz está cerrada.",
+		"dismissed": "Descartada.",
+		"closed": "Esta interfaz ya no acepta respuestas.",
+		"dismissRetryHint": "Descarta esto y pídele al agente que lo intente de nuevo."
 	}
 }

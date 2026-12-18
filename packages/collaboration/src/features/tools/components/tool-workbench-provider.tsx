@@ -31,6 +31,7 @@ import {
 import { ToolWorkbenchContext } from "../tool-workbench.context";
 import {
 	getToolDisplayLocation,
+	isToolWorkbenchOnly,
 	shouldAutoOpenTool,
 } from "../utils/tool-metadata";
 
@@ -337,6 +338,11 @@ export function ToolWorkbenchProvider({
 
 	const openInline = useCallback(
 		(toolId: string) => {
+			const tool = tools[toolId];
+			if (tool && isToolWorkbenchOnly(tool)) {
+				openWorkbench(toolId);
+				return;
+			}
 			if (isMobile) setIsOpen(false);
 			const actions = store.getState().layout.actions;
 			for (const panel of actions.matchPanels(TOOL_PANEL_TYPE, {
@@ -350,7 +356,7 @@ export function ToolWorkbenchProvider({
 			});
 			focusToolTrigger(toolId);
 		},
-		[focusToolTrigger, isMobile, store],
+		[focusToolTrigger, isMobile, openWorkbench, store, tools],
 	);
 
 	const closeTool = useCallback(
@@ -431,8 +437,8 @@ export function ToolWorkbenchProvider({
 				openInline(tool.id);
 			} else {
 				openWorkbench(tool.id);
+				break;
 			}
-			break;
 		}
 	}, [autoReveal, openInline, openWorkbench, tools]);
 

@@ -1,5 +1,7 @@
 import { Env } from "@semoss/sdk";
+import { getA2uiSurfaceMode } from "@semoss/shared";
 import type { ConversationTool } from "@/features/messages/types/message";
+import { collaborationToolViewUri } from "../views/collaboration-tool-catalog";
 
 const SYSTEM_APP_URI = /^system:\/\/([a-zA-Z0-9._-]+)(\/.*)?$/;
 const ROOM_MCP_ID = "__room__";
@@ -21,10 +23,16 @@ function uiMetadata(tool: ConversationTool): ToolUiMetadata | undefined {
 
 type ToolDisplayLocation = "inline" | "sidebar" | "hidden";
 
+/** Keep visual summaries in the workbench for both new and saved calls. */
+export function isToolWorkbenchOnly(tool: ConversationTool): boolean {
+	return getA2uiSurfaceMode(collaborationToolViewUri(tool)) === "display";
+}
+
 /** Resolve the tool's declared display location with Playground defaults. */
 export function getToolDisplayLocation(
 	tool: ConversationTool,
 ): ToolDisplayLocation {
+	if (isToolWorkbenchOnly(tool)) return "sidebar";
 	const display = uiMetadata(tool)?.displayLocation;
 	return display === "inline" || display === "sidebar" || display === "hidden"
 		? display
@@ -41,7 +49,16 @@ export function getDeclaredToolComponent(
 		: undefined;
 }
 
+/** Reveal completed visual summaries and tools that request automatic opening. */
 export function shouldAutoOpenTool(tool: ConversationTool): boolean {
+	if (isToolWorkbenchOnly(tool)) return tool.status === "COMPLETED";
+	if (
+		tool.status === "FAILED" ||
+		tool.status === "REJECTED" ||
+		tool.status === "CANCELLED"
+	) {
+		return false;
+	}
 	return uiMetadata(tool)?.autoOpen === true;
 }
 

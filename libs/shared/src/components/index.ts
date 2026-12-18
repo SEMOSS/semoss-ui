@@ -1,3 +1,15 @@
+export {
+	A2UI_CATALOG_ID,
+	A2UI_LEGACY_CATALOG_ID,
+	type A2uiProcessorOptions,
+	createA2uiProcessor,
+} from "./a2ui/a2ui-catalog";
+export { A2uiToolView } from "./a2ui/a2ui-tool-view";
+export {
+	A2UI_TOOL_VIEWS,
+	getA2uiSurfaceMode,
+	getA2uiToolTitle,
+} from "./a2ui/a2ui-tool-views";
 export * from "./agent";
 export * from "./app-catalog-avatar";
 export * from "./auditlog";

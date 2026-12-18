@@ -4,5 +4,20 @@
 		"running": "Running",
 		"completed": "Completed",
 		"failed": "Failed"
+	},
+	"a2ui": {
+		"visualSummary": "Visual Summary",
+		"inputForm": "Input Form",
+		"defaultTitle": "Interactive interface",
+		"dismiss": "Dismiss",
+		"loading": "Loading interface",
+		"savingResponse": "Saving response…",
+		"updatingAgent": "Updating the agent…",
+		"displayError": "This interface could not be displayed. {{error}}",
+		"agentNotified": "The agent was told why and can try again.",
+		"responseSent": "Response sent. This interface is closed.",
+		"dismissed": "Dismissed.",
+		"closed": "This interface is no longer accepting responses.",
+		"dismissRetryHint": "Dismiss this and ask the agent to try again."
 	}
 }

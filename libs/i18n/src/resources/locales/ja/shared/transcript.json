@@ -4,5 +4,20 @@
 		"running": "実行中",
 		"completed": "完了",
 		"failed": "失敗"
+	},
+	"a2ui": {
+		"visualSummary": "ビジュアルサマリー",
+		"inputForm": "入力フォーム",
+		"defaultTitle": "インタラクティブ UI",
+		"dismiss": "閉じる",
+		"loading": "インターフェースを読み込んでいます",
+		"savingResponse": "回答を保存しています…",
+		"updatingAgent": "エージェントを更新しています…",
+		"displayError": "このインターフェースを表示できませんでした。{{error}}",
+		"agentNotified": "エージェントに理由が通知されたため、再試行できます。",
+		"responseSent": "回答を送信しました。このインターフェースは終了しています。",
+		"dismissed": "閉じられました。",
+		"closed": "このインターフェースは回答を受け付けていません。",
+		"dismissRetryHint": "これを閉じて、エージェントに再試行を依頼してください。"
 	}
 }

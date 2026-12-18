@@ -77,27 +77,29 @@ const RoomToolControls: FC<WorkbenchPanelProps> = observer(({ id }) => {
 					<TooltipContent>{t("actions.showDetails")}</TooltipContent>
 				</Tooltip>
 			)}
-			<Tooltip>
-				<TooltipTrigger asChild>
-					<Button
-						type="button"
-						size="icon-sm"
-						variant="ghost"
-						className={WORKBENCH_STYLES.chromeButton}
-						aria-label={t("actions.openInline")}
-						onClick={(e) => {
-							e.stopPropagation();
-							tool.openTool("inline");
-						}}
-					>
-						<PanelBottomIcon
-							aria-hidden
-							className={WORKBENCH_STYLES.chromeIcon}
-						/>
-					</Button>
-				</TooltipTrigger>
-				<TooltipContent>{t("actions.openInline")}</TooltipContent>
-			</Tooltip>
+			{!tool.isSidebarOnly && (
+				<Tooltip>
+					<TooltipTrigger asChild>
+						<Button
+							type="button"
+							size="icon-sm"
+							variant="ghost"
+							className={WORKBENCH_STYLES.chromeButton}
+							aria-label={t("actions.openInline")}
+							onClick={(e) => {
+								e.stopPropagation();
+								tool.openTool("inline");
+							}}
+						>
+							<PanelBottomIcon
+								aria-hidden
+								className={WORKBENCH_STYLES.chromeIcon}
+							/>
+						</Button>
+					</TooltipTrigger>
+					<TooltipContent>{t("actions.openInline")}</TooltipContent>
+				</Tooltip>
+			)}
 		</>
 	);
 });

@@ -113,6 +113,36 @@ function renderProvider(
 }
 
 describe("ToolWorkbenchProvider", () => {
+	it("opens completed visual summaries in the workbench with older inline metadata", () => {
+		const visual = {
+			...tool,
+			name: "RenderUI",
+			title: "Visual Summary",
+			status: "COMPLETED" as const,
+			metadata: {
+				SMSS_MCP_UI: {
+					resourceURI: "component://a2ui/surface?mode=display",
+					displayLocation: "inline",
+				},
+			},
+		};
+		render(
+			<ToolWorkbenchProvider
+				roomId="room-visual"
+				insightId="insight-1"
+				tools={{ [visual.id]: visual }}
+				pendingApprovals={[]}
+				onApproveTool={vi.fn()}
+				onRejectTool={vi.fn()}
+			>
+				<Harness />
+			</ToolWorkbenchProvider>,
+		);
+		expect(screen.getByTestId("mode")).toHaveTextContent("workbench");
+		fireEvent.click(screen.getByRole("button", { name: "Inline" }));
+		expect(screen.getByTestId("mode")).toHaveTextContent("workbench");
+	});
+
 	it("honors defaultOpen without reopening after a user closes the dock", () => {
 		const view = () => (
 			<ToolWorkbenchProvider

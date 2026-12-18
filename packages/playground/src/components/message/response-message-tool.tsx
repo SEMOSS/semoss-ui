@@ -8,7 +8,11 @@ import {
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { useLoadingMessage, useToolView } from "@semoss/shared";
+import {
+	getA2uiSurfaceMode,
+	useLoadingMessage,
+	useToolView,
+} from "@semoss/shared";
 import {
 	Button,
 	cn,
@@ -63,22 +67,32 @@ export const ResponseMessageTool = observer(
 				: [],
 		);
 
-		// Auto-open is tied to resolution/metadata, not to the user's later close action.
+		const isSidebarOnly = tool.isSidebarOnly;
+		const isAgentForm =
+			room.mode === "agent" &&
+			getA2uiSurfaceMode(tool.json._meta?.SMSS_MCP_UI?.resourceURI) ===
+				"input";
+		const waitingForForm = Boolean(tool.pendingAction);
+		const autoOpen = isSidebarOnly
+			? tool.status === "SUCCESS"
+			: isAgentForm
+				? waitingForForm ||
+					tool.status === "SUCCESS" ||
+					tool.status === "CANCELLED"
+				: tool.json._meta?.SMSS_MCP_UI?.autoOpen === true;
+		// Auto-open is tied to resolution, not to the user's later close action.
 		useEffect(() => {
 			if (
 				tool.isResolved &&
 				tool.display !== "hidden" &&
-				tool.json._meta?.SMSS_MCP_UI?.autoOpen === true &&
+				autoOpen &&
 				!tool.isOpen
 			) {
-				tool.openTool(isMobile ? "inline" : undefined);
+				tool.openTool(
+					isSidebarOnly ? "sidebar" : isMobile ? "inline" : undefined,
+				);
 			}
-		}, [
-			tool,
-			tool.isResolved,
-			tool.json._meta?.SMSS_MCP_UI?.autoOpen,
-			isMobile,
-		]);
+		}, [tool, tool.isResolved, autoOpen, isSidebarOnly, isMobile]);
 
 		if (!tool.isResolved)
 			return <ResponseMessageToolStreaming tool={tool} />;
@@ -86,7 +100,8 @@ export const ResponseMessageTool = observer(
 		if (tool.display === "hidden" || !message) return null;
 		const needsDecision =
 			Boolean(tool.pendingAction) ||
-			(tool.status === "INITIAL" &&
+			(!isAgentForm &&
+				tool.status === "INITIAL" &&
 				isAskExecutionMode(tool.json._meta?.SMSS_MCP_EXECUTION));
 		const isOpenInSidebar = tool.isOpen && tool.display === "sidebar";
 		// Keep pending decisions inline until their tool is opened in the sidebar.
@@ -103,11 +118,12 @@ export const ResponseMessageTool = observer(
 		const isExpanded = isOpenInline || showDecision;
 		const isActive = isExpanded || (isOpenInSidebar && isSidebarActive);
 		// mobile keeps tools inline, but a tool already in the drawer can come back
-		const canUseSidebar = !isMobile || isOpenInSidebar;
+		const canUseSidebar = !isSidebarOnly && (!isMobile || isOpenInSidebar);
 		const opensInSidebar =
-			!isMobile &&
-			!shouldShowInlineDecision &&
-			tool.display === "sidebar";
+			isSidebarOnly ||
+			(!isMobile &&
+				!shouldShowInlineDecision &&
+				tool.display === "sidebar");
 		// Agent runs own their cancellation lifecycle. Never write a legacy tool result into an active run.
 		const canCancel =
 			!succeeded &&
@@ -185,7 +201,7 @@ export const ResponseMessageTool = observer(
 		return (
 			<div
 				className={cn(
-					"min-w-0 rounded-lg bg-accent/60 transition-colors hover:bg-accent dark:bg-accent/30 dark:hover:bg-accent/50",
+					"bg-accent/60 hover:bg-accent dark:bg-accent/30 dark:hover:bg-accent/50 min-w-0 rounded-lg transition-colors",
 					isLarge && "border",
 					isActive &&
 						"bg-accent hover:bg-accent dark:bg-accent/70 dark:hover:bg-accent/70",
@@ -196,14 +212,14 @@ export const ResponseMessageTool = observer(
 						variant="ghost"
 						size="sm"
 						onClick={handleToggle}
-						className="h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 whitespace-normal px-2 py-1 text-start hover:bg-transparent dark:hover:bg-transparent"
+						className="h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 px-2 py-1 text-start whitespace-normal hover:bg-transparent dark:hover:bg-transparent"
 						aria-expanded={opensInSidebar ? undefined : isExpanded}
 						aria-label={`${tool.displayName}: ${status}. ${openAction}`}
 					>
 						<span
 							aria-hidden="true"
 							className={cn(
-								"shrink-0 text-muted-foreground",
+								"text-muted-foreground shrink-0",
 								succeeded && "text-success",
 								failed && "text-destructive/60",
 							)}
@@ -219,10 +235,10 @@ export const ResponseMessageTool = observer(
 							)}
 						</span>
 						<span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-							<span className="min-w-0 max-w-full break-words text-sm">
+							<span className="max-w-full min-w-0 text-sm break-words">
 								{tool.displayName}
 							</span>
-							<span className="min-w-0 max-w-full break-words font-normal text-muted-foreground text-xs">
+							<span className="text-muted-foreground max-w-full min-w-0 text-xs font-normal break-words">
 								{status}
 							</span>
 						</span>
@@ -230,7 +246,7 @@ export const ResponseMessageTool = observer(
 							<ChevronDownIcon
 								aria-hidden="true"
 								className={cn(
-									"size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none",
+									"text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none",
 									isExpanded && "rotate-180",
 								)}
 							/>
@@ -243,7 +259,7 @@ export const ResponseMessageTool = observer(
 									type="button"
 									variant="ghost"
 									size="icon-sm"
-									className="shrink-0 text-muted-foreground"
+									className="text-muted-foreground shrink-0"
 									aria-label={sidebarAction}
 									aria-pressed={isOpenInSidebar}
 									onClick={handleSidebar}
