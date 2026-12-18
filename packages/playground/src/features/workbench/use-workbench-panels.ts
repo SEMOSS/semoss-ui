@@ -48,6 +48,7 @@ export type NewRoomPanelRequest =
 	| { kind: "settings" }
 	| { kind: "files" }
 	| { kind: "activity" }
+	| { kind: "browser" }
 	| { kind: "connector"; service: ConnectorViewerService };
 
 /**

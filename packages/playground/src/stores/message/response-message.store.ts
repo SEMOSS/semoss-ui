@@ -12,6 +12,7 @@ import {
 	STREAMING_PLACEHOLDER_ID,
 	TURN_CANCELLATION_PROMPT,
 } from "@/constants";
+import { isBuiltInBrowserCall } from "@/features/chat-tools/tools/browser-tools";
 import { isFolderToolCall } from "@/features/chat-tools/tools/chat-tool-kind";
 import type { ToolStore } from "@/stores";
 import type { InputPixelMessage, ResponsePixelMessage } from "@/types";
@@ -624,8 +625,7 @@ paramValues=[${JSON.stringify({
 	 */
 	private runToolExecution = async (tool: ToolStore): Promise<void> => {
 		if (
-			!tool ||
-			tool.status !== "INITIAL" ||
+			tool?.status !== "INITIAL" ||
 			tool.json._meta?.SMSS_MCP_EXECUTION !== MCP_EXECUTION_AUTO
 		) {
 			// skip
@@ -634,6 +634,11 @@ paramValues=[${JSON.stringify({
 
 		// work folder tools run in the browser, against the room's folder, and
 		// record their own result
+		if (isBuiltInBrowserCall(tool.json)) {
+			await this.room.chatTools.runBrowserTool(tool);
+			return;
+		}
+
 		if (isFolderToolCall(tool.json)) {
 			await this.room.chatTools.runChatTool(tool);
 			return;

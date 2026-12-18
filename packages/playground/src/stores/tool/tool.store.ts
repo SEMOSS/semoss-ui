@@ -3,8 +3,8 @@ import type { PendingAgentAction } from "@semoss/sdk";
 import { toast } from "@semoss/ui/next";
 import { MCP_EXECUTION_ASK } from "@/constants";
 import {
-	BROWSER_AUTOMATION_URI,
 	getBrowserPanels,
+	isBrowserWorkspaceUri,
 	removeBrowserPanels,
 } from "@/features/browser-workspace/browser-workspace-route";
 import {
@@ -67,8 +67,7 @@ export class ToolStore {
 	/** Browser tools use native workspace tabs while their call is actionable. */
 	get opensInBrowserWorkspace() {
 		return (
-			this.json._meta?.SMSS_MCP_UI?.resourceURI ===
-				BROWSER_AUTOMATION_URI &&
+			isBrowserWorkspaceUri(this.json._meta?.SMSS_MCP_UI?.resourceURI) &&
 			(this.status === "INITIAL" ||
 				this.status === "LOADING" ||
 				(this.isOpen &&
@@ -430,9 +429,7 @@ export class ToolStore {
 		this.isOpen = false;
 		this.isExpanded = false;
 
-		if (
-			this.json._meta?.SMSS_MCP_UI?.resourceURI === BROWSER_AUTOMATION_URI
-		) {
+		if (isBrowserWorkspaceUri(this.json._meta?.SMSS_MCP_UI?.resourceURI)) {
 			removeBrowserPanels(this.room.workbench.getState(), this.id);
 		}
 

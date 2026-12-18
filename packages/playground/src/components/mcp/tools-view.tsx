@@ -6,6 +6,7 @@ import { Env, type MCPToolRequest, usePixel } from "@semoss/sdk/react";
 import { isToolViewUri, useToolView } from "@semoss/shared";
 import { AgentUserInputCard, Skeleton, toast } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
+import { isBrowserWorkspaceUri } from "@/features/browser-workspace/browser-workspace-route";
 import { ChatToolCard } from "@/features/chat-tools/components/chat-tool-card";
 import {
 	isChatToolCall,
@@ -81,12 +82,16 @@ export const ToolsView = observer(
 		// A system app UI is resolved entirely from _meta, so skip the metadata
 		// lookup below: there may be no project or engine behind the tool at all.
 		const resourceURI = tool?._meta?.SMSS_MCP_UI?.resourceURI;
-		const systemAppUrl = resolveSystemAppUrl(resourceURI);
+		const isNativeBrowserTool = isBrowserWorkspaceUri(resourceURI);
+		const systemAppUrl = isNativeBrowserTool
+			? null
+			: resolveSystemAppUrl(resourceURI);
 
 		// A component:// view is drawn in the page from the call itself, so it
 		// needs no lookup either, and is never loaded in a frame.
 		const toolView = useToolView(resourceURI);
-		const isComponentView = isToolViewUri(resourceURI);
+		const isComponentView =
+			isNativeBrowserTool || isToolViewUri(resourceURI);
 
 		// get the metadata — PROJECT-hosted tools use ProjectInfo, every other
 		// engine type (VECTOR, STORAGE, DATABASE, MODEL, FUNCTION, ...) uses
@@ -286,6 +291,11 @@ export const ToolsView = observer(
 
 		if (!tool) {
 			return null;
+		}
+
+		// Legacy browser cards stay readable after retiring the standalone UI.
+		if (liveTool && isNativeBrowserTool) {
+			return <ChatToolCard tool={liveTool} variant="panel" />;
 		}
 
 		// A call that names a component:// view the playground draws gets it,

@@ -32,9 +32,16 @@ function getToolFunctionName(context: McpToolContext | null): string {
 	return (context?.originalName || context?.name || "").trim();
 }
 
+/** Whether the host wants a browsing session without starting recording. */
+export function isOpenBrowserTool(context: McpToolContext | null): boolean {
+	return getToolFunctionName(context) === "open_browser";
+}
+
 export function isPlayRecordingTool(context: McpToolContext | null): boolean {
 	const name = getToolFunctionName(context);
 	if (
+		name === "replay_browser_recording" ||
+		name.endsWith("_replay_browser_recording") ||
 		name === "play_playwright_sockets_recording" ||
 		name.endsWith("_play_playwright_sockets_recording") ||
 		name === "PlayPlaywrightSocketsRoomRecording" ||

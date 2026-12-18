@@ -20,6 +20,7 @@ import {
 	useIsMobile,
 } from "@semoss/ui/next";
 import { ChatToolCard } from "@/features/chat-tools/components/chat-tool-card";
+import { isBuiltInBrowserCall } from "@/features/chat-tools/tools/browser-tools";
 import {
 	isChatToolCall,
 	isFolderToolCall,
@@ -158,7 +159,22 @@ export const ResponseMessageTool = observer(
 		};
 		const handleToggle = () => {
 			if (tool.opensInBrowserWorkspace) {
-				tool.openTool("sidebar");
+				if (
+					tool.status === "INITIAL" &&
+					isBuiltInBrowserCall(tool.json)
+				) {
+					void room.chatTools
+						.runBrowserTool(tool)
+						.catch((error) =>
+							toast.error(
+								error instanceof Error
+									? error.message
+									: t("activity.cancelError"),
+							),
+						);
+				} else {
+					tool.openTool("sidebar");
+				}
 				return;
 			}
 			if (isExpanded) {

@@ -11,10 +11,9 @@ import {
 	Separator,
 } from "@semoss/ui/next";
 import { writeSpawnDragSpec } from "@semoss/workbench";
-import { getBrowserPanels } from "@/features/browser-workspace/browser-workspace-route";
+import { openRoomBrowser } from "@/features/browser-workspace/browser-workspace-route";
 import { HeaderIconButton } from "@/features/room-header/header-icon-button";
 import type { RoomStore } from "@/stores/room/room.store";
-import { ROOM_PANEL_TYPES } from "@/stores/room/room-sidebar";
 import { useRoomActionItems } from "../room-actions/use-room-action-items";
 import {
 	type NewRoomWorkbenchPanels,
@@ -128,31 +127,18 @@ export const RoomWorkbenchRail = observer(
 					</>
 				)}
 
-				{!newRoomPanels && (
-					<HeaderIconButton
-						label="Browser"
-						tooltipSide={side}
-						onClick={() => {
-							const state = room.workbench.getState();
-							const existing = getBrowserPanels(state)[0];
-							if (existing) {
-								room.openSidebar();
-								state.layout.actions.navigatePanel(existing.id);
-							} else {
-								room.openSidebarPanel(
-									ROOM_PANEL_TYPES.BROWSER,
-									{ toolId: "" },
-									"Browser",
-								);
-							}
-						}}
-					>
-						<Globe2
-							aria-hidden="true"
-							className="size-4 shrink-0"
-						/>
-					</HeaderIconButton>
-				)}
+				<HeaderIconButton
+					label="Browser"
+					tooltipSide={side}
+					disabled={newRoomPanels?.isBusy}
+					onClick={() => {
+						if (newRoomPanels)
+							newRoomPanels.onOpenPanel({ kind: "browser" });
+						else openRoomBrowser(room);
+					}}
+				>
+					<Globe2 aria-hidden="true" className="size-4 shrink-0" />
+				</HeaderIconButton>
 
 				{panels.map((panel) => {
 					const isDraggable = !newRoomPanels && !panel.isDisabled;

@@ -67,6 +67,7 @@ import {
 import {
 	getToolStringMapParameter,
 	getToolStringParameter,
+	isOpenBrowserTool,
 	isPlayRecordingTool,
 } from "./domain/tool-context";
 import { useBrowserSocket } from "./hooks/useBrowserSocket";
@@ -312,6 +313,8 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 
 	const isPlaygroundMode = !!toolContext;
 	const isMcpPlaybackMode = isPlayRecordingTool(toolContext);
+	const isOpenBrowserMode = isOpenBrowserTool(toolContext);
+	const browserLaunchReported = useRef(false);
 	const mcpStartUrl = normalizeBrowserUrl(
 		getToolStringParameter(toolContext, "start_url") ||
 			getToolStringParameter(toolContext, "startUrl"),
@@ -752,7 +755,63 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 
 	useEffect(() => {
 		if (
+			!isOpenBrowserMode ||
+			!semossContextReady ||
+			browserLaunchReported.current ||
+			(mcpStartUrl && (connectionState !== "connected" || !session))
+		)
+			return;
+		browserLaunchReported.current = true;
+		void completeTool(
+			{
+				opened: true,
+				...(mcpStartUrl ? { url: currentUrl || mcpStartUrl } : {}),
+			},
+			"success",
+			toolContext?.parameters,
+		).catch((error) => {
+			setSnackError(
+				getErrorMessage(error, "Could not confirm the browser launch"),
+			);
+		});
+	}, [
+		completeTool,
+		connectionState,
+		currentUrl,
+		isOpenBrowserMode,
+		mcpStartUrl,
+		semossContextReady,
+		session,
+		toolContext?.parameters,
+	]);
+
+	const configureRoomRecordings = playback.configureRoomRecordings;
+	useEffect(() => {
+		if (!roomInsightId || isMcpPlaybackMode || panel !== "replay") return;
+		let cancelled = false;
+		void listPlaywrightRoomRecordings(roomInsightId).then(
+			(files) => {
+				if (!cancelled) configureRoomRecordings(files);
+			},
+			(error) => {
+				if (!cancelled)
+					setSnackError(
+						getErrorMessage(
+							error,
+							"Could not list room recordings",
+						),
+					);
+			},
+		);
+		return () => {
+			cancelled = true;
+		};
+	}, [configureRoomRecordings, isMcpPlaybackMode, panel, roomInsightId]);
+
+	useEffect(() => {
+		if (
 			!isPlaygroundMode ||
+			isOpenBrowserMode ||
 			(roomInsightId !== undefined && !toolContext?.id) ||
 			isMcpPlaybackMode ||
 			autoRecordingStartedRef.current ||
@@ -768,6 +827,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 	}, [
 		connectionState,
 		isMcpPlaybackMode,
+		isOpenBrowserMode,
 		isPlaygroundMode,
 		roomInsightId,
 		toolContext?.id,
@@ -2773,7 +2833,10 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 					{showStart ? (
 						<PlaygroundStartPrompt
 							value={mcpStartUrlInput}
-							startsRecording={!host || !!toolContext?.id}
+							startsRecording={
+								!isOpenBrowserMode &&
+								(!host || !!toolContext?.id)
+							}
 							isCreating={isCreating}
 							onChange={setMcpStartUrlInput}
 							onOpen={handleStartMcpSession}

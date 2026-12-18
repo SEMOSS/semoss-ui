@@ -4,6 +4,7 @@ import {
 } from "@/features/connectors/connector.catalog";
 import type { PixelMessageToolCallPart } from "@/types";
 import { getToolEngineId, ROOM_MCP_ID } from "@/utility/mcp-utils";
+import { isBuiltInBrowserCall } from "./browser-tools";
 import { isFolderToolName } from "./folder-tools";
 
 type ToolCall = PixelMessageToolCallPart["toolCall"];
@@ -19,7 +20,8 @@ type ToolCall = PixelMessageToolCallPart["toolCall"];
  * @return True for work folder calls.
  */
 export const isFolderToolCall = (call: ToolCall): boolean =>
-	isFolderToolName(call.name) || call._meta?.SMSS_CLIENT_TOOL === true;
+	isFolderToolName(call.name) ||
+	(!isBuiltInBrowserCall(call) && call._meta?.SMSS_CLIENT_TOOL === true);
 
 /**
  * The connector service behind a tool call, when the call is one of the
@@ -43,4 +45,6 @@ export const getConnectorToolService = (
  * @return True for folder and connector calls.
  */
 export const isChatToolCall = (call: ToolCall): boolean =>
-	isFolderToolCall(call) || !!getConnectorToolService(call);
+	isBuiltInBrowserCall(call) ||
+	isFolderToolCall(call) ||
+	!!getConnectorToolService(call);

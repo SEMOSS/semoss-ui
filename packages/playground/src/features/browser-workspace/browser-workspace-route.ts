@@ -1,8 +1,16 @@
 import type { WorkbenchPanelRecord, WorkbenchState } from "@semoss/workbench";
+import type { RoomStore } from "@/stores/room/room.store";
 import { ROOM_PANEL_TYPES } from "@/stores/room/room-sidebar";
 
 /** Resource URI advertised by the shipped and generated browser tools. */
 export const BROWSER_AUTOMATION_URI = "system://browser-automation/";
+
+/** Native route for built-in calls. The system URI remains an alias for saved tools. */
+export const NATIVE_BROWSER_URI = "component://browser/session";
+
+/** Resolves both native launches and previously saved tool metadata. */
+export const isBrowserWorkspaceUri = (uri?: string): boolean =>
+	uri === NATIVE_BROWSER_URI || uri === BROWSER_AUTOMATION_URI;
 
 /** The owning tool, if any, and the page represented by a Browser workspace tab. */
 export interface BrowserPanelConfig extends Record<string, unknown> {
@@ -32,5 +40,21 @@ export function removeBrowserPanels(state: WorkbenchState, toolId: string) {
 			state.layout.actions.updatePanel(record.id, { canClose: true });
 			state.layout.actions.closePanel(record.id);
 		}
+	}
+}
+
+/** Opens the room's existing browser or its URL prompt. */
+export function openRoomBrowser(room: RoomStore) {
+	const state = room.workbench.getState();
+	const existing = getBrowserPanels(state)[0];
+	if (existing) {
+		room.openSidebar();
+		state.layout.actions.navigatePanel(existing.id);
+	} else {
+		room.openSidebarPanel(
+			ROOM_PANEL_TYPES.BROWSER,
+			{ toolId: "" },
+			"Browser",
+		);
 	}
 }

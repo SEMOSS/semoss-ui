@@ -18,6 +18,7 @@ import type {
 import { Skeleton, toast } from "@semoss/ui/next";
 import { useWorkbench } from "@semoss/workbench";
 import { useRoom } from "@/contexts/room.context";
+import { isBuiltInBrowserCall } from "@/features/chat-tools/tools/browser-tools";
 import { decideAgentToolAction } from "@/stores/message/agent-harness";
 import { ROOM_PANEL_TYPES } from "@/stores/room/room-sidebar";
 import { getToolAppId } from "@/utility/mcp-utils";
@@ -227,7 +228,27 @@ export const BrowserWorkspace = observer(
 					selectionVersion.current += 1;
 					sessionEpoch.current += 1;
 					const formerTool = last[0].config.toolId;
-					if (formerTool) room.getTool(formerTool)?.setIsOpen(false);
+					if (formerTool) {
+						const closingTool = room.getTool(formerTool);
+						closingTool?.setIsOpen(false);
+						if (
+							closingTool?.status === "LOADING" &&
+							isBuiltInBrowserCall(closingTool.json)
+						) {
+							void closingTool.message
+								?.saveToolExecution(
+									closingTool,
+									"The user closed the browser before the action finished.",
+									"cancelled",
+									closingTool.parameters,
+								)
+								.catch(() => {
+									toast.error(
+										"Could not finish the closed browser action.",
+									);
+								});
+						}
+					}
 					latest.current = null;
 					closing.current.clear();
 					closed.current.clear();
