@@ -5,8 +5,9 @@ import {
 	Files,
 	MessageCircle,
 } from "lucide-react";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
+import { FILE_PANEL_COMPONENTS } from "@semoss/panels";
 import {
 	Alert,
 	AlertDescription,
@@ -24,10 +25,21 @@ import { useCollaborationSession } from "@/features/collaboration/state/collabor
 import { LandingChatComposer } from "@/features/daily-chat/landing-chat-composer";
 import { useTwinShares } from "@/features/dashboard/dashboard.context";
 import { MESSAGE_PROSE_CLASS_NAME } from "@/features/messages/components/message-prose.styles";
+import { RoutineDocumentsDock } from "@/features/routines/routine-documents-dock";
 import type { InsightActions } from "@/lib/pixel";
 import { twinContentsPath } from "@/lib/workspace-paths";
-import { getTwinChatWelcome } from "./api/digital-twin";
+import {
+	getTwinChatWelcome,
+	listSharedTwinDocuments,
+	type SharedTwinDocument,
+	TWIN_FILES_PATH,
+} from "./api/digital-twin";
 import { markTwinOpened } from "./opened-twins";
+import {
+	type KnowledgeFilter,
+	SharedKnowledgeButton,
+	SharedKnowledgePanel,
+} from "./shared-twin-knowledge";
 import { TwinPageCover } from "./twin-page-cover";
 import { useTwinRead } from "./use-twin-read";
 
@@ -36,6 +48,7 @@ interface TwinChatStartProps {
 	agentId: string;
 }
 
+const NO_DOCUMENTS: readonly SharedTwinDocument[] = [];
 const KNOWLEDGE_PROMPTS = [
 	{
 		id: "topics",
@@ -94,6 +107,16 @@ export function TwinChatStart({ agentId }: TwinChatStartProps) {
 		// one fewer waits: the menu counts the personas shared with the person that they have not opened
 		refreshShares();
 	}, [isOpened, person, agentId, refreshShares]);
+	// Someone the twin is shared with can see what it shares; its owner manages that elsewhere.
+	// Nothing is read until the twin is open and known to be someone else's.
+	const readsDocuments = isOpened && !canAdd;
+	const readDocuments = useCallback(
+		async (actions: InsightActions) =>
+			readsDocuments ? listSharedTwinDocuments(actions, agentId) : [],
+		[readsDocuments, agentId],
+	);
+	const documents = useTwinRead(readDocuments).data ?? NO_DOCUMENTS;
+	const [openView, setOpenView] = useState<KnowledgeFilter | null>(null);
 	const portrait = agentImageUrl(agentId);
 	const greeting = twin?.config_json?.greeting_enabled
 		? twin.config_json.greeting?.trim()
@@ -132,6 +155,17 @@ export function TwinChatStart({ agentId }: TwinChatStartProps) {
 									? "This persona answers questions using the emails, chats, and files you’ve shared with it."
 									: "Ask this persona about the emails, chats, and files its owner chose to share."}
 							</P>
+							{!canAdd && (
+								<SharedKnowledgeButton
+									documents={documents}
+									isOpen={openView !== null}
+									onToggle={() =>
+										setOpenView((now) =>
+											now === null ? "all" : null,
+										)
+									}
+								/>
+							)}
 						</TwinPageCover>
 						<section
 							aria-label="Start a conversation"
@@ -163,6 +197,44 @@ export function TwinChatStart({ agentId }: TwinChatStartProps) {
 									canAdd ? OWNER_PROMPTS : SHARED_PROMPTS
 								}
 							/>
+							{!canAdd && openView && documents.length > 0 && (
+								// the owner's own file dock over the twin's public folder: the list is its Library, and a file opens
+								// in the same viewers beside it, read only because the server gives this person no edit access
+								<div className="relative flex h-[32rem] min-h-0 flex-col">
+									<RoutineDocumentsDock
+										config={{
+											mode: { type: "APP", app: agentId },
+											rootPath: TWIN_FILES_PATH,
+										}}
+										components={FILE_PANEL_COMPONENTS}
+										hideRails
+										renderOverview={(explorer) => (
+											<SharedKnowledgePanel
+												documents={documents}
+												filter={openView}
+												onFilter={setOpenView}
+												onClose={() =>
+													setOpenView(null)
+												}
+												onOpen={
+													explorer
+														? (document) =>
+																explorer.tree.selectItem(
+																	{
+																		name: document.name,
+																		path: document.agentPath.slice(
+																			"agent:"
+																				.length,
+																		),
+																	},
+																)
+														: undefined
+												}
+											/>
+										)}
+									/>
+								</div>
+							)}
 						</section>
 						{canAdd ? (
 							<section className="border-assistant/20 bg-assistant/5 flex min-w-0 items-start gap-3 rounded-xl border p-4 @lg/twins:gap-4 @lg/twins:p-5">

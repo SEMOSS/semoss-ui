@@ -4,7 +4,7 @@ import {
 } from "@christophervr/xlsx-react-viewer";
 import { useEffect, useMemo, useState } from "react";
 import { decodeBase64Asset } from "@semoss/shared";
-import { useTheme } from "@semoss/ui/next";
+import { Spinner, useTheme } from "@semoss/ui/next";
 import { useFilePanel } from "../../hooks/use-file-panel";
 import { useFileViewControls } from "../../hooks/use-file-view-controls";
 import { useOfficeEditorSession } from "../../hooks/use-office-editor-session";
@@ -132,6 +132,14 @@ export const FileXlsxView = ({ config, onControls }: FileViewProps) => {
 				customization={XLSX_VIEWER_CUSTOMIZATION}
 				theme={resolvedTheme}
 			/>
+			{editor.isLoading && (
+				<output
+					className="bg-background/80 absolute inset-0 z-10 flex items-center justify-center"
+					aria-label="Loading file"
+				>
+					<Spinner />
+				</output>
+			)}
 		</OfficeViewerFrame>
 	);
 };
