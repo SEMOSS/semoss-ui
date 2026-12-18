@@ -305,24 +305,6 @@ export const VECTOR_CONNECTIONS = {
 					required: false,
 					helperText: "",
 				},
-				{
-					key: "RETAIN_EXTRACTED_TEXT",
-					label: "Retain Extracted Text",
-					value: "false",
-					type: "select",
-					options: [
-						{
-							display: "False",
-							value: "false",
-						},
-						{
-							display: "True",
-							value: "true",
-						},
-					],
-					disabled: false,
-					required: false,
-				},
 			],
 		},
 		{
@@ -1618,7 +1600,7 @@ export const VECTOR_CONNECTIONS = {
 					category: "General",
 				},
 				{
-					key: "DATABASE_TAGS",
+					key: "TAGS",
 					label: "Tags",
 					value: "",
 					type: "tags",
@@ -2208,7 +2190,7 @@ export const VECTOR_CONNECTIONS = {
 					category: "Credentials",
 				},
 				{
-					key: "AUTOCUT_DEFAULT",
+					key: "AUTOCUT",
 					label: "Autocut default",
 					value: "1",
 					type: "text",

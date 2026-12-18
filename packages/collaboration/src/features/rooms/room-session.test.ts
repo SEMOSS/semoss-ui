@@ -1011,3 +1011,168 @@ it("retitles every loaded session of a renamed room and leaves other rooms alone
 	expect(sameRoom.getSnapshot().title).toBe("Q3 pricing");
 	expect(other.getSnapshot().title).toBe(otherTitle);
 });
+
+/** A room whose agent works on a first request. */
+async function working(): Promise<RoomSession> {
+	const session = draft();
+	await session.create("Working");
+	// the waiting list reads the backend, which these tests do not have
+	if (session.queue) vi.spyOn(session.queue, "refresh").mockResolvedValue();
+	await session.send({ text: "Plan my week", files: [] });
+	expect(session.getSnapshot().turn.isRunning).toBe(true);
+	return session;
+}
+/** The run the backend keeps waiting for the next message sent to the working agent. */
+function accepts(session: RoomSession, runId: string): void {
+	vi.mocked(runApi.startAgentRun).mockResolvedValueOnce({
+		runId,
+		roomId: session.getSnapshot().roomId ?? "",
+		status: "SUBMITTED",
+		pendingActions: [],
+	});
+}
+
+it("sends a message to the working agent and clears the draft once the backend has it", async () => {
+	const session = await working();
+	session.setComposerDraft({
+		document: null,
+		text: "Use the 2026 numbers",
+		files: [],
+	});
+	const { composerResetKey } = session.getSnapshot();
+	// a request of its own still waits for the run to end
+	await expect(
+		session.send({ text: "Use the 2026 numbers", files: [] }),
+	).rejects.toThrow("Wait for the current connection or response to finish.");
+	expect(session.getSnapshot().composerDraft.text).toBe(
+		"Use the 2026 numbers",
+	);
+
+	accepts(session, "steer-1");
+	await session.send({
+		text: "Use the 2026 numbers",
+		files: [],
+		delivery: "steer",
+	});
+
+	expect(runApi.startAgentRun).toHaveBeenLastCalledWith(
+		session.insight.insightId,
+		expect.objectContaining({
+			command: "Use the 2026 numbers",
+			userText: "Use the 2026 numbers",
+			delivery: "steer",
+		}),
+	);
+	expect(session.queue?.getSnapshot().waiting).toMatchObject([
+		{ runId: "steer-1", delivery: "steer", input: "Use the 2026 numbers" },
+	]);
+	expect(session.getSnapshot()).toMatchObject({
+		composerDraft: { text: "", files: [] },
+		composerResetKey: composerResetKey + 1,
+		hasUnconfirmedSubmission: false,
+	});
+	// the first request's turn is the one in view: the message has none yet
+	expect(session.getSnapshot().turn).toMatchObject({
+		isRunning: true,
+		hasQueued: true,
+	});
+	expect(
+		session
+			.getSnapshot()
+			.turn.messages.filter((message) => message.role === "user"),
+	).toHaveLength(1);
+});
+
+it("leaves the room's saved settings alone when a message joins a working run", async () => {
+	// saved without a model: a request of its own would write the one in use
+	transport.options.set("busy-room", {});
+	const run = {
+		runId: "run-1",
+		roomId: "busy-room",
+		status: "RUNNING" as const,
+		pendingActions: [],
+	};
+	vi.mocked(runApi.listRoomRuns).mockResolvedValue([run]);
+	vi.mocked(runApi.readRun).mockResolvedValue(run);
+	const session = own(getRoomSession(crypto.randomUUID(), "busy-room"));
+	await session.initialize();
+	if (session.queue) vi.spyOn(session.queue, "refresh").mockResolvedValue();
+	expect(session.getSnapshot()).toMatchObject({
+		modelId: "model-one",
+		turn: { isRunning: true },
+	});
+	const pixels = transport.run.mock.calls.length;
+
+	accepts(session, "after-1");
+	await session.send({ text: "Then email it", files: [], delivery: "after" });
+
+	expect(runApi.startAgentRun).toHaveBeenCalledExactlyOnceWith(
+		session.insight.insightId,
+		expect.objectContaining({
+			command: "Then email it",
+			delivery: "after",
+		}),
+	);
+	expect(
+		transport.run.mock.calls
+			.slice(pixels)
+			.filter(([, statement]) =>
+				statement.startsWith("UpdateRoomOptions"),
+			),
+	).toEqual([]);
+});
+
+it.each([
+	{ listed: true, notice: "Your last message was received.", draft: "" },
+	{
+		listed: false,
+		notice: "Your last message was not found. You can try sending it again.",
+		draft: "Use the 2026 numbers",
+	},
+])(
+	"settles a message for the working agent whose answer was lost from the waiting list (listed: $listed)",
+	async ({ listed, notice, draft: kept }) => {
+		const session = await working();
+		session.setComposerDraft({
+			document: null,
+			text: "Use the 2026 numbers",
+			files: [],
+		});
+		vi.mocked(runApi.startAgentRun).mockRejectedValueOnce(
+			new Error("Disconnected"),
+		);
+		await expect(
+			session.send({
+				text: "Use the 2026 numbers",
+				files: [],
+				delivery: "steer",
+			}),
+		).rejects.toThrow("Disconnected");
+		expect(session.getSnapshot()).toMatchObject({
+			hasUnconfirmedSubmission: true,
+			composerDraft: { text: "Use the 2026 numbers" },
+		});
+
+		// the backend may have taken it all the same: its list says so
+		const queue = session.queue;
+		if (!queue) throw new Error("The room has no waiting list.");
+		vi.mocked(queue.refresh).mockImplementationOnce(async () => {
+			if (listed)
+				queue.added({
+					runId: "steer-1",
+					delivery: "steer",
+					input: "Use the 2026 numbers",
+					hasAttachments: false,
+					dateCreated: "2026-12-11 10:00:02",
+					state: "WAITING",
+				});
+		});
+		await session.reconnect();
+
+		expect(session.getSnapshot()).toMatchObject({
+			hasUnconfirmedSubmission: false,
+			submissionNotice: notice,
+			composerDraft: { text: kept },
+		});
+	},
+);

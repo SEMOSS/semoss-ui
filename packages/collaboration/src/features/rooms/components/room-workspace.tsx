@@ -594,6 +594,14 @@ export function RoomWorkspace({
 								agent={agent}
 								isSubmitting={isSending}
 								isRunning={isRunning}
+								queue={roomSession?.queue ?? undefined}
+								// not while a turn's first message is on its way: it has no run yet
+								isAgentBusy={
+									Boolean(roomSession) &&
+									!roomSnapshot?.turn.isSubmitting &&
+									(isRunning ||
+										Boolean(roomSnapshot?.turn.hasQueued))
+								}
 								isCancelling={isCancelling}
 								modelId={modelId}
 								modelName={modelName}
@@ -625,14 +633,14 @@ export function RoomWorkspace({
 								}
 								onKeyDown={handleSidebarResizeKeyDown}
 								className={cn(
-									"hidden bg-transparent transition-colors focus-visible:bg-border data-[resize-handle-state=drag]:bg-border data-[resize-handle-state=hover]:bg-border",
+									"focus-visible:bg-border data-[resize-handle-state=drag]:bg-border data-[resize-handle-state=hover]:bg-border hidden bg-transparent transition-colors",
 									isToolWorkbenchOpen &&
 										(!isSidebarOnly ||
 											Boolean(sidebarWidth)) &&
 										"md:flex",
 									// the library's hit-area slop is off while disabled, so widen the grip over the dock
 									isSidebarOnly &&
-										"z-10 cursor-ew-resize after:w-3 hover:bg-border",
+										"hover:bg-border z-10 cursor-ew-resize after:w-3",
 								)}
 							/>
 							<ResizablePanel
@@ -659,7 +667,7 @@ export function RoomWorkspace({
 								<aside
 									hidden={!isToolWorkbenchOpen}
 									aria-label="Tool workbench"
-									className="relative size-full min-h-0 bg-background"
+									className="bg-background relative size-full min-h-0"
 								>
 									<ToolWorkbench
 										isSidebarOnly={isSidebarOnly}

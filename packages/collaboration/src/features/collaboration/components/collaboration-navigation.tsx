@@ -1,8 +1,8 @@
 import {
 	CalendarClock,
 	ChevronRight,
+	CircleCheck,
 	Fingerprint,
-	Layers,
 	Tags,
 	UsersRound,
 } from "lucide-react";
@@ -15,6 +15,10 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@semoss/ui/next";
+import {
+	ACUMEN_DEMO_ENABLED,
+	acumenNavLink,
+} from "@/features/acumen/acumen-demo"; // ACUMEN-DEMO
 import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { ChatHistoryList } from "@/features/dashboard/chat-history-list";
@@ -113,14 +117,23 @@ export function CollaborationNavigation({
 				(twinShares.data?.length ?? 0),
 			isActive: pathname.startsWith("/twins"),
 		},
+		// ACUMEN-DEMO
+		...(ACUMEN_DEMO_ENABLED
+			? [
+					{
+						...acumenNavLink,
+						isActive: pathname.startsWith(acumenNavLink.to),
+					},
+				]
+			: []),
 	];
 	// filing and setup stay reachable from Settings and search; Routines is last because its recent runs lead
 	// the scroller below and read as its own only right under it
 	const productivity = [
 		{
 			to: "/work",
-			label: "Work",
-			icon: Layers,
+			label: "Tasks",
+			icon: CircleCheck,
 			iconClassName: "fill-chart-2/15 text-chart-2",
 			count: 0,
 			// its topic index has a link of its own
