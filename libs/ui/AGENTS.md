@@ -22,6 +22,7 @@ Every file is its own entry; there is no root `@semoss/ui` entry and no barrel.
 | `cn` | `@semoss/ui/utils` |
 | A hook | `@semoss/ui/hooks/<file>`, e.g. `@semoss/ui/hooks/use-mobile` |
 | The Monaco loader | `@semoss/ui/monaco-loader` |
+| Markdown helpers (`readMarkdownLinks`) | `@semoss/ui/markdown-utils` |
 | Tokens and utilities | `@import "@semoss/ui/globals.css";` once, at the top of each app's `index.css` |
 
 - Adding `src/components/<name>.tsx` publishes `@semoss/ui/<name>`: `vite.config.ts` builds an

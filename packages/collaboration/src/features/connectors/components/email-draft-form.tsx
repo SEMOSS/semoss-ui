@@ -4,6 +4,7 @@ import { Form, type UseFormReturn } from "@semoss/ui/form";
 import { Spinner } from "@semoss/ui/spinner";
 import { P } from "@semoss/ui/typography";
 import { EmailAddressRow } from "@/features/email/email-address-row";
+import type { InsightActions } from "@/lib/pixel";
 import type { EmailDraftValues } from "../api/email-draft-values";
 import type { ReplyRecipientsState } from "../hooks/use-reply-recipients";
 import type { EmailDraftInput } from "../types";
@@ -14,10 +15,12 @@ import { EmailBodyField } from "./email-body-field";
 import { EmailFromRow } from "./email-from-row";
 import { EmailRecipientField } from "./email-recipient-field";
 import { type EmailReplyContext, EmailReplyField } from "./email-reply-field";
+import { MicrosoftPeopleContext } from "./microsoft-people.context";
 
 interface EmailDraftFormProps {
 	/** The host owns values, transaction state, and draft identity. */
 	form: UseFormReturn<EmailDraftValues>;
+	peopleActions?: InsightActions;
 	mode: EmailDraftInput["mode"];
 	hasSavedDraft?: boolean;
 	canSave?: boolean;
@@ -58,6 +61,7 @@ export function answerSubject(
 
 /** A shared compose surface with one scrolling work area and a reachable save action. */
 export function EmailDraftForm({
+	peopleActions,
 	form,
 	mode,
 	hasSavedDraft = false,
@@ -121,32 +125,36 @@ export function EmailDraftForm({
 					<div className="border-border/60 border-b">
 						<EmailFromRow />
 					</div>
-					{mode === "new" && (
-						<EmailAddressFields
-							form={form}
-							disabled={fieldsDisabled}
-						/>
-					)}
-					{mode === "forward" && (
-						<EmailRecipientField
-							name="to"
-							label="To (required)"
-							required
-							disabled={fieldsDisabled}
-						/>
-					)}
-					{mode === "reply" && (
-						<EmailReplyField
-							disabled={fieldsDisabled}
-							recipients={
-								replyRecipients ?? {
-									isReady: false,
-									error: "Reply recipients are unavailable.",
-									retry: () => undefined,
+					<MicrosoftPeopleContext.Provider
+						value={peopleActions ?? null}
+					>
+						{mode === "new" && (
+							<EmailAddressFields
+								form={form}
+								disabled={fieldsDisabled}
+							/>
+						)}
+						{mode === "forward" && (
+							<EmailRecipientField
+								name="to"
+								label="To (required)"
+								required
+								disabled={fieldsDisabled}
+							/>
+						)}
+						{mode === "reply" && (
+							<EmailReplyField
+								disabled={fieldsDisabled}
+								recipients={
+									replyRecipients ?? {
+										isReady: false,
+										error: "Reply recipients are unavailable.",
+										retry: () => undefined,
+									}
 								}
-							}
-						/>
-					)}
+							/>
+						)}
+					</MicrosoftPeopleContext.Provider>
 					{mode === "new" ? (
 						<div className="py-1">
 							<ConnectorFormInput

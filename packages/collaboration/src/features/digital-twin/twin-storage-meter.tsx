@@ -1,3 +1,4 @@
+import { useTranslation } from "@semoss/i18n";
 import { Progress } from "@semoss/ui/progress";
 import { P } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
@@ -10,16 +11,28 @@ interface TwinStorageMeterProps {
 	className?: string;
 }
 
-/**
- * How full a persona is: what its files hold out of the most they may, as a
- * sentence with a bar that draws it. At the limit it says how to make room,
- * since the server takes nothing more until files are removed.
- */
+/** Show usage for every persona and a progress bar only when storage is capped. */
 export function TwinStorageMeter({
 	storage,
 	className,
 }: TwinStorageMeterProps) {
+	const { t } = useTranslation("workspace");
+	const used = formatByteSize(storage.used);
+	if (storage.max === null)
+		return (
+			<P
+				className={cn(
+					"text-muted-foreground min-w-0 text-sm tabular-nums",
+					className,
+				)}
+			>
+				{t("personaStatus.storageUsed", { used })}
+			</P>
+		);
 	const isFull = storage.used >= storage.max;
+	const message = isFull
+		? "personaStatus.storageFull"
+		: "personaStatus.storageOf";
 	return (
 		<div
 			className={cn(
@@ -44,9 +57,7 @@ export function TwinStorageMeter({
 					isFull ? "text-destructive" : "text-muted-foreground",
 				)}
 			>
-				{formatByteSize(storage.used)} of {formatByteSize(storage.max)}{" "}
-				used
-				{isFull && ". Remove files to add more."}
+				{t(message, { used, max: formatByteSize(storage.max) })}
 			</P>
 		</div>
 	);

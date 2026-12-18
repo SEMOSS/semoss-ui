@@ -162,7 +162,7 @@ describe("CollaborationNavigation", () => {
 				control.getAttribute("aria-label") ?? control.textContent,
 		);
 
-	it("leads home from the app's name, then Digital Twin and Personas, then Productivity with Work, Topics and Routines", () => {
+	it("leads home from the app's name, then Digital Twin and Personas, then Productivity with Tasks, Topics and Routines", () => {
 		const state = createInitialCollaborationState();
 		state.items = [];
 		state.reviews = [];
@@ -182,8 +182,9 @@ describe("CollaborationNavigation", () => {
 		expect(mainControls()).toEqual([
 			"Digital Twin",
 			"Personas",
+			"Acumen",
 			"Productivity",
-			"Work",
+			"Tasks",
 			"Topics",
 			"Routines",
 			"Recent routines",
@@ -275,8 +276,8 @@ describe("CollaborationNavigation", () => {
 
 	it.each([
 		["/", "Collaboration"],
-		["/work", "Work"],
-		["/work/review", "Work"],
+		["/work", "Tasks"],
+		["/work/review", "Tasks"],
 		["/work/topics", "Topics"],
 		["/topics/alpha", "Topics"],
 		["/routines", "Routines"],
@@ -291,7 +292,7 @@ describe("CollaborationNavigation", () => {
 		renderNavigation(path);
 		for (const name of [
 			"Collaboration",
-			"Work",
+			"Tasks",
 			"Topics",
 			"Routines",
 			"Personas",
@@ -416,7 +417,7 @@ describe("CollaborationNavigation", () => {
 		await user.click(group);
 		expect(group).toHaveAttribute("aria-expanded", "false");
 		expect(group).toHaveAttribute("aria-current", "true");
-		for (const name of ["Work", "Topics", "Routines"])
+		for (const name of ["Tasks", "Topics", "Routines"])
 			expect(screen.queryByRole("link", { name })).toBeNull();
 		// folded away, not unmounted: the chats read once are still there
 		expect(screen.getByText("Pricing conversation")).toBeInTheDocument();
@@ -424,8 +425,9 @@ describe("CollaborationNavigation", () => {
 		expect(mainControls()).toEqual([
 			"Digital Twin",
 			"Personas",
+			"Acumen",
 			"Productivity",
-			"Work",
+			"Tasks",
 			"Topics",
 			"Routines",
 			"Recent routines",
@@ -439,7 +441,7 @@ describe("CollaborationNavigation", () => {
 
 		await user.click(group);
 		expect(group).toHaveAttribute("aria-expanded", "true");
-		expect(screen.getByRole("link", { name: "Work" })).toBeVisible();
+		expect(screen.getByRole("link", { name: "Tasks" })).toBeVisible();
 		expect(chats.closest(".hidden")).toBeNull();
 	});
 
@@ -539,7 +541,7 @@ describe("CollaborationNavigation", () => {
 		expect(onNavigate).toHaveBeenCalledTimes(2);
 	});
 
-	it("hides only Topics in live mode (brainEnabled=false): Digital Twin, Personas, Work and Routines stay", () => {
+	it("hides only Topics in live mode (brainEnabled=false): Digital Twin, Personas, Tasks and Routines stay", () => {
 		const state = createInitialCollaborationState();
 		state.settings.brainEnabled = false;
 		twins.updates = [{ id: "copy-1" }];
@@ -548,8 +550,9 @@ describe("CollaborationNavigation", () => {
 		expect(mainControls()).toEqual([
 			"Digital Twin",
 			"Personas",
+			"Acumen",
 			"Productivity",
-			"Work",
+			"Tasks",
 			"Routines",
 			"Recent routines",
 		]);

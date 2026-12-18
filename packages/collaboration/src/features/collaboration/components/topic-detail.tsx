@@ -53,7 +53,6 @@ import { TopicMatchesDialog } from "./topic-matches-dialog";
 import { TopicPeoplePopover } from "./topic-people-popover";
 import { TopicPersonMenu } from "./topic-person-menu";
 import { TopicThreadRow } from "./topic-thread-row";
-import { WorkItems } from "./work-items-list";
 
 const LandingChatComposer = lazy(() =>
 	import("@/features/daily-chat/landing-chat-composer").then((module) => ({
@@ -86,7 +85,7 @@ const hintClassName =
 const memberControlClassName =
 	"text-muted-foreground pointer-fine:opacity-0 pointer-fine:group-focus-within/person:opacity-100 pointer-fine:group-hover/person:opacity-100";
 
-/** The tab a link back to the topic asks for in its state; Work items otherwise. */
+/** The tab a link back to the topic asks for in its state; Threads otherwise. */
 function returnTab(state: unknown): string {
 	return typeof state === "object" &&
 		state !== null &&
@@ -95,7 +94,7 @@ function returnTab(state: unknown): string {
 			state.tab === "sessions" ||
 			state.tab === "files")
 		? state.tab
-		: "work";
+		: "threads";
 }
 
 /** One topic workspace for actions, threads, sessions, linked files, and editable context. */
@@ -310,12 +309,6 @@ export function TopicDetail() {
 									className="max-w-full flex-wrap"
 								>
 									<TabsTrigger
-										value="work"
-										className="pointer-coarse:min-h-11"
-									>
-										Work items
-									</TabsTrigger>
-									<TabsTrigger
 										value="threads"
 										className="pointer-coarse:min-h-11"
 									>
@@ -371,9 +364,6 @@ export function TopicDetail() {
 										</div>
 									)}
 							</div>
-							<TabsContent value="work" className="mt-0 p-3">
-								<WorkItems topicId={topic.id} />
-							</TabsContent>
 							<TabsContent value="threads" className="mt-0">
 								{/* the tab already says Threads; this line only counts them */}
 								{threads.length > 0 && (

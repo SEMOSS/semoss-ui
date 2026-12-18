@@ -74,28 +74,25 @@ afterEach(() => {
 });
 
 /** Exercise the real catalog, editable provider fields, and submission. */
-const openNimForm = async () => {
+const openNimForm = async (card = /^Other NVIDIA NIM Model$/) => {
 	render(
 		<MemoryRouter>
 			<ModelImportPage />
 		</MemoryRouter>,
 	);
-	fireEvent.click(
-		await screen.findByRole("button", { name: /^Other NVIDIA NIM Model$/ }),
-	);
+	fireEvent.click(await screen.findByRole("button", { name: card }));
 	await screen.findByLabelText("Model Name", { exact: false });
 };
 
+const fillField = (label: string, value: string) =>
+	fireEvent.change(screen.getByLabelText(label, { exact: false }), {
+		target: { value },
+	});
+
 const fillRequiredFields = () => {
-	fireEvent.change(screen.getByLabelText("Model Name", { exact: false }), {
-		target: { value: "poolside/laguna-xs-2.1" },
-	});
-	fireEvent.change(screen.getByLabelText("Catalog Name", { exact: false }), {
-		target: { value: "Laguna NIM Test" },
-	});
-	fireEvent.change(screen.getByLabelText("API Key", { exact: false }), {
-		target: { value: "test-only-key" },
-	});
+	fillField("Model Name", "poolside/laguna-xs-2.1");
+	fillField("Catalog Name", "Laguna NIM Test");
+	fillField("API Key", "test-only-key");
 };
 
 const selectOption = async (label: string, option: string) => {
@@ -202,4 +199,57 @@ describe("NVIDIA NIM import", () => {
 			});
 		},
 	);
+
+	it("connects an embedding model to the hosted NVIDIA API", async () => {
+		await openNimForm(/^EMBED QA 4$/);
+		fillField("Catalog Name", "Embed QA Test");
+		fillField("API Key", "test-only-key");
+		const payload = await submitConfiguration();
+		expect(payload).toMatchObject({
+			MODEL: "nvidia/embed-qa-4",
+			MODEL_TYPE: "OPEN_AI",
+			ENDPOINT: "https://integrate.api.nvidia.com/v1",
+			CAPABILITY: "EMBEDDING",
+			MODEL_PROVIDER: "NVIDIA",
+		});
+		expect(payload.INIT_MODEL_ENGINE).toBe(
+			// biome-ignore lint/suspicious/noTemplateCurlyInString: The server expands Python init placeholders.
+			"import genai_client;${VAR_NAME} = genai_client.NvidiaEmbedder(model_name='${MODEL}', api_key='${API_KEY}', base_url='${ENDPOINT}')",
+		);
+	});
+
+	it("connects a reranking model to its own hosted URL", async () => {
+		await openNimForm(/^Nemotron 3\.5 Rerank 8B$/);
+		fillField("Catalog Name", "Nemotron Rerank Test");
+		fillField("API Key", "test-only-key");
+		const payload = await submitConfiguration();
+		expect(payload).toMatchObject({
+			MODEL: "nvidia/nemotron-3.5-rerank-8b",
+			MODEL_TYPE: "RERANK",
+			ENDPOINT:
+				"https://ai.api.nvidia.com/v1/retrieval/nvidia/nemotron-3.5-rerank-8b/reranking",
+			CAPABILITY: "RERANKING",
+			MODEL_PROVIDER: "NVIDIA",
+		});
+		expect(payload.INIT_MODEL_ENGINE).toBe(
+			// biome-ignore lint/suspicious/noTemplateCurlyInString: The server expands Python init placeholders.
+			"import genai_client;${VAR_NAME} = genai_client.NvidiaReranker(model_name='${MODEL}', api_key='${API_KEY}', endpoint='${ENDPOINT}')",
+		);
+	});
+
+	it("asks for the URL of any other reranking model", async () => {
+		await openNimForm(/^Other NVIDIA NIM Reranking Model$/);
+		expect(
+			screen.getByLabelText("Reranking URL", { exact: false }),
+		).toHaveValue("");
+		fillField("Catalog Name", "Self Hosted Rerank Test");
+		fillField("Model Name", "nvidia/llama-nemotron-rerank-1b-v2");
+		fillField("Reranking URL", "http://nim.internal:8000/v1");
+		fillField("API Key", "EMPTY");
+		expect(await submitConfiguration()).toMatchObject({
+			MODEL: "nvidia/llama-nemotron-rerank-1b-v2",
+			ENDPOINT: "http://nim.internal:8000/v1",
+			CAPABILITY: "RERANKING",
+		});
+	});
 });

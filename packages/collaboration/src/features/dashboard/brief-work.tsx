@@ -3,11 +3,9 @@ import {
 	CircleDashed,
 	CornerDownRight,
 	Hourglass,
-	Info,
 } from "lucide-react";
 import type { FocusEvent, PointerEvent, ReactNode } from "react";
 import { Link } from "react-router";
-import { Alert, AlertAction, AlertTitle } from "@semoss/ui/alert";
 import { buttonVariants } from "@semoss/ui/button";
 import { Skeleton } from "@semoss/ui/skeleton";
 import { P } from "@semoss/ui/typography";
@@ -15,14 +13,10 @@ import { cn } from "@semoss/ui/utils";
 import {
 	dueLabel,
 	itemPath,
-	mineNext,
-	split,
 	useWorkItems,
-	waitingOn,
 } from "@/features/collaboration/components/work-items-list";
 import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
-import { givenFirst } from "@/lib/person-name";
 import { BriefPanel } from "./brief-panel";
 
 /** How many of the owner's items Today shows; the rest wait behind Work. */
@@ -47,7 +41,7 @@ function hideGlide(event: { currentTarget: HTMLElement }) {
 		?.removeAttribute("data-glide");
 }
 
-/** Today's view of Work (D25): what waits for review, then the owner's top items with whose move each one is. */
+/** Today's view of Work: the owner's top open items, each with its next step. */
 export function BriefWork({
 	hideWhenEmpty = false,
 }: {
@@ -56,10 +50,9 @@ export function BriefWork({
 	const brainEnabled = isBrainEnabled(
 		useOptionalCollaborationSession()?.state.settings,
 	);
-	const { items, error, isMine } = useWorkItems();
-	const { review, mine } = split(items ?? []);
-	const shown = mine.slice(0, SHOWN);
-	const reviewText = `${review.length} new work item${review.length === 1 ? "" : "s"} from your mail and chats`;
+	const { items, error } = useWorkItems();
+	const all = items ?? [];
+	const shown = all.slice(0, SHOWN);
 	if (hideWhenEmpty && items !== null && !shown.length && !error) return null;
 
 	let content: ReactNode;
@@ -80,11 +73,9 @@ export function BriefWork({
 	} else if (!shown.length) {
 		content = (
 			<P className="text-muted-foreground text-sm">
-				{brainEnabled && review.length
-					? "Review the new items to start your list."
-					: brainEnabled
-						? "No work items yet. They come from your mail and chats, or ask in chat to add one."
-						: 'No tracked work items yet. Scan "What needs me?" or add one in chat.'}
+				{brainEnabled
+					? "No open tasks. Add one on the Tasks page, or ask in chat."
+					: "No open tasks. Check your inbox for asks, or add one in chat."}
 			</P>
 		);
 	} else {
@@ -99,7 +90,7 @@ export function BriefWork({
 						className="bg-accent pointer-events-none absolute -inset-x-2 top-0 h-(--glide-h,0px) translate-y-(--glide-y,0px) rounded-xl opacity-0 transition-opacity duration-200 ease-out in-data-glide:opacity-100 in-data-glide:transition-[opacity,translate,height] in-data-glide:duration-350 in-data-glide:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:in-data-glide:transition-opacity"
 					/>
 					<ol
-						aria-label="Your work items"
+						aria-label="Your tasks"
 						onPointerLeave={hideGlide}
 						onBlur={(event) => {
 							if (
@@ -111,13 +102,13 @@ export function BriefWork({
 						}}
 					>
 						{shown.map((item) => {
-							const next = mineNext(item, isMine);
-							const wait = waitingOn(item, isMine);
+							const next = item.openSteps[0];
+							const isWaiting = item.status === "waiting";
 							const due = dueLabel(item.due);
-							// whose move it is; the line under the title says the same in words
+							// what is next; the line under the title says the same in words
 							const MoveIcon = next
 								? CornerDownRight
-								: wait
+								: isWaiting
 									? Hourglass
 									: CircleDashed;
 							return (
@@ -145,15 +136,8 @@ export function BriefWork({
 											<P className="text-muted-foreground truncate text-xs">
 												{next
 													? `Next: ${next.text}`
-													: wait
-														? wait.text
-																.trim()
-																.toLowerCase() ===
-															item.title
-																.trim()
-																.toLowerCase()
-															? `Waiting on ${wait.assigneeName ? givenFirst(wait.assigneeName) : "someone"}`
-															: `Waiting on ${wait.assigneeName ? givenFirst(wait.assigneeName) : "someone"}: ${wait.text}`
+													: isWaiting
+														? "Waiting"
 														: "No open steps"}
 											</P>
 										</div>
@@ -174,7 +158,7 @@ export function BriefWork({
 						})}
 					</ol>
 				</div>
-				{mine.length > SHOWN ? (
+				{all.length > SHOWN ? (
 					<Link
 						to="/work"
 						className={cn(
@@ -182,7 +166,7 @@ export function BriefWork({
 							"self-end",
 						)}
 					>
-						See all {mine.length}
+						See all {all.length}
 					</Link>
 				) : null}
 			</>
@@ -191,43 +175,18 @@ export function BriefWork({
 
 	return (
 		<BriefPanel
-			title="Your work"
-			count={items === null ? undefined : mine.length}
+			title="Tasks"
+			count={items === null ? undefined : all.length}
 			detail={
 				<Link
 					to="/work"
 					className={buttonVariants({ variant: "ghost", size: "xs" })}
 				>
-					All work items
+					All tasks
 					<ArrowRight aria-hidden="true" />
 				</Link>
 			}
 		>
-			{brainEnabled && review.length ? (
-				// items Brain found that nobody has looked at yet
-				<Alert variant="info">
-					<Info aria-hidden="true" />
-					<AlertTitle aria-hidden="true">{reviewText}</AlertTitle>
-					{/* the link below covers the banner; this is what it reads as */}
-					<AlertAction
-						aria-hidden="true"
-						className={buttonVariants({
-							variant: "ghost",
-							size: "xs",
-						})}
-					>
-						Review
-						<ArrowRight />
-					</AlertAction>
-					{/* last, so it lies over the whole banner and the whole banner opens the review */}
-					<Link
-						to="/work/review"
-						className="focus-visible:ring-ring absolute inset-0 rounded-2xl focus-visible:ring-2 focus-visible:outline-none"
-					>
-						<span className="sr-only">{reviewText}</span>
-					</Link>
-				</Alert>
-			) : null}
 			{content}
 		</BriefPanel>
 	);

@@ -190,6 +190,9 @@
 		"email": {
 			"title": "メール",
 			"description": "作成したメールの下書きの保存先。"
+		},
+		"digitalTwin": {
+			"title": "デジタルツイン"
 		}
 	},
 	"fields": {

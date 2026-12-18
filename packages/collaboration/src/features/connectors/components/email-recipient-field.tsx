@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import {
 	type ReactNode,
+	useContext,
 	useId,
 	useLayoutEffect,
 	useRef,
@@ -18,6 +19,11 @@ import { Input } from "@semoss/ui/input";
 import { InputGroup, InputGroupInput } from "@semoss/ui/input-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { cn } from "@semoss/ui/utils";
+import { MicrosoftPeopleContext } from "./microsoft-people.context";
+import {
+	MicrosoftPeopleAutocomplete,
+	type MicrosoftPeopleInputBindings,
+} from "./microsoft-people-autocomplete";
 
 // the same check parseAddresses applies when the form validates
 const emailAddress = z.email();
@@ -50,6 +56,7 @@ export function EmailRecipientField({
 	actions,
 }: EmailRecipientFieldProps) {
 	const { control } = useFormContext();
+	const peopleActions = useContext(MicrosoftPeopleContext);
 	const isField = layout === "field";
 	// the field layout's box shows its focus ring and error border through its control slot
 	const TextInput = isField ? InputGroupInput : Input;
@@ -70,19 +77,24 @@ export function EmailRecipientField({
 			control={control}
 			name={name}
 			render={({ field, fieldState }) => {
-				const recipients = (
+				const tokens = (
 					typeof field.value === "string" ? field.value : ""
 				)
 					.split(/[,;\n]/)
-					.map((value) => value.trim())
+					.map((value) => value.trimStart())
 					.filter(Boolean);
+				const recipients = tokens.map((value) => value.trimEnd());
 				const activeIndex =
 					editingIndex !== null && editingIndex < recipients.length
 						? editingIndex
 						: null;
+				// Keep the space just typed while the user is still entering a name.
 				const activeValue =
-					activeIndex === null ? "" : recipients[activeIndex];
+					activeIndex === null ? "" : tokens[activeIndex];
+				const occurrences = new Map<string, number>();
 				const chips = recipients.map((recipient, index) => {
+					const occurrence = (occurrences.get(recipient) ?? 0) + 1;
+					occurrences.set(recipient, occurrence);
 					if (index === activeIndex) return null;
 					const isAddress = emailAddress.safeParse(recipient).success;
 					// a settings field holds one list; an envelope names its row, since To, Cc and Bcc sit together
@@ -91,8 +103,7 @@ export function EmailRecipientField({
 						: `Edit ${label} recipient ${recipient}`;
 					return (
 						<span
-							// biome-ignore lint/suspicious/noArrayIndexKey:  recipients are plain strings that can repeat, so the position is part of the key
-							key={`${index}:${recipient}`}
+							key={`${recipient}:${occurrence}`}
 							// its own color, so an invalid field turns only the wrong chip red
 							className={cn(
 								"bg-muted/50 text-foreground inline-flex max-w-full items-center rounded-md border text-base",
@@ -182,8 +193,11 @@ export function EmailRecipientField({
 						</span>
 					);
 				});
-				const textInput = (
+				const renderTextInput = (
+					bindings?: MicrosoftPeopleInputBindings,
+				) => (
 					<TextInput
+						{...bindings}
 						id={id}
 						name={field.name}
 						ref={(element) => {
@@ -210,12 +224,13 @@ export function EmailRecipientField({
 						autoComplete="off"
 						autoCapitalize="none"
 						spellCheck={false}
-						inputMode="email"
+						inputMode={peopleActions ? "text" : "email"}
 						className={cn(
 							"h-9 w-24 min-w-20 flex-1 rounded-none border-0 bg-transparent px-2 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-transparent pointer-coarse:min-h-11",
 							isField && "h-7",
 						)}
 						onChange={(event) => {
+							bindings?.onChange?.(event);
 							const text = event.target.value;
 							const next = [...recipients];
 							const index = activeIndex ?? next.length;
@@ -226,11 +241,14 @@ export function EmailRecipientField({
 								!text || /[,;\n]/.test(text) ? null : index,
 							);
 						}}
-						onBlur={() => {
+						onBlur={(event) => {
+							bindings?.onBlur?.(event);
 							setEditingIndex(null);
 							field.onBlur();
 						}}
 						onKeyDown={(event) => {
+							bindings?.onKeyDown?.(event);
+							if (event.defaultPrevented) return;
 							if (
 								event.nativeEvent.isComposing ||
 								event.ctrlKey ||
@@ -253,6 +271,26 @@ export function EmailRecipientField({
 							}
 						}}
 					/>
+				);
+				const textInput = peopleActions ? (
+					<MicrosoftPeopleAutocomplete
+						includeAccountAsRecipient
+						actions={peopleActions}
+						query={activeValue}
+						exclude={recipients.filter(
+							(_, index) => index !== activeIndex,
+						)}
+						disabled={disabled}
+						onSelect={({ address }) => {
+							const next = [...recipients];
+							next[activeIndex ?? next.length] = address;
+							field.onChange(next.join(", "));
+							setEditingIndex(null);
+						}}
+						renderInput={renderTextInput}
+					/>
+				) : (
+					renderTextInput()
 				);
 				const error = fieldState.error && (
 					<FieldError id={`${id}-error`}>

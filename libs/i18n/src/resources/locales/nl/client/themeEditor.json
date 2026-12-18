@@ -190,6 +190,9 @@
 		"email": {
 			"title": "E-mail",
 			"description": "Waar opgestelde e-mails worden opgeslagen."
+		},
+		"digitalTwin": {
+			"title": "Digitale tweeling"
 		}
 	},
 	"fields": {

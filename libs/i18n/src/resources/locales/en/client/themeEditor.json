@@ -190,6 +190,9 @@
 		"email": {
 			"title": "Email",
 			"description": "Where drafted emails are saved."
+		},
+		"digitalTwin": {
+			"title": "Digital Twin"
 		}
 	},
 	"fields": {

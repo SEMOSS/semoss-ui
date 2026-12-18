@@ -1,4 +1,4 @@
-import { Field, FieldLabel } from "@semoss/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
 import type { AgentRunConfig } from "../../../domain/automation.types";
 import { EnginePickerField } from "./engine-picker-field";
 import { BoundInput } from "./pill-input";
@@ -41,9 +41,9 @@ export function AgentRunForm({
 						})
 					}
 				/>
-				<p className="text-muted-foreground mt-1 text-[11px]">
+				<FieldDescription>
 					Only SEMOSS agents you can access are shown.
-				</p>
+				</FieldDescription>
 			</Field>
 			<div>
 				<EnginePickerField
@@ -52,6 +52,7 @@ export function AgentRunForm({
 					value={config.engineId}
 					engineTypes={["MODEL"]}
 					excludedEngineSubtypes={["TYPESAFE"]}
+					excludedCapabilities={["RERANKING"]}
 					required
 					disabled={readOnly}
 					onChange={(engine) =>
@@ -64,9 +65,9 @@ export function AgentRunForm({
 						})
 					}
 				/>
-				<p className="text-muted-foreground mt-1 text-[11px]">
+				<FieldDescription>
 					The selected model runs this agent for every automation run.
-				</p>
+				</FieldDescription>
 			</div>
 			<BoundInput
 				label="Instruction"

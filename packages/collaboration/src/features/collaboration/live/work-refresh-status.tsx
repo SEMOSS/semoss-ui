@@ -15,7 +15,7 @@ export const checkTime = (at: string) =>
 // what each outcome means to the owner, in summary order
 const OUTCOMES: { key: SyncOutcome; summary: string; label: string }[] = [
 	{ key: "new", summary: "new for you", label: "New in Work" },
-	{ key: "updated", summary: "updated", label: "Work item updated" },
+	{ key: "updated", summary: "updated", label: "Task updated" },
 	{ key: "cleared", summary: "cleared", label: "Cleared, you answered" },
 	{
 		key: "automated",

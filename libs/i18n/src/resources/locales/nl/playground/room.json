@@ -1,4 +1,27 @@
 {
+	"responseShare": {
+		"selfRecipient": "{{name}} (jij)",
+		"peopleGroup": "Personen",
+		"recentChats": "Recente Teams-chats",
+		"matchingChats": "Overeenkomende Teams-chats",
+		"searchDestinations": "Zoeken naar personen of chats",
+		"directoryLoading": "Zoeken in de Microsoft 365-adreslijst…",
+		"directoryUnavailable": "De Microsoft 365-adreslijst is niet beschikbaar.",
+		"searchEmpty": "Geen overeenkomende ontvangers.",
+		"messageYourself": "Stuur jezelf een bericht",
+		"people": "Microsoft 365-contacten",
+		"peopleSearch": "Zoeken op naam of e-mailadres",
+		"peopleLoading": "Contacten uit Microsoft 365 laden…",
+		"peopleUnavailable": "De contacten uit Microsoft 365 konden niet worden geladen.",
+		"peopleEmpty": "Geen passende contacten in je Microsoft 365-activiteit.",
+		"email": "E-mail",
+		"teams": "Teams",
+		"teamsTitle": "Nieuw Teams-bericht",
+		"to": "Aan",
+		"removeRecipient": "Verwijder {{name}}",
+		"sent": "Teams-bericht verzonden.",
+		"sendError": "De bezorging kon niet worden bevestigd. Controleer Teams voordat je het opnieuw verzendt."
+	},
 	"welcome": "Welkom, {{name}}",
 	"suggestions": {
 		"title": "Voorgestelde vervolgberichten"

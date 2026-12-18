@@ -136,7 +136,7 @@ vi.mock("@/features/routines/routine-documents-dock", () => ({
 			<button type="button" onClick={onRefresh}>
 				Refresh documents
 			</button>
-			{renderOverview?.(undefined)}
+			{renderOverview?.(undefined, onRefresh)}
 		</div>
 	),
 }));
@@ -380,6 +380,110 @@ it("opens on the twin's own files, kept to the folder a chat reads, and names ev
 	expect(screen.queryByRole("link", { name: "Done" })).toBeNull();
 	// nothing is made just by opening the page
 	expect(ran()).not.toContain(NEW_FOLDER);
+});
+
+it("confirms the path before deleting a copy, refreshes storage and updates, and offers its source again", async () => {
+	holdCopy();
+	answers.WorkMeasureTwinFiles = { used: 1024, max: 1024 };
+	answers.WorkDeleteTwinFile = { file: "agent:/emails/Budget review.md" };
+	const { user } = renderContents("files", "twin-1");
+	const trigger = await screen.findByRole("button", {
+		name: "More Actions for Budget review.md",
+	});
+	await user.click(trigger);
+	await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+	const dialog = within(
+		screen.getByRole("dialog", { name: "Delete File From Robin Twin?" }),
+	);
+	expect(dialog.getByText("/emails/Budget review.md")).toBeVisible();
+	expect(
+		dialog.getByText(/The original file stays where it is/),
+	).toBeVisible();
+	await user.click(dialog.getByRole("button", { name: "Cancel" }));
+	await waitFor(() => expect(trigger).toHaveFocus());
+	expect(ran().some((s) => s.startsWith("WorkDeleteTwinFile"))).toBe(false);
+
+	await user.keyboard("{Enter}");
+	await waitFor(() =>
+		expect(screen.getByRole("menuitem", { name: "Delete" })).toHaveFocus(),
+	);
+	await user.keyboard("{Enter}");
+	holdCopy(false);
+	answers.WorkMeasureTwinFiles = { used: 0, max: 1024 };
+	await user.click(
+		within(screen.getByRole("dialog")).getByRole("button", {
+			name: "Delete",
+		}),
+	);
+	expect(await screen.findByText("0 B of 1.0 KB used")).toBeVisible();
+	expect(ran().filter((s) => s.startsWith("WorkDeleteTwinFile"))).toEqual([
+		'WorkDeleteTwinFile(project=["twin-1"], path=["agent:/emails/Budget review.md"]);',
+	]);
+	expect(screen.queryByText("Budget review.md")).toBeNull();
+	expect(screen.getByText(/0 sources/)).toBeVisible();
+	expect(toast.add).toHaveBeenCalledWith({
+		type: "success",
+		title: "Deleted “Budget review.md” from this persona.",
+	});
+	expect(index.request).toHaveBeenCalledOnce();
+	expect(twinUpdates.refresh).toHaveBeenCalledOnce();
+	const library = within(screen.getByRole("region", { name: "Files" }));
+	await waitFor(() =>
+		expect(
+			library.getByRole("button", { name: "Find with AI" }),
+		).toHaveFocus(),
+	);
+	const nav = screen.getByRole("navigation", { name: "What to list" });
+	await user.click(within(nav).getByRole("button", { name: "Outlook" }));
+	expect(
+		await screen.findByRole("button", { name: "Save to Persona" }),
+	).toBeVisible();
+});
+
+it("keeps a refused deletion visible for retry and removes only the chosen copy even if refreshing fails", async () => {
+	answers.SearchAppAssets = [
+		{ path: "/public/files/Legal/Brief.pdf" },
+		{ path: "/public/emails/Brief.pdf" },
+		{ path: "/public/About me.md" },
+	];
+	answers.WorkDeleteTwinFile = new Error("The file is in use.");
+	answers.WorkMeasureTwinFiles = {
+		used: 2048,
+		max: 2048,
+		files: { "files/Legal/Brief.pdf": 1024 },
+	};
+	const { user } = renderContents();
+	const search = await screen.findByRole("searchbox", {
+		name: "Search documents",
+	});
+	expect(
+		screen.queryByRole("button", { name: "More Actions for About me.md" }),
+	).toBeNull();
+	await user.type(search, "Legal");
+	await user.click(
+		screen.getByRole("button", { name: "More Actions for Brief.pdf" }),
+	);
+	await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+	const dialog = within(screen.getByRole("dialog"));
+	expect(dialog.getByText("/files/Legal/Brief.pdf")).toBeVisible();
+	const confirm = dialog.getByRole("button", { name: "Delete" });
+	await user.click(confirm);
+	expect(await dialog.findByRole("alert")).toHaveTextContent(
+		"The file is in use.",
+	);
+	expect(index.request).not.toHaveBeenCalled();
+	expect(toastsOf("success")).toEqual([]);
+
+	answers.WorkDeleteTwinFile = { file: "agent:/files/Legal/Brief.pdf" };
+	answers.SearchAppAssets = new Error("Refresh failed.");
+	await user.click(confirm);
+	expect(await screen.findByText(/Refresh failed/)).toBeVisible();
+	expect(screen.getByText("1.0 KB of 2.0 KB used")).toBeVisible();
+	expect(screen.getByText("No documents match your search.")).toBeVisible();
+	await user.clear(search);
+	expect(screen.queryByText("Files / Legal")).toBeNull();
+	expect(screen.getAllByText("Brief.pdf")).toHaveLength(1);
+	expect(screen.getByText("About me.md")).toBeVisible();
 });
 
 it("refreshes the library after file changes, retains its last listing on error, and retries", async () => {
@@ -1443,6 +1547,28 @@ it("stops a folder's run after the conversation on its way, and counts one that 
 	// until the next folder is picked: that run's line starts clean
 	await user.click(screen.getByRole("button", { name: "Select All" }));
 	expect(screen.queryByText(full)).toBeNull();
+});
+
+it("shows only file usage when persona storage is unlimited", async () => {
+	answers.WorkMeasureTwinFiles = { used: 120 * 1024 * 1024, max: -1 };
+	renderContents("outlook");
+	expect(await screen.findByText("120.0 MB used")).toBeVisible();
+	expect(screen.queryByRole("progressbar", { hidden: true })).toBeNull();
+	expect(screen.queryByText(/Remove files to add more/)).toBeNull();
+});
+
+it("warns when a persona already holds more than its new limit", async () => {
+	answers.WorkMeasureTwinFiles = { used: 2048, max: 1024 };
+	renderContents("outlook");
+	expect(
+		await screen.findByText(
+			"2.0 KB of 1.0 KB used. Remove files to add more.",
+		),
+	).toBeVisible();
+	expect(screen.getByRole("progressbar", { hidden: true })).toHaveAttribute(
+		"aria-valuenow",
+		"1024",
+	);
 });
 
 it("says how full the persona is, grows that by what an add took, and says it again where a folder waits", async () => {

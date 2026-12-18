@@ -678,6 +678,13 @@ const readCollaboration = (value: unknown): CollaborationTheme => {
 				readText(readRecord(theme.email).draftFolderName).trim() ||
 				`${base.brand.name} drafts`,
 		},
+		digitalTwinMcpAppIds: [
+			...new Set(
+				readTextList(theme.digitalTwinMcpAppIds)
+					.map((id) => id.trim())
+					.filter(Boolean),
+			),
+		],
 	};
 };
 

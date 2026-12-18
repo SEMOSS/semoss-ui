@@ -3,6 +3,7 @@ import {
 	readTwinCreateDraft,
 	saveTwinCreateDraft,
 	type TwinCreateDraft,
+	twinCreationMode,
 } from "./twin-create-draft";
 import { newTwinProfile } from "./twin-profile-schema";
 
@@ -80,4 +81,18 @@ it("reads nothing from what is not a draft, and says when the browser keeps none
 		});
 	expect(saveTwinCreateDraft(PERSON, "insight-1", DRAFT)).toBe(false);
 	full.mockRestore();
+});
+
+it("only lets an unfinished persona use the last slot if it already occupies it", () => {
+	const active = Array.from({ length: 2 }, (_, index) => ({
+		id: `twin-${index}`,
+		name: `Twin ${index}`,
+	}));
+	expect(twinCreationMode(PERSON, "insight", active, -1)).toBe("create");
+	expect(twinCreationMode(PERSON, "insight", active, 3)).toBe("create");
+	expect(twinCreationMode(PERSON, "insight", active, 2)).toBe("full");
+	saveTwinCreateDraft(PERSON, "insight", { ...DRAFT, twinId: "inactive" });
+	expect(twinCreationMode(PERSON, "insight", active, 2)).toBe("full");
+	saveTwinCreateDraft(PERSON, "insight", DRAFT);
+	expect(twinCreationMode(PERSON, "insight", active, 2)).toBe("resume");
 });

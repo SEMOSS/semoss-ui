@@ -56,11 +56,11 @@ describe("NewWorkItemDialog", () => {
 	it("makes the item from its name, then tells the list", async () => {
 		const user = userEvent.setup();
 		const onCreated = setup();
-		await user.click(screen.getByRole("button", { name: "New work item" }));
-		const make = screen.getByRole("button", { name: "Make work item" });
+		await user.click(screen.getByRole("button", { name: "New task" }));
+		const make = screen.getByRole("button", { name: "Add task" });
 		expect((make as HTMLButtonElement).disabled).toBe(true);
 		await user.type(
-			screen.getByRole("textbox", { name: "Work item name" }),
+			screen.getByRole("textbox", { name: "Task name" }),
 			"Plan the offsite",
 		);
 		await user.click(make);
@@ -80,18 +80,14 @@ describe("NewWorkItemDialog", () => {
 		} as never);
 		const user = userEvent.setup();
 		const onCreated = setup();
-		await user.click(screen.getByRole("button", { name: "New work item" }));
+		await user.click(screen.getByRole("button", { name: "New task" }));
 		await user.type(
-			screen.getByRole("textbox", { name: "Work item name" }),
+			screen.getByRole("textbox", { name: "Task name" }),
 			"x",
 		);
-		await user.click(
-			screen.getByRole("button", { name: "Make work item" }),
-		);
+		await user.click(screen.getByRole("button", { name: "Add task" }));
 		expect(
-			await screen.findByText(
-				"The work item was not made: Title too long",
-			),
+			await screen.findByText("The task was not made: Title too long"),
 		).toBeTruthy();
 		expect(onCreated).not.toHaveBeenCalled();
 	});

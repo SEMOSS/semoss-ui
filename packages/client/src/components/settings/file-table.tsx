@@ -254,7 +254,7 @@ export const FileTable = (props: FileTableProps) => {
 	/**
 	 * Handle drag and drop file upload.
 	 * Validates file types to ensure only supported formats are accepted.
-	 * Supported formats: PDF, CSV, TXT, DOC/X, PPT/X, JSON, XML, EML, MSG
+	 * Supported formats: PDF, CSV, TXT, MD, DOC/X, PPT/X, JSON, XML, EML, MSG
 	 */
 	const handleDrop = (e: React.DragEvent<HTMLElement>) => {
 		e.preventDefault();
@@ -267,6 +267,7 @@ export const FileTable = (props: FileTableProps) => {
 				".pdf",
 				".csv",
 				".txt",
+				".md",
 				".doc",
 				".ppt",
 				".docx",
@@ -1113,7 +1114,7 @@ export const FileTable = (props: FileTableProps) => {
 										<input
 											ref={fileInputRef}
 											type="file"
-											accept=".pdf,.csv,.txt,.doc,.ppt,.docx,.pptx,.json,.xml,.eml,.msg"
+											accept=".pdf,.csv,.txt,.md,.doc,.ppt,.docx,.pptx,.json,.xml,.eml,.msg"
 											className="hidden"
 											onChange={handleFileChange}
 											multiple={true}

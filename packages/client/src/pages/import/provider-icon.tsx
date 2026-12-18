@@ -14,6 +14,7 @@ const MODEL_PROVIDER_SUBTYPE_BY_NAME: Record<string, string> = {
 	"NVIDIA NIM": "NEMO",
 	"Self Hosted": "HUGGINGFACE",
 	Perplexity: "PERPLEXITY",
+	xAI: "GROK",
 	Embedded: "BRAIN",
 	"Model Router": "MODEL_ROUTER",
 };

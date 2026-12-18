@@ -1,4 +1,27 @@
 {
+	"responseShare": {
+		"selfRecipient": "{{name}} (You)",
+		"peopleGroup": "People",
+		"recentChats": "Recent Teams Chats",
+		"matchingChats": "Matching Teams Chats",
+		"searchDestinations": "Search people or chats",
+		"directoryLoading": "Searching the Microsoft 365 directory…",
+		"directoryUnavailable": "The Microsoft 365 directory is unavailable.",
+		"searchEmpty": "No matching recipients.",
+		"messageYourself": "Message Yourself",
+		"people": "Microsoft 365 contacts",
+		"peopleSearch": "Search by name or email",
+		"peopleLoading": "Loading people from Microsoft 365…",
+		"peopleUnavailable": "Could not load people from Microsoft 365.",
+		"peopleEmpty": "No matching people in your Microsoft 365 activity.",
+		"email": "Email",
+		"teams": "Teams",
+		"teamsTitle": "New Teams Message",
+		"to": "To",
+		"removeRecipient": "Remove {{name}}",
+		"sent": "Teams message sent.",
+		"sendError": "Could not confirm delivery. Check Teams before sending again."
+	},
 	"welcome": "Welcome, {{name}}",
 	"suggestions": {
 		"title": "Suggested follow-ups"

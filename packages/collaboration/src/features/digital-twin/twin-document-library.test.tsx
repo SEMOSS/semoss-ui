@@ -1,6 +1,13 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+	cleanup,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { I18nBuilder, playgroundResources } from "@semoss/i18n";
 import type { TwinFile } from "./api/digital-twin";
 import { TwinDocumentLibrary } from "./twin-document-library";
 
@@ -18,11 +25,15 @@ const documents: TwinFile[] = [
 	},
 ];
 
-function renderLibrary(files: TwinFile[] = documents) {
+function renderLibrary(
+	files: TwinFile[] = documents,
+	onDelete?: (file: TwinFile) => Promise<void>,
+) {
 	const props = {
 		twin: { id: "twin-1", name: "Robin Twin" },
 		files,
 		onOpen: vi.fn(),
+		onDelete,
 		onPlaceChange: vi.fn(),
 		onRefresh: vi.fn(),
 	};
@@ -30,6 +41,9 @@ function renderLibrary(files: TwinFile[] = documents) {
 	return { ...props, user: userEvent.setup() };
 }
 
+beforeAll(async () => {
+	await new I18nBuilder(playgroundResources, { lockToEnglish: true }).ready;
+});
 afterEach(cleanup);
 
 it("orders real files by the server's modification date and opens the selected copy by its full library path", async () => {
@@ -38,6 +52,7 @@ it("orders real files by the server's modification date and opens the selected c
 		"twin-document-library-row",
 	);
 	expect(rows).toHaveLength(3);
+	expect(screen.queryByRole("button", { name: /^More Actions/ })).toBeNull();
 	expect(rows[0]).toHaveAccessibleName(/^Brief\.pdf\s*Emails \/ Review/);
 	expect(rows[1]).toHaveAccessibleName(/^Brief\.pdf\s*Files \/ Legal/);
 	expect(rows[2]).toHaveAccessibleName(/^Notes\.md\s*Library root$/);
@@ -45,6 +60,32 @@ it("orders real files by the server's modification date and opens the selected c
 	rows[0].focus();
 	await user.keyboard("{Enter}");
 	expect(onOpen).toHaveBeenCalledExactlyOnceWith(documents[2]);
+});
+
+it("keeps deletion separate from preview and prevents resubmitting or dismissing a pending delete", async () => {
+	let finish: () => void;
+	const pending = new Promise<void>((resolve) => {
+		finish = resolve;
+	});
+	const onDelete = vi.fn(() => pending);
+	const { user, onOpen } = renderLibrary(documents, onDelete);
+	await user.click(
+		screen.getByRole("button", { name: "More Actions for Notes.md" }),
+	);
+	await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+	expect(onOpen).not.toHaveBeenCalled();
+	const dialog = screen.getByRole("dialog");
+	const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+	expect(cancel).toHaveFocus();
+	const confirm = within(dialog).getByRole("button", { name: "Delete" });
+	await user.dblClick(confirm);
+	await user.keyboard("{Escape}");
+	expect(dialog).toBeVisible();
+	expect(cancel).toBeDisabled();
+	expect(confirm).toBeDisabled();
+	expect(onDelete).toHaveBeenCalledExactlyOnceWith(documents[1]);
+	finish();
+	await waitFor(() => expect(dialog).not.toBeInTheDocument());
 });
 
 it("says how much each document holds, an empty one too, and nothing for one the server did not count", () => {

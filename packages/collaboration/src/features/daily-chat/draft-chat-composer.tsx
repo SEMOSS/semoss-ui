@@ -168,7 +168,7 @@ export function DraftChatComposer({
 				hideSettingsAction
 				actionsTriggerId={actionsTriggerId}
 				panelActions={panelActions}
-				inheritedMcp={snapshot.agent?.mcp ?? []}
+				inheritedMcp={chat.inheritedMcp}
 				isSettingsDisabled={!snapshot.isReady || isBusy}
 				onModelChange={(engine) =>
 					session.selectModel(

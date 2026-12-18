@@ -8,6 +8,13 @@ const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif"]);
 const driveItemSchema = z.object({ webUrl: z.string().min(1) });
 
+/** A response file appears in the attachment list before its bytes are needed for Send. */
+export interface TeamsResponseFile {
+	id: string;
+	name: string;
+	load: () => Promise<File>;
+}
+
 /** A picture or file the owner added to a Teams message. */
 export interface TeamsAttachment {
 	id: string;
@@ -18,6 +25,7 @@ export interface TeamsAttachment {
 	preview?: string;
 	/** Where it is in the insight folder, once staged. */
 	path?: string;
+	load?: TeamsResponseFile["load"];
 	status: "uploading" | "ready" | "error";
 	error?: string;
 }
@@ -28,13 +36,37 @@ export interface PreparedAttachments {
 	attachmentNames: string[];
 }
 
+async function stageTeamsFile(insightId: string, file: File): Promise<string> {
+	const prefix = `${crypto.randomUUID()}-`;
+	const basename =
+		file.name
+			.split(/[\\/]/)
+			.pop()
+			?.replace(/[^\p{L}\p{N}._-]/gu, "_") || "attachment";
+	const [receipt] = await uploadRoomFiles(insightId, [
+		new File([file], `${prefix}${basename}`, { type: file.type }),
+	]);
+	const path = receipt?.fileLocation.replace(/\\/g, "/").replace(/^\/+/, "");
+	if (!path || path !== `${prefix}${basename}`)
+		throw new Error(`Could not stage ${file.name} for Teams.`);
+	return path;
+}
+
 /** Pictures and files added to a Teams message: staged in the chat at once, and into OneDrive only on send. */
 export function useTeamsAttachments(
 	actions: InsightActions | undefined,
 	insightId: string | undefined,
+	responseFiles: TeamsResponseFile[] = [],
 ) {
-	const [items, setItems] = useState<TeamsAttachment[]>([]);
+	const [items, setItems] = useState<TeamsAttachment[]>(() =>
+		responseFiles.map((file) => ({
+			...file,
+			kind: "file",
+			status: "ready",
+		})),
+	);
 	const previews = useRef<string[]>([]);
+	const uploadedLinks = useRef(new Map<string, string>());
 	useEffect(
 		() => () => {
 			for (const url of previews.current) URL.revokeObjectURL(url);
@@ -98,23 +130,8 @@ export function useTeamsAttachments(
 					});
 					continue;
 				}
-				const prefix = `${crypto.randomUUID()}-`;
-				const safe =
-					base.name
-						.split(/[\\/]/)
-						.pop()
-						?.replace(/[^\p{L}\p{N}._-]/gu, "_") || "attachment";
-				uploadRoomFiles(insightId, [
-					new File([file], `${prefix}${safe}`, { type: file.type }),
-				]).then(
-					([receipt]) =>
-						patch(id, {
-							status: receipt ? "ready" : "error",
-							error: receipt ? undefined : "Upload failed.",
-							path: receipt?.fileLocation
-								.replace(/\\/g, "/")
-								.replace(/^\/+/, ""),
-						}),
+				stageTeamsFile(insightId, file).then(
+					(path) => patch(id, { status: "ready", path }),
 					() =>
 						patch(id, { status: "error", error: "Upload failed." }),
 				);
@@ -130,7 +147,7 @@ export function useTeamsAttachments(
 	/** Puts the files into OneDrive, which a link in the message points at. */
 	const prepare = useCallback(async (): Promise<PreparedAttachments> => {
 		const ready = items.filter(
-			(item) => item.status === "ready" && item.path,
+			(item) => item.status === "ready" && (item.path || item.load),
 		);
 		const prepared: PreparedAttachments = {
 			imagePaths: ready
@@ -139,21 +156,35 @@ export function useTeamsAttachments(
 			attachmentUrls: [],
 			attachmentNames: [],
 		};
-		if (!actions) return prepared;
+		if (!actions || !insightId) {
+			if (ready.some((item) => item.load))
+				throw new Error("The room is not ready to attach files.");
+			return prepared;
+		}
 		for (const item of ready.filter((entry) => entry.kind === "file")) {
-			const uploaded = await callPixel(
-				actions,
-				pixel("MicrosoftOneDriveUploadFile", {
-					filePath: item.path as string,
-					name: item.name,
-				}),
-				driveItemSchema,
-			);
-			prepared.attachmentUrls.push(uploaded.webUrl);
+			let webUrl = uploadedLinks.current.get(item.id);
+			if (!webUrl) {
+				let path = item.path;
+				if (!path && item.load) {
+					path = await stageTeamsFile(insightId, await item.load());
+					patch(item.id, { path });
+				}
+				const uploaded = await callPixel(
+					actions,
+					pixel("MicrosoftOneDriveUploadFile", {
+						filePath: path,
+						name: item.name,
+					}),
+					driveItemSchema,
+				);
+				webUrl = uploaded.webUrl;
+				uploadedLinks.current.set(item.id, webUrl);
+			}
+			prepared.attachmentUrls.push(webUrl);
 			prepared.attachmentNames.push(item.name);
 		}
 		return prepared;
-	}, [items, actions]);
+	}, [items, actions, insightId, patch]);
 	return {
 		items,
 		add,

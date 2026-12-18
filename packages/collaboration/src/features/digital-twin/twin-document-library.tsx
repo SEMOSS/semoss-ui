@@ -5,7 +5,7 @@ import {
 	FolderPlus,
 	Search,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { FileItem } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
@@ -16,9 +16,16 @@ import {
 } from "@semoss/ui/input-group";
 import { Spinner } from "@semoss/ui/spinner";
 import { H3, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { formatByteSize } from "@semoss/utility";
 import { agentImageUrl } from "@/features/agents/api/agent-image";
-import type { DigitalTwin, TwinFile } from "./api/digital-twin";
+import {
+	canDeleteTwinFile,
+	type DigitalTwin,
+	type TwinFile,
+} from "./api/digital-twin";
+import { TwinDeleteFileDialog } from "./twin-delete-file-dialog";
+import { TwinDocumentMenu } from "./twin-document-menu";
 import { TwinPageCover } from "./twin-page-cover";
 import { TWIN_FINDER, TWIN_SOURCES } from "./twin-sources";
 
@@ -82,6 +89,8 @@ interface TwinDocumentLibraryProps {
 	files: TwinFile[];
 	/** Opens a file in this dock's native viewer once its explorer is ready. */
 	onOpen?: (file: FileItem) => void;
+	/** Only available when the owner can change the library. */
+	onDelete?: (file: TwinFile) => Promise<void>;
 	/** Switches to an existing knowledge source or finder in this persona. */
 	onPlaceChange: (place: string) => void;
 	/** Only needed for an older twin without its documents folder. */
@@ -97,12 +106,19 @@ export function TwinDocumentLibrary({
 	twin,
 	files,
 	onOpen,
+	onDelete,
 	onPlaceChange,
 	onAddFolder,
 	isAddingFolder,
 	refreshError,
 	onRefresh,
 }: TwinDocumentLibraryProps) {
+	const findButton = useRef<HTMLButtonElement>(null);
+	const searchInput = useRef<HTMLInputElement>(null);
+	const [deletion, setDeletion] = useState<{
+		file: TwinFile;
+		trigger: HTMLButtonElement;
+	}>();
 	const [query, setQuery] = useState("");
 	const [selected, setSelected] = useState<Folder | "all">("all");
 	const [limit, setLimit] = useState(PAGE_SIZE);
@@ -144,6 +160,7 @@ export function TwinDocumentLibrary({
 		.slice(0, limit)
 		.map(({ item, folder, location, timestamp }) => {
 			const Icon = FOLDERS[folder].icon;
+			const canDelete = onDelete && canDeleteTwinFile(item);
 			const modified = Number.isFinite(timestamp)
 				? dateFormat.format(timestamp)
 				: null;
@@ -154,14 +171,20 @@ export function TwinDocumentLibrary({
 					? null
 					: formatByteSize(item.size).replace(" ", "\u00A0");
 			return (
-				<li key={item.path}>
+				<li
+					key={item.path}
+					className={cn(
+						"group/document flex items-center",
+						onDelete && !canDelete && "pe-11 pointer-coarse:pe-13",
+					)}
+				>
 					<Button
 						type="button"
 						data-testid="twin-document-library-row"
 						variant="ghost"
 						disabled={!onOpen}
 						onClick={() => onOpen?.(item)}
-						className="focus-visible:outline-ring h-auto min-h-14 w-full justify-start gap-3 rounded-none px-3 py-3 text-start whitespace-normal focus-visible:outline-2 focus-visible:-outline-offset-2 @lg/twins:px-5"
+						className="focus-visible:outline-ring h-auto min-h-14 min-w-0 flex-1 justify-start gap-3 rounded-none px-3 py-3 text-start whitespace-normal focus-visible:outline-2 focus-visible:-outline-offset-2 @lg/twins:px-5"
 					>
 						<span
 							aria-hidden="true"
@@ -204,6 +227,14 @@ export function TwinDocumentLibrary({
 							className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
 						/>
 					</Button>
+					{canDelete && (
+						<TwinDocumentMenu
+							file={item}
+							onDelete={(trigger) =>
+								setDeletion({ file: item, trigger })
+							}
+						/>
+					)}
 				</li>
 			);
 		});
@@ -223,6 +254,7 @@ export function TwinDocumentLibrary({
 					</P>
 					<div className="col-span-full flex flex-wrap gap-2">
 						<Button
+							ref={findButton}
 							type="button"
 							variant="outline"
 							size="sm"
@@ -280,6 +312,7 @@ export function TwinDocumentLibrary({
 									<Search aria-hidden="true" />
 								</InputGroupAddon>
 								<InputGroupInput
+									ref={searchInput}
 									type="search"
 									aria-label="Search documents"
 									placeholder="Search documents"
@@ -392,6 +425,20 @@ export function TwinDocumentLibrary({
 					</section>
 				)}
 			</div>
+			{deletion && onDelete && (
+				<TwinDeleteFileDialog
+					persona={twin.name}
+					file={deletion.file}
+					onDelete={onDelete}
+					onClose={() => setDeletion(undefined)}
+					onRestoreFocus={() => {
+						const target = deletion.trigger.isConnected
+							? deletion.trigger
+							: (searchInput.current ?? findButton.current);
+						target?.focus();
+					}}
+				/>
+			)}
 		</div>
 	);
 }

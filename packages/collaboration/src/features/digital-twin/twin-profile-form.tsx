@@ -25,6 +25,7 @@ import {
 	type TwinProfile,
 	type TwinProfileCheckpoint,
 } from "./api/digital-twin";
+import { ARCHETYPE_NONE, archetypeLabel } from "./api/twin-archetype";
 import type { TwinPersona } from "./persona/api/persona";
 import { TwinProfileFields } from "./twin-profile-fields";
 import { TwinProfilePersona } from "./twin-profile-persona";
@@ -33,9 +34,9 @@ import { twinProfileSchema } from "./twin-profile-schema";
 const PROFILE_GROUPS = [
 	{
 		id: "identity",
-		title: "Name and portrait",
+		title: "Name, portrait and archetype",
 		icon: Image,
-		fields: ["name", "image"],
+		fields: ["name", "image", "archetype"],
 	},
 	{
 		id: "conversation",
@@ -125,6 +126,7 @@ export function TwinProfileForm({
 		profile: twin.profile,
 		about: isNoteUnread ? undefined : twin.profile.about,
 		usePersona: hasPersona ? twin.profile.usePersona : undefined,
+		archetype: twin.profile.archetype,
 	});
 	const published = useRef({
 		about: checkpoint.current.about,
@@ -180,17 +182,29 @@ export function TwinProfileForm({
 		invalid: "Check fields",
 		error: "Not saved",
 	}[autosave.status];
-	const [name, instructions, greeting, about, selectedSkills, toolboxes] =
-		form.watch([
-			"name",
-			"instructions",
-			"greeting",
-			"about",
-			"skills",
-			"toolboxes",
-		]);
+	const [
+		name,
+		archetype,
+		instructions,
+		greeting,
+		about,
+		selectedSkills,
+		toolboxes,
+	] = form.watch([
+		"name",
+		"archetype",
+		"instructions",
+		"greeting",
+		"about",
+		"skills",
+		"toolboxes",
+	]);
 	const summaries = {
-		identity: name.trim() || "A name is required",
+		identity: name.trim()
+			? archetype === ARCHETYPE_NONE
+				? name.trim()
+				: `${name.trim()} \u00b7 ${archetypeLabel(archetype)}`
+			: "A name is required",
 		conversation:
 			instructions.trim() ||
 			greeting.trim() ||

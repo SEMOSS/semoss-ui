@@ -561,7 +561,13 @@ export const FunctionForm = ({
 
 						case "password":
 							return (
-								<Field>
+								<Field
+									className={
+										computeVisibility(val, watchedValues)
+											? ""
+											: "hidden"
+									}
+								>
 									<FieldLabel htmlFor={val.key}>
 										{val.label}
 										{val?.required && (

@@ -1,4 +1,27 @@
 {
+	"responseShare": {
+		"selfRecipient": "{{name}} (vous)",
+		"peopleGroup": "Personnes",
+		"recentChats": "Conversations Teams récentes",
+		"matchingChats": "Conversations Teams correspondantes",
+		"searchDestinations": "Rechercher des personnes ou des conversations",
+		"directoryLoading": "Recherche dans l’annuaire Microsoft 365…",
+		"directoryUnavailable": "L’annuaire Microsoft 365 est indisponible.",
+		"searchEmpty": "Aucun destinataire correspondant.",
+		"messageYourself": "M’envoyer un message",
+		"people": "Contacts Microsoft 365",
+		"peopleSearch": "Rechercher par nom ou adresse e-mail",
+		"peopleLoading": "Chargement des contacts Microsoft 365…",
+		"peopleUnavailable": "Impossible de charger les contacts Microsoft 365.",
+		"peopleEmpty": "Aucun contact correspondant dans votre activité Microsoft 365.",
+		"email": "E-mail",
+		"teams": "Teams",
+		"teamsTitle": "Nouveau message Teams",
+		"to": "À",
+		"removeRecipient": "Retirer {{name}}",
+		"sent": "Message Teams envoyé.",
+		"sendError": "Impossible de confirmer la livraison. Vérifiez Teams avant de renvoyer le message."
+	},
 	"welcome": "Bienvenue, {{name}}",
 	"suggestions": {
 		"title": "Suggestions pour poursuivre"

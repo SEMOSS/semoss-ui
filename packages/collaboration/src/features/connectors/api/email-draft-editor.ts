@@ -5,7 +5,6 @@ import {
 } from "@/features/email/email-html";
 import type { InsightActions } from "@/lib/pixel";
 import type { EmailDraftInput, SavedEmailDraft } from "../types";
-import type { AgentEmailAttachment } from "./agent-email-attachments";
 import { EmailDraftSession } from "./email-draft-session";
 import { type EmailDraftValues, emailDraftSchema } from "./email-draft-values";
 import {
@@ -229,11 +228,11 @@ export class EmailDraftEditor {
 				!this.savedValues || !sameDraftValues(values, this.savedValues),
 		});
 	};
-	/** Apply a successful ComposeEmail file operation once, including across history replays. */
-	async addAgentAttachments(
+	/** Apply an attachment operation once, including when its draft is reopened. */
+	async addAgentAttachments<T>(
 		operationId: string,
-		files: AgentEmailAttachment[],
-		load: (file: AgentEmailAttachment) => Promise<File>,
+		files: T[],
+		load: (file: T) => Promise<File>,
 		error?: string,
 	): Promise<void> {
 		if (this.disposed || this.attachmentOperations.has(operationId)) return;

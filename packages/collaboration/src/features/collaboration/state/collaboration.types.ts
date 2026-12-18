@@ -272,6 +272,7 @@ export interface ProfileStyle {
 	learnedAt?: string;
 }
 
+/** The owner's Brain preferences and read-only capabilities reported by the server. */
 export interface Settings {
 	/** Read-only: whether legacy Brain pre-ingestion, Topics, and auto-built Work are enabled (true unless COLLAB_BRAIN=false). */
 	brainEnabled?: boolean;
@@ -295,14 +296,16 @@ export interface Settings {
 	avatarGeneration: boolean;
 	/** The server can keep a private full-body avatar and its scenes. */
 	twinStudio?: boolean;
+	/** Active personas allowed per creator, or -1 when the server sets no limit. */
+	personaMaxActive: number;
 	/** Read-only: the server's Microsoft sign in asks for the scope a meeting's transcript is read with. */
 	meetingTranscripts: boolean;
-	/** Read-only: this deployment offers the Web Search MCP for custom routines. */
+	/** Whether the deployment offers the Web Search MCP to personal chats and custom routines. */
 	webSearchEnabled: boolean;
+	/** Theme apps the server resolved for this user's private Digital Twin chats. */
+	digitalTwinMcpApps: { id: string; name: string; type: "PROJECT" }[];
 	/** Hours between looks for new topics in mail no topic holds: 0 never, 24 daily, 72 every 3 days, 168 weekly. */
 	newTopicsEveryHours: number;
-	/** Whether a message in one conversation of a topic may close a step from another. */
-	closeAcrossThreads: boolean;
 	/** Hours between checks of the owner's Digital Twins for copies whose original changed: 0 never, 1, 4, 24 daily. */
 	twinCheckEveryHours: number;
 	version: number;

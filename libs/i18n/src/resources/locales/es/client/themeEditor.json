@@ -190,6 +190,9 @@
 		"email": {
 			"title": "Correo electrónico",
 			"description": "Dónde se guardan los borradores de correo electrónico."
+		},
+		"digitalTwin": {
+			"title": "Gemelo digital"
 		}
 	},
 	"fields": {

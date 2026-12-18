@@ -1,4 +1,27 @@
 {
+	"responseShare": {
+		"selfRecipient": "{{name}} (tú)",
+		"peopleGroup": "Personas",
+		"recentChats": "Chats recientes de Teams",
+		"matchingChats": "Chats de Teams coincidentes",
+		"searchDestinations": "Buscar personas o chats",
+		"directoryLoading": "Buscando en el directorio de Microsoft 365…",
+		"directoryUnavailable": "El directorio de Microsoft 365 no está disponible.",
+		"searchEmpty": "No se encontraron destinatarios.",
+		"messageYourself": "Enviarte un mensaje",
+		"people": "Contactos de Microsoft 365",
+		"peopleSearch": "Buscar por nombre o correo",
+		"peopleLoading": "Cargando personas de Microsoft 365…",
+		"peopleUnavailable": "No se pudo cargar la lista de personas de Microsoft 365.",
+		"peopleEmpty": "No hay coincidencias en tu actividad de Microsoft 365.",
+		"email": "Correo",
+		"teams": "Teams",
+		"teamsTitle": "Nuevo mensaje de Teams",
+		"to": "Para",
+		"removeRecipient": "Quitar a {{name}}",
+		"sent": "Mensaje de Teams enviado.",
+		"sendError": "No se pudo confirmar la entrega. Revisa Teams antes de volver a enviarlo."
+	},
 	"welcome": "Bienvenido, {{name}}",
 	"suggestions": {
 		"title": "Seguimientos sugeridos"

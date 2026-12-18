@@ -22,7 +22,7 @@ import {
 	type CollaborationToolDefinition,
 	type CollaborationToolName,
 } from "./collaboration-tool-catalog";
-import { TeamsSendApproval } from "./teams-send-approval";
+import { TeamsMessageComposer } from "./teams-send-approval";
 import { TeamsSentMessage } from "./teams-sent-message";
 import {
 	parseToolResult,
@@ -106,7 +106,11 @@ export function CollaborationToolView(props: ToolViewProps) {
 			{mode === "approval" ? (
 				isTeamsSend ? (
 					<div className="min-h-0 flex-1">
-						<TeamsSendApproval {...props} />
+						<TeamsMessageComposer
+							args={props.call.arguments}
+							onSend={props.onApprove}
+							onCancel={props.onDecline}
+						/>
 					</div>
 				) : (
 					<CollaborationToolApproval
@@ -116,7 +120,7 @@ export function CollaborationToolView(props: ToolViewProps) {
 				)
 			) : isTeamsSent ? (
 				<div className="min-h-0 flex-1">
-					<TeamsSentMessage {...props} />
+					<TeamsSentMessage result={result} />
 				</div>
 			) : call.status === "failed" ? (
 				<Alert variant="destructive">

@@ -29,6 +29,8 @@ interface EnginePickerFieldProps {
 	allowedEngineSubtypes?: string[];
 	/** Optional engine subtypes that this node cannot execute. */
 	excludedEngineSubtypes?: string[];
+	/** Optional model capabilities that this node cannot use, such as RERANKING. */
+	excludedCapabilities?: string[];
 }
 
 export function EnginePickerField({
@@ -41,6 +43,7 @@ export function EnginePickerField({
 	disabled = false,
 	allowedEngineSubtypes,
 	excludedEngineSubtypes,
+	excludedCapabilities,
 }: EnginePickerFieldProps) {
 	// Workflow JSON persists the stable engine ID, not a display label that can
 	// become stale. Resolve the label from the current user's accessible catalog
@@ -55,16 +58,18 @@ export function EnginePickerField({
 		? selectedEngines[0].engine_display_name ||
 			selectedEngines[0].engine_name
 		: "";
-	const subtypeRestricted = Boolean(
-		allowedEngineSubtypes?.length || excludedEngineSubtypes?.length,
+	const isRestricted = Boolean(
+		allowedEngineSubtypes?.length ||
+			excludedEngineSubtypes?.length ||
+			excludedCapabilities?.length,
 	);
-	const { data: subtypeEngines } = usePixel<Engine[]>(
-		subtypeRestricted
+	const { data: candidateEngines } = usePixel<Engine[]>(
+		isRestricted
 			? `META | MyEngines(engineTypes=${JSON.stringify(engineTypes)}, limit=[1000], offset=[0]);`
 			: "",
 		{ data: [] },
 	);
-	const selectableEngines = subtypeEngines.filter((engine) => {
+	const selectableEngines = candidateEngines.filter((engine) => {
 		const subtype = engine.engine_subtype ?? "";
 		if (
 			allowedEngineSubtypes?.length &&
@@ -72,7 +77,11 @@ export function EnginePickerField({
 		) {
 			return false;
 		}
-		return !excludedEngineSubtypes?.includes(subtype);
+		const capability = engine.capabilities?.capability ?? "";
+		return (
+			!excludedEngineSubtypes?.includes(subtype) &&
+			!excludedCapabilities?.includes(capability)
+		);
 	});
 
 	return (
@@ -85,7 +94,7 @@ export function EnginePickerField({
 					</span>
 				)}
 			</FieldLabel>
-			{subtypeRestricted ? (
+			{isRestricted ? (
 				<Select
 					value={value}
 					items={selectableEngines.map((engine) => ({

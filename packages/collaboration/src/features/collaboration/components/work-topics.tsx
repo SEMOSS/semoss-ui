@@ -14,12 +14,10 @@ import { topicTone } from "../topic-tone";
 import { CollaborationHeroHeader } from "./collaboration-hero-header";
 import { CollaborationHeroPage } from "./collaboration-hero-page";
 import { TopicEditor } from "./topic-editor";
-import { useWorkItems, waitingOn } from "./work-items-list";
 
-/** The topics that group the owner's work items, each opening its own page. */
+/** The owner's topics, each opening its own page. */
 export function WorkTopics() {
 	const { state } = useCollaborationSession();
-	const { items, isMine } = useWorkItems();
 	const [isCreating, setIsCreating] = useState(false);
 	const createButtonRef = useRef<HTMLButtonElement>(null);
 	const topics = state.topics.filter((topic) => topic.status !== "archived");
@@ -40,14 +38,6 @@ export function WorkTopics() {
 	const list = topics.length ? (
 		<ul aria-label="Work topics" className="divide-border divide-y">
 			{topics.map((topic) => {
-				// the owner's kept work items on this topic, and those waiting on someone
-				const work = (items ?? []).filter(
-					(item) => !item.proposed && item.topicId === topic.id,
-				);
-				const open = work.length;
-				const waiting = work.filter((item) =>
-					waitingOn(item, isMine),
-				).length;
 				return (
 					<li key={topic.id}>
 						<Link
@@ -85,12 +75,6 @@ export function WorkTopics() {
 								</P>
 							</div>
 							<div className="text-muted-foreground flex shrink-0 items-center gap-4 text-sm tabular-nums">
-								{items !== null ? (
-									<>
-										<span>{open} open</span>
-										<span>{waiting} waiting</span>
-									</>
-								) : null}
 								<ArrowRight
 									aria-hidden="true"
 									className="ml-auto size-4"
@@ -105,7 +89,7 @@ export function WorkTopics() {
 		<div className="space-y-2">
 			<P>No topics yet.</P>
 			<P className="text-muted-foreground text-sm">
-				Create a topic to group your work items.
+				Create a topic to gather its threads, chats and files.
 			</P>
 		</div>
 	);

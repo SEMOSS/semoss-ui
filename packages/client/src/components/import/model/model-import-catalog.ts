@@ -1,6 +1,8 @@
 import {
 	AWS_BEDROCK_ANTHROPIC_FORM_CONFIG,
 	GOOGLE_ANTHROPIC_FORM_CONFIG,
+	GOOGLE_GROK_FORM_CONFIG,
+	GOOGLE_MISTRAL_FORM_CONFIG,
 	type ModelFormConfig,
 	type ModelVersionDefinition,
 	type ModelVersionsByProvider,
@@ -42,12 +44,15 @@ const CATALOG_HOST_BY_PROVIDER: Record<string, string> = {
 	"AWS Bedrock": "bedrock",
 	"NVIDIA NIM": "nvidia",
 	Perplexity: "perplexity",
+	xAI: "xai",
 };
 
-const CARD_PRESENTATION_BY_PROVIDER: Record<
-	string,
-	{ icon: string; modelBrand?: string }
-> = {
+interface CardPresentation {
+	icon: string;
+	modelBrand?: string;
+}
+
+const CARD_PRESENTATION_BY_PROVIDER: Record<string, CardPresentation> = {
 	OpenAI: { icon: "/src/assets/img/OPEN_AI.svg", modelBrand: "OPEN_AI" },
 	Anthropic: { icon: "/src/assets/img/CLAUDE_AI.svg", modelBrand: "CLAUDE" },
 	"Google Gemini": {
@@ -60,6 +65,7 @@ const CARD_PRESENTATION_BY_PROVIDER: Record<
 		icon: "/src/assets/img/PERPLEXITY.svg",
 		modelBrand: "PERPLEXITY",
 	},
+	xAI: { icon: "/src/assets/img/GROK.svg", modelBrand: "GROK" },
 };
 
 interface PixelResponse {
@@ -99,14 +105,76 @@ const normalizeCardName = (name: string) =>
 		.replace(/@(default|latest)$/, "")
 		.replace(/@/g, "-");
 
+interface HostedModelSetup {
+	formConfig: ModelFormConfig;
+	presentation: CardPresentation;
+	/** The card's hostTokenLimits, when the catalog's do not fit the host. */
+	tokenLimits?: ModelVersionDefinition["hostTokenLimits"];
+	/** The card's hostInputModalities, when the catalog's do not fit the host. */
+	inputModalities?: ModelVersionDefinition["hostInputModalities"];
+}
+
 /**
- * Anthropic models hosted on another provider's tab need that tab's
- * AnthropicClient init script, not the tab's default engine - a Vertex
- * Claude card submitted with the Gemini init would not start.
+ * Models that run through another client than the rest of their tab, by tab and
+ * then by the catalog's name for the model's maker. Their cards need that
+ * client's init script and show the maker's brand - a Vertex Claude, Grok or
+ * Mistral card submitted with the Gemini init would not start.
  */
-const ANTHROPIC_HOSTED_FORM_CONFIG: Record<string, ModelFormConfig> = {
-	"Google Gemini": GOOGLE_ANTHROPIC_FORM_CONFIG,
-	"AWS Bedrock": AWS_BEDROCK_ANTHROPIC_FORM_CONFIG,
+const HOSTED_MODEL_SETUP: Record<string, Record<string, HostedModelSetup>> = {
+	"Google Gemini": {
+		anthropic: {
+			formConfig: GOOGLE_ANTHROPIC_FORM_CONFIG,
+			presentation: CARD_PRESENTATION_BY_PROVIDER.Anthropic,
+		},
+		xai: {
+			formConfig: GOOGLE_GROK_FORM_CONFIG,
+			presentation: CARD_PRESENTATION_BY_PROVIDER.xAI,
+		},
+		mistral: {
+			formConfig: GOOGLE_MISTRAL_FORM_CONFIG,
+			presentation: {
+				icon: "/src/assets/img/MISTRAL_AI.svg",
+				modelBrand: "MISTRAL_AI",
+			},
+			// Google's window for Mistral, which the prompt and the output share.
+			// The output starts at a quarter of it.
+			tokenLimits: { maxTokens: 32000, contextWindow: 128000 },
+			// Mistral's chat format has no field for the content of a PDF
+			inputModalities: ["TEXT", "IMAGE"],
+		},
+	},
+	"AWS Bedrock": {
+		anthropic: {
+			formConfig: AWS_BEDROCK_ANTHROPIC_FORM_CONFIG,
+			presentation: CARD_PRESENTATION_BY_PROVIDER.Anthropic,
+		},
+	},
+};
+
+/**
+ * Tabs whose Grok models run through OpenAiClient, which sends the engine's
+ * output limit on every call.
+ */
+const GROK_OPENAI_CLIENT_PROVIDERS = ["xAI", "Google Gemini"];
+const GROK_DEFAULT_MAX_TOKENS = 128000;
+
+/**
+ * The output limit a card starts with. The catalog gives some Grok models an
+ * output limit as large as their context window, and a request for that much
+ * output leaves nothing in the window for the prompt.
+ */
+const getDefaultMaxTokens = (
+	entry: CatalogModelEntry,
+	provider: string,
+): number | undefined => {
+	const { outputLimit, contextLimit } = entry;
+	const fillsWindow =
+		!!outputLimit && !!contextLimit && outputLimit >= contextLimit;
+	return fillsWindow &&
+		entry.provider === "xai" &&
+		GROK_OPENAI_CLIENT_PROVIDERS.includes(provider)
+		? Math.min(GROK_DEFAULT_MAX_TOKENS, outputLimit)
+		: outputLimit;
 };
 
 /**
@@ -180,13 +248,14 @@ const toModelVersion = (
 	entry: CatalogModelEntry,
 	provider: string,
 ): ModelVersionDefinition => {
-	const anthropicHosted =
-		entry.provider === "anthropic"
-			? ANTHROPIC_HOSTED_FORM_CONFIG[provider]
-			: undefined;
-	const presentation = anthropicHosted
-		? CARD_PRESENTATION_BY_PROVIDER.Anthropic
-		: CARD_PRESENTATION_BY_PROVIDER[provider];
+	const hostedSetup = HOSTED_MODEL_SETUP[provider]?.[entry.provider ?? ""];
+	const presentation =
+		hostedSetup?.presentation ?? CARD_PRESENTATION_BY_PROVIDER[provider];
+	const maxTokens =
+		hostedSetup?.tokenLimits?.maxTokens ??
+		getDefaultMaxTokens(entry, provider);
+	const contextWindow =
+		hostedSetup?.tokenLimits?.contextWindow ?? entry.contextLimit;
 	const card: ModelVersionDefinition = {
 		name: entry.modelId,
 		display: entry.name || entry.modelId,
@@ -201,14 +270,23 @@ const toModelVersion = (
 	if (entry.outputModalities?.includes("image")) {
 		card.image = true;
 	}
-	if (entry.outputLimit && entry.contextLimit) {
+	if (hostedSetup?.inputModalities) {
+		card.hostInputModalities = hostedSetup.inputModalities;
+	}
+	if (maxTokens && contextWindow) {
 		card.formConfig = withModelTokenLimits(
-			anthropicHosted,
-			entry.outputLimit,
-			entry.contextLimit,
+			hostedSetup?.formConfig,
+			maxTokens,
+			contextWindow,
 		);
-	} else if (anthropicHosted) {
-		card.formConfig = anthropicHosted;
+		if (
+			maxTokens !== entry.outputLimit ||
+			contextWindow !== entry.contextLimit
+		) {
+			card.hostTokenLimits = { maxTokens, contextWindow };
+		}
+	} else if (hostedSetup) {
+		card.formConfig = hostedSetup.formConfig;
 	}
 	return card;
 };

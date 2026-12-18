@@ -15,11 +15,19 @@ import {
 	FormTextarea,
 	useFormContext,
 } from "@semoss/ui/form";
+import { DigitalTwinMcpField } from "@/features/admin-theme/admin-theme-digital-twin-mcp-field";
 import type { ThemeEditorFormValues } from "./theme-editor-form-values";
 import { ThemeEditorImageField } from "./theme-editor-image-field";
 import { ThemeEditorTokens } from "./theme-editor-tokens";
 
-const SECTIONS = ["brand", "signIn", "appearance", "banner", "email"];
+const SECTIONS = [
+	"brand",
+	"signIn",
+	"appearance",
+	"banner",
+	"email",
+	"digitalTwin",
+];
 
 /** Bring a section's card into view. */
 const scrollToSection = (section: string) =>
@@ -190,6 +198,28 @@ export const ThemeEditorCollaborationForm = () => {
 							name="collaboration.email.draftFolderName"
 							label={t("fields.email.draftFolderName")}
 							description={t("fields.email.draftFolderNameHint")}
+						/>
+					</CardContent>
+				</Card>
+
+				<Card
+					id="theme-collaboration-digitalTwin"
+					className="scroll-mt-4"
+				>
+					<CardHeader>
+						<CardTitle>{t("sections.digitalTwin.title")}</CardTitle>
+					</CardHeader>
+					<CardContent className="flex flex-col gap-4">
+						<FormField
+							control={control}
+							name="collaboration.digitalTwinMcpAppIds"
+							render={({ field }) => (
+								<DigitalTwinMcpField
+									value={field.value}
+									disabled={formState.isSubmitting}
+									onChange={field.onChange}
+								/>
+							)}
 						/>
 					</CardContent>
 				</Card>

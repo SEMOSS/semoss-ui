@@ -267,6 +267,11 @@ export interface CollaborationTheme extends PlatformAppTheme {
 		/** The Outlook folder routine drafts are saved in. Defaults to "<name> drafts". */
 		draftFolderName: string;
 	};
+	/**
+	 * MCP app project ids the Digital Twin inherits in private chats, subject to each user's
+	 * catalog access. Flat, as the server reads it to resolve the Twin's apps.
+	 */
+	digitalTwinMcpAppIds: string[];
 }
 
 /** Each app's theme type, by app. */

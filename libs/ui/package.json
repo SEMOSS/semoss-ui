@@ -14,6 +14,10 @@
       "types": "./dist/types/lib/monaco-loader.d.ts",
       "default": "./dist/monaco-loader.mjs"
     },
+    "./markdown-utils": {
+      "types": "./dist/types/lib/markdown-utils.d.ts",
+      "default": "./dist/markdown-utils.mjs"
+    },
     "./hooks/*": {
       "types": "./dist/types/hooks/*.d.ts",
       "default": "./dist/hooks/*.mjs"

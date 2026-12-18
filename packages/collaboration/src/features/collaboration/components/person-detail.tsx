@@ -24,7 +24,6 @@ import { Section } from "./section";
 import { TextEntryForm } from "./text-entry-form";
 import { ThreadMenu } from "./thread-menu";
 import { TopicChip } from "./topic-chip";
-import { itemPath, useWorkItems } from "./work-items-list";
 
 /** Contact settings apply consistently to topic memberships and future context. */
 export function PersonDetail() {
@@ -32,7 +31,6 @@ export function PersonDetail() {
 	const fieldId = useId();
 	const { state, dispatch } = useCollaborationSession();
 	const [topicToAdd, setTopicToAdd] = useState("");
-	const { items } = useWorkItems();
 	const person = state.people.find((candidate) => candidate.id === personId);
 	if (!person)
 		return (
@@ -71,13 +69,6 @@ export function PersonDetail() {
 			(participant) => participant.personId === person.id,
 		),
 	);
-	// work items with a step this person owes
-	const owed = (items ?? []).flatMap((item) => {
-		const step = item.proposed
-			? undefined
-			: item.openSteps.find((s) => s.assigneeId === person.id);
-		return step ? [{ item, step }] : [];
-	});
 	const memories = memoriesAbout(state.memories, {
 		type: "person",
 		id: person.id,
@@ -120,57 +111,29 @@ export function PersonDetail() {
 			}
 			asideTitle="Person context"
 			aside={
-				<>
-					<Section title="How you work together" variant="card">
-						<div className="grid grid-cols-2 gap-2">
-							{[
-								["Threads", threads.length],
-								["Topics", topics.length],
-							].map(([label, count]) => (
-								<div
-									key={label}
-									className="bg-muted/60 rounded-lg px-3 py-2"
-								>
-									<P className="text-lg font-medium tabular-nums">
-										{count}
-									</P>
-									<Small className="text-muted-foreground text-xs font-normal">
-										{label}
-									</Small>
-								</div>
-							))}
-						</div>
-						<Small className="text-muted-foreground text-xs leading-5 font-normal">
-							Topics and threads linked to this person.
-						</Small>
-					</Section>
-					<Section
-						title={`Waiting on ${person.name.split(" ")[0]}`}
-						variant="card"
-					>
-						{owed.map(({ item, step }) => (
+				<Section title="How you work together" variant="card">
+					<div className="grid grid-cols-2 gap-2">
+						{[
+							["Threads", threads.length],
+							["Topics", topics.length],
+						].map(([label, count]) => (
 							<div
-								key={item.id}
-								className="space-y-1 border-b pb-3 last:border-0 last:pb-0"
+								key={label}
+								className="bg-muted/60 rounded-lg px-3 py-2"
 							>
-								<Link
-									className="text-sm break-words hover:underline"
-									to={itemPath(item)}
-								>
-									{item.title}
-								</Link>
-								<Small className="text-muted-foreground block text-xs font-normal break-words">
-									{step.text}
+								<P className="text-lg font-medium tabular-nums">
+									{count}
+								</P>
+								<Small className="text-muted-foreground text-xs font-normal">
+									{label}
 								</Small>
 							</div>
 						))}
-						{!owed.length && (
-							<Small className="text-muted-foreground text-xs font-normal">
-								No work waits on this person.
-							</Small>
-						)}
-					</Section>
-				</>
+					</div>
+					<Small className="text-muted-foreground text-xs leading-5 font-normal">
+						Topics and threads linked to this person.
+					</Small>
+				</Section>
 			}
 		>
 			<div>

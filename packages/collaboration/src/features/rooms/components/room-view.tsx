@@ -2,7 +2,6 @@ import { Menu, Plus } from "lucide-react";
 import { useMemo } from "react";
 import { Button } from "@semoss/ui/button";
 import { EmptyView } from "@/components/common/empty-view";
-import { useTaskContext } from "@/features/collaboration/components/task-context";
 import { useWorkUpdates } from "@/features/collaboration/live/work-updates.context";
 import type { ConversationTool } from "@/features/messages/types/message";
 import { toolMessageTimestamps } from "@/features/messages/utils/message-metadata";
@@ -14,6 +13,7 @@ import { ROOM_EMAIL_PANEL_COMPONENTS } from "@/features/room-email/room-email-pa
 import { RoomEmailProvider } from "@/features/room-email/room-email-provider";
 import { ROOM_EMAIL_SOURCE_PANEL_COMPONENTS } from "@/features/room-email/room-email-source-panel";
 import { ROOM_TEAMS_CHAT_PANEL_COMPONENTS } from "@/features/room-email/room-teams-chat-panel";
+import { ROOM_TEAMS_COMPOSE_PANEL_COMPONENTS } from "@/features/room-email/room-teams-compose-panel";
 import { ROOM_TEAMS_SOURCE_PANEL_COMPONENTS } from "@/features/room-email/room-teams-source-panel";
 import { ROOM_THREAD_EMAIL_PANEL_COMPONENTS } from "@/features/room-email/room-thread-email-panel";
 import type { RoomViewProps } from "@/features/rooms/types/room";
@@ -22,8 +22,6 @@ import { TOOL_WORKBENCH_COMPONENTS } from "@/features/tools/tool-workbench.compo
 import { collaborationToolName } from "@/features/tools/views/collaboration-tool-catalog";
 import { ROOM_SETTINGS_PANEL_COMPONENTS } from "./room-settings-panel";
 import { RoomSettingsPanelContext } from "./room-settings-panel.context";
-import { ROOM_TASK_PANEL_COMPONENTS } from "./room-task-panel";
-import { RoomTaskContext } from "./room-task-panel.context";
 import { RoomWorkspace } from "./room-workspace";
 
 const ROOM_COMPONENTS = {
@@ -33,9 +31,9 @@ const ROOM_COMPONENTS = {
 	...ROOM_EMAIL_SOURCE_PANEL_COMPONENTS,
 	...ROOM_TEAMS_SOURCE_PANEL_COMPONENTS,
 	...ROOM_TEAMS_CHAT_PANEL_COMPONENTS,
+	...ROOM_TEAMS_COMPOSE_PANEL_COMPONENTS,
 	...ROOM_THREAD_EMAIL_PANEL_COMPONENTS,
 	...ROOM_SETTINGS_PANEL_COMPONENTS,
-	...ROOM_TASK_PANEL_COMPONENTS,
 };
 
 // a built-in tool with its own review panel opens it when the call waits for approval
@@ -81,7 +79,6 @@ export function RoomView({
 	onOpenRooms,
 }: RoomViewProps) {
 	const updates = useWorkUpdates();
-	const roomTask = useTaskContext({ roomId: sessionId });
 	const handleApproveTool: RoomViewProps["onApproveTool"] = async (
 		approval,
 		parameters,
@@ -154,14 +151,8 @@ export function RoomView({
 						revealsApproval={revealsApproval}
 						components={ROOM_COMPONENTS}
 						createLayout={(id) =>
-							createRoomConnectorLayout(
-								id,
-								true,
-								Boolean(roomTask.task),
-							)
+							createRoomConnectorLayout(id, true)
 						}
-						// the task loads after mount; its rail joins without remounting the room
-						layoutKey={roomTask.task ? "task" : "plain"}
 						roomId={sessionId}
 						insightId={insightId}
 						agentId={agentId}
@@ -171,40 +162,36 @@ export function RoomView({
 						onApproveTool={handleApproveTool}
 						onRejectTool={onRejectTool}
 					>
-						<RoomTaskContext.Provider value={roomTask}>
-							<RoomConnectorsProvider session={roomSession}>
-								<RoomSettingsPanelContext.Provider
-									value={{
-										agentName: agent.name,
-										agent,
-										modelId,
-										modelName,
-										settings: roomSettings,
-										inheritedMcp: agent.mcp,
-										isReadOnly:
-											isSending ||
-											isRunning ||
-											isModelSaving,
-										isModelLocked,
-										onSave: onSaveRoomSettings,
-									}}
-								>
-									{roomSession && roomSnapshot ? (
-										<RoomEmailProvider
-											session={roomSession}
-											roomId={sessionId}
-											source={roomSnapshot.source}
-											turn={roomSnapshot.turn}
-											isReady={roomSnapshot.isReady}
-										>
-											{workspace}
-										</RoomEmailProvider>
-									) : (
-										workspace
-									)}
-								</RoomSettingsPanelContext.Provider>
-							</RoomConnectorsProvider>
-						</RoomTaskContext.Provider>
+						<RoomConnectorsProvider session={roomSession}>
+							<RoomSettingsPanelContext.Provider
+								value={{
+									agentName: agent.name,
+									agent,
+									modelId,
+									modelName,
+									settings: roomSettings,
+									inheritedMcp: agent.mcp,
+									isReadOnly:
+										isSending || isRunning || isModelSaving,
+									isModelLocked,
+									onSave: onSaveRoomSettings,
+								}}
+							>
+								{roomSession && roomSnapshot ? (
+									<RoomEmailProvider
+										session={roomSession}
+										roomId={sessionId}
+										source={roomSnapshot.source}
+										turn={roomSnapshot.turn}
+										isReady={roomSnapshot.isReady}
+									>
+										{workspace}
+									</RoomEmailProvider>
+								) : (
+									workspace
+								)}
+							</RoomSettingsPanelContext.Provider>
+						</RoomConnectorsProvider>
 					</ToolWorkbenchProvider>
 				</div>
 			) : (

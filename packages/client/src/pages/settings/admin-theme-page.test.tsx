@@ -8,7 +8,9 @@ import {
 import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, expect, test, vi } from "vitest";
+import adminTheme from "../../../../../libs/i18n/src/resources/locales/en/client/adminTheme.json";
 import en from "../../../../../libs/i18n/src/resources/locales/en/client/themeEditor.json";
+import mcp from "../../../../../libs/i18n/src/resources/locales/en/shared/mcp.json";
 import { AdminThemeEditPage } from "./admin-theme-edit-page";
 import { AdminThemePage } from "./admin-theme-page";
 
@@ -21,26 +23,76 @@ const mocks = vi.hoisted(() => ({
 	loadConfig: vi.fn(),
 	setActiveAdminTheme: vi.fn(),
 	downloadBlob: vi.fn(),
+	catalogQuery: vi.fn(),
+	readSelected: vi.fn(),
 }));
 
-// the English copy, so the test reads the labels admins see; one `t`, as react-i18next keeps it
+/** The catalog the Digital Twin's app picker lists; the SYSTEM app is left out. */
+const apps = [
+	{ project_id: "billing", project_name: "Billing", tag: "MCP" },
+	{
+		project_id: "trips",
+		project_name: "Trips",
+		project_display_name: "Travel desk",
+		tag: ["MCP", "Finance"],
+	},
+	{ project_id: "pixabay", project_name: "Pixabay", tag: ["SYSTEM", "MCP"] },
+];
+
+// the English copy, so the test reads the labels admins see; one `t` per namespace, as
+// react-i18next keeps it, and a `ns:` prefix reads another namespace
 vi.mock("@semoss/i18n", () => {
-	const t = (key: string, values: Record<string, string> = {}) => {
-		const text = key
-			.split(".")
-			.reduce<unknown>(
-				(node, part) => (node as Record<string, unknown>)?.[part],
-				en,
-			);
-		return typeof text === "string"
-			? text.replace(/\{\{(\w+)\}\}/g, (_, name) => values[name] ?? "")
-			: key;
+	const copy: Record<string, unknown> = { themeEditor: en, adminTheme, mcp };
+	const ts = new Map<string, (key: string, values?: object) => string>();
+	const translator = (ns: string) => {
+		const cached = ts.get(ns);
+		if (cached) return cached;
+		const t = (key: string, values: Record<string, string> = {}) => {
+			const [space, path] = key.includes(":")
+				? key.split(":")
+				: [ns, key];
+			const text = path
+				.split(".")
+				.reduce<unknown>(
+					(node, part) => (node as Record<string, unknown>)?.[part],
+					copy[space],
+				);
+			return typeof text === "string"
+				? text.replace(
+						/\{\{(\w+)\}\}/g,
+						(_, name) => values[name] ?? "",
+					)
+				: key;
+		};
+		ts.set(ns, t);
+		return t;
 	};
-	return { useTranslation: () => ({ t }) };
+	return {
+		useTranslation: (ns = "themeEditor") => ({ t: translator(ns) }),
+	};
 });
 vi.mock("@semoss/sdk/react", async (importOriginal) => {
 	const sdk = await importOriginal<typeof import("@semoss/sdk/react")>();
-	return { ...sdk, Session: { config: { load: mocks.loadConfig } } };
+	return {
+		...sdk,
+		Session: { config: { load: mocks.loadConfig } },
+		useSessionPixel: (query: string) => mocks.readSelected(query),
+		useSessionIteratorPixel: (
+			query: (limit: number, offset: number) => string,
+			_count: unknown,
+			map: (data: typeof apps) => unknown[],
+		) => {
+			mocks.catalogQuery(query(15, 0));
+			return {
+				data: map(apps),
+				isLoading: false,
+				isError: false,
+				hasMore: false,
+				next: () => {},
+				reset: () => {},
+			};
+		},
+	};
 });
 vi.mock("@/hooks", () => ({ useSettings: () => ({ adminMode: true }) }));
 // the navbar is not mounted here, so its portal draws in place
@@ -72,6 +124,7 @@ beforeEach(async () => {
 			disconnect() {}
 		},
 	);
+	mocks.readSelected.mockReturnValue({ status: "INITIAL" });
 	mocks.getAdminThemes.mockResolvedValue([
 		{
 			id: "theme-1",
@@ -563,4 +616,80 @@ test("New Theme never reuses an older theme's name", async () => {
 			expect.objectContaining({ version: 3 }),
 		),
 	);
+});
+
+/** Open the saved theme, with these Digital Twin apps, on the Collaboration tab. */
+const renderDigitalTwin = async (digitalTwinMcpAppIds: string[]) => {
+	const { DEFAULT_PLATFORM_THEME } = await import("@semoss/shared");
+	mocks.getAdminThemes.mockResolvedValue([
+		{
+			id: "theme-1",
+			name: "Theme",
+			isActive: true,
+			theme: {
+				...DEFAULT_PLATFORM_THEME,
+				collaboration: {
+					...DEFAULT_PLATFORM_THEME.collaboration,
+					digitalTwinMcpAppIds,
+				},
+			},
+			isCurrentShape: true,
+		},
+	]);
+	await renderPage();
+	fireEvent.click(screen.getByRole("tab", { name: "Collaboration" }));
+};
+
+test("picks MCP apps, removes unavailable IDs, and saves only IDs", async () => {
+	mocks.readSelected.mockReturnValue({ status: "SUCCESS", data: apps });
+	mocks.editAdminTheme.mockResolvedValue(true);
+	await renderDigitalTwin(["billing", "deleted"]);
+	expect(await screen.findByText("Unavailable app")).toBeVisible();
+	expect(screen.getByText("Billing")).toBeVisible();
+	expect(mocks.readSelected).toHaveBeenCalledWith(
+		expect.stringContaining('project=["billing","deleted"]'),
+	);
+	fireEvent.click(screen.getByRole("button", { name: "Remove deleted" }));
+	fireEvent.click(screen.getByRole("combobox", { name: "Default MCP Apps" }));
+	expect(await screen.findByText("Travel desk")).toBeVisible();
+	expect(screen.queryByText("Pixabay")).not.toBeInTheDocument();
+	expect(mocks.catalogQuery).toHaveBeenCalledWith(
+		expect.stringContaining(
+			'AdminMyProjects(projectType=["CODE","BLOCKS"], metaFilters=[{"tag":["MCP"]}]',
+		),
+	);
+	fireEvent.click(screen.getByText("Travel desk"));
+	fireEvent.keyDown(screen.getByPlaceholderText("Search"), {
+		key: "Escape",
+	});
+	expect(
+		await screen.findByRole("button", { name: "Remove Travel desk" }),
+	).toBeEnabled();
+	save();
+	await waitFor(() => expect(mocks.editAdminTheme).toHaveBeenCalled());
+	expect(
+		mocks.editAdminTheme.mock.calls[0][2].collaboration
+			.digitalTwinMcpAppIds,
+	).toEqual(["billing", "trips"]);
+});
+
+test("keeps selected IDs removable when the catalog fails and can clear all defaults", async () => {
+	const refresh = vi.fn();
+	mocks.readSelected.mockReturnValue({ status: "ERROR", refresh });
+	mocks.editAdminTheme.mockResolvedValue(true);
+	await renderDigitalTwin(["billing", "deleted"]);
+	expect(await screen.findByRole("alert")).toHaveTextContent(
+		"Unable to load the catalog.",
+	);
+	fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+	expect(refresh).toHaveBeenCalledOnce();
+	fireEvent.click(screen.getByRole("button", { name: "Remove deleted" }));
+	fireEvent.click(screen.getByRole("button", { name: "Remove billing" }));
+	expect(mocks.readSelected).toHaveBeenLastCalledWith("");
+	save();
+	await waitFor(() => expect(mocks.editAdminTheme).toHaveBeenCalled());
+	expect(
+		mocks.editAdminTheme.mock.calls[0][2].collaboration
+			.digitalTwinMcpAppIds,
+	).toEqual([]);
 });

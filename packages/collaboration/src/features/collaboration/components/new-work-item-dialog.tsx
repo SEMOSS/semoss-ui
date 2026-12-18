@@ -12,41 +12,23 @@ import {
 	DialogTrigger,
 } from "@semoss/ui/dialog";
 import { Input } from "@semoss/ui/input";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@semoss/ui/select";
 import { Spinner } from "@semoss/ui/spinner";
 import { P } from "@semoss/ui/typography";
 import { createWorkItem } from "../api/work-items";
-import { isBrainEnabled } from "../state/collaboration.types";
-import {
-	useCollaborationSession,
-	useWorkChanged,
-} from "../state/collaboration-session.context";
+import { useWorkChanged } from "../state/collaboration-session.context";
 
-const NO_TOPIC = "none";
-
-/** "New work item": asks for a name (and a topic, when there are any), makes the item, then tells the list and every view of work. */
+/** "New task": asks for a name, makes the task, then tells the list and every view of work. */
 export function NewWorkItemDialog({ onCreated }: { onCreated?: () => void }) {
 	const { actions } = useInsight();
-	const { state } = useCollaborationSession();
-	const brainEnabled = isBrainEnabled(state.settings);
 	const { markWorkChanged } = useWorkChanged();
 	const [isOpen, setIsOpen] = useState(false);
 	const [title, setTitle] = useState("");
-	const [topicId, setTopicId] = useState(NO_TOPIC);
 	const [isSaving, setIsSaving] = useState(false);
 	const [error, setError] = useState("");
-	const topics = state.topics;
 	const handleOpenChange = (open: boolean) => {
 		setIsOpen(open);
 		if (open) {
 			setTitle("");
-			setTopicId(NO_TOPIC);
 			setError("");
 		}
 	};
@@ -57,10 +39,7 @@ export function NewWorkItemDialog({ onCreated }: { onCreated?: () => void }) {
 		setIsSaving(true);
 		setError("");
 		try {
-			await createWorkItem(actions, {
-				title: name,
-				topicId: topicId === NO_TOPIC ? undefined : topicId,
-			});
+			await createWorkItem(actions, { title: name });
 			setIsOpen(false);
 			markWorkChanged();
 			onCreated?.();
@@ -76,59 +55,30 @@ export function NewWorkItemDialog({ onCreated }: { onCreated?: () => void }) {
 				render={
 					<Button size="sm" className="pointer-coarse:min-h-11">
 						<Plus aria-hidden="true" />
-						New work item
+						New task
 					</Button>
 				}
 			/>
 			<DialogContent>
 				<form className="space-y-4" onSubmit={handleSubmit}>
 					<DialogHeader>
-						<DialogTitle>New work item</DialogTitle>
+						<DialogTitle>New task</DialogTitle>
 						<DialogDescription>
-							Name the outcome you are working toward. Add steps
-							once it is made.
+							Name the outcome you are working toward. It is added
+							to your Microsoft To Do tasks. Add steps once it is
+							made.
 						</DialogDescription>
 					</DialogHeader>
 					<Input
 						autoFocus
-						aria-label="Work item name"
+						aria-label="Task name"
 						placeholder="Ship the 6.0.0 release"
 						value={title}
 						onChange={(event) => setTitle(event.target.value)}
 					/>
-					{brainEnabled && topics.length ? (
-						<Select
-							items={[
-								{ value: NO_TOPIC, label: "No topic" },
-								...topics.map((topic) => ({
-									value: topic.id,
-									label: topic.name,
-								})),
-							]}
-							value={topicId}
-							onValueChange={setTopicId}
-						>
-							<SelectTrigger
-								aria-label="Topic"
-								className="w-full"
-							>
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value={NO_TOPIC}>
-									No topic
-								</SelectItem>
-								{topics.map((topic) => (
-									<SelectItem key={topic.id} value={topic.id}>
-										{topic.name}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
-					) : null}
 					{error ? (
 						<P role="alert" className="text-destructive text-sm">
-							The work item was not made: {error}
+							The task was not made: {error}
 						</P>
 					) : null}
 					<DialogFooter className="flex-col sm:flex-row">
@@ -145,7 +95,7 @@ export function NewWorkItemDialog({ onCreated }: { onCreated?: () => void }) {
 							disabled={isSaving || !title.trim()}
 						>
 							{isSaving && <Spinner className="size-4" />}
-							Make work item
+							Add task
 						</Button>
 					</DialogFooter>
 				</form>

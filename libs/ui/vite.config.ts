@@ -21,6 +21,7 @@ function sourceFiles(dir: string): string[] {
 const entry: Record<string, string> = {
 	utils: "src/lib/utils.ts",
 	"monaco-loader": "src/lib/monaco-loader.ts",
+	"markdown-utils": "src/lib/markdown-utils.ts",
 };
 for (const file of sourceFiles("src/components")) {
 	entry[`components/${file.replace(/\.tsx?$/, "")}`] =

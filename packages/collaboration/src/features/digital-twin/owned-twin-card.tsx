@@ -18,6 +18,7 @@ import {
 	twinSettingsPath,
 } from "@/lib/workspace-paths";
 import type { DigitalTwin } from "./api/digital-twin";
+import { TwinArchetypeBadge } from "./twin-archetype-badge";
 import "./twin-gallery.css";
 
 /** An owned twin's portrait, chat, knowledge and settings in the gallery. */
@@ -71,6 +72,12 @@ export function OwnedTwinCard({
 					<H3 className="@lg/twins:text-primary-foreground relative z-10 min-w-0 text-sm leading-tight font-semibold tracking-tight wrap-anywhere @lg/twins:max-w-3/5 @lg/twins:text-xl @lg/twins:leading-none @lg/twins:text-balance @3xl/twins:text-3xl @6xl/twins:text-4xl">
 						{twin.name}
 					</H3>
+					{twin.archetype && (
+						<TwinArchetypeBadge
+							archetype={twin.archetype}
+							className="relative z-10 @lg/twins:absolute @lg/twins:top-3 @lg/twins:left-4"
+						/>
+					)}
 				</div>
 				<div className="flex shrink-0 flex-wrap items-center justify-end gap-1 p-2 @lg/twins:justify-start @lg/twins:px-3 @lg/twins:py-2.5">
 					<Link

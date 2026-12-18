@@ -15,7 +15,10 @@ import {
 	type WorkUpdatesStatus,
 } from "@/features/collaboration/live/work-updates.context";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
-import type { MainTwin } from "@/features/collaboration/state/collaboration.types";
+import type {
+	MainTwin,
+	Settings,
+} from "@/features/collaboration/state/collaboration.types";
 import { CollaborationSessionProvider } from "@/features/collaboration/state/collaboration-session.context";
 import { FOCUS_ASK_BOX } from "@/features/digital-twin/use-main-twin";
 import { linkRoomTopic } from "@/features/rooms/api/room-topics";
@@ -266,6 +269,7 @@ function setup(
 	pathname = "/",
 	updates: WorkUpdatesStatus | null = null,
 	mainTwin?: MainTwin,
+	settings: Partial<Settings> = {},
 ) {
 	const router = createMemoryRouter(
 		[
@@ -300,10 +304,10 @@ function setup(
 			initialIndex: 1,
 		},
 	);
+	const state = createInitialCollaborationState();
+	state.settings = { ...state.settings, ...settings };
 	render(
-		<CollaborationSessionProvider
-			initialState={{ ...createInitialCollaborationState(), mainTwin }}
-		>
+		<CollaborationSessionProvider initialState={{ ...state, mainTwin }}>
 			<WorkUpdatesContext.Provider value={updates}>
 				<TooltipProvider>
 					<RouterProvider router={router} />
@@ -1241,6 +1245,48 @@ it("says a chat is opening while the draft connects", () => {
 it("puts the focus in the ask box only when the page was opened to ask", async () => {
 	setup(FOCUS_ASK_BOX, "", "/today");
 	await waitFor(() => expect(screen.getByRole("textbox")).toHaveFocus());
+});
+
+it("locks the personal twin's app and web search defaults and saves only room tools", async () => {
+	const user = userEvent.setup();
+	const app = { id: "jira", name: "Jira", type: "PROJECT" } as const;
+	const local = {
+		id: "room-app",
+		name: "Room app",
+		type: "PROJECT",
+	} as const;
+	setup(undefined, "", "/today", null, ROBIN, {
+		webSearchEnabled: true,
+		digitalTwinMcpApps: [app],
+	});
+	act(() =>
+		sessions[0].update({
+			settings: {
+				...sessions[0].getSnapshot().settings,
+				mcp: [app, local],
+			},
+		}),
+	);
+	await user.click(
+		screen.getByRole("button", { name: "Open composer actions" }),
+	);
+	await user.click(screen.getByRole("menuitem", { name: "Settings" }));
+	expect(await screen.findByText("Web Search MCP")).toBeVisible();
+	expect(screen.getByText("Jira")).toBeVisible();
+	expect(screen.getAllByText("From agent")).toHaveLength(2);
+	expect(
+		screen.queryByRole("button", { name: "Remove Jira" }),
+	).not.toBeInTheDocument();
+	expect(
+		screen.queryByRole("button", { name: "Remove Web Search MCP" }),
+	).not.toBeInTheDocument();
+	await user.click(screen.getByRole("button", { name: "Save settings" }));
+	await waitFor(() =>
+		expect(sessions[0].saveSettings).toHaveBeenCalledWith(
+			expect.any(String),
+			expect.objectContaining({ mcp: [local] }),
+		),
+	);
 });
 
 it("names who the draft is with in its settings and on its ask box, and a twin's own page as a Digital Twin until its agent is applied", async () => {

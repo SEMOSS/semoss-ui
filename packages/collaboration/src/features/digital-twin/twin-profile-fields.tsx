@@ -3,18 +3,27 @@ import { FieldGroup } from "@semoss/ui/field";
 import {
 	FormField,
 	FormInput,
+	FormSelect,
 	FormSwitch,
 	useFormContext,
 } from "@semoss/ui/form";
+import { SelectItem } from "@semoss/ui/select";
 import { P } from "@semoss/ui/typography";
 import { CapabilityPicker } from "@/features/agents/components/capability-picker";
 import { CapabilitySection } from "@/features/agents/components/capability-section";
 import type { CatalogSkill } from "@/features/routines/custom-routine-schema";
 import type { TwinProfile } from "./api/digital-twin";
+import { ARCHETYPE_NONE, TWIN_ARCHETYPES } from "./api/twin-archetype";
 import { TwinImageField } from "./twin-image-field";
 import { TwinProfileTextarea } from "./twin-profile-textarea";
 import { TwinSkillCreate } from "./twin-skill-create";
 import { TwinSkillView } from "./twin-skill-view";
+
+// Base UI's SelectValue shows the raw id unless it is given the labels
+const ARCHETYPE_ITEMS = [
+	{ value: ARCHETYPE_NONE, label: "None" },
+	...TWIN_ARCHETYPES.map(({ id, label }) => ({ value: id, label })),
+];
 
 /** Profile field groups used by the create flow and the saved profile editor. */
 export type TwinFieldGroup =
@@ -80,6 +89,25 @@ export function TwinProfileFields({
 								disabled={isSubmitting}
 								description="What people see. Start with a letter, then use letters, numbers, spaces, hyphens and underscores."
 							/>
+							<FormSelect
+								name="archetype"
+								label="Archetype"
+								disabled={isSubmitting}
+								description="The kind of role this persona holds. It is only a tag for now."
+								items={ARCHETYPE_ITEMS}
+							>
+								<SelectItem value={ARCHETYPE_NONE}>
+									None
+								</SelectItem>
+								{TWIN_ARCHETYPES.map((archetype) => (
+									<SelectItem
+										key={archetype.id}
+										value={archetype.id}
+									>
+										{archetype.label}
+									</SelectItem>
+								))}
+							</FormSelect>
 						</>
 					)}
 					{shows("voice") &&
