@@ -1,9 +1,11 @@
 // ACUMEN-DEMO
 import { Link } from "react-router";
 import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import { Card, CardContent } from "@semoss/ui/card";
+import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@semoss/ui/empty";
 import { Skeleton } from "@semoss/ui/skeleton";
-import { H2, P } from "@semoss/ui/typography";
+import { H2 } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import { agentImageUrl } from "@/features/agents/api/agent-image";
@@ -85,12 +87,22 @@ export function AcumenPage() {
 					<AlertDescription>{twins.error}</AlertDescription>
 				</Alert>
 			) : people.length === 0 ? (
-				<P className="text-muted-foreground">
-					You do not have any personas yet.{" "}
-					<Link className="underline" to="/twins">
-						Go to Personas
-					</Link>
-				</P>
+				<Empty>
+					<EmptyHeader>
+						<EmptyTitle>
+							You do not have any personas yet
+						</EmptyTitle>
+					</EmptyHeader>
+					<EmptyContent>
+						<Button
+							size="sm"
+							nativeButton={false}
+							render={<Link to="/twins" />}
+						>
+							Go to Personas
+						</Button>
+					</EmptyContent>
+				</Empty>
 			) : (
 				<>
 					{/* wide: a ring of archetypes round the hub, with lines that run into it */}

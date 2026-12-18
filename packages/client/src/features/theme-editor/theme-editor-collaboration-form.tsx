@@ -208,6 +208,9 @@ export const ThemeEditorCollaborationForm = () => {
 				>
 					<CardHeader>
 						<CardTitle>{t("sections.digitalTwin.title")}</CardTitle>
+						<CardDescription>
+							{t("sections.digitalTwin.description")}
+						</CardDescription>
 					</CardHeader>
 					<CardContent className="flex flex-col gap-4">
 						<FormField

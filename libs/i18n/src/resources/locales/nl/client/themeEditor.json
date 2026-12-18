@@ -192,7 +192,8 @@
 			"description": "Waar opgestelde e-mails worden opgeslagen."
 		},
 		"digitalTwin": {
-			"title": "Digitale tweeling"
+			"title": "Digitale tweeling",
+			"description": "De apps die de digitale tweeling in privéchats kan gebruiken."
 		}
 	},
 	"fields": {

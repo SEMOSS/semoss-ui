@@ -190,7 +190,7 @@ function RoomTeamsComposePanel({ id }: WorkbenchPanelProps) {
 								<Input
 									{...bindings}
 									id={pickerId}
-									className="w-52 max-w-full"
+									className="w-full"
 									value={query}
 									disabled={disabled}
 									autoComplete="off"

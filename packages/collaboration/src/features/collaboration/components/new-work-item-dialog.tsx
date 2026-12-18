@@ -11,9 +11,9 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "@semoss/ui/dialog";
+import { Field, FieldError, FieldLabel } from "@semoss/ui/field";
 import { Input } from "@semoss/ui/input";
 import { Spinner } from "@semoss/ui/spinner";
-import { P } from "@semoss/ui/typography";
 import { createWorkItem } from "../api/work-items";
 import { useWorkChanged } from "../state/collaboration-session.context";
 
@@ -69,22 +69,28 @@ export function NewWorkItemDialog({ onCreated }: { onCreated?: () => void }) {
 							made.
 						</DialogDescription>
 					</DialogHeader>
-					<Input
-						autoFocus
-						aria-label="Task name"
-						placeholder="Ship the 6.0.0 release"
-						value={title}
-						onChange={(event) => setTitle(event.target.value)}
-					/>
-					{error ? (
-						<P role="alert" className="text-destructive text-sm">
-							The task was not made: {error}
-						</P>
-					) : null}
+					<Field data-invalid={error ? true : undefined}>
+						<FieldLabel htmlFor="new-work-item-title">
+							Task name
+						</FieldLabel>
+						<Input
+							id="new-work-item-title"
+							autoFocus
+							placeholder="Ship the 6.0.0 release"
+							aria-invalid={error ? true : undefined}
+							value={title}
+							onChange={(event) => setTitle(event.target.value)}
+						/>
+						{error ? (
+							<FieldError>
+								The task was not made: {error}
+							</FieldError>
+						) : null}
+					</Field>
 					<DialogFooter className="flex-col sm:flex-row">
 						<Button
 							type="button"
-							variant="outline"
+							variant="secondary"
 							disabled={isSaving}
 							onClick={() => setIsOpen(false)}
 						>

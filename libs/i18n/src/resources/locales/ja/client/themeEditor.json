@@ -192,7 +192,8 @@
 			"description": "作成したメールの下書きの保存先。"
 		},
 		"digitalTwin": {
-			"title": "デジタルツイン"
+			"title": "デジタルツイン",
+			"description": "デジタルツインがプライベートチャットで使えるアプリ。"
 		}
 	},
 	"fields": {

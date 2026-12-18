@@ -166,7 +166,8 @@ export function ChatHistoryList({
 								history.scrollTop.current =
 									event.currentTarget.scrollTop;
 						}}
-						className="min-h-0 flex-1 overflow-y-auto px-2 pb-2"
+						// -mx-2 puts the rows on the nav rows' edge; px-2 keeps their focus ring inside the scroller.
+						className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2 pb-2"
 					/>
 				}
 			>

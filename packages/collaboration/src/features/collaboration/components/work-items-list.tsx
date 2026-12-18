@@ -15,6 +15,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
 import {
 	DropdownMenu,
@@ -502,9 +503,9 @@ function DoneWork() {
 			</Button>
 			{isOpen ? (
 				error ? (
-					<P role="alert" className="text-destructive text-sm">
-						{error}
-					</P>
+					<Alert variant="destructive">
+						<AlertDescription>{error}</AlertDescription>
+					</Alert>
 				) : done === null ? (
 					<P className="text-muted-foreground text-sm">Loading...</P>
 				) : done.length ? (
@@ -560,9 +561,9 @@ export function WorkItems() {
 
 	if (items === null) {
 		return error ? (
-			<P role="alert" className="text-destructive text-sm">
-				{error}
-			</P>
+			<Alert variant="destructive">
+				<AlertDescription>{error}</AlertDescription>
+			</Alert>
 		) : (
 			<output className="block">
 				<span className="sr-only">Loading your tasks</span>
@@ -599,9 +600,9 @@ export function WorkItems() {
 	return (
 		<>
 			{error ? (
-				<P role="alert" className="text-destructive mb-4 text-sm">
-					{error}
-				</P>
+				<Alert variant="destructive" className="mb-4">
+					<AlertDescription>{error}</AlertDescription>
+				</Alert>
 			) : null}
 			{!brainEnabled && (
 				<div className="mb-6">

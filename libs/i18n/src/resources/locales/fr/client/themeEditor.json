@@ -192,7 +192,8 @@
 			"description": "L’emplacement où les brouillons d’e-mails sont enregistrés."
 		},
 		"digitalTwin": {
-			"title": "Jumeau numérique"
+			"title": "Jumeau numérique",
+			"description": "Les applications que le jumeau numérique peut utiliser dans les discussions privées."
 		}
 	},
 	"fields": {

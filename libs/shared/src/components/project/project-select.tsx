@@ -3,6 +3,7 @@ import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useSessionIteratorPixel } from "@semoss/sdk/react";
+import { Alert, AlertAction, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
 import {
 	Combobox,
@@ -323,20 +324,21 @@ export const ProjectSelect = ({
 				<ComboboxSearch placeholder="Search" />
 				<ComboboxList ref={listRef}>
 					{getProjects.isError ? (
-						<div
-							role="alert"
-							className="flex items-center justify-between gap-2 p-2 text-sm"
-						>
-							{t("selector.loadError")}
-							<Button
-								type="button"
-								variant="outline"
-								size="sm"
-								onClick={getProjects.reset}
-							>
-								{t("selector.retry")}
-							</Button>
-						</div>
+						<Alert variant="destructive">
+							<AlertDescription>
+								{t("selector.loadError")}
+							</AlertDescription>
+							<AlertAction>
+								<Button
+									type="button"
+									variant="secondary"
+									size="sm"
+									onClick={getProjects.reset}
+								>
+									{t("selector.retry")}
+								</Button>
+							</AlertAction>
+						</Alert>
 					) : (
 						<ComboboxEmpty>
 							{getProjects.isLoading &&

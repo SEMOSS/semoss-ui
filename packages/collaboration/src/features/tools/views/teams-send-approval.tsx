@@ -402,7 +402,7 @@ export function TeamsMessageComposer({
 														void send();
 													}
 												}}
-												className="placeholder:text-muted-foreground block max-h-60 w-full resize-none overflow-y-auto bg-transparent text-sm leading-relaxed break-words whitespace-pre-wrap outline-none"
+												className="placeholder:text-muted-foreground block field-sizing-content max-h-60 w-full resize-none overflow-y-auto bg-transparent text-sm leading-relaxed break-words whitespace-pre-wrap outline-none"
 												placeholder="Type a message"
 											/>
 										)}

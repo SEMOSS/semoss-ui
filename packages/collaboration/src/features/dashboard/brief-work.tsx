@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import type { FocusEvent, PointerEvent, ReactNode } from "react";
 import { Link } from "react-router";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { buttonVariants } from "@semoss/ui/button";
 import { Skeleton } from "@semoss/ui/skeleton";
 import { P } from "@semoss/ui/typography";
@@ -58,9 +59,9 @@ export function BriefWork({
 	let content: ReactNode;
 	if (items === null) {
 		content = error ? (
-			<P role="alert" className="text-destructive text-sm">
-				{error}
-			</P>
+			<Alert variant="destructive">
+				<AlertDescription>{error}</AlertDescription>
+			</Alert>
 		) : (
 			<output className="block space-y-3">
 				<span className="sr-only">Loading your work</span>

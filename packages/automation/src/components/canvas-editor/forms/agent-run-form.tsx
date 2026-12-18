@@ -45,30 +45,25 @@ export function AgentRunForm({
 					Only SEMOSS agents you can access are shown.
 				</FieldDescription>
 			</Field>
-			<div>
-				<EnginePickerField
-					label="Execution model"
-					name={config.engineName ?? ""}
-					value={config.engineId}
-					engineTypes={["MODEL"]}
-					excludedEngineSubtypes={["TYPESAFE"]}
-					excludedCapabilities={["RERANKING"]}
-					required
-					disabled={readOnly}
-					onChange={(engine) =>
-						onChange({
-							...config,
-							engineId: engine.engine_id,
-							engineName:
-								engine.engine_display_name ??
-								engine.engine_name,
-						})
-					}
-				/>
-				<FieldDescription>
-					The selected model runs this agent for every automation run.
-				</FieldDescription>
-			</div>
+			<EnginePickerField
+				label="Execution model"
+				name={config.engineName ?? ""}
+				value={config.engineId}
+				engineTypes={["MODEL"]}
+				excludedEngineSubtypes={["TYPESAFE"]}
+				excludedCapabilities={["RERANKING"]}
+				required
+				disabled={readOnly}
+				description="The selected model runs this agent for every automation run."
+				onChange={(engine) =>
+					onChange({
+						...config,
+						engineId: engine.engine_id,
+						engineName:
+							engine.engine_display_name ?? engine.engine_name,
+					})
+				}
+			/>
 			<BoundInput
 				label="Instruction"
 				required

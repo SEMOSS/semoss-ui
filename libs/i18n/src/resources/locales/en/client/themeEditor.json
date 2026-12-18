@@ -192,7 +192,8 @@
 			"description": "Where drafted emails are saved."
 		},
 		"digitalTwin": {
-			"title": "Digital Twin"
+			"title": "Digital Twin",
+			"description": "The apps the Digital Twin can use in private chats."
 		}
 	},
 	"fields": {

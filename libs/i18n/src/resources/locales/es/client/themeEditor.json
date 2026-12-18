@@ -192,7 +192,8 @@
 			"description": "Dónde se guardan los borradores de correo electrónico."
 		},
 		"digitalTwin": {
-			"title": "Gemelo digital"
+			"title": "Gemelo digital",
+			"description": "Las aplicaciones que el gemelo digital puede usar en chats privados."
 		}
 	},
 	"fields": {
