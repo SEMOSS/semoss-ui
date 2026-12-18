@@ -47,9 +47,9 @@ function renderHeader(due = 0) {
 	);
 }
 
-it("says nothing is due when no work item is due today", () => {
+it("says nothing about due work when no work item is due today", () => {
 	renderHeader(0);
-	expect(screen.getByText("Nothing is due today.")).toBeVisible();
+	expect(screen.queryByText("Nothing is due today.")).not.toBeInTheDocument();
 });
 
 it("says how many work items are due today", () => {

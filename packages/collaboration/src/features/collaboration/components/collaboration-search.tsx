@@ -51,12 +51,6 @@ const GO_TO = [
 		path: "/work",
 	},
 	{
-		id: "topics",
-		label: "Topics",
-		detail: "All your topics",
-		path: "/work/topics",
-	},
-	{
 		id: "filing",
 		label: "Review",
 		detail: "Check how mail is filed into topics",
@@ -319,10 +313,10 @@ export function CollaborationSearch({
 											className="min-h-11 items-start gap-3 py-3"
 										>
 											<div className="min-w-0 flex-1">
-												<p className="break-words font-medium">
+												<p className="font-medium break-words">
 													{entry.label}
 												</p>
-												<p className="line-clamp-1 text-muted-foreground text-xs">
+												<p className="text-muted-foreground line-clamp-1 text-xs">
 													{entry.detail}
 												</p>
 											</div>
@@ -356,7 +350,7 @@ export function CollaborationSearch({
 					</CommandList>
 				</Command>
 				{(remote.isLoading || saved.status === "loading") && (
-					<output className="px-4 py-2 text-muted-foreground text-xs">
+					<output className="text-muted-foreground px-4 py-2 text-xs">
 						Searching connected records...
 					</output>
 				)}
@@ -381,7 +375,7 @@ export function CollaborationSearch({
 						</Button>
 					</div>
 				)}
-				<div className="flex flex-wrap items-center gap-2 border-t bg-muted/30 p-3 text-muted-foreground text-xs">
+				<div className="bg-muted/30 text-muted-foreground flex flex-wrap items-center gap-2 border-t p-3 text-xs">
 					<span className="min-w-0 flex-1">
 						{saved.status === "ready" || saved.entries.length > 0
 							? `${saved.entries.length} of ${saved.total} saved matches`

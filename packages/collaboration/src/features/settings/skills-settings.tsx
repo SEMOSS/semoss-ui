@@ -5,12 +5,12 @@ import {
 	AlertDescription,
 	Button,
 	Card,
-	H2,
 	Label,
 	P,
 	Skeleton,
 	Switch,
 } from "@semoss/ui/next";
+import { CollaborationPageHeader } from "@/features/collaboration/components/collaboration-page-header";
 import {
 	type MySkill,
 	mySkillListSchema,
@@ -53,18 +53,12 @@ export function SkillsSettings() {
 
 	return (
 		<section className="min-w-0" aria-labelledby={`${id}-title`}>
+			<CollaborationPageHeader
+				titleId={`${id}-title`}
+				title="Skills"
+				description="Instructions you saved with your Digital Twin, such as how you like a summary written. Turn one on to use it in all your chats. Routines choose their own skills in Routines."
+			/>
 			<Card className="gap-0 p-5 shadow-none">
-				<header className="space-y-2 border-b pb-4">
-					<H2 id={`${id}-title`} className="font-medium text-xl">
-						Skills
-					</H2>
-					<P className="text-base text-muted-foreground">
-						Instructions you saved with your Digital Twin, such as
-						how you like a summary written. Turn one on to use it in
-						all your chats. Routines choose their own skills in
-						Routines.
-					</P>
-				</header>
 				{isLoading ? (
 					<div className="flex flex-col gap-3 pt-4">
 						<Skeleton className="h-12 w-full" />
@@ -89,12 +83,12 @@ export function SkillsSettings() {
 						</AlertDescription>
 					</Alert>
 				) : parsed.data.skills.length === 0 ? (
-					<P className="pt-4 text-base text-muted-foreground">
+					<P className="text-muted-foreground pt-4 text-base">
 						No skills yet. Try asking your Digital Twin: "Make a
 						skill for how I like client summaries."
 					</P>
 				) : (
-					<ul className="divide-y divide-border">
+					<ul className="divide-border divide-y">
 						{parsed.data.skills.map((skill) => (
 							<li
 								key={skill.id}
@@ -104,14 +98,14 @@ export function SkillsSettings() {
 									<Label
 										id={`${id}-${skill.id}-name`}
 										htmlFor={`${id}-${skill.id}`}
-										className="font-medium text-base"
+										className="text-base font-medium"
 									>
 										{skill.name}
 									</Label>
 									{skill.description && (
 										<P
 											id={`${id}-${skill.id}-description`}
-											className="text-base text-muted-foreground"
+											className="text-muted-foreground text-base"
 										>
 											{skill.description}
 										</P>

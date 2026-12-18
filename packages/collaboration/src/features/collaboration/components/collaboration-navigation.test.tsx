@@ -577,9 +577,11 @@ describe("CollaborationNavigation", () => {
 		await user.click(screen.getByRole("link", { name: "Settings" }));
 		expect(onNavigate).toHaveBeenCalledOnce();
 		expect(router.state.location.pathname).toBe("/settings");
+		// Settings is the sidebar link, not a second item in the account menu
 		await user.click(account);
-		await user.click(screen.getByRole("menuitem", { name: "Settings" }));
-		expect(onNavigate).toHaveBeenCalledTimes(2);
+		expect(
+			screen.queryByRole("menuitem", { name: "Settings" }),
+		).not.toBeInTheDocument();
 	});
 
 	it("hides only Topics in live mode (brainEnabled=false): Digital Twin, Personas, Work and Routines stay", () => {

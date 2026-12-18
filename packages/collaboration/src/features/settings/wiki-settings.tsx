@@ -23,7 +23,6 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	H2,
 	H3,
 	Input,
 	P,
@@ -33,6 +32,7 @@ import {
 	toast,
 } from "@semoss/ui/next";
 import { AppName } from "@/components/common/brand";
+import { CollaborationPageHeader } from "@/features/collaboration/components/collaboration-page-header";
 import { NotePageView } from "@/features/notes/note-page-view";
 import { NotesSetup } from "@/features/notes/notes-setup";
 import {
@@ -233,19 +233,18 @@ export function WikiSettings() {
 
 	return (
 		<section className="min-w-0" aria-labelledby={titleId}>
-			<Card className="gap-5 p-5 shadow-none">
-				<header className="flex flex-wrap items-start justify-between gap-3 border-b pb-4">
-					<div className="min-w-0 space-y-1">
-						<H2 id={titleId} className="text-xl font-medium">
-							Notes
-						</H2>
-						<P className="text-muted-foreground text-base">
-							What you have asked <AppName /> to keep for later
-							chats: trackers, rosters, decisions, and documents.
-							Just say "save this" in a chat.
-						</P>
-					</div>
-					{bundle?.exists && (
+			<CollaborationPageHeader
+				titleId={titleId}
+				title="Notes"
+				description={
+					<>
+						What you have asked <AppName /> to keep for later chats:
+						trackers, rosters, decisions, and documents. Just say
+						"save this" in a chat.
+					</>
+				}
+				actions={
+					bundle?.exists ? (
 						<Badge variant="secondary" className="tabular-nums">
 							{bundle.wikiVersion
 								? `v${bundle.wikiVersion} - `
@@ -253,9 +252,10 @@ export function WikiSettings() {
 							{bundle.pageCount}{" "}
 							{bundle.pageCount === 1 ? "page" : "pages"}
 						</Badge>
-					)}
-				</header>
-
+					) : undefined
+				}
+			/>
+			<Card className="gap-5 p-5 shadow-none">
 				{bundle && !loadError && !isEditing && !isLoading && (
 					<NotesSetup
 						bundle={bundle}

@@ -1,7 +1,7 @@
 import { RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Button } from "@semoss/ui/next";
+import { Button, cn } from "@semoss/ui/next";
 import { AppName } from "@/components/common/brand";
 import { CollaborationHeroHeader } from "@/features/collaboration/components/collaboration-hero-header";
 import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
@@ -28,6 +28,8 @@ export function BriefHeader() {
 		connectMicrosoft365,
 		isConnectingMicrosoft,
 	} = useDashboard();
+	// spins while the live calendar read this button starts is in flight
+	const isRefreshing = calendar.isLoading;
 	const twinUpdates = useTwinUpdates().data?.updates ?? [];
 	// to the Updates of the one twin they are all in; else to the twins, whose cards each say how many
 	const isOneTwin =
@@ -75,7 +77,7 @@ export function BriefHeader() {
 	// facts first, said gently; the ask box below is the invitation
 	const dueLine =
 		due === 0
-			? "Nothing is due today."
+			? ""
 			: due === 1
 				? "One thing is due today."
 				: `${due} things are due today.`;
@@ -87,7 +89,7 @@ export function BriefHeader() {
 				</span>
 			}
 			title={`${greeting}${name ? `, ${name}` : ""}.`}
-			description={`${dueLine}${at ? ` Your next meeting is at ${at}.` : ""}`}
+			description={`${dueLine}${at ? ` Your next meeting is at ${at}.` : ""}`.trim()}
 		>
 			{brainEnabled ? (
 				<MailCheckStatus />
@@ -100,7 +102,13 @@ export function BriefHeader() {
 						className="text-muted-foreground hover:text-foreground -ms-2 h-7 px-2"
 						onClick={refreshSources}
 					>
-						<RefreshCw aria-hidden="true" className="size-3.5" />
+						<RefreshCw
+							aria-hidden="true"
+							className={cn(
+								"size-3.5",
+								isRefreshing && "animate-spin",
+							)}
+						/>
 						Refresh live view
 					</Button>
 					{microsoftSignedIn === false && connectMicrosoft365 && (
