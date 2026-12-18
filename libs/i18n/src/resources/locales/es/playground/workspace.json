@@ -169,5 +169,74 @@
 			"newest": "Más recientes",
 			"edited": "Editados recientemente"
 		}
+	},
+	"routineSchedule": {
+		"saveWhileOff": "Puedes guardar la programación aunque la rutina esté desactivada.",
+		"pauseToEdit": "Pausa esta rutina para guardar los cambios en la programación mientras la configuración esté incompleta."
+	},
+	"executiveEmail": {
+		"title": "Asistente ejecutivo de correo",
+		"description": "Revisa el correo de Outlook de las últimas 24 horas y comprueba los elementos enviados. Solo redacta respuestas con tu estilo para los mensajes que aún requieren tu atención.",
+		"enable": "Activar el asistente ejecutivo de correo",
+		"hint": "Los cambios se guardan automáticamente. Las respuestas quedan en Borradores de Outlook con el hilo original. No se envía nada.",
+		"unavailable": "Conecta tu bandeja de entrada y comprueba la disponibilidad del servicio antes de activar esta rutina.",
+		"report": "Último informe",
+		"empty": "Tu primer informe aparecerá aquí",
+		"scheduled": "Después de cada revisión verás qué mensajes requerían respuesta, qué borradores se guardaron y qué mensajes se omitieron.",
+		"disabled": "Elige un horario y activa el asistente para empezar a revisar tu bandeja de entrada.",
+		"running": "Revisando tu bandeja de entrada y preparando borradores de respuesta.",
+		"failed": "No se pudo completar la revisión de la bandeja de entrada"
+	},
+	"personaStatus": {
+		"activeOnly": "Personas activas {{active}}",
+		"limit_one": "Solo puedes tener una persona activa. Desactívala en su configuración antes de crear o reactivar otra.",
+		"storageUsed": "{{used}} utilizados",
+		"storageOf": "{{used}} de {{max}} utilizados",
+		"storageFull": "{{used}} de {{max}} utilizados. Elimina archivos para añadir más.",
+		"create": "Crear una persona",
+		"finish": "Terminar la configuración",
+		"active": "{{active}} de {{max}} activas",
+		"limit": "Puedes tener hasta {{max}} personas activas. Desactiva una en su configuración antes de crear o reactivar otra.",
+		"inactive": "Personas inactivas",
+		"reactivate": "Reactivar",
+		"reactivating": "Reactivando...",
+		"reactivated": "{{name}} vuelve a estar activa.",
+		"reactivateError": "No se ha podido reactivar esta persona.",
+		"deactivatePersona": "Desactivar persona",
+		"confirm": "¿Desactivar a {{name}}?",
+		"description": "Nadie podrá chatear con esta persona mientras esté inactiva. Se guardarán sus archivos, su perfil y su configuración de uso compartido. Puedes reactivarla desde la página Personas.",
+		"deactivate": "Desactivar",
+		"deactivating": "Desactivando...",
+		"deactivated": "Persona desactivada.",
+		"deactivateError": "No se ha podido desactivar esta persona."
+	},
+	"personaFiles": {
+		"confirm": "¿Eliminar el archivo de {{persona}}?",
+		"description": "Se eliminará la copia para todos los que usan esta persona. El archivo original seguirá en su ubicación actual.",
+		"deleting": "Eliminando…",
+		"deleted": "Has eliminado «{{name}}» de esta persona.",
+		"failed": "No se ha podido eliminar este archivo. Vuelve a intentarlo."
+	},
+	"personaTeams": {
+		"addTitle": "¿Añadir {{files}} a esta persona?",
+		"chooseTitle": "¿Elegir {{files}} para la nueva persona?",
+		"adding": "Añadiendo archivos",
+		"choosing": "Eligiendo archivos",
+		"added": "Has añadido {{files}} a esta persona.",
+		"chose": "Has elegido {{files}} para la nueva persona. La selección se añadirá cuando crees la persona.",
+		"failed": "No se ha podido guardar un total de {{files}}.",
+		"skipped": "Se ha evitado duplicar {{files}} en esta persona.",
+		"skippedChosen": "Se ha evitado duplicar {{files}} en tu selección.",
+		"add": "Añadir",
+		"choose": "Elegir",
+		"keepOpen": "Mantén esta página abierta hasta que termine la copia de los archivos.",
+		"copyingFrom": "Copiando archivos de «{{location}}». Mantén esta página abierta."
+	},
+	"personaSearch": {
+		"description": "Describe lo que debe saber esta persona. Busca en Outlook, los chats de Teams, OneDrive y los archivos de Teams, y elige qué resultados añadir.",
+		"signIn": "Inicia sesión en Microsoft 365 para buscar en las fuentes seleccionadas.",
+		"searching": "Buscando en {{source}}",
+		"messageFrom": "Mensaje de",
+		"lastChangedBy": "Última modificación por"
 	}
 }

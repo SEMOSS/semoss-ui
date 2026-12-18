@@ -1,10 +1,17 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+	cleanup,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it, vi } from "vitest";
-import type { FileItem } from "@semoss/shared";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { I18nBuilder, playgroundResources } from "@semoss/i18n";
+import type { TwinFile } from "./api/digital-twin";
 import { TwinDocumentLibrary } from "./twin-document-library";
 
-const documents: FileItem[] = [
+const documents: TwinFile[] = [
 	{
 		name: "Brief.pdf",
 		path: "/files/Legal/Brief.pdf",
@@ -18,11 +25,15 @@ const documents: FileItem[] = [
 	},
 ];
 
-function renderLibrary(files: FileItem[] = documents) {
+function renderLibrary(
+	files: TwinFile[] = documents,
+	onDelete?: (file: TwinFile) => Promise<void>,
+) {
 	const props = {
 		twin: { id: "twin-1", name: "Robin Twin" },
 		files,
 		onOpen: vi.fn(),
+		onDelete,
 		onPlaceChange: vi.fn(),
 		onRefresh: vi.fn(),
 	};
@@ -30,6 +41,9 @@ function renderLibrary(files: FileItem[] = documents) {
 	return { ...props, user: userEvent.setup() };
 }
 
+beforeAll(async () => {
+	await new I18nBuilder(playgroundResources, { lockToEnglish: true }).ready;
+});
 afterEach(cleanup);
 
 it("orders real files by the server's modification date and opens the selected copy by its full library path", async () => {
@@ -38,6 +52,7 @@ it("orders real files by the server's modification date and opens the selected c
 		"twin-document-library-row",
 	);
 	expect(rows).toHaveLength(3);
+	expect(screen.queryByRole("button", { name: /^More Actions/ })).toBeNull();
 	expect(rows[0]).toHaveAccessibleName(/^Brief\.pdf\s*Emails \/ Review/);
 	expect(rows[1]).toHaveAccessibleName(/^Brief\.pdf\s*Files \/ Legal/);
 	expect(rows[2]).toHaveAccessibleName(/^Notes\.md\s*Library root$/);
@@ -45,6 +60,47 @@ it("orders real files by the server's modification date and opens the selected c
 	rows[0].focus();
 	await user.keyboard("{Enter}");
 	expect(onOpen).toHaveBeenCalledExactlyOnceWith(documents[2]);
+});
+
+it("keeps deletion separate from preview and prevents resubmitting or dismissing a pending delete", async () => {
+	let finish: () => void;
+	const pending = new Promise<void>((resolve) => {
+		finish = resolve;
+	});
+	const onDelete = vi.fn(() => pending);
+	const { user, onOpen } = renderLibrary(documents, onDelete);
+	await user.click(
+		screen.getByRole("button", { name: "More Actions for Notes.md" }),
+	);
+	await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+	expect(onOpen).not.toHaveBeenCalled();
+	const dialog = screen.getByRole("dialog");
+	const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+	expect(cancel).toHaveFocus();
+	const confirm = within(dialog).getByRole("button", { name: "Delete" });
+	await user.dblClick(confirm);
+	await user.keyboard("{Escape}");
+	expect(dialog).toBeVisible();
+	expect(cancel).toBeDisabled();
+	expect(confirm).toBeDisabled();
+	expect(onDelete).toHaveBeenCalledExactlyOnceWith(documents[1]);
+	finish();
+	await waitFor(() => expect(dialog).not.toBeInTheDocument());
+});
+
+it("says how much each document holds, an empty one too, and nothing for one the server did not count", () => {
+	renderLibrary([
+		{ name: "Deck.pptx", path: "/files/Deck.pptx", size: 1572864 },
+		{ name: "Empty.txt", path: "/files/Empty.txt", size: 0 },
+		{ name: "Notes.md", path: "/Notes.md" },
+	]);
+	const row = (name: RegExp) => screen.getByRole("button", { name });
+	// with a space that does not break, so a narrow row keeps the number and its unit on one line
+	expect(row(/^Deck\.pptx/).textContent).toContain("1.5\u00A0MB");
+	expect(row(/^Empty\.txt/).textContent).toContain("0\u00A0B");
+	expect(row(/^Notes\.md/)).toHaveAccessibleName(
+		/^Notes\.md\s*Library root$/,
+	);
 });
 
 it("combines folder filters with filename or location searches and resets both when nothing matches", async () => {

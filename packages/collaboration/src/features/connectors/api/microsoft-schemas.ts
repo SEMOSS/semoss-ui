@@ -83,9 +83,12 @@ export type OutlookFolder = z.infer<typeof foldersSchema>["folders"][number];
 
 const chatSchema = z.object({
 	id: z.string().min(1),
+	chatType: optionalText,
 	displayName: optionalText,
 	topic: optionalText,
+	createdDateTime: optionalDate,
 	lastUpdatedDateTime: optionalDate,
+	isHidden: z.boolean().optional(),
 	webUrl: optionalText,
 	members: z
 		.array(
@@ -116,6 +119,14 @@ export const chatMessagesSchema = z.object({
 			createdDateTime: optionalDate,
 			bodyTruncated: z.boolean().optional(),
 			isDeleted: z.boolean().optional(),
+			attachments: z
+				.array(
+					z.object({
+						name: optionalText,
+						isFile: z.boolean().optional(),
+					}),
+				)
+				.optional(),
 		}),
 	),
 });

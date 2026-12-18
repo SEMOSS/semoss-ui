@@ -543,7 +543,13 @@ export const FunctionForm = ({
 
 						case "password":
 							return (
-								<Field>
+								<Field
+									className={
+										computeVisibility(val, watchedValues)
+											? ""
+											: "hidden"
+									}
+								>
 									<FieldLabel htmlFor={val.key}>
 										{val.label}
 										{val?.required && (
@@ -849,7 +855,7 @@ export const FunctionForm = ({
 											<div
 												// biome-ignore lint/suspicious/noArrayIndexKey: row order is stable
 												key={idx}
-												className="flex flex-col gap-2 rounded-md border border-input p-2 sm:flex-row sm:items-start"
+												className="border-input flex flex-col gap-2 rounded-md border p-2 sm:flex-row sm:items-start"
 											>
 												<Input
 													className="flex-1"
@@ -1115,7 +1121,7 @@ export const FunctionForm = ({
 							<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
 								<div className="flex flex-1 flex-col gap-1">
 									<H4
-										className="font-semibold text-base tracking-tight"
+										className="text-base font-semibold tracking-tight"
 										data-testid="function-importForm-category-title"
 									>
 										{category}

@@ -219,55 +219,78 @@ it("asks for a section before saving a persona that says nothing, and offers no 
 	expect(ran()).toEqual(["WorkGetTwinPersona();"]);
 });
 
-it("deletes the persona only after confirmation and resets the section reader", async () => {
+it("confirms deletion inside Usage and returns focus on Cancel or Escape", async () => {
 	const user = renderPage();
 	await openTab(user, "Usage");
-	const trigger = await screen.findByRole("button", {
-		name: "Delete Style",
-	});
+	const usage = within(screen.getByRole("tabpanel", { name: "Usage" }));
+	const trigger = usage.getByRole("button", { name: "Delete Style" });
 	await user.click(trigger);
-	const dialog = within(
-		screen.getByRole("dialog", { name: "Delete Your Style?" }),
+	expect(screen.queryByRole("dialog")).toBeNull();
+	const confirmation = within(
+		usage.getByRole("region", { name: "Delete Your Style?" }),
 	);
-	await user.click(dialog.getByRole("button", { name: "Cancel" }));
-	await vi.waitFor(() => expect(trigger).toHaveFocus());
+	const cancel = confirmation.getByRole("button", { name: "Cancel" });
+	expect(cancel).toHaveFocus();
+	await user.tab();
+	expect(confirmation.getByRole("button", { name: "Delete" })).toHaveFocus();
+	await user.keyboard("{Escape}");
+	expect(trigger).toHaveFocus();
+	expect(usage.queryByRole("button", { name: "Delete" })).toBeNull();
+	await user.click(trigger);
+	await user.click(usage.getByRole("button", { name: "Cancel" }));
+	expect(trigger).toHaveFocus();
 	expect(ran()).toEqual(["WorkGetTwinPersona();"]);
+});
 
-	answers.WorkDeleteTwinPersona = new Error("The database is down.");
-	await user.click(screen.getByRole("button", { name: "Delete Style" }));
-	await user.click(
-		within(screen.getByRole("dialog")).getByRole("button", {
-			name: "Delete",
-		}),
+it("keeps drafts until a confirmed deletion succeeds, with an inline retry after failure", async () => {
+	const user = renderPage();
+	await user.click(await screen.findByRole("button", { name: "Edit" }));
+	await user.type(
+		screen.getByRole("textbox", { name: "Voice" }),
+		" Ask first.",
 	);
-	// a delete that fails says why, in the dialog, and nothing is taken away
-	expect(
-		await within(screen.getByRole("dialog")).findByRole("alert"),
-	).toHaveTextContent("The database is down.");
-	await user.click(
-		within(screen.getByRole("dialog")).getByRole("button", {
-			name: "Cancel",
-		}),
-	);
-	await openTab(user, "Style");
-	expect(screen.getByText("Direct.")).toBeVisible();
-
-	answers.WorkDeleteTwinPersona = persona();
 	await openTab(user, "Usage");
 	await user.click(screen.getByRole("button", { name: "Delete Style" }));
-	await user.click(
-		within(screen.getByRole("dialog")).getByRole("button", {
-			name: "Delete",
-		}),
+	await openTab(user, "Style");
+	expect(screen.getByRole("textbox", { name: "Voice" })).toHaveValue(
+		"Direct. Ask first.",
 	);
-	await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	await openTab(user, "Usage");
+	expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+	answers.WorkDeleteTwinPersona = new Error("The database is down.");
+	await user.click(screen.getByRole("button", { name: "Delete Style" }));
+	const confirmation = within(
+		screen.getByRole("region", { name: "Delete Your Style?" }),
+	);
+	const remove = confirmation.getByRole("button", { name: "Delete" });
+	await user.click(remove);
+	expect(await confirmation.findByRole("alert")).toHaveTextContent(
+		"The database is down.",
+	);
+	expect(remove).toBeEnabled();
+
+	let finish = (): void => undefined;
+	answers.WorkDeleteTwinPersona = new Promise<void>((resolve) => {
+		finish = resolve;
+	}).then(() => persona());
+	await user.click(remove);
+	expect(confirmation.getByRole("button", { name: "Cancel" })).toBeDisabled();
+	expect(remove).toBeDisabled();
 	const personaTab = screen.getByRole("tab", { name: "Style" });
-	expect(personaTab).toHaveAttribute("aria-selected", "true");
+	expect(personaTab).toBeDisabled();
+	await user.click(await assistantSwitch());
+	expect(ran()).toEqual([
+		"WorkGetTwinPersona();",
+		"WorkDeleteTwinPersona();",
+		"WorkDeleteTwinPersona();",
+	]);
+	await act(async () => finish());
 	await vi.waitFor(() => expect(personaTab).toHaveFocus());
+	expect(personaTab).toHaveAttribute("aria-selected", "true");
 	expect(screen.queryByRole("button", { name: "Delete Style" })).toBeNull();
 	expect(screen.getByRole("button", { name: "Write section" })).toBeVisible();
+	expect(screen.queryByRole("textbox")).toBeNull();
 	expect(screen.queryByText("Direct.")).toBeNull();
-	expect(ran().at(-1)).toBe("WorkDeleteTwinPersona();");
 });
 
 it("says when the persona cannot be read, and reads it again when asked", async () => {
@@ -449,7 +472,7 @@ it("explains which features stop using the persona before deletion", async () =>
 		await screen.findByRole("button", { name: "Delete Style" }),
 	);
 	expect(
-		screen.getByRole("dialog", { name: "Delete Your Style?" }),
+		screen.getByRole("region", { name: "Delete Your Style?" }),
 	).toHaveAccessibleDescription(
 		"Every section of your style is deleted. Your Digital Twin stops using it, and the personas you share stop answering in your voice. This cannot be undone.",
 	);

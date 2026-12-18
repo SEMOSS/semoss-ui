@@ -36,6 +36,8 @@ export type MicrosoftItemRef =
 	// it belongs to no thread: the shapes a mailbox's whole listing hands over
 	| ({ kind: "email" } & MailListedThread)
 	| { kind: "chat"; chatId: string }
+	// A Teams channel file always lives in a specific drive.
+	| { kind: "teams-files"; itemId: string; driveId: string; name: string }
 	| {
 			kind: "file";
 			itemId: string;
@@ -125,22 +127,30 @@ export const saveMicrosoftItem = async (
 			getContent: () => teamsChatToMarkdown(chat, messages),
 		});
 	} else {
-		saved = await saveToInsight(insightId, "onedrive", {
+		const service =
+			item.kind === "teams-files" ? "teams-files" : "onedrive";
+		saved = await saveToInsight(insightId, service, {
 			kind: "download",
 			fileName: item.name,
 			buildPixel: (fileName) =>
-				MICROSOFT_PIXELS.oneDriveDownload({
-					driveId: item.driveId,
-					itemId: item.itemId,
-					fileName: fileName,
-				}),
+				item.kind === "teams-files"
+					? MICROSOFT_PIXELS.teamsDownloadFile({
+							driveId: item.driveId,
+							itemId: item.itemId,
+							fileName,
+						})
+					: MICROSOFT_PIXELS.oneDriveDownload({
+							driveId: item.driveId,
+							itemId: item.itemId,
+							fileName,
+						}),
 			readSavedPath: readMicrosoftSavedPath,
 		});
 	}
 	return {
 		...saved,
 		itemKey: microsoftItemKey(item),
-		...(item.kind === "file" && item.driveId && { driveId: item.driveId }),
+		...("driveId" in item && item.driveId && { driveId: item.driveId }),
 	};
 };
 

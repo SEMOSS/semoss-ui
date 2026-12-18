@@ -11,6 +11,8 @@
 		"selectPlaceholder": "Sélectionnez une base de connaissances"
 	},
 	"selector": {
+		"enableWebSearch": "Activer la recherche web",
+		"noOtherTools": "Aucun autre outil ajouté.",
 		"search": "Rechercher",
 		"createKnowledgeSource": "Créer une base de connaissances",
 		"viewDetails": "Voir les détails",

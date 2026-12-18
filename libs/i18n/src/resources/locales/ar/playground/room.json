@@ -1,4 +1,27 @@
 {
+	"responseShare": {
+		"selfRecipient": "{{name}} (أنت)",
+		"peopleGroup": "الأشخاص",
+		"recentChats": "محادثات Teams الأخيرة",
+		"matchingChats": "محادثات Teams المطابقة",
+		"searchDestinations": "البحث عن أشخاص أو محادثات",
+		"directoryLoading": "جارٍ البحث في دليل Microsoft 365…",
+		"directoryUnavailable": "دليل Microsoft 365 غير متاح.",
+		"searchEmpty": "لا يوجد مستلمون مطابقون.",
+		"messageYourself": "مراسلة نفسك",
+		"people": "جهات اتصال Microsoft 365",
+		"peopleSearch": "البحث بالاسم أو البريد الإلكتروني",
+		"peopleLoading": "جارٍ تحميل الأشخاص من Microsoft 365…",
+		"peopleUnavailable": "تعذّر تحميل الأشخاص من Microsoft 365.",
+		"peopleEmpty": "لا توجد نتائج مطابقة في نشاطك على Microsoft 365.",
+		"email": "البريد الإلكتروني",
+		"teams": "Teams",
+		"teamsTitle": "رسالة جديدة في Teams",
+		"to": "إلى",
+		"removeRecipient": "إزالة {{name}}",
+		"sent": "تم إرسال رسالة Teams.",
+		"sendError": "تعذّر تأكيد التسليم. تحقّق من Teams قبل إعادة الإرسال."
+	},
 	"welcome": "مرحباً، {{name}}",
 	"suggestions": {
 		"title": "اقتراحات لمتابعة المحادثة"

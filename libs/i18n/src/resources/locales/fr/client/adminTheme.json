@@ -1,0 +1,9 @@
+{
+	"collaboration": "Collaboration",
+	"digitalTwin": "Jumeau numérique",
+	"defaultMcpApps": "Applications MCP par défaut",
+	"description": "Choisissez les applications que le jumeau numérique peut utiliser dans les discussions privées. Chaque personne peut uniquement utiliser les applications auxquelles elle a déjà accès.",
+	"selectApps": "Sélectionner des applications MCP",
+	"unavailable": "Application indisponible",
+	"remove": "Retirer {{name}}"
+}

@@ -1,0 +1,14 @@
+/* ACUMEN-DEMO */
+@keyframes acumen-flow {
+	to {
+		stroke-dashoffset: -20;
+	}
+}
+.acumen-feed {
+	stroke-dasharray: 4 6;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.acumen-feed {
+		animation: acumen-flow 1.4s linear infinite;
+	}
+}
