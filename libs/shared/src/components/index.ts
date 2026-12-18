@@ -12,6 +12,10 @@ export {
 	type ChatToolCallRowProps,
 	type ChatToolCallStatus,
 } from "./chat/chat-tool-call-row";
+export {
+	ChatWaitingMessages,
+	type ChatWaitingMessagesProps,
+} from "./chat/chat-waiting-messages";
 export * from "./column-metadata-modal";
 export * from "./connector-brand-icon";
 export * from "./current-login-star";

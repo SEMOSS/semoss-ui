@@ -105,6 +105,7 @@ function renderForm(
 						{ id: "db-1", name: "Sales", type: "DATABASE" },
 					],
 					usePersona: persona?.isUsed !== false,
+					archetype: "none",
 				},
 			}}
 			skills={[

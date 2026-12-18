@@ -8,7 +8,7 @@ import {
 	Trash2,
 	Users,
 } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
 import {
@@ -16,13 +16,6 @@ import {
 	AlertDescription,
 	AlertTitle,
 	Button,
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-	DialogTrigger,
 	H2,
 	Label,
 	P,
@@ -80,7 +73,7 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 	const summary = parsePersonaPoints(persona?.sections.short ?? "");
 	const [tab, setTab] = useState("persona");
 	const personaTab = useRef<HTMLButtonElement>(null);
-	const focusPersonaAfterDelete = useRef(false);
+	const deleteButton = useRef<HTMLButtonElement>(null);
 	const [isSaving, setIsSaving] = useState(false);
 	// A confirmed deletion discards open section drafts.
 	const [deletes, setDeletes] = useState(0);
@@ -92,12 +85,25 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 	// where the switch was just put, until the server has answered
 	const [wanted, setWanted] = useState<boolean>();
 	const [assistantError, setAssistantError] = useState("");
+	const usageBusy = isSaving || isDeleting || wanted !== undefined;
 	const interview =
 		persona &&
 		interviewLink(
 			persona,
 			isFromTwins ? twinPersonaInterviewPath : personaInterviewPath,
 		);
+
+	// The confirmation adds a row below the last control on the page.
+	useEffect(() => {
+		if (!isDeleteOpen) return;
+		deleteButton.current?.focus();
+		deleteButton.current?.scrollIntoView?.({ block: "nearest" });
+	}, [isDeleteOpen]);
+
+	// The Style tab becomes focusable again after the delete request finishes.
+	useEffect(() => {
+		if (deletes > 0) personaTab.current?.focus();
+	}, [deletes]);
 
 	const handleSave = async (
 		sections: Partial<PersonaSections>,
@@ -113,6 +119,7 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 		}
 	};
 	const handleDelete = async (): Promise<void> => {
+		if (!isDeleteOpen || usageBusy) return;
 		setIsDeleting(true);
 		setDeleteError("");
 		try {
@@ -128,7 +135,6 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 			setIsDeleting(false);
 		}
 		setDeletes((count) => count + 1);
-		focusPersonaAfterDelete.current = true;
 		setIsDeleteOpen(false);
 		setTab("persona");
 		// the switch goes with the persona, and what was said of it with the switch
@@ -137,7 +143,8 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 	};
 	const handleAssistantChange = async (isEnabled: boolean): Promise<void> => {
 		// one at a time: the switch shows where it was put until that one is answered
-		if (wanted !== undefined || isSaving) return;
+		if (usageBusy) return;
+		setIsDeleteOpen(false);
 		setWanted(isEnabled);
 		setAssistantError("");
 		try {
@@ -177,7 +184,7 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 						</Link>
 					</Button>
 				)}
-				<MainTwinCard />
+				<MainTwinCard sections={persona?.sections} />
 				<header className="border-assistant/20 bg-assistant/5 flex min-w-0 overflow-hidden rounded-xl border">
 					<div className="flex min-w-0 flex-1 flex-col items-start gap-3 p-4 @md/persona:p-6 @3xl/persona:p-8">
 						<H2 className="flex items-center gap-2 text-xl font-semibold tracking-tight @lg/persona:text-2xl">
@@ -259,7 +266,10 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 				)}
 				<Tabs
 					value={tab}
-					onValueChange={setTab}
+					onValueChange={(value) => {
+						setTab(value);
+						setIsDeleteOpen(false);
+					}}
 					className="min-w-0 gap-5"
 				>
 					<TabsList
@@ -368,9 +378,7 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 												persona.assistant !== false
 											}
 											aria-describedby={`${assistantId}-about`}
-											aria-disabled={
-												wanted !== undefined || isSaving
-											}
+											aria-disabled={usageBusy}
 											className="mt-1 shrink-0"
 											onCheckedChange={(enabled) =>
 												void handleAssistantChange(
@@ -416,110 +424,96 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 								</div>
 								<section
 									aria-labelledby={deleteId}
+									aria-describedby={`${deleteId}-about`}
+									aria-busy={isDeleting}
 									className="flex flex-wrap items-center justify-between gap-3 border-t pt-5"
+									onKeyDown={(event) => {
+										if (
+											event.key === "Escape" &&
+											isDeleteOpen &&
+											!isDeleting
+										) {
+											event.stopPropagation();
+											setIsDeleteOpen(false);
+											deleteButton.current?.focus();
+										}
+									}}
 								>
-									<div className="min-w-0 flex-1 basis-60">
+									<div
+										className="min-w-0 flex-1 basis-60 space-y-1"
+										aria-live="polite"
+									>
 										<H2
 											id={deleteId}
 											className="text-base font-medium"
 										>
-											Delete Your Style
+											{isDeleteOpen
+												? "Delete Your Style?"
+												: "Delete Your Style"}
 										</H2>
-										<P className="text-muted-foreground text-sm">
-											Removes your style from your Digital
-											Twin and the personas you share.
+										<P
+											id={`${deleteId}-about`}
+											className="text-muted-foreground text-sm"
+										>
+											{isDeleteOpen
+												? "Every section of your style is deleted. Your Digital Twin stops using it, and the personas you share stop answering in your voice. This cannot be undone."
+												: "Removes your style from your Digital Twin and the personas you share."}
 										</P>
 									</div>
-									<Dialog
-										open={isDeleteOpen}
-										onOpenChange={(isOpen) => {
-											if (isDeleting) return;
-											setIsDeleteOpen(isOpen);
-											if (isOpen) setDeleteError("");
-										}}
+									{isDeleteOpen && deleteError && (
+										<Alert variant="destructive">
+											<AlertDescription>
+												{deleteError}
+											</AlertDescription>
+										</Alert>
+									)}
+									<div
+										className={
+											isDeleteOpen
+												? "flex w-full flex-wrap gap-2"
+												: undefined
+										}
 									>
-										<DialogTrigger asChild>
-											<Button
-												type="button"
-												variant="outline"
-												disabled={
-													isSaving ||
-													wanted !== undefined
-												}
-												className="text-destructive pointer-coarse:min-h-11"
-											>
-												<Trash2 aria-hidden="true" />
-												Delete Style
-											</Button>
-										</DialogTrigger>
-										<DialogContent
-											aria-busy={isDeleting}
-											showCloseButton={!isDeleting}
-											onCloseAutoFocus={(event) => {
-												// On success the trigger disappears with the deleted persona.
-												if (
-													focusPersonaAfterDelete.current
-												) {
-													event.preventDefault();
-													personaTab.current?.focus();
-													focusPersonaAfterDelete.current = false;
-												}
-											}}
-											onEscapeKeyDown={(event) => {
-												if (isDeleting)
-													event.preventDefault();
-											}}
-											onInteractOutside={(event) => {
-												if (isDeleting)
-													event.preventDefault();
+										<Button
+											ref={deleteButton}
+											type="button"
+											variant="outline"
+											disabled={usageBusy}
+											className="aria-[expanded=false]:text-destructive pointer-coarse:min-h-11"
+											aria-expanded={isDeleteOpen}
+											onClick={() => {
+												setIsDeleteOpen(
+													(open) => !open,
+												);
+												setDeleteError("");
 											}}
 										>
-											<DialogHeader>
-												<DialogTitle>
-													Delete Your Style?
-												</DialogTitle>
-												<DialogDescription>
-													Every section of your style
-													is deleted. Your Digital
-													Twin stops using it, and the
-													personas you share stop
-													answering in your voice.
-													This cannot be undone.
-												</DialogDescription>
-											</DialogHeader>
-											{deleteError && (
-												<Alert variant="destructive">
-													<AlertDescription>
-														{deleteError}
-													</AlertDescription>
-												</Alert>
+											{isDeleteOpen ? (
+												"Cancel"
+											) : (
+												<>
+													<Trash2 aria-hidden="true" />
+													Delete Style
+												</>
 											)}
-											<DialogFooter>
-												<Button
-													type="button"
-													variant="outline"
-													disabled={isDeleting}
-													onClick={() =>
-														setIsDeleteOpen(false)
-													}
-												>
-													Cancel
-												</Button>
-												<Button
-													type="button"
-													variant="destructive"
-													disabled={isDeleting}
-													onClick={() =>
-														void handleDelete()
-													}
-												>
-													{isDeleting
-														? "Deleting…"
-														: "Delete"}
-												</Button>
-											</DialogFooter>
-										</DialogContent>
-									</Dialog>
+										</Button>
+										{isDeleteOpen && (
+											<Button
+												type="button"
+												variant="destructive"
+												disabled={usageBusy}
+												aria-describedby={`${deleteId}-about`}
+												className="pointer-coarse:min-h-11"
+												onClick={() =>
+													void handleDelete()
+												}
+											>
+												{isDeleting
+													? "Deleting…"
+													: "Delete"}
+											</Button>
+										)}
+									</div>
 								</section>
 							</>
 						) : (

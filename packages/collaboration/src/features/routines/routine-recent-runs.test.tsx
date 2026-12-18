@@ -2,11 +2,23 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
+import { I18nBuilder, playgroundResources } from "@semoss/i18n";
 import { ROOM_HISTORY_CHANGED } from "@/features/rooms/api/list-rooms";
 import { ROUTINE_RUNS_CHANGED } from "./api/list-recent-routine-runs";
-import { RoutineAgentAvatar } from "./routine-agent-avatar";
 import { RoutineRecentRuns } from "./routine-recent-runs";
+
+beforeAll(async () => {
+	await new I18nBuilder(playgroundResources, { lockToEnglish: true }).ready;
+});
 
 // one actions object, so the reader's effect does not rerun on every render
 const insight = vi.hoisted(() => ({ actions: { run: vi.fn() } }));
@@ -44,9 +56,9 @@ const routines = [
 		],
 	},
 	{
-		routineId: "weekly-meeting-agendas",
+		routineId: "executive-email-assistant",
 		name: null,
-		runs: [{ runId: "agendas-1", status: "running", startedAt: ago(2) }],
+		runs: [{ runId: "executive-1", status: "running", startedAt: ago(2) }],
 	},
 ];
 
@@ -101,28 +113,25 @@ describe("RoutineRecentRuns", () => {
 		expect(older).toHaveTextContent("Failed");
 	});
 
-	it("draws each routine with the same robot as its own card", async () => {
+	it("shows the task icon for both custom and system routines", async () => {
 		renderRuns();
 		const list = await screen.findByRole("list", {
 			name: "Recent routines",
 		});
-		const tile = (root: Element | null) =>
-			root?.querySelector("svg rect")?.getAttribute("class");
-		const card = render(<RoutineAgentAvatar routineId="custom-1" />);
-		expect(
-			tile(
-				within(list).getByRole("link", {
-					name: "Vendor invoice check",
-				}),
-			),
-		).toBe(tile(card.container));
-		expect(
-			tile(
-				within(list).getByRole("link", {
-					name: "Inbox daily brief agent",
-				}),
-			),
-		).toBe("fill-chart-1");
+		const icon = (name: string) =>
+			within(list).getByRole("link", { name }).querySelector("svg");
+		expect(icon("Vendor invoice check")).toHaveAttribute(
+			"data-routine-icon",
+			"receipt",
+		);
+		expect(icon("Inbox daily brief agent")).toHaveAttribute(
+			"data-routine-icon",
+			"envelope",
+		);
+		expect(icon("Executive Email Assistant")).toHaveAttribute(
+			"data-routine-icon",
+			"draft",
+		);
 	});
 
 	it("opens a finished run's chat and lists the new room in Chats", async () => {
@@ -173,9 +182,12 @@ describe("RoutineRecentRuns", () => {
 		).toHaveAttribute("href", "/thread/room%3Avendor-room");
 		expect(
 			screen.getByRole("link", {
-				name: /^Open Weekly meeting agendas agent, running since /,
+				name: /^Open Executive Email Assistant, running since /,
 			}),
-		).toHaveAttribute("href", "/routines?routine=weekly-meeting-agendas");
+		).toHaveAttribute(
+			"href",
+			"/routines?routine=executive-email-assistant",
+		);
 		expect(
 			screen.getByRole("link", {
 				name: /^Open Inbox daily brief agent, failed /,
@@ -191,7 +203,7 @@ describe("RoutineRecentRuns", () => {
 		).toHaveLength(3);
 		for (const name of [
 			"Vendor invoice check",
-			"Weekly meeting agendas agent",
+			"Executive Email Assistant",
 		])
 			expect(
 				screen.queryByRole("button", {

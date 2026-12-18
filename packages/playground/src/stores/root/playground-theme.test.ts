@@ -49,3 +49,15 @@ test("a server theme fills only what it sets", () => {
 	expect(theme.images.error).toBe("");
 	expect(theme.sidebar.expandedByDefault).toBe(true);
 });
+
+test("a server theme's connector groups lay over the defaults", () => {
+	expect(withPlaygroundDefaults(null).connectors?.providerGroups).toEqual({});
+	const theme = withPlaygroundDefaults({
+		playground: {
+			connectors: { providerGroups: { MICROSOFT: ["M365-Pilot"] } },
+		},
+	});
+	expect(theme.connectors?.providerGroups).toEqual({
+		MICROSOFT: ["M365-Pilot"],
+	});
+});

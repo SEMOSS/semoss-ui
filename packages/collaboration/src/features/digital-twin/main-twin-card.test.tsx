@@ -137,12 +137,16 @@ it("opens the name and picture, shows what was saved at once, and takes the focu
 	const user = userEvent.setup();
 	const edit = within(card).getByRole("button", { name: "Name and Picture" });
 	await user.click(edit);
-	const dialog = screen.getByRole("dialog", { name: "Name and Picture" });
-	const name = within(dialog).getByRole("textbox", { name: "Name" });
+	const panel = within(card).getByRole("region", {
+		name: "Name and Picture",
+	});
+	expect(screen.queryByRole("dialog")).toBeNull();
+	expect(within(panel).getByRole("heading")).toHaveFocus();
+	const name = within(panel).getByRole("textbox", { name: "Name" });
 	await user.clear(name);
 	await user.type(name, "Rob");
-	await user.click(within(dialog).getByRole("button", { name: "Save" }));
-	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	await user.click(within(panel).getByRole("button", { name: "Save" }));
+	await waitFor(() => expect(panel).not.toBeInTheDocument());
 	expect(within(card).getByText("Rob")).toBeVisible();
 	expect(within(card).getByRole("link", { name: "Chat: Rob" })).toBeVisible();
 	expect(card.querySelector("img")).toHaveAttribute(

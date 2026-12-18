@@ -1,0 +1,9 @@
+{
+	"collaboration": "コラボレーション",
+	"digitalTwin": "デジタルツイン",
+	"defaultMcpApps": "デフォルトの MCP アプリ",
+	"description": "デジタルツインがプライベートチャットで使用するアプリを選択します。各ユーザーが使用できるのは、すでにアクセス権を持つアプリだけです。",
+	"selectApps": "MCP アプリを選択",
+	"unavailable": "利用できないアプリ",
+	"remove": "{{name}} を削除"
+}

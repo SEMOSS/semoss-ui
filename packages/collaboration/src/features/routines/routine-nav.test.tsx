@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Inbox, Receipt, Repeat } from "lucide-react";
+import { Inbox, MailPlus, Repeat } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RoutineNav } from "./routine-nav";
 
@@ -21,9 +21,9 @@ describe("RoutineNav", () => {
 						lastStatus: "completed",
 					},
 					{
-						id: "expense",
-						name: "Expense review",
-						icon: Receipt,
+						id: "assistant",
+						name: "Executive Email Assistant",
+						icon: MailPlus,
 						enabled: false,
 						lastStatus: "failed",
 					},
@@ -38,9 +38,11 @@ describe("RoutineNav", () => {
 		expect(inbox).toHaveAttribute("aria-current", "true");
 		// a completed run is left to the detail
 		expect(inbox).toHaveAccessibleDescription("On");
-		const expense = screen.getByRole("button", { name: "Expense review" });
-		expect(expense).not.toHaveAttribute("aria-current");
-		expect(expense).toHaveAccessibleDescription(
+		const assistant = screen.getByRole("button", {
+			name: "Executive Email Assistant",
+		});
+		expect(assistant).not.toHaveAttribute("aria-current");
+		expect(assistant).toHaveAccessibleDescription(
 			/^Off\s*·\s*Last run failed$/,
 		);
 		// not loaded yet, so there is no state to describe
@@ -48,7 +50,7 @@ describe("RoutineNav", () => {
 			screen.getByRole("button", { name: "Client asks digest" }),
 		).toHaveAccessibleDescription("");
 
-		await userEvent.setup().click(expense);
-		expect(onSelect).toHaveBeenCalledWith("expense");
+		await userEvent.setup().click(assistant);
+		expect(onSelect).toHaveBeenCalledWith("assistant");
 	});
 });

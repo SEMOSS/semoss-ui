@@ -20,10 +20,7 @@ export const mcpConfigSchema = z.object({
 	type: z.enum(MCP_TYPES),
 });
 
-/**
- * `GetWorkspace` builds each entry from an engine or project lookup, so `name`
- * is null when the alias cannot be resolved.
- */
+/** Bundled toolboxes can share the same catalog alias, such as "platform". */
 const mcpEntrySchema = z.object({
 	id: z.string(),
 	name: z.string().nullish(),
@@ -129,8 +126,10 @@ export function toWorkspaceAgent(payload: WorkspacePayload): WorkspaceAgent {
 			.filter((entry) => isMcpType(entry.type.toUpperCase()))
 			.map((entry) => ({
 				id: entry.id,
-				// `name` is the shared catalog name (e.g. "platform"); render `display_name`
-				name: entry.display_name?.trim() || entry.name || entry.id,
+				name:
+					entry.display_name?.trim() ||
+					entry.name?.trim() ||
+					entry.id,
 				type: entry.type.toUpperCase() as AgentConfiguration["mcp"][number]["type"],
 			})),
 		skills: (payload.skills ?? []).map((entry) => ({

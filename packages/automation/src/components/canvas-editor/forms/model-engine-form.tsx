@@ -36,6 +36,7 @@ export function ModelEngineForm({
 				value={config.engineId}
 				engineTypes={["MODEL"]}
 				excludedEngineSubtypes={["TYPESAFE"]}
+				excludedCapabilities={["RERANKING"]}
 				required
 				disabled={readOnly}
 				onChange={(e) =>

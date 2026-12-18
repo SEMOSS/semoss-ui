@@ -239,4 +239,49 @@ describe("ConnectorsStore", () => {
 		expect(connectors.unofferedProviders).toEqual(["GOOGLE"]);
 		expect(connectors.availableSources).toEqual([]);
 	});
+
+	test("keeps an account the theme hides out of everything, notices included", async () => {
+		await connectors.applyUserConnectorTools(
+			await writeUserConnectorTools(["outlook", "onedrive", "gmail"]),
+		);
+		connectors.setSessionLogins({
+			logins: { SAML: "Ada", GOOGLE: "Ada" },
+			connectorAccess: {
+				MICROSOFT: { outlook: false, onedrive: true },
+			},
+			availableProviders: [
+				{ provider: "ms", isOauth: true },
+				{ provider: "google", isOauth: true },
+			],
+			hiddenProviders: ["MICROSOFT"],
+		});
+
+		expect(connectors.isProviderOffered("MICROSOFT")).toBe(false);
+		expect(connectors.isProviderOffered("GOOGLE")).toBe(true);
+		expect(
+			connectors.availableSources.some(
+				(source) => source.provider === "MICROSOFT",
+			),
+		).toBe(false);
+		expect(connectors.missingSignIns).toEqual([]);
+		expect(connectors.unofferedProviders).toEqual([]);
+		expect(connectors.uncoveredConnectors).toEqual([]);
+
+		// an answer that does not say keeps the hidden accounts
+		connectors.setSessionLogins({
+			logins: { SAML: "Ada" },
+			connectorAccess: null,
+			availableProviders: undefined,
+		});
+		expect(connectors.hiddenProviders).toEqual(["MICROSOFT"]);
+
+		connectors.setSessionLogins({
+			logins: { SAML: "Ada" },
+			connectorAccess: null,
+			availableProviders: undefined,
+			hiddenProviders: [],
+		});
+		expect(connectors.isProviderOffered("MICROSOFT")).toBe(true);
+		expect(connectors.missingSignIns).toEqual(["MICROSOFT", "GOOGLE"]);
+	});
 });

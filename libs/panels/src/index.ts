@@ -22,6 +22,7 @@ export {
 	useFilePanel,
 } from "./hooks/use-file-panel";
 export { useFilesChanged } from "./hooks/use-files-changed";
+export { useWorkbenchFilePanels } from "./hooks/use-workbench-file-panels";
 export { createAccessStore } from "./stores/access.store";
 export {
 	createPermissionCache,
