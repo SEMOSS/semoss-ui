@@ -1,5 +1,5 @@
-import createDOMPurify, { type Config, type DOMPurify } from "dompurify";
 import { uncommentHtmlStyles } from "@semoss/utility/browser";
+import { type SanitizeHtmlConfig, sanitizeHtml } from "@semoss/utility/html";
 import type { MailDisplayBody, MailInlineImage } from "./mail.types";
 
 /** Elements an email body never keeps: active content, forms, and other documents. */
@@ -31,7 +31,7 @@ const FORBIDDEN_TAGS = [
 const FORBIDDEN_ATTRIBUTES = ["srcset", "ping", "action", "formaction"];
 
 /** How every email body is sanitized, on the way in and on the way out. */
-const SANITIZE_CONFIG: Config = {
+const SANITIZE_CONFIG: SanitizeHtmlConfig = {
 	WHOLE_DOCUMENT: true,
 	ADD_TAGS: ["style", "attachment"],
 	FORBID_TAGS: FORBIDDEN_TAGS,
@@ -40,23 +40,6 @@ const SANITIZE_CONFIG: Config = {
 
 /** A CSS `url()`, its address with or without the quotes around it. */
 const CSS_URL = /url\(\s*(["']?)(.*?)\1\s*\)/gi;
-
-/**
- * The sanitizer mail uses, made for mail alone, so the hooks other code adds
- * to the shared one, as diagram rendering does, never change what an email
- * keeps.
- */
-let mailPurifier: DOMPurify | undefined;
-
-/**
- * The sanitizer mail uses, made the first time an email is read.
- *
- * @return The sanitizer.
- */
-const getMailPurifier = (): DOMPurify => {
-	mailPurifier ??= createDOMPurify(window);
-	return mailPurifier;
-};
 
 /** What a document shows when its policy cannot be put first: nothing. */
 const UNSHOWN_DOCUMENT: MailHtmlDocument = {
@@ -196,7 +179,7 @@ const readContentId = (src: string): string | undefined => {
  */
 const parseMailHtml = (html: string): Document => {
 	const doc = new DOMParser().parseFromString(
-		getMailPurifier().sanitize(uncommentHtmlStyles(html), SANITIZE_CONFIG),
+		sanitizeHtml(uncommentHtmlStyles(html), SANITIZE_CONFIG),
 		"text/html",
 	);
 	for (const element of doc.querySelectorAll("[background]")) {
@@ -438,7 +421,7 @@ export const buildMailHtmlDocument = (
 	doc.body.style.setProperty("min-height", "0", "important");
 	doc.body.style.setProperty("overflow", "visible", "important");
 
-	const clean = getMailPurifier().sanitize(doc.documentElement.outerHTML, {
+	const clean = sanitizeHtml(doc.documentElement.outerHTML, {
 		...SANITIZE_CONFIG,
 		ADD_ATTR: ["target", "rel", "referrerpolicy"],
 	});

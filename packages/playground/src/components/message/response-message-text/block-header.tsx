@@ -17,7 +17,7 @@ export const BlockHeader = ({
 	children,
 }: BlockHeaderProps) => {
 	return (
-		<div className="border-border border-b px-3 py-2 text-muted-foreground text-xs">
+		<div className="border-border text-muted-foreground border-b px-3 py-2 text-xs">
 			<div className="flex items-center justify-between gap-2">
 				<div className="flex items-center gap-1">
 					<button
@@ -27,7 +27,7 @@ export const BlockHeader = ({
 								? `Expand ${label}`
 								: `Collapse ${label}`
 						}
-						className="inline-flex size-5 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground"
+						className="text-muted-foreground hover:text-foreground inline-flex size-5 items-center justify-center rounded-sm transition-colors"
 						disabled={collapseDisabled}
 						onClick={onToggleCollapse}
 					>

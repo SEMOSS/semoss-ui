@@ -1,5 +1,5 @@
 import type { MCPToolResponse } from "@semoss/sdk";
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import type { ConversationTool } from "@/features/messages/types/message";
 
 const responseSchema = z.object({

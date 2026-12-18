@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 
 const connectionSchema = z.object({
@@ -39,6 +39,7 @@ const connectionSchema = z.object({
 		})
 		.nullish(),
 });
+/** One connected account (a mail or file provider) and its sync state. */
 export type Connection = z.infer<typeof connectionSchema>;
 
 /** Sign-in, linked mailbox, background access and per-source status; never tokens. */

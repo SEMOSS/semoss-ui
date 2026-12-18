@@ -15,6 +15,7 @@ import {
 	it,
 	vi,
 } from "vitest";
+import { toast } from "@semoss/ui/toast";
 import { FUNCTION_CONNECTIONS } from "./function-import.constants";
 import { FunctionForm } from "./function-import-form";
 
@@ -30,8 +31,16 @@ vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 		upload: vi.fn(),
 		insightId: "",
 	}),
+	useSessionPixel: (pixel: string) => ({
+		status: pixel ? "SUCCESS" : "INITIAL",
+		data: { exists: pixel.includes('"Taken"') },
+	}),
 }));
 vi.mock("@/hooks/useNavigate", () => ({ useNavigate: () => navigate }));
+vi.mock("@semoss/ui/toast", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/ui/toast")>()),
+	toast: { add: vi.fn() },
+}));
 
 const scrollIntoView = HTMLElement.prototype.scrollIntoView;
 const hasPointerCapture = HTMLElement.prototype.hasPointerCapture;
@@ -154,6 +163,44 @@ const submit = async (): Promise<Record<string, unknown>> => {
 };
 
 describe("OAuth REST function form", () => {
+	it("submits despite a taken-name warning and surfaces a backend rejection", async () => {
+		const rejection = "The backend rejected the duplicate name";
+		runPixel.mockResolvedValueOnce({
+			errors: [],
+			pixelReturn: [{ operationType: ["ERROR"], output: rejection }],
+		});
+		renderOauthRestForm();
+		fillRequired();
+		const connect = screen.getByTestId("function-form-submit");
+		await waitFor(() => expect(connect).toBeEnabled());
+
+		fill("CATALOG_NAME", "Taken");
+		expect(
+			await screen.findByText(
+				/resourceName\.taken|Name is already taken/,
+			),
+		).toBeVisible();
+		expect(connect).toBeEnabled();
+		fireEvent.click(connect);
+		await waitFor(() =>
+			expect(toast.add).toHaveBeenCalledWith({
+				type: "error",
+				title: rejection,
+			}),
+		);
+		expect(runPixel).toHaveBeenCalledWith(
+			expect.stringContaining(
+				'CreateFunctionEngine(catalogName=["Taken"]',
+			),
+		);
+		expect(navigate).not.toHaveBeenCalled();
+
+		fill("CATALOG_NAME", "Other");
+		expect(
+			screen.queryByText(/resourceName\.taken|Name is already taken/),
+		).not.toBeInTheDocument();
+	});
+
 	it("signs in as the application unless told otherwise", async () => {
 		renderOauthRestForm();
 		fillRequired();

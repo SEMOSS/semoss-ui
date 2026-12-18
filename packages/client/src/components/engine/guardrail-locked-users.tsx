@@ -2,19 +2,18 @@ import { LockOpen } from "lucide-react";
 import { useState } from "react";
 import { usePixel, useSessionInsight } from "@semoss/sdk/react";
 import { PersonIdentity } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Card,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-	Muted,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/card";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { Muted } from "@semoss/ui/typography";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
@@ -81,12 +80,16 @@ export const GuardrailLockedUsers = ({
 						String(result?.output || "Unable to unlock the user."),
 				);
 			}
-			toast.success(
-				`${lock.name ?? lock.userId} can use this engine again`,
-			);
+			toast.add({
+				type: "success",
+				title: `${lock.name ?? lock.userId} can use this engine again`,
+			});
 			locks.refresh();
 		} catch (error: unknown) {
-			toast.error(getErrorMessage(error, "Unable to unlock the user."));
+			toast.add({
+				type: "error",
+				title: getErrorMessage(error, "Unable to unlock the user."),
+			});
 		} finally {
 			setUnlockingKey(null);
 		}

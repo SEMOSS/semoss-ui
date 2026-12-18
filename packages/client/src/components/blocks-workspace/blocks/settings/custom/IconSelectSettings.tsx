@@ -16,7 +16,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { iconMap } from "../../constants";
 import { BaseSettingSection } from "../BaseSettingSection";
@@ -115,6 +115,10 @@ export const IconSelectSettings = observer(
 		return (
 			<BaseSettingSection label={label}>
 				<Select
+					items={options.map((o) => ({
+						value: o.value,
+						label: o.display,
+					}))}
 					value={value}
 					onValueChange={(val) => {
 						onChange(val);

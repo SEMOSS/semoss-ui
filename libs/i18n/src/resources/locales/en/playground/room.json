@@ -53,7 +53,8 @@
 		"inheritedSelection": "Inherited selections cannot be removed from this room.",
 		"removeSelection": "Remove {{name}}",
 		"agentLoadError": "Could not load the agent. Try again or select another agent.",
-		"toolsTitle": "Tools"
+		"toolsTitle": "Tools",
+		"toolsDescription": "Built-in tools, connectors, and toolboxes this room can call."
 	},
 	"form": {
 		"modelLabel": "Model",
@@ -124,7 +125,7 @@
 		"copyFailed": "Failed to copy to clipboard"
 	},
 	"menuToolbox": {
-		"addToolbox": "Add Tools"
+		"addToolbox": "Add Toolbox"
 	},
 	"menuKnowledge": {
 		"addKnowledge": "Add Knowledge"
@@ -164,7 +165,6 @@
 		"chat": "Chat",
 		"workspace": "Workspace",
 		"toolsLocked": "Tools cannot be changed while a response is running.",
-		"toolsHint": "Selections apply to your next message.",
 		"moreActions": "More actions",
 		"prompts": "Prompts",
 		"removeFile": "Remove {{name}}",

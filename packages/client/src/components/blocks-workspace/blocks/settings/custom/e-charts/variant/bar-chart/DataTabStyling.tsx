@@ -11,7 +11,7 @@ import {
 	useBlocksPixel,
 	useFrameHeaders,
 } from "@semoss/renderer";
-import { Switch } from "@semoss/ui/next";
+import { Switch } from "@semoss/ui/switch";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { VisualMap } from "../../VisualMap";
 import { VisualMapConstant } from "../../VisualMapConstant";
@@ -303,7 +303,7 @@ export const DataTabStyling = observer(
 
 		return (
 			<div className="mt-px h-full w-full">
-				<span className="relative pl-4 text-muted-foreground text-sm">
+				<span className="text-muted-foreground relative pl-4 text-sm">
 					Selected Frame
 				</span>
 				<div className="mt-1 flex w-full justify-center p-2">
@@ -326,7 +326,7 @@ export const DataTabStyling = observer(
 						))}
 					</select>
 				</div>
-				<span className="relative pl-4 text-muted-foreground text-sm">
+				<span className="text-muted-foreground relative pl-4 text-sm">
 					Selected Visual
 				</span>
 				<button
@@ -357,7 +357,7 @@ export const DataTabStyling = observer(
 							aria-label="Close visual selector"
 							onClick={handleCloseVisual}
 						/>
-						<div className="relative z-10 rounded border bg-background shadow-lg">
+						<div className="bg-background relative z-10 rounded border shadow-lg">
 							<VisualMap
 								selectedItem={handleSelectedItem}
 								handleClose={handleCloseVisual}
@@ -372,17 +372,17 @@ export const DataTabStyling = observer(
 							<span className="relative pl-4 text-sm">
 								Select {item.name}
 							</span>
-							<Info className="mt-1 ml-2 h-4 w-4 cursor-pointer text-muted-foreground" />
+							<Info className="text-muted-foreground mt-1 ml-2 h-4 w-4 cursor-pointer" />
 						</div>
 						<Droppable droppableId={`data-tab-drop-area-${index}`}>
 							{(provided) => (
 								<div
 									ref={provided.innerRef}
 									{...provided.droppableProps}
-									className="mt-2 ml-3 flex min-h-[50px] w-[95%] items-center justify-center rounded-[10px] border border-border border-dashed p-2"
+									className="border-border mt-2 ml-3 flex min-h-[50px] w-[95%] items-center justify-center rounded-[10px] border border-dashed p-2"
 								>
 									<span
-										className="text-left text-muted-foreground text-sm"
+										className="text-muted-foreground text-left text-sm"
 										style={{
 											paddingRight: !item.multiLabel
 												? "28%"
@@ -395,7 +395,7 @@ export const DataTabStyling = observer(
 									</span>
 									{item.multiLabel && (
 										<Plus
-											className="ml-2 h-4 w-4 cursor-pointer text-muted-foreground"
+											className="text-muted-foreground ml-2 h-4 w-4 cursor-pointer"
 											onClick={() => {
 												isAdd(
 													!isAddIcon,
@@ -431,7 +431,7 @@ export const DataTabStyling = observer(
 									<div
 										key={`${key}-${column}`}
 										id={refId}
-										className="mx-3 mt-2 flex items-center justify-between rounded-[34px] bg-muted px-4 py-2 text-sm"
+										className="bg-muted mx-3 mt-2 flex items-center justify-between rounded-[34px] px-4 py-2 text-sm"
 									>
 										<span>
 											{displayColumnName.length > 20 ? (
@@ -448,7 +448,7 @@ export const DataTabStyling = observer(
 										<div className="flex items-center gap-1">
 											{item.aggregate && (
 												<ChevronDown
-													className="h-4 w-4 cursor-pointer text-muted-foreground"
+													className="text-muted-foreground h-4 w-4 cursor-pointer"
 													onClick={() => {
 														setAggregateMenuAnchorEl(
 															document.getElementById(
@@ -464,7 +464,7 @@ export const DataTabStyling = observer(
 												/>
 											)}
 											<X
-												className="h-4 w-4 cursor-pointer text-muted-foreground"
+												className="text-muted-foreground h-4 w-4 cursor-pointer"
 												onClick={() => {
 													setSelectedColumns(
 														(prevColumns) => {
@@ -527,7 +527,7 @@ export const DataTabStyling = observer(
 							setCheckedInstruction(checked)
 						}
 					/>
-					<span className="relative mt-1 text-muted-foreground text-sm">
+					<span className="text-muted-foreground relative mt-1 text-sm">
 						Show All Instruction
 					</span>
 				</div>
@@ -538,7 +538,7 @@ export const DataTabStyling = observer(
 							setCheckedVisual(checked)
 						}
 					/>
-					<span className="relative mt-1 text-muted-foreground text-sm">
+					<span className="text-muted-foreground relative mt-1 text-sm">
 						Auto Visualize
 					</span>
 				</div>
@@ -563,7 +563,7 @@ export const DataTabStyling = observer(
 								setAggregateMenuAnchorEl(null);
 							}}
 						/>
-						<div className="relative z-10 rounded border bg-background p-2 shadow-lg">
+						<div className="bg-background relative z-10 rounded border p-2 shadow-lg">
 							<input
 								className="mb-1 w-full border-b px-2 py-1 text-sm"
 								placeholder="Search"
@@ -586,7 +586,7 @@ export const DataTabStyling = observer(
 									// biome-ignore lint/a11y/useButtonType: handled by caller
 									<button
 										key={key}
-										className="w-full px-2 py-1 text-left text-sm hover:bg-muted"
+										className="hover:bg-muted w-full px-2 py-1 text-left text-sm"
 										onClick={() => {
 											let k = key;
 											if (k === "Maximum") k = "Max";

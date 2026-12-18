@@ -99,6 +99,19 @@ describe("TeamFormDialog", () => {
 		expect(onClose).not.toHaveBeenCalled();
 	});
 
+	it("names where the members come from once it is picked", () => {
+		renderForm(null);
+		expect(
+			screen.getByRole("combobox", { name: "Members Come From" }),
+		).toHaveTextContent("Custom (defined in this platform)");
+		cleanup();
+
+		renderForm({ ...SALES, type: "MICROSOFT" });
+		expect(
+			screen.getByRole("combobox", { name: "Members Come From" }),
+		).toHaveTextContent("Microsoft");
+	});
+
 	it("creates a custom team", async () => {
 		const onClose = renderForm(null);
 

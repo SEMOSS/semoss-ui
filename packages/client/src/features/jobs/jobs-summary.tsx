@@ -15,14 +15,14 @@ import type {
 	SchedulerStatsWindow,
 } from "@semoss/sdk";
 import {
-	cn,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Skeleton,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { cn } from "@semoss/ui/utils";
 import {
 	isJobRunWindow,
 	JOB_RUN_WINDOW_LABELS,
@@ -358,6 +358,7 @@ export const JobsSummary = ({
 						"Runs",
 						<Select
 							value={statsWindow}
+							items={JOB_RUN_WINDOW_LABELS}
 							onValueChange={(value) => {
 								if (isJobRunWindow(value)) {
 									onStatsWindowChange(value);

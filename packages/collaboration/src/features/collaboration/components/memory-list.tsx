@@ -1,18 +1,17 @@
 import { useId, useState } from "react";
 import { Link } from "react-router";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Label } from "@semoss/ui/label";
 import {
-	Badge,
-	Button,
-	Label,
-	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Small,
-	Textarea,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Textarea } from "@semoss/ui/textarea";
+import { P, Small } from "@semoss/ui/typography";
 import { threadPath, topicPath } from "@/lib/workspace-paths";
 import { dateLabel } from "../date-label";
 import type { Memory, MemoryRef } from "../state/collaboration.types";
@@ -69,7 +68,7 @@ export function MemoryRow({
 	].filter(Boolean);
 	return (
 		<article
-			className="space-y-2 border-border border-b py-3 last:border-0"
+			className="border-border space-y-2 border-b py-3 last:border-0"
 			aria-label={`Memory: ${memory.text}`}
 		>
 			{isEditing ? (
@@ -78,31 +77,31 @@ export function MemoryRow({
 					onDone={() => setIsEditing(false)}
 				/>
 			) : (
-				<P className="break-words text-sm leading-6">{memory.text}</P>
+				<P className="text-sm leading-6 break-words">{memory.text}</P>
 			)}
 			{replaced && (
-				<Small className="block break-words font-normal text-muted-foreground text-xs leading-5">
+				<Small className="text-muted-foreground block text-xs leading-5 font-normal break-words">
 					Replaces: {replaced.text}
 				</Small>
 			)}
 			<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
 				{memory.kind === "preference" && (
-					<Badge variant="secondary" className="font-normal text-xs">
+					<Badge variant="secondary" className="text-xs font-normal">
 						Preference
 					</Badge>
 				)}
 				{isSuggestion && (
-					<Badge variant="outline" className="font-normal text-xs">
+					<Badge variant="outline" className="text-xs font-normal">
 						Not used until you keep it
 					</Badge>
 				)}
 				{isLearned && (
-					<Badge variant="outline" className="font-normal text-xs">
+					<Badge variant="outline" className="text-xs font-normal">
 						Learned, not confirmed
 					</Badge>
 				)}
 				{memory.pinned && (
-					<Badge variant="secondary" className="font-normal text-xs">
+					<Badge variant="secondary" className="text-xs font-normal">
 						Pinned
 					</Badge>
 				)}
@@ -115,20 +114,20 @@ export function MemoryRow({
 							<Link
 								key={`${ref.type}:${ref.id}`}
 								to={path}
-								className="text-xs underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+								className="focus-visible:outline-ring text-xs underline-offset-4 hover:underline focus-visible:outline-2"
 							>
 								{label}
 							</Link>
 						) : (
 							<Small
 								key={`${ref.type}:${ref.id}`}
-								className="font-normal text-xs"
+								className="text-xs font-normal"
 							>
 								{label}
 							</Small>
 						);
 					})}
-				<Small className="font-normal text-muted-foreground text-xs">
+				<Small className="text-muted-foreground text-xs font-normal">
 					{details.join(" · ")}
 				</Small>
 			</div>
@@ -251,6 +250,10 @@ function MemoryEditForm({
 					Kind
 				</Label>
 				<Select
+					items={[
+						{ value: "preference", label: "Preference" },
+						{ value: "fact", label: "Fact" },
+					]}
 					value={kind}
 					onValueChange={(value) =>
 						setKind(value === "preference" ? "preference" : "fact")
@@ -305,7 +308,7 @@ export function MemoryList({
 					))}
 				</div>
 			) : (
-				<Small className="block font-normal text-muted-foreground text-xs leading-5">
+				<Small className="text-muted-foreground block text-xs leading-5 font-normal">
 					{emptyText}
 				</Small>
 			)}

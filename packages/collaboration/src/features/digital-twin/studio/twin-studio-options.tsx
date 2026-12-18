@@ -1,14 +1,11 @@
 import { ArrowLeft, Check, RotateCcw } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	cn,
-	H3,
-	Skeleton,
-	Spinner,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Spinner } from "@semoss/ui/spinner";
+import { H4, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { TwinStudioActions } from "./twin-studio-actions";
 import { TwinStudioStage } from "./twin-studio-stage";
 import type { StudioDraft } from "./use-twin-studio";
@@ -62,12 +59,10 @@ export function TwinStudioOptions({
 			</TwinStudioStage>
 			<div className="flex min-w-0 flex-col justify-center gap-3 px-4 py-3 @xl/studio:gap-5 @xl/studio:p-6 @3xl/studio:p-8">
 				<div className="space-y-2">
-					<H3 className="font-display text-2xl font-medium tracking-tight @xl/studio:text-3xl">
-						{t(head ? "chooseHead" : "chooseBody")}
-					</H3>
-					<p className="text-muted-foreground text-sm">
+					<H4>{t(head ? "chooseHead" : "chooseBody")}</H4>
+					<P className="text-muted-foreground">
 						{t(head ? "headHint" : "bodyHint")}
-					</p>
+					</P>
 				</div>
 				<div className="grid grid-cols-3 items-start gap-2 @xl/studio:gap-3">
 					{batch.tiles.map((tile) => {
@@ -104,7 +99,7 @@ export function TwinStudioOptions({
 									<Button
 										type="button"
 										variant="link"
-										className="h-auto min-h-11 max-w-full px-1 whitespace-normal"
+										className="h-auto min-h-8 max-w-full px-1 whitespace-normal pointer-coarse:min-h-11"
 										aria-label={`${t("retry")} · ${label}`}
 										disabled={saving}
 										onClick={() =>
@@ -131,7 +126,7 @@ export function TwinStudioOptions({
 										"bg-muted relative w-full overflow-hidden rounded-xl",
 										aspect,
 										picked &&
-											"ring-primary ring-offset-background ring-2 ring-offset-2",
+											"ring-ring ring-offset-background ring-2 ring-offset-2",
 									)}
 								>
 									<img
@@ -150,7 +145,7 @@ export function TwinStudioOptions({
 						);
 					})}
 				</div>
-				<output className="text-muted-foreground flex min-h-11 flex-wrap items-center justify-center gap-2 text-sm">
+				<output className="text-muted-foreground flex flex-wrap items-center justify-center gap-2 text-sm pointer-coarse:min-h-11">
 					{pending ? (
 						<>
 							<Spinner aria-hidden />
@@ -160,7 +155,7 @@ export function TwinStudioOptions({
 						<Button
 							type="button"
 							variant="ghost"
-							className="h-auto min-h-11 max-w-full whitespace-normal"
+							className="h-auto min-h-8 max-w-full whitespace-normal pointer-coarse:min-h-11"
 							disabled={saving}
 							onClick={() => draft.generate(stage)}
 						>
@@ -170,9 +165,7 @@ export function TwinStudioOptions({
 					)}
 				</output>
 				{!head && existing && (
-					<p className="text-muted-foreground text-sm">
-						{t("replace")}
-					</p>
+					<P className="text-muted-foreground">{t("replace")}</P>
 				)}
 				{draft.saveError && (
 					<Alert variant="destructive">
@@ -183,7 +176,7 @@ export function TwinStudioOptions({
 					<Button
 						type="button"
 						variant="ghost"
-						className="min-h-11"
+						className="pointer-coarse:min-h-11"
 						disabled={saving}
 						onClick={draft.back}
 					>
@@ -192,7 +185,7 @@ export function TwinStudioOptions({
 					</Button>
 					<Button
 						type="button"
-						className="h-auto min-h-11 flex-1 whitespace-normal"
+						className="h-auto min-h-8 flex-1 whitespace-normal pointer-coarse:min-h-11"
 						disabled={!batch.pick || saving}
 						onClick={() =>
 							head ? draft.generate("body") : void draft.save()

@@ -10,11 +10,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button, buttonVariants } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -22,13 +20,11 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-	Skeleton,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
+import { cn } from "@semoss/ui/utils";
 import { agentImageUrl } from "@/features/agents/api/agent-image";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
@@ -178,22 +174,21 @@ export function TwinSettings() {
 			return;
 		}
 		twinUpdates.refresh();
-		toast.success(t("personaStatus.deactivated"));
+		toast.add({ type: "success", title: t("personaStatus.deactivated") });
 		void navigate("/twins", { replace: true });
 	};
 
 	const back = (
-		<Button
-			asChild
-			variant="ghost"
-			size="sm"
-			className="-ms-2 mb-2 pointer-coarse:min-h-11"
+		<Link
+			to="/twins"
+			className={cn(
+				buttonVariants({ variant: "ghost", size: "sm" }),
+				"-ms-2 mb-2 pointer-coarse:min-h-11",
+			)}
 		>
-			<Link to="/twins">
-				<ArrowLeft aria-hidden="true" className="rtl:rotate-180" />
-				Personas
-			</Link>
-		</Button>
+			<ArrowLeft aria-hidden="true" className="rtl:rotate-180" />
+			Personas
+		</Link>
 	);
 	if (agent === undefined || !catalog.skills) {
 		const error = twin.error || catalog.error;
@@ -281,27 +276,29 @@ export function TwinSettings() {
 				</div>
 				<TwinPageCover twinId={twinId} name={name} portrait={imageUrl}>
 					<div className="col-span-full flex flex-wrap items-center gap-2">
-						<Button
-							asChild
-							size="sm"
-							className="pointer-coarse:min-h-11"
+						<Link
+							to={twinChatPath(twinId)}
+							className={cn(
+								buttonVariants({ size: "sm" }),
+								"pointer-coarse:min-h-11",
+							)}
 						>
-							<Link to={twinChatPath(twinId)}>
-								<MessageCircle aria-hidden="true" />
-								Chat
-							</Link>
-						</Button>
-						<Button
-							asChild
-							size="sm"
-							variant="outline"
-							className="bg-card text-card-foreground pointer-coarse:min-h-11"
+							<MessageCircle aria-hidden="true" />
+							Chat
+						</Link>
+						<Link
+							to={twinContentsPath(undefined, twinId)}
+							className={cn(
+								buttonVariants({
+									variant: "outline",
+									size: "sm",
+								}),
+								"bg-card text-card-foreground pointer-coarse:min-h-11",
+							)}
 						>
-							<Link to={twinContentsPath(undefined, twinId)}>
-								<BookOpenText aria-hidden="true" />
-								What it knows
-							</Link>
-						</Button>
+							<BookOpenText aria-hidden="true" />
+							What it knows
+						</Link>
 					</div>
 				</TwinPageCover>
 				<Tabs
@@ -319,29 +316,25 @@ export function TwinSettings() {
 				>
 					<TabsList
 						aria-label="Persona settings"
-						className="min-h-10 w-full sm:w-fit pointer-coarse:min-h-12"
+						className="w-full sm:w-fit"
 					>
 						<TabsTrigger
 							value="profile"
-							className="px-4 pointer-coarse:min-h-11"
+							className="pointer-coarse:min-h-11"
 						>
 							<SlidersHorizontal aria-hidden="true" />
 							Profile
 						</TabsTrigger>
 						<TabsTrigger
 							value="people"
-							className="px-4 pointer-coarse:min-h-11"
+							className="pointer-coarse:min-h-11"
 						>
 							<Users aria-hidden="true" />
 							People
 						</TabsTrigger>
 					</TabsList>
 					{/* mounted while hidden, so half-made changes survive a look at People */}
-					<TabsContent
-						value="profile"
-						forceMount
-						className="data-[state=inactive]:hidden"
-					>
+					<TabsContent value="profile" keepMounted>
 						<TwinProfileForm
 							twin={{
 								id: twinId,
@@ -394,21 +387,19 @@ export function TwinSettings() {
 						}}
 					>
 						<DialogContent
-							onOpenAutoFocus={(event) => {
+							initialFocus={() => {
 								const active = document.activeElement;
 								previousFocus.current =
 									active instanceof HTMLElement
 										? active
 										: null;
-								event.preventDefault();
-								keepEditing.current?.focus();
+								return keepEditing.current;
 							}}
-							onCloseAutoFocus={(event) => {
-								if (previousFocus.current?.isConnected) {
-									event.preventDefault();
-									previousFocus.current.focus();
-								}
-							}}
+							finalFocus={() =>
+								previousFocus.current?.isConnected
+									? previousFocus.current
+									: true
+							}
 						>
 							<DialogHeader>
 								<DialogTitle>
@@ -452,26 +443,23 @@ export function TwinSettings() {
 							if (isOpen) setDeactivateError("");
 						}}
 					>
-						<DialogTrigger asChild>
-							<Button
-								type="button"
-								variant="ghost"
-								size="sm"
-								className="text-muted-foreground pointer-coarse:min-h-11"
-							>
-								<CirclePause aria-hidden="true" />
-								{t("personaStatus.deactivatePersona")}
-							</Button>
+						<DialogTrigger
+							render={
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									className="text-muted-foreground pointer-coarse:min-h-11"
+								/>
+							}
+						>
+							<CirclePause aria-hidden="true" />
+							{t("personaStatus.deactivatePersona")}
 						</DialogTrigger>
+						{/* while it runs, onOpenChange above keeps the dialog open against Escape and outside clicks */}
 						<DialogContent
 							aria-busy={isDeactivating}
 							showCloseButton={!isDeactivating}
-							onEscapeKeyDown={(event) => {
-								if (isDeactivating) event.preventDefault();
-							}}
-							onInteractOutside={(event) => {
-								if (isDeactivating) event.preventDefault();
-							}}
 						>
 							<DialogHeader>
 								<DialogTitle className="wrap-anywhere">

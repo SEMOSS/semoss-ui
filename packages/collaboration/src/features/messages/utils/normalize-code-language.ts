@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import type { Code } from "@semoss/ui/next";
+import type { Code } from "@semoss/ui/code";
 
 type CodeLanguage = ComponentProps<typeof Code>["language"];
 

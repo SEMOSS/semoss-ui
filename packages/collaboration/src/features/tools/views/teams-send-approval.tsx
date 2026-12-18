@@ -1,7 +1,20 @@
 import { Paperclip, Send, X } from "lucide-react";
 import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { TeamsConversation } from "@semoss/connectors";
-import { Alert, AlertDescription, Button, Spinner } from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import {
+	Attachment,
+	AttachmentAction,
+	AttachmentActions,
+	AttachmentContent,
+	AttachmentDescription,
+	AttachmentMedia,
+	AttachmentTitle,
+} from "@semoss/ui/attachment";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { Muted } from "@semoss/ui/typography";
 import { personPhotoUrl } from "@/features/collaboration/api/person-photo";
 import { dateLabel } from "@/features/collaboration/date-label";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
@@ -18,8 +31,6 @@ import {
 	useTeamsChatHistory,
 } from "./use-teams-chat-history";
 import { useTeamsChatImages, withoutImages } from "./use-teams-chat-images";
-
-const TEAMS_PURPLE = "bg-[#5b5fc7] text-white hover:bg-[#4f52b2]";
 
 /** What one past message says and shows: its text, and the pictures pasted into it. */
 function MessageContent({
@@ -51,21 +62,21 @@ function MessageContent({
 					key={src}
 					src={src}
 					alt="Pasted into the message"
-					className="max-h-60 max-w-full rounded"
+					className="max-h-60 max-w-full rounded-xl"
 				/>
 			))}
 			{message.files.length > 0 && (
 				<ul className="flex flex-wrap gap-1.5">
 					{message.files.map((name) => (
-						<li
-							key={name}
-							className="bg-muted/50 flex max-w-full items-center gap-1 rounded border px-2 py-0.5 text-xs"
-						>
-							<Paperclip
-								aria-hidden="true"
-								className="size-3 shrink-0"
-							/>
-							<span className="truncate">{name}</span>
+						<li key={name} className="flex max-w-full">
+							<Attachment size="xs">
+								<AttachmentMedia>
+									<Paperclip aria-hidden="true" />
+								</AttachmentMedia>
+								<AttachmentContent>
+									<AttachmentTitle>{name}</AttachmentTitle>
+								</AttachmentContent>
+							</Attachment>
 						</li>
 					))}
 				</ul>
@@ -73,11 +84,11 @@ function MessageContent({
 			{!hasText &&
 				pictures.length === 0 &&
 				message.files.length === 0 && (
-					<span className="text-muted-foreground">
+					<Muted>
 						{message.imageIds.length
 							? "[image]"
 							: "No message text."}
-					</span>
+					</Muted>
 				)}
 		</div>
 	);
@@ -110,17 +121,16 @@ export function RecentMessages({
 			ref={list}
 			role="log"
 			aria-label="Recent messages"
-			className="bg-muted/30 min-h-0 flex-1 overflow-y-auto"
+			className="bg-control min-h-0 flex-1 overflow-y-auto"
 		>
 			<div className="flex min-h-full flex-col justify-end gap-3 p-3">
 				{history.isLoading ? (
-					<output className="text-muted-foreground block text-xs">
-						Loading recent messages...
+					<output className="flex items-center gap-2">
+						<Spinner aria-hidden="true" />
+						<Muted>Loading recent messages...</Muted>
 					</output>
 				) : count === 0 ? (
-					<p className="text-muted-foreground text-xs">
-						No recent messages with them here yet.
-					</p>
+					<Muted>No recent messages with them here yet.</Muted>
 				) : (
 					<TeamsConversation
 						messages={history.messages.map((message) => ({
@@ -286,29 +296,30 @@ export function TeamsMessageComposer({
 				{recipientPicker ? (
 					recipientPicker(busy !== null)
 				) : (
-					<span className="text-muted-foreground">To</span>
+					<Muted>To</Muted>
 				)}
 				{!recipientPicker &&
 					(to.length ? (
 						to.map((person) => (
-							<span
+							<Badge
 								key={person}
-								className="border-border bg-muted/40 inline-block max-w-full truncate rounded-full border px-2.5 py-0.5"
+								variant="secondary"
+								className="max-w-full"
 							>
-								{person}
-							</span>
+								<span className="truncate">{person}</span>
+							</Badge>
 						))
 					) : (
-						<span className="text-muted-foreground">
+						<Muted>
 							{chatId ? "An existing Teams chat" : "No one named"}
-						</span>
+						</Muted>
 					))}
 			</div>
 			<RecentMessages history={history} images={images} />
-			<div className="border-border bg-background flex shrink-0 flex-col gap-3 border-t p-3">
+			<div className="border-border flex shrink-0 flex-col gap-3 border-t p-3">
 				{/* biome-ignore lint/a11y/noStaticElementInteractions: dropping files is a shortcut to the Attach button */}
 				<div
-					className="max-h-[40vh] min-w-0 overflow-y-auto"
+					className="max-h-2/5 min-w-0 overflow-y-auto"
 					onDragOver={(event) => event.preventDefault()}
 					onDrop={(event) => {
 						if (event.dataTransfer.files.length === 0) return;
@@ -332,12 +343,12 @@ export function TeamsMessageComposer({
 										{mentions.length > 0 && (
 											<div className="flex flex-wrap gap-1 pb-1">
 												{mentions.map((mention) => (
-													<span
+													<Badge
 														key={mention}
-														className="rounded bg-[#5b5fc7]/15 px-1.5 text-sm"
+														variant="secondary"
 													>
 														@{mention}
-													</span>
+													</Badge>
 												))}
 											</div>
 										)}
@@ -391,7 +402,7 @@ export function TeamsMessageComposer({
 														void send();
 													}
 												}}
-												className="placeholder:text-muted-foreground block max-h-60 w-full resize-none overflow-y-auto bg-transparent text-sm leading-relaxed break-words whitespace-pre-wrap outline-none"
+												className="placeholder:text-muted-foreground block field-sizing-content max-h-60 w-full resize-none overflow-y-auto bg-transparent text-sm leading-relaxed break-words whitespace-pre-wrap outline-none"
 												placeholder="Type a message"
 											/>
 										)}
@@ -401,65 +412,75 @@ export function TeamsMessageComposer({
 													(item) => (
 														<li
 															key={item.id}
-															className="bg-background/60 relative flex max-w-full items-center gap-1 rounded border border-[#5b5fc7]/30 p-1 text-xs"
+															className="flex max-w-full"
 														>
-															{item.kind ===
-																"image" &&
-															item.preview ? (
-																<img
-																	src={
+															<Attachment
+																size="xs"
+																state={
+																	item.status ===
+																	"ready"
+																		? "done"
+																		: item.status
+																}
+															>
+																<AttachmentMedia
+																	variant={
+																		item.kind ===
+																			"image" &&
 																		item.preview
+																			? "image"
+																			: "icon"
 																	}
-																	alt={
-																		item.name
-																	}
-																	className="max-h-24 max-w-48 rounded"
-																/>
-															) : (
-																<span className="flex items-center gap-1 px-1">
-																	<Paperclip
-																		aria-hidden="true"
-																		className="size-3 shrink-0"
-																	/>
-																	<span className="truncate">
+																>
+																	{item.kind ===
+																		"image" &&
+																	item.preview ? (
+																		<img
+																			src={
+																				item.preview
+																			}
+																			alt=""
+																		/>
+																	) : (
+																		<Paperclip aria-hidden="true" />
+																	)}
+																</AttachmentMedia>
+																<AttachmentContent>
+																	<AttachmentTitle>
 																		{
 																			item.name
 																		}
-																	</span>
-																</span>
-															)}
-															{item.status ===
-																"uploading" && (
-																<Spinner
-																	aria-hidden="true"
-																	className="size-3"
-																/>
-															)}
-															{item.status ===
-																"error" && (
-																<span className="text-destructive">
-																	{item.error}
-																</span>
-															)}
-															<button
-																type="button"
-																aria-label={`Remove ${item.name}`}
-																disabled={
-																	busy !==
-																	null
-																}
-																onClick={() =>
-																	attachments.remove(
-																		item.id,
-																	)
-																}
-																className="hover:bg-muted rounded p-0.5"
-															>
-																<X
-																	aria-hidden="true"
-																	className="size-3"
-																/>
-															</button>
+																	</AttachmentTitle>
+																	{item.status ===
+																		"error" && (
+																		<AttachmentDescription>
+																			{
+																				item.error
+																			}
+																		</AttachmentDescription>
+																	)}
+																</AttachmentContent>
+																<AttachmentActions>
+																	{item.status ===
+																		"uploading" && (
+																		<Spinner aria-hidden="true" />
+																	)}
+																	<AttachmentAction
+																		aria-label={`Remove ${item.name}`}
+																		disabled={
+																			busy !==
+																			null
+																		}
+																		onClick={() =>
+																			attachments.remove(
+																				item.id,
+																			)
+																		}
+																	>
+																		<X aria-hidden="true" />
+																	</AttachmentAction>
+																</AttachmentActions>
+															</Attachment>
 														</li>
 													),
 												)}
@@ -470,15 +491,18 @@ export function TeamsMessageComposer({
 												{agentFileNames.map((name) => (
 													<li
 														key={name}
-														className="bg-background/60 flex max-w-full items-center gap-1 rounded border border-[#5b5fc7]/30 px-2 py-0.5 text-xs"
+														className="flex max-w-full"
 													>
-														<Paperclip
-															aria-hidden="true"
-															className="size-3 shrink-0"
-														/>
-														<span className="truncate">
-															{name}
-														</span>
+														<Attachment size="xs">
+															<AttachmentMedia>
+																<Paperclip aria-hidden="true" />
+															</AttachmentMedia>
+															<AttachmentContent>
+																<AttachmentTitle>
+																	{name}
+																</AttachmentTitle>
+															</AttachmentContent>
+														</Attachment>
 													</li>
 												))}
 											</ul>
@@ -489,23 +513,26 @@ export function TeamsMessageComposer({
 													(url, index) => (
 														<li
 															key={url}
-															className="bg-background/60 flex max-w-full items-center gap-1 rounded border border-[#5b5fc7]/30 px-2 py-0.5 text-xs"
+															className="flex max-w-full"
 														>
-															<Paperclip
-																aria-hidden="true"
-																className="size-3 shrink-0"
-															/>
-															<span className="truncate">
-																{attachmentNames[
-																	index
-																] ||
-																	url
-																		.split(
-																			"/",
-																		)
-																		.pop() ||
-																	"File"}
-															</span>
+															<Attachment size="xs">
+																<AttachmentMedia>
+																	<Paperclip aria-hidden="true" />
+																</AttachmentMedia>
+																<AttachmentContent>
+																	<AttachmentTitle>
+																		{attachmentNames[
+																			index
+																		] ||
+																			url
+																				.split(
+																					"/",
+																				)
+																				.pop() ||
+																			"File"}
+																	</AttachmentTitle>
+																</AttachmentContent>
+															</Attachment>
 														</li>
 													),
 												)}
@@ -540,21 +567,17 @@ export function TeamsMessageComposer({
 						<Button
 							type="button"
 							variant="outline"
-							size="sm"
 							disabled={busy !== null}
 							onClick={() => fileInput.current?.click()}
 						>
-							<Paperclip
-								aria-hidden="true"
-								className="size-3.5"
-							/>
+							<Paperclip aria-hidden="true" />
 							Attach
 						</Button>
-						<span className="text-muted-foreground text-xs">
+						<Muted>
 							{isHtml
 								? "Sends as you. Nothing goes out until you press Send."
 								: "Type to edit. Cmd/Ctrl+Enter sends. Nothing goes out until you send."}
-						</span>
+						</Muted>
 					</div>
 					<div className="flex gap-2">
 						{onCancel && (
@@ -571,7 +594,6 @@ export function TeamsMessageComposer({
 						)}
 						<Button
 							type="button"
-							className={TEAMS_PURPLE}
 							disabled={!canSend}
 							onClick={() => void send()}
 						>

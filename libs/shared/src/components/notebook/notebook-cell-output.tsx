@@ -1,14 +1,10 @@
 import { CopyIcon } from "lucide-react";
-import {
-	Button,
-	cn,
-	Markdown,
-	Muted,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Markdown } from "@semoss/ui/markdown";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { IMAGE_MIME_TYPES } from "@semoss/utility/image";
 import { stripAnsiStyleCodes } from "@semoss/utility/text";
 import type { JupyterOutput } from "./notebook.types";
@@ -41,9 +37,9 @@ export const NotebookCellOutput: React.FC<NotebookCellOutputProps> = ({
 		}
 		try {
 			await navigator.clipboard.writeText(copyText);
-			toast.success("Copied to clipboard");
+			toast.add({ type: "success", title: "Copied to clipboard" });
 		} catch {
-			toast.error("Failed to copy");
+			toast.add({ type: "error", title: "Failed to copy" });
 		}
 	};
 
@@ -53,7 +49,7 @@ export const NotebookCellOutput: React.FC<NotebookCellOutputProps> = ({
 			<div className="w-full px-2 pb-2">
 				<pre
 					className={cn(
-						"overflow-x-auto whitespace-pre-wrap rounded bg-muted/50 p-3 font-mono text-xs",
+						"bg-muted/50 overflow-x-auto rounded p-3 font-mono text-xs whitespace-pre-wrap",
 						output.name === "stderr"
 							? "text-destructive"
 							: "text-foreground",
@@ -70,7 +66,7 @@ export const NotebookCellOutput: React.FC<NotebookCellOutputProps> = ({
 				: `${output.ename}: ${output.evalue}`;
 		body = (
 			<div className="w-full px-2 pb-2">
-				<pre className="overflow-x-auto whitespace-pre-wrap rounded bg-destructive/5 p-3 font-mono text-destructive text-xs">
+				<pre className="bg-destructive/5 text-destructive overflow-x-auto rounded p-3 font-mono text-xs whitespace-pre-wrap">
 					{stripAnsiStyleCodes(traceback)}
 				</pre>
 			</div>
@@ -93,7 +89,7 @@ export const NotebookCellOutput: React.FC<NotebookCellOutputProps> = ({
 			body = (
 				<img
 					alt="Notebook cell output"
-					className="mr-auto max-w-auto rounded"
+					className="max-w-auto mr-auto rounded"
 					src={`data:${imageMime};base64,${base64}`}
 				/>
 			);
@@ -117,7 +113,7 @@ export const NotebookCellOutput: React.FC<NotebookCellOutputProps> = ({
 			const plain = getMimeString(data, "text/plain");
 			body = (
 				<div className="w-full px-2 pb-2">
-					<pre className="overflow-x-auto whitespace-pre-wrap rounded bg-muted/50 p-3 font-mono text-foreground text-xs">
+					<pre className="bg-muted/50 text-foreground overflow-x-auto rounded p-3 font-mono text-xs whitespace-pre-wrap">
 						{plain !== null
 							? stripAnsiStyleCodes(plain)
 							: JSON.stringify(data, null, 2)}
@@ -130,21 +126,23 @@ export const NotebookCellOutput: React.FC<NotebookCellOutputProps> = ({
 	return (
 		<div className="group/output relative">
 			{copyText !== null && (
-				<div className="absolute top-0 right-2 z-10 opacity-0 transition-opacity focus-within:opacity-100 group-hover/output:opacity-100">
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								variant="ghost"
-								size="icon-sm"
-								onClick={(e) => {
-									e.stopPropagation();
-									void copyOutput();
-								}}
-								aria-label="Copy output"
-								data-testid="notebook-cell-output-copy"
-							>
-								<CopyIcon className="size-3.5" />
-							</Button>
+				<div className="absolute top-0 right-2 z-10 opacity-0 transition-opacity group-hover/output:opacity-100 focus-within:opacity-100">
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									onClick={(e) => {
+										e.stopPropagation();
+										void copyOutput();
+									}}
+									aria-label="Copy output"
+									data-testid="notebook-cell-output-copy"
+								/>
+							}
+						>
+							<CopyIcon className="size-3.5" />
 						</TooltipTrigger>
 						<TooltipContent>Copy</TooltipContent>
 					</Tooltip>

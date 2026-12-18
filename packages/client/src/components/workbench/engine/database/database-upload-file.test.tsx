@@ -27,7 +27,7 @@ const {
 	previewDatabaseUploadFile: vi.fn(),
 	readDatabaseUploadWorkbook: vi.fn(),
 	uploadDatabaseTable: vi.fn(),
-	toast: { success: vi.fn(), error: vi.fn() },
+	toast: { add: vi.fn() },
 }));
 
 vi.mock("@semoss/i18n", () => ({
@@ -38,8 +38,8 @@ vi.mock("@semoss/i18n", () => ({
 }));
 vi.mock("@semoss/sdk/react", () => ({ useSessionInsight: () => insight }));
 vi.mock("@semoss/shared", () => ({ DataTypeIcon: () => null }));
-vi.mock("@semoss/ui/next", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/ui/next")>()),
+vi.mock("@semoss/ui/toast", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/ui/toast")>()),
 	toast,
 }));
 vi.mock("@/hooks/useEngine", () => ({
@@ -213,7 +213,7 @@ describe("DatabaseUploadFile", () => {
 			"/insight/budget.xlsx",
 		);
 		expect(previewDatabaseUploadFile).not.toHaveBeenCalled();
-		expect(screen.getByLabelText("A3:F40")).toHaveAttribute(
+		expect(screen.getByRole("radio", { name: "A3:F40" })).toHaveAttribute(
 			"aria-checked",
 			"true",
 		);
@@ -225,7 +225,7 @@ describe("DatabaseUploadFile", () => {
 		renderDialog("ORDERS");
 		await chooseSheetOf();
 
-		fireEvent.click(screen.getByLabelText("H3:I10"));
+		fireEvent.click(screen.getByRole("radio", { name: "H3:I10" }));
 		fireEvent.click(screen.getByTestId("database-upload--sheet-next-btn"));
 		await screen.findByText("upload.titles.preview");
 		pressUpload();
@@ -297,7 +297,7 @@ describe("DatabaseUploadFile", () => {
 		fireEvent.click(screen.getByText("common:buttons.back"));
 
 		expect(screen.getByText("upload.titles.sheet")).toBeVisible();
-		expect(screen.getByLabelText("A3:F40")).toHaveAttribute(
+		expect(screen.getByRole("radio", { name: "A3:F40" })).toHaveAttribute(
 			"aria-checked",
 			"true",
 		);
@@ -313,9 +313,10 @@ describe("DatabaseUploadFile", () => {
 		fireEvent.click(screen.getByTestId("database-upload--next-btn"));
 
 		await vi.waitFor(() =>
-			expect(toast.error).toHaveBeenCalledWith(
-				"upload.toasts.workbookFailed",
-			),
+			expect(toast.add).toHaveBeenCalledWith({
+				type: "error",
+				title: "upload.toasts.workbookFailed",
+			}),
 		);
 		expect(screen.getByText("upload.titles.upload")).toBeVisible();
 	});
@@ -368,9 +369,10 @@ describe("DatabaseUploadFile", () => {
 		finish();
 
 		await vi.waitFor(() => expect(onClose).toHaveBeenCalledWith(true));
-		expect(toast.success).toHaveBeenCalledWith(
-			'upload.toasts.create {"table":"Sales_2026"}',
-		);
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "success",
+			title: 'upload.toasts.create {"table":"Sales_2026"}',
+		});
 	});
 
 	test("asks for a new table name only once Upload is pressed", async () => {
@@ -405,7 +407,9 @@ describe("DatabaseUploadFile", () => {
 		const { onClose } = renderDialog("ORDERS");
 		await previewFile();
 
-		fireEvent.click(screen.getByLabelText("upload.fields.replace"));
+		fireEvent.click(
+			screen.getByRole("radio", { name: "upload.fields.replace" }),
+		);
 		pressUpload();
 
 		expect(uploadDatabaseTable).toHaveBeenCalledWith(
@@ -414,9 +418,10 @@ describe("DatabaseUploadFile", () => {
 			expect.anything(),
 		);
 		await vi.waitFor(() => expect(onClose).toHaveBeenCalledWith(true));
-		expect(toast.success).toHaveBeenCalledWith(
-			'upload.toasts.replace {"table":"ORDERS"}',
-		);
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "success",
+			title: 'upload.toasts.replace {"table":"ORDERS"}',
+		});
 	});
 
 	test("keeps the log and the failure, and goes back to the preview", async () => {

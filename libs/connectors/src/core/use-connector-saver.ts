@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import type {
 	ConnectorSavedItemsProps,
 	ConnectorViewerProps,
@@ -92,12 +92,13 @@ export const useConnectorSaver = (
 			intent: "save" | "context" | "open",
 		): Promise<void> => {
 			if (!insightId) {
-				toast.error(
-					t("actions.saveError", {
+				toast.add({
+					type: "error",
+					title: t("actions.saveError", {
 						name: request.name,
 						message: t("errors.noInsight"),
 					}),
-				);
+				});
 				return;
 			}
 
@@ -126,12 +127,16 @@ export const useConnectorSaver = (
 						...(request.driveId && { driveId: request.driveId }),
 					});
 				} else {
-					toast.success(t("actions.saved", { name: file.name }));
+					toast.add({
+						type: "success",
+						title: t("actions.saved", { name: file.name }),
+					});
 				}
 			} catch (error) {
 				const info = classifyConnectorError(error);
-				toast.error(
-					t(
+				toast.add({
+					type: "error",
+					title: t(
 						intent === "context"
 							? "actions.contextError"
 							: "actions.saveError",
@@ -142,7 +147,7 @@ export const useConnectorSaver = (
 							}),
 						},
 					),
-				);
+				});
 			} finally {
 				if (typeof release === "function") release();
 				runningKeysRef.current.delete(request.key);

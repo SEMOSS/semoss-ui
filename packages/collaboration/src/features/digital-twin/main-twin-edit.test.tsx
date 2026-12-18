@@ -266,9 +266,10 @@ it("cannot be closed or changed while it saves, and gives the focus back when cl
 	await user.type(name, "Rob");
 	await user.click(saveButton());
 	await waitFor(() =>
+		// a busy Button stays focusable and says so with aria-disabled
 		expect(
 			within(panel).getByRole("button", { name: /Saving\.\.\./ }),
-		).toBeDisabled(),
+		).toHaveAttribute("aria-disabled", "true"),
 	);
 	expect(name).toBeDisabled();
 	expect(within(panel).getByLabelText("Image")).toBeDisabled();

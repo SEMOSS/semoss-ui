@@ -1,7 +1,8 @@
 import { Check, Copy, Mail, MessageSquare } from "lucide-react";
 import { useContext, useEffect, useId, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button, toast } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { toast } from "@semoss/ui/toast";
 import { copyTextToClipboard } from "@semoss/utility";
 import { draftText } from "@/features/email/email-html";
 import { RoomEmailContext } from "@/features/room-email/room-email.context";
@@ -55,7 +56,10 @@ export function MessageActions({
 			setHasCopied(true);
 		} catch {
 			setHasCopied(false);
-			toast.error("Could not copy this response.");
+			toast.add({
+				type: "error",
+				title: "Could not copy this response.",
+			});
 		}
 	}
 

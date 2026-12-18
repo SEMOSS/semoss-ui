@@ -1,5 +1,5 @@
 import type React from "react";
-import { Spinner } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
 
 interface AutomationActionIndicatorProps {
 	/** Position in pixels relative to the browser canvas container. */
@@ -27,7 +27,7 @@ export const AutomationActionIndicator: React.FC<
 
 	return (
 		<div
-			className="absolute z-30 flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 shadow-lg"
+			className="border-border bg-card absolute z-30 flex items-center gap-2 rounded-lg border px-3 py-2 shadow-lg"
 			style={{
 				left,
 				top,
@@ -36,8 +36,8 @@ export const AutomationActionIndicator: React.FC<
 				pointerEvents: "auto",
 			}}
 		>
-			<Spinner className="h-4 w-4 shrink-0 text-accent" />
-			<span className="text-ink-muted text-xs">Generating…</span>
+			<Spinner className="text-muted-foreground h-4 w-4 shrink-0" />
+			<span className="text-muted-foreground text-xs">Generating…</span>
 		</div>
 	);
 };

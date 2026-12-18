@@ -1,6 +1,6 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
 import type { CollaborationState } from "@/features/collaboration/state/collaboration.types";
 import { CollaborationSessionProvider } from "@/features/collaboration/state/collaboration-session.context";
@@ -163,7 +163,7 @@ it("makes a new room when the remembered one no longer loads", async () => {
 });
 
 it("says why a file could not be opened, opens no room, and tries the same room next time", async () => {
-	const error = vi.spyOn(toast, "error").mockImplementation(() => "");
+	const error = vi.spyOn(toast, "add").mockImplementation(() => "");
 	rooms.run.mockImplementation(async () => ({
 		pixelReturn: [
 			{ output: "Sign in to Microsoft.", operationType: ["ERROR"] },
@@ -171,7 +171,10 @@ it("says why a file could not be opened, opens no room, and tries the same room 
 	}));
 	await openDeck();
 	await waitFor(() =>
-		expect(error).toHaveBeenCalledWith("Sign in to Microsoft."),
+		expect(error).toHaveBeenCalledWith({
+			type: "error",
+			title: "Sign in to Microsoft.",
+		}),
 	);
 	expect(rooms.openRoom).not.toHaveBeenCalled();
 	expect(takeFileToShow("room-new")).toBeUndefined();

@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
-import { cn } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Bubble, BubbleContent } from "@semoss/ui/bubble";
+import { Message, MessageContent, MessageHeader } from "@semoss/ui/message";
+import { cn } from "@semoss/ui/utils";
 import { ConnectorItemAvatar } from "../../components/connector-item-avatar";
 
 /** One message of a {@link TeamsConversation}. */
@@ -11,9 +14,9 @@ export interface TeamsConversationMessage {
 	photoUrl?: string;
 	/** When it was written, as the label reads. */
 	time?: string;
-	/** Whether the signed in user wrote it: it sits on the right, tinted. */
+	/** Whether the signed in user wrote it: it sits on the right, in a tinted bubble. */
 	isOwn?: boolean;
-	/** A message that has not been sent: drawn dashed, and as wide as the room allows. */
+	/** A message that has not been sent: a dashed tinted bubble, as wide as the room allows. */
 	isDraft?: boolean;
 	/** Marks a message a search found. */
 	badge?: string;
@@ -29,10 +32,11 @@ interface TeamsConversationProps {
 }
 
 /**
- * A Teams conversation laid out the way Teams draws it: each message in a
- * bubble beside its author's picture, the user's own on the right. Hosts
- * give the content of each bubble, so a chat, a message about to be sent
- * and a thread read alike.
+ * A Teams conversation: each message beside its author's picture under a
+ * sender line, the user's own in a tinted bubble on the right and everyone
+ * else's unframed, as every chat in SEMOSS draws it. Hosts give the content
+ * of each bubble, so a chat, a message about to be sent and a thread read
+ * alike.
  */
 export const TeamsConversation = ({
 	messages,
@@ -40,51 +44,50 @@ export const TeamsConversation = ({
 }: TeamsConversationProps) => (
 	<div className={cn("flex min-w-0 flex-col gap-3", className)}>
 		{messages.map((message) => (
-			<div
+			<Message
 				key={message.id}
 				data-message-id={message.id}
-				className={cn(
-					"flex min-w-0 items-start gap-2",
-					message.isDraft ? "w-full" : "max-w-[85%]",
-					message.isOwn && "flex-row-reverse self-end",
-				)}
+				align={message.isOwn ? "end" : "start"}
+				className="items-start"
 			>
 				<ConnectorItemAvatar
 					name={message.author}
 					photoUrl={message.photoUrl}
 				/>
-				<div
-					className={cn(
-						"flex min-w-0 flex-col gap-1",
-						message.isDraft && "flex-1",
-						message.isOwn ? "items-end" : "items-start",
-					)}
-				>
-					<span className="text-muted-foreground text-xs">
-						{message.author}
-						{message.time ? ` \u00b7 ${message.time}` : ""}
+				<MessageContent className="gap-1">
+					<MessageHeader className="px-0">
+						<span className="min-w-0 truncate">
+							{message.author}
+							{message.time ? ` \u00b7 ${message.time}` : ""}
+						</span>
 						{message.badge ? (
-							<span className="text-primary ms-2 font-medium">
-								{message.badge}
-							</span>
+							<Badge variant="secondary">{message.badge}</Badge>
 						) : null}
-					</span>
-					<div
-						className={cn(
-							"min-w-0 rounded-lg px-3 py-1.5 text-sm",
-							message.isDraft &&
-								"w-full border-2 border-dashed border-[#5b5fc7]/60 bg-[#e8ebfa] text-[#242424] dark:bg-[#3b3d7a] dark:text-white",
-							!message.isDraft &&
-								(message.isOwn
-									? "bg-[#e8ebfa]/60 dark:bg-[#3b3d7a]/60"
-									: "border-border bg-background border"),
-							message.badge && "ring-primary ring-2",
-						)}
+					</MessageHeader>
+					<Bubble
+						// a search match is outlined, so it stands out from the unframed replies
+						variant={
+							message.isOwn || message.isDraft
+								? "tinted"
+								: message.badge
+									? "outline"
+									: "ghost"
+						}
+						align={message.isOwn ? "end" : "start"}
+						className={cn(message.isDraft && "w-full max-w-full")}
 					>
-						{message.children}
-					</div>
-				</div>
-			</div>
+						<BubbleContent
+							className={cn(
+								message.isDraft &&
+									"border-primary/60 w-full border-2 border-dashed",
+								message.badge && "ring-ring ring-2",
+							)}
+						>
+							{message.children}
+						</BubbleContent>
+					</Bubble>
+				</MessageContent>
+			</Message>
 		))}
 	</div>
 );

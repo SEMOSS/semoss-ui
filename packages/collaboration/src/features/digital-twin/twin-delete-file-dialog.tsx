@@ -1,18 +1,17 @@
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import type { TwinFile } from "./api/digital-twin";
 
 interface TwinDeleteFileDialogProps {
@@ -48,7 +47,10 @@ export function TwinDeleteFileDialog({
 			setIsDeleting(false);
 			return;
 		}
-		toast.success(t("personaFiles.deleted", { name: file.name }));
+		toast.add({
+			type: "success",
+			title: t("personaFiles.deleted", { name: file.name }),
+		});
 		onClose();
 	};
 	return (
@@ -61,9 +63,10 @@ export function TwinDeleteFileDialog({
 			<DialogContent
 				aria-busy={isDeleting}
 				showCloseButton={false}
-				onCloseAutoFocus={(event) => {
-					event.preventDefault();
-					onRestoreFocus();
+				// after the deleted row has left the list, so focus never lands on a trigger about to go
+				finalFocus={() => {
+					requestAnimationFrame(onRestoreFocus);
+					return false;
 				}}
 			>
 				<DialogHeader>

@@ -1,5 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
-import { Button, Form, P, Spinner, type UseFormReturn } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Form, type UseFormReturn } from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { P } from "@semoss/ui/typography";
 import { EmailAddressRow } from "@/features/email/email-address-row";
 import type { InsightActions } from "@/lib/pixel";
 import type { EmailDraftValues } from "../api/email-draft-values";

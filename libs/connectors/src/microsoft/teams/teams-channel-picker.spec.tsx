@@ -1,3 +1,4 @@
+import "../../testing-get-animations";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -209,7 +210,9 @@ it("searches the whole directory, pages results, and commits a team/channel toge
 			new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
 		),
 	);
-	expect(document.querySelector('[role="dialog"]')).toBeNull();
+	await vi.waitFor(() =>
+		expect(document.querySelector('[role="dialog"]')).toBeNull(),
+	);
 	expect(button("Change team or channel").textContent).toContain(
 		"Zulu teamPlanning",
 	);
@@ -254,7 +257,9 @@ it("keeps the location on Escape and ignores channels arriving after leaving a t
 			new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
 		),
 	);
-	expect(document.querySelector('[role="dialog"]')).toBeNull();
+	await vi.waitFor(() =>
+		expect(document.querySelector('[role="dialog"]')).toBeNull(),
+	);
 	expect(button("Change team or channel").textContent).toContain(
 		"Alpha teamGeneral",
 	);
@@ -315,7 +320,10 @@ it("selects the whole browsed team even when a channel search hides files", asyn
 	await search("planning");
 	expect(document.querySelectorAll('[role="option"]')).toHaveLength(1);
 	await click(button("Select All in Team"));
-	expect(document.querySelector('[role="dialog"]')).toBeNull();
+	// the popup unmounts after its exit animation
+	await vi.waitFor(() =>
+		expect(document.querySelector('[role="dialog"]')).toBeNull(),
+	);
 	expect(onSelectAll).toHaveBeenCalledOnce();
 	const [selection] = onSelectAll.mock.calls[0];
 	expect(selection).toMatchObject({ scope: "team", location: "Alpha team" });

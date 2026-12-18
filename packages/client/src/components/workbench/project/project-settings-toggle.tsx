@@ -1,12 +1,8 @@
 import { SettingsIcon } from "lucide-react";
 import type { ComponentProps } from "react";
-import {
-	Button,
-	cn,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import type { WorkbenchPanelConfig } from "@semoss/workbench";
 import { useWorkbench, WORKBENCH_STYLES } from "@semoss/workbench";
 import { ProjectDetailTabs } from "@/components/project/project-detail-tabs";
@@ -100,33 +96,35 @@ export const ProjectSettingsToggle: React.FC = () => {
 	);
 
 	return (
-		<Tooltip disableHoverableContent={false}>
-			<TooltipTrigger asChild>
-				<Button
-					variant="ghost"
-					size="icon-sm"
-					aria-label="Settings"
-					data-testid="workbench-project-settings-toggle"
-					onClick={() => {
-						if (existingId && isShowing) {
-							actions.closePanel(existingId);
-							return;
-						}
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						aria-label="Settings"
+						data-testid="workbench-project-settings-toggle"
+						onClick={() => {
+							if (existingId && isShowing) {
+								actions.closePanel(existingId);
+								return;
+							}
 
-						actions.selectPanel(settingsType);
-					}}
-					className={cn(
-						WORKBENCH_STYLES.chromeButton,
-						isShowing
-							? WORKBENCH_STYLES.chromeButtonActive
-							: WORKBENCH_STYLES.chromeButtonInactive,
-					)}
-				>
-					<SettingsIcon
-						aria-hidden="true"
-						className={WORKBENCH_STYLES.chromeIcon}
+							actions.selectPanel(settingsType);
+						}}
+						className={cn(
+							WORKBENCH_STYLES.chromeButton,
+							isShowing
+								? WORKBENCH_STYLES.chromeButtonActive
+								: WORKBENCH_STYLES.chromeButtonInactive,
+						)}
 					/>
-				</Button>
+				}
+			>
+				<SettingsIcon
+					aria-hidden="true"
+					className={WORKBENCH_STYLES.chromeIcon}
+				/>
 			</TooltipTrigger>
 			<TooltipContent side="right">Settings</TooltipContent>
 		</Tooltip>

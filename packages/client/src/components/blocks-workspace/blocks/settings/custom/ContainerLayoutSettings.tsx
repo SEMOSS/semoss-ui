@@ -24,14 +24,15 @@ import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
+} from "@semoss/ui/input-group";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	ToggleGroup,
-	ToggleGroupItem,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { BaseSettingSection } from "../BaseSettingSection";
 import { ButtonGroupSettings, SizeSettings } from "../shared";
@@ -369,7 +370,7 @@ export const ContainerLayoutSettings = observer(
 			<div className="flex flex-col gap-1">
 				<BaseSettingSection label="">
 					{/* Layout type tab switcher */}
-					<div className="flex min-h-[42px] w-full items-center gap-0.5 rounded-md border border-input p-0.5">
+					<div className="border-input flex min-h-[42px] w-full items-center gap-0.5 rounded-md border p-0.5">
 						{["custom", "grid"].map((tab) => (
 							<button
 								key={tab}
@@ -405,7 +406,7 @@ export const ContainerLayoutSettings = observer(
 										setData("style.gap", "2%" as never);
 									}
 								}}
-								className={`flex-1 rounded-sm py-1 font-medium text-sm transition-colors ${
+								className={`flex-1 rounded-sm py-1 text-sm font-medium transition-colors ${
 									layoutType === tab
 										? "bg-background shadow-sm"
 										: "hover:bg-muted/50"
@@ -420,6 +421,12 @@ export const ContainerLayoutSettings = observer(
 					<div className="flex flex-col">
 						<BaseSettingSection label={"Column Count"}>
 							<Select
+								items={[
+									{ value: "3", label: "3 columns" },
+									{ value: "4", label: "4 columns" },
+									{ value: "5", label: "5 columns" },
+									{ value: "6", label: "6 columns" },
+								]}
 								value={gridDimension}
 								onValueChange={(val) => {
 									setData("dimension", val);
@@ -463,10 +470,9 @@ export const ContainerLayoutSettings = observer(
 								/>
 							</InputGroup>
 							<ToggleGroup
-								type="single"
 								variant="outline"
-								value={rowSpacing.unit}
-								onValueChange={(val) => {
+								value={[rowSpacing.unit]}
+								onValueChange={([val]) => {
 									if (val)
 										changeRowSpacing(
 											rowSpacing.value,
@@ -500,10 +506,9 @@ export const ContainerLayoutSettings = observer(
 								/>
 							</InputGroup>
 							<ToggleGroup
-								type="single"
 								variant="outline"
-								value={gapSpacing.unit}
-								onValueChange={(val) => {
+								value={[gapSpacing.unit]}
+								onValueChange={([val]) => {
 									if (val)
 										changeGapSpacing(
 											gapSpacing.value,

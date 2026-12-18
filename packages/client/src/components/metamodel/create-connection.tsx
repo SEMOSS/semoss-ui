@@ -1,22 +1,23 @@
 import { ArrowRight, Edit, Eye, Trash2 } from "lucide-react";
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Field,
-	FieldLabel,
-	P,
+} from "@semoss/ui/dialog";
+import { Field, FieldLabel } from "@semoss/ui/field";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { P } from "@semoss/ui/typography";
 
 type CustomNode = {
 	id: string;
@@ -65,6 +66,11 @@ export const CreateConnection: React.FC<ConnectionProps> = ({
 	isRdf = false,
 }) => {
 	const tableOptions = useMemo(() => nodes.map((n) => n.data.name), [nodes]);
+	// the Select shows a table by its name, so the root maps each value to a label
+	const tableItems = useMemo(
+		() => tableOptions.map((name) => ({ value: name, label: name })),
+		[tableOptions],
+	);
 
 	const [parentTable, setParentTable] = useState("");
 	const [childTable, setChildTable] = useState("");
@@ -262,7 +268,7 @@ export const CreateConnection: React.FC<ConnectionProps> = ({
 				className="max-w-[600px] overflow-y-auto"
 			>
 				<DialogHeader>
-					<DialogTitle className="pr-8 font-medium text-base leading-6">
+					<DialogTitle className="pr-8 text-base leading-6 font-medium">
 						Create Connection
 					</DialogTitle>
 				</DialogHeader>
@@ -275,8 +281,9 @@ export const CreateConnection: React.FC<ConnectionProps> = ({
 						</FieldLabel>
 						<Select
 							value={parentTable || ""}
+							items={tableItems}
 							onValueChange={(value) => {
-								setParentTable(value);
+								setParentTable(value ?? "");
 								setError("");
 							}}
 						>
@@ -306,8 +313,9 @@ export const CreateConnection: React.FC<ConnectionProps> = ({
 						</FieldLabel>
 						<Select
 							value={childTable || ""}
+							items={tableItems}
 							onValueChange={(value) => {
-								setChildTable(value);
+								setChildTable(value ?? "");
 								setError("");
 							}}
 						>
@@ -331,8 +339,8 @@ export const CreateConnection: React.FC<ConnectionProps> = ({
 					</Field>
 
 					{/* Live Relationship Preview */}
-					<div className="flex h-11 w-full items-center gap-2 rounded-md border border-border bg-muted/40 px-3">
-						<Eye className="size-4 shrink-0 text-muted-foreground" />
+					<div className="border-border bg-muted/40 flex h-11 w-full items-center gap-2 rounded-md border px-3">
+						<Eye className="text-muted-foreground size-4 shrink-0" />
 						{parentTable || childTable ? (
 							<div className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
 								<span
@@ -341,7 +349,7 @@ export const CreateConnection: React.FC<ConnectionProps> = ({
 									{parentTable ||
 										(isRdf ? "Start Node" : "Parent Table")}
 								</span>
-								<ArrowRight className="size-3.5 shrink-0 text-muted-foreground" />
+								<ArrowRight className="text-muted-foreground size-3.5 shrink-0" />
 								<span
 									className={`truncate font-medium ${childTable ? "text-foreground" : "text-muted-foreground italic"}`}
 								>
@@ -359,7 +367,7 @@ export const CreateConnection: React.FC<ConnectionProps> = ({
 
 					{/* Error Message */}
 					{error && (
-						<P className="mb-2 text-destructive text-sm">{error}</P>
+						<P className="text-destructive mb-2 text-sm">{error}</P>
 					)}
 
 					{/* Connections List */}
@@ -372,11 +380,11 @@ export const CreateConnection: React.FC<ConnectionProps> = ({
 									className="mb-1 flex items-center"
 								>
 									<div className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
-										<span className="truncate font-medium text-foreground">
+										<span className="text-foreground truncate font-medium">
 											{c.parentTable}
 										</span>
-										<ArrowRight className="size-3.5 shrink-0 text-muted-foreground" />
-										<span className="truncate font-medium text-foreground">
+										<ArrowRight className="text-muted-foreground size-3.5 shrink-0" />
+										<span className="text-foreground truncate font-medium">
 											{c.childTable}
 										</span>
 									</div>

@@ -13,20 +13,18 @@ import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
 import {
 	Alert,
+	AlertAction,
 	AlertDescription,
 	AlertTitle,
-	Button,
-	H2,
-	Label,
-	P,
-	Skeleton,
-	Switch,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
+import { Label } from "@semoss/ui/label";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Switch } from "@semoss/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
+import { H2, H3, H4, Large, P, Small } from "@semoss/ui/typography";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
 import { lexicon } from "@/lib/lexicon";
@@ -112,7 +110,7 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 		try {
 			const saved = await saveTwinPersona(actions, sections);
 			setChanged(saved);
-			toast.success("Style saved");
+			toast.add({ type: "success", title: "Style saved" });
 			return saved.sections;
 		} finally {
 			setIsSaving(false);
@@ -139,7 +137,7 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 		setTab("persona");
 		// the switch goes with the persona, and what was said of it with the switch
 		setAssistantError("");
-		toast.success("Style deleted");
+		toast.add({ type: "success", title: "Style deleted" });
 	};
 	const handleAssistantChange = async (isEnabled: boolean): Promise<void> => {
 		// one at a time: the switch shows where it was put until that one is answered
@@ -170,34 +168,34 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 			<div className="@container/persona mx-auto flex w-full max-w-6xl flex-col gap-5">
 				{isFromTwins && (
 					<Button
-						asChild
 						variant="ghost"
 						size="sm"
+						nativeButton={false}
+						role="link"
+						render={<Link to="/twins" />}
 						className="-ms-2 self-start pointer-coarse:min-h-11"
 					>
-						<Link to="/twins">
-							<ArrowLeft
-								aria-hidden="true"
-								className="rtl:rotate-180"
-							/>{" "}
-							{lexicon.personas}
-						</Link>
+						<ArrowLeft
+							aria-hidden="true"
+							className="rtl:rotate-180"
+						/>{" "}
+						{lexicon.personas}
 					</Button>
 				)}
 				<MainTwinCard sections={persona?.sections} />
-				<header className="border-assistant/20 bg-assistant/5 flex min-w-0 overflow-hidden rounded-xl border">
+				<Card className="min-w-0 flex-row gap-0 py-0">
 					<div className="flex min-w-0 flex-1 flex-col items-start gap-3 p-4 @md/persona:p-6 @3xl/persona:p-8">
-						<H2 className="flex items-center gap-2 text-xl font-semibold tracking-tight @lg/persona:text-2xl">
+						<H2 className="flex items-center gap-2 text-xl">
 							<span
 								aria-hidden="true"
-								className="persona-fingerprint bg-assistant h-8 w-7 shrink-0 @2xl/persona:hidden"
+								className="persona-fingerprint bg-chart-5 h-8 w-7 shrink-0 @2xl/persona:hidden"
 							/>
 							{lexicon.style}
 						</H2>
 						{summary.some((point) => point.prefix) ? (
 							<ul
 								aria-label="Style summary"
-								className="divide-assistant/20 font-display w-full max-w-prose divide-y text-xl leading-snug @lg/persona:text-2xl"
+								className="divide-border w-full max-w-prose divide-y text-lg font-medium"
 							>
 								{summary.map(({ text, offset }) => (
 									<li
@@ -210,14 +208,14 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 								))}
 							</ul>
 						) : summary.length ? (
-							<P
+							<Large
 								dir="auto"
-								className="font-display max-w-prose text-xl leading-snug wrap-anywhere whitespace-pre-line @lg/persona:text-2xl @4xl/persona:text-3xl"
+								className="max-w-prose wrap-anywhere whitespace-pre-line"
 							>
 								{summary[0].text}
-							</P>
+							</Large>
 						) : persona ? (
-							<P className="text-foreground/80 max-w-prose leading-relaxed">
+							<P className="text-muted-foreground max-w-prose">
 								{persona.exists
 									? "How you communicate, make decisions, and set boundaries."
 									: "A short interview can draft your style in under ten minutes. You can also write your first section below."}
@@ -227,32 +225,32 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 						)}
 						{interview && (
 							<Button
-								asChild
 								variant={
 									persona?.exists ? "outline" : "default"
 								}
 								size="sm"
+								nativeButton={false}
+								role="link"
+								render={<Link to={interview.to} />}
 								className="mt-1 pointer-coarse:min-h-11"
 							>
-								<Link to={interview.to}>
-									<MessagesSquare aria-hidden="true" />
-									{interview.label}
-								</Link>
+								<MessagesSquare aria-hidden="true" />
+								{interview.label}
 							</Button>
 						)}
 					</div>
 					<div
 						aria-hidden="true"
-						className="persona-print-field border-assistant/15 bg-assistant/10 text-assistant/15 hidden w-1/5 shrink-0 items-center justify-center border-s @2xl/persona:flex"
+						className="persona-print-field border-chart-5/15 bg-chart-5/15 dark:bg-chart-5/20 text-chart-5/15 hidden w-1/5 shrink-0 items-center justify-center border-s @2xl/persona:flex"
 					>
-						<span className="persona-fingerprint bg-assistant/75 h-32 w-24 -rotate-9 @4xl/persona:h-44 @4xl/persona:w-32" />
+						<span className="persona-fingerprint bg-chart-5/75 h-32 w-24 -rotate-9 @4xl/persona:h-44 @4xl/persona:w-32" />
 					</div>
-				</header>
+				</Card>
 				{read.error && !persona && (
 					<Alert variant="destructive">
 						<AlertTitle>Could not load your style</AlertTitle>
-						<AlertDescription>
-							{read.error}
+						<AlertDescription>{read.error}</AlertDescription>
+						<AlertAction>
 							<Button
 								type="button"
 								variant="outline"
@@ -261,7 +259,7 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 							>
 								Try again
 							</Button>
-						</AlertDescription>
+						</AlertAction>
 					</Alert>
 				)}
 				<Tabs
@@ -274,13 +272,13 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 				>
 					<TabsList
 						aria-label={lexicon.style}
-						className="min-h-10 w-full sm:w-fit pointer-coarse:min-h-12"
+						className="w-full sm:w-fit"
 					>
 						<TabsTrigger
 							value="persona"
 							ref={personaTab}
 							disabled={wanted !== undefined || isDeleting}
-							className="sm:px-4 pointer-coarse:min-h-11"
+							className="pointer-coarse:min-h-11"
 						>
 							<Fingerprint aria-hidden="true" />
 							Style
@@ -288,7 +286,7 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 						<TabsTrigger
 							value="usage"
 							disabled={!persona}
-							className="sm:px-4 pointer-coarse:min-h-11"
+							className="pointer-coarse:min-h-11"
 						>
 							<SlidersHorizontal aria-hidden="true" />
 							Usage
@@ -296,8 +294,7 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 					</TabsList>
 					<TabsContent
 						value="persona"
-						forceMount
-						hidden={tab !== "persona"}
+						keepMounted
 						className="space-y-3"
 					>
 						{persona ? (
@@ -329,13 +326,11 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 						)}
 					</TabsContent>
 					<TabsContent value="usage" className="max-w-3xl space-y-5">
-						<H2 className="text-xl font-semibold">
-							Where Your Style Is Used
-						</H2>
+						<H3>Where Your Style Is Used</H3>
 						{persona?.exists ? (
 							<>
-								<div className="bg-card divide-y rounded-xl border px-4 @lg/persona:px-6">
-									<div className="flex items-start gap-3 py-5">
+								<Card className="gap-0 divide-y py-0">
+									<div className="flex items-start gap-3 px-(--card-spacing) py-4">
 										<AgentAvatar
 											agent={{
 												name: twin.name,
@@ -387,18 +382,16 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 											}
 										/>
 									</div>
-									<div className="flex items-start gap-3 py-5">
+									<div className="flex items-start gap-3 px-(--card-spacing) py-4">
 										{/* as wide as the picture in the row above, so the two rows' text lines up */}
 										<span
 											aria-hidden="true"
 											className="flex size-8 shrink-0 items-center justify-center"
 										>
-											<Users className="text-assistant size-5" />
+											<Users className="text-chart-5 size-5" />
 										</span>
 										<div className="min-w-0 space-y-1">
-											<P className="font-semibold">
-												Personas You Share
-											</P>
+											<Small>Personas You Share</Small>
 											<P className="text-muted-foreground text-sm">
 												The personas you share use your
 												style by default. You can switch
@@ -406,22 +399,22 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 												profile.
 											</P>
 											<Button
-												asChild
 												variant="link"
 												size="sm"
+												nativeButton={false}
+												role="link"
+												render={<Link to="/twins" />}
 												className="h-auto px-0 pointer-coarse:min-h-11"
 											>
-												<Link to="/twins">
-													Manage Personas{" "}
-													<ArrowRight
-														aria-hidden="true"
-														className="size-3.5 rtl:rotate-180"
-													/>
-												</Link>
+												Manage Personas{" "}
+												<ArrowRight
+													aria-hidden="true"
+													className="rtl:rotate-180"
+												/>
 											</Button>
 										</div>
 									</div>
-								</div>
+								</Card>
 								<section
 									aria-labelledby={deleteId}
 									aria-describedby={`${deleteId}-about`}
@@ -443,14 +436,11 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 										className="min-w-0 flex-1 basis-60 space-y-1"
 										aria-live="polite"
 									>
-										<H2
-											id={deleteId}
-											className="text-base font-medium"
-										>
+										<H4 id={deleteId}>
 											{isDeleteOpen
 												? "Delete Your Style?"
 												: "Delete Your Style"}
-										</H2>
+										</H4>
 										<P
 											id={`${deleteId}-about`}
 											className="text-muted-foreground text-sm"
@@ -477,9 +467,13 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 										<Button
 											ref={deleteButton}
 											type="button"
-											variant="outline"
+											variant={
+												isDeleteOpen
+													? "secondary"
+													: "destructive"
+											}
 											disabled={usageBusy}
-											className="aria-[expanded=false]:text-destructive pointer-coarse:min-h-11"
+											className="pointer-coarse:min-h-11"
 											aria-expanded={isDeleteOpen}
 											onClick={() => {
 												setIsDeleteOpen(

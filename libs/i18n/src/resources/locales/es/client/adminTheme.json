@@ -2,7 +2,7 @@
 	"collaboration": "Colaboración",
 	"digitalTwin": "Gemelo digital",
 	"defaultMcpApps": "Aplicaciones MCP predeterminadas",
-	"description": "Elige qué aplicaciones puede usar el gemelo digital en los chats privados. Cada persona solo puede usar las aplicaciones a las que ya tiene acceso.",
+	"description": "Cada persona solo puede usar las aplicaciones a las que ya tiene acceso.",
 	"selectApps": "Seleccionar aplicaciones MCP",
 	"unavailable": "Aplicación no disponible",
 	"remove": "Quitar {{name}}"

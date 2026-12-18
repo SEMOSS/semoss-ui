@@ -7,30 +7,29 @@ import {
 	useState,
 } from "react";
 import type { ScheduledJobRun } from "@semoss/sdk";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Label } from "@semoss/ui/label";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	cn,
-	Label,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Skeleton,
+} from "@semoss/ui/select";
+import { Skeleton } from "@semoss/ui/skeleton";
+import {
 	Table,
 	TableBody,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { cn } from "@semoss/ui/utils";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import { getJobRunColumnClasses } from "./job-run-columns";
 import { getJobRunKeys } from "./job-run-keys";
 import { getRunJobName, getUsualDurationsByJob } from "./job-run-metrics";
-import { formatRunOutput } from "./job-run-output";
 import { JobRunOutputDialog } from "./job-run-output-dialog";
 import { JobRunRow } from "./job-run-row";
 import type { UseJobRunsResult } from "./use-job-runs";
@@ -96,10 +95,6 @@ export const JobRunsTable = ({
 	const [outputRun, setOutputRun] = useState<ScheduledJobRun | null>(null);
 	const usualByJob = useMemo(() => getUsualDurationsByJob(runs), [runs]);
 	const runKeys = useMemo(() => getJobRunKeys(runs), [runs]);
-	const outputText = useMemo(
-		() => (outputRun ? formatRunOutput(outputRun.output) : null),
-		[outputRun],
-	);
 
 	const columns = getJobRunColumnClasses(showJob);
 
@@ -196,43 +191,23 @@ export const JobRunsTable = ({
 					aria-busy={isLoading}
 				>
 					<Table>
-						<TableHeader className="bg-muted">
-							<TableRow className="hover:bg-transparent">
+						<TableHeader>
+							<TableRow>
 								<TableHead className={columns.toggle}>
 									<span className="sr-only">Details</span>
 								</TableHead>
 								{columns.job !== null ? (
-									<TableHead
-										className={cn(
-											columns.job,
-											"text-muted-foreground",
-										)}
-									>
+									<TableHead className={columns.job}>
 										Job
 									</TableHead>
 								) : null}
-								<TableHead
-									className={cn(
-										columns.started,
-										"text-muted-foreground",
-									)}
-								>
+								<TableHead className={columns.started}>
 									Started
 								</TableHead>
-								<TableHead
-									className={cn(
-										columns.duration,
-										"text-muted-foreground",
-									)}
-								>
+								<TableHead className={columns.duration}>
 									Duration
 								</TableHead>
-								<TableHead
-									className={cn(
-										columns.summary,
-										"text-muted-foreground",
-									)}
-								>
+								<TableHead className={columns.summary}>
 									Summary
 								</TableHead>
 							</TableRow>
@@ -313,7 +288,7 @@ export const JobRunsTable = ({
 					formatLocalDateTime(outputRun?.startedAt) ??
 					"at a time not recorded"
 				}`}
-				text={outputRun ? (outputText ?? "") : null}
+				output={outputRun?.output ?? null}
 				onClose={() => setOutputRun(null)}
 			/>
 		</div>

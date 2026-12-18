@@ -41,6 +41,7 @@ export const ProjectCatalogDependenciesPage = () => {
 			key={project.project_id}
 			catalogId={project.project_id}
 			catalogName={project.project_display_name || project.project_name}
+			catalogType={project.project_type}
 			canEdit={canEdit}
 			// blocks apps and agents edit their manual dependencies elsewhere,
 			// but their editors can still record the automatic ones again

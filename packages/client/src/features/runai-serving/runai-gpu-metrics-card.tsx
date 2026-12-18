@@ -1,15 +1,13 @@
 import { ChevronDown, Table2, TriangleAlert } from "lucide-react";
 import { type ReactElement, useId, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
-	H3,
-	Muted,
-	P,
-	Skeleton,
+} from "@semoss/ui/collapsible";
+import { Skeleton } from "@semoss/ui/skeleton";
+import {
 	Table,
 	TableBody,
 	TableCaption,
@@ -17,9 +15,10 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-	ToggleGroup,
-	ToggleGroupItem,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { H3, Muted, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import {
 	RUNAI_METRIC_WINDOWS,
 	type RunaiGpuMetrics,
@@ -36,6 +35,7 @@ import {
 	windowDurationSeconds,
 } from "./runai-serving-labels";
 
+/** Props for {@link RunaiGpuMetricsCard}. */
 export interface RunaiGpuMetricsCardProps {
 	metrics: RunaiGpuMetrics | null;
 	error: string | null;
@@ -144,11 +144,10 @@ export function RunaiGpuMetricsCard({
 					</Muted>
 				</div>
 				<ToggleGroup
-					type="single"
 					size="sm"
 					variant="outline"
-					value={window}
-					onValueChange={(next) => {
+					value={[window]}
+					onValueChange={([next]) => {
 						if (
 							RUNAI_METRIC_WINDOWS.includes(
 								next as RunaiMetricWindow,
@@ -209,23 +208,25 @@ export function RunaiGpuMetricsCard({
 
 			{series.length > 0 ? (
 				<Collapsible open={isTableOpen} onOpenChange={setIsTableOpen}>
-					<CollapsibleTrigger asChild>
-						<Button
-							type="button"
-							variant="ghost"
-							size="sm"
-							className="text-muted-foreground -ml-2"
-						>
-							<Table2 className="size-4" aria-hidden />
-							Table View
-							<ChevronDown
-								aria-hidden
-								className={cn(
-									"size-4 transition-transform",
-									isTableOpen && "rotate-180",
-								)}
+					<CollapsibleTrigger
+						render={
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								className="text-muted-foreground -ml-2"
 							/>
-						</Button>
+						}
+					>
+						<Table2 className="size-4" aria-hidden />
+						Table View
+						<ChevronDown
+							aria-hidden
+							className={cn(
+								"size-4 transition-transform",
+								isTableOpen && "rotate-180",
+							)}
+						/>
 					</CollapsibleTrigger>
 					<CollapsibleContent className="pt-2">
 						<Table>
@@ -235,13 +236,13 @@ export function RunaiGpuMetricsCard({
 							<TableHeader>
 								<TableRow>
 									<TableHead>Metric</TableHead>
-									<TableHead className="text-right">
+									<TableHead className="text-end">
 										Min
 									</TableHead>
-									<TableHead className="text-right">
+									<TableHead className="text-end">
 										Avg
 									</TableHead>
-									<TableHead className="text-right">
+									<TableHead className="text-end">
 										Latest
 									</TableHead>
 								</TableRow>
@@ -268,17 +269,17 @@ export function RunaiGpuMetricsCard({
 									return (
 										<TableRow key={s.type}>
 											<TableCell>{meta.label}</TableCell>
-											<TableCell className="text-right tabular-nums">
+											<TableCell className="text-end">
 												{min !== null
 													? meta.format(min)
 													: "—"}
 											</TableCell>
-											<TableCell className="text-right tabular-nums">
+											<TableCell className="text-end">
 												{avg !== null
 													? meta.format(avg)
 													: "—"}
 											</TableCell>
-											<TableCell className="text-right tabular-nums">
+											<TableCell className="text-end">
 												{s.latest !== null
 													? meta.format(s.latest)
 													: "—"}

@@ -7,7 +7,8 @@ import {
 	useSyncExternalStore,
 } from "react";
 import { FILE_PANEL_EVENTS, getFilePanelScope } from "@semoss/panels";
-import { Alert, AlertDescription, toast } from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { toast } from "@semoss/ui/toast";
 import type { Thread } from "@/features/collaboration/state/collaboration.types";
 import type { AgentTurnSnapshot } from "@/features/rooms/api/agent-turn-controller";
 import { roomWorkbenchTriggerId } from "@/features/rooms/room-workbench-trigger-id";
@@ -151,7 +152,10 @@ export function RoomEmailProvider({
 				.getSnapshot()
 				.emailDrafts.find((item) => item.seed.id === draftId);
 			if (!draft) {
-				toast.error("This email draft is not available yet.");
+				toast.add({
+					type: "error",
+					title: "This email draft is not available yet.",
+				});
 				return;
 			}
 			store.requestEmailDraft(draft.seed);
@@ -250,9 +254,10 @@ export function RoomEmailProvider({
 				sourceEmails.isSourceLoading ||
 				sourceEmails.sourceError
 			) {
-				toast.error(
-					"This email is not available to reply to. Reload the email and try again.",
-				);
+				toast.add({
+					type: "error",
+					title: "This email is not available to reply to. Reload the email and try again.",
+				});
 				return;
 			}
 			const draft = store.requestEmailDraft({
@@ -287,9 +292,10 @@ export function RoomEmailProvider({
 				sourceEmails.isSourceLoading ||
 				sourceEmails.sourceError
 			) {
-				toast.error(
-					"This email is not available to forward. Reload the email and try again.",
-				);
+				toast.add({
+					type: "error",
+					title: "This email is not available to forward. Reload the email and try again.",
+				});
 				return;
 			}
 			const draft = store.requestEmailDraft({

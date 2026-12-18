@@ -21,6 +21,7 @@ export function FilePreviewGrid({
 			{leading}
 			{files.map((file, index) => (
 				<FilePreviewChip
+					// biome-ignore lint/suspicious/noArrayIndexKey: files have no unique id; the index disambiguates identical picks
 					key={`${file.name}-${file.size}-${file.lastModified}-${index}`}
 					file={file}
 					onRemove={() => onRemoveFile(index)}

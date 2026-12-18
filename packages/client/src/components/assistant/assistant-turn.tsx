@@ -11,17 +11,24 @@ import {
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { isRequestUserInputAction } from "@semoss/sdk";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Bubble, BubbleContent } from "@semoss/ui/bubble";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/collapsible";
+import {
+	Message,
+	MessageContent,
+	MessageFooter,
+	MessageHeader,
+} from "@semoss/ui/message";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { cn } from "@semoss/ui/utils";
 import { AssistantToolActivity } from "@/features/assistant-tools/assistant-tool-activity";
 import {
 	getAssistantToolResource,
@@ -87,16 +94,18 @@ const AttachmentChips = ({ attachments }: AttachmentChipsProps) => {
 	return (
 		<div className="mb-2 flex flex-wrap justify-end gap-1">
 			{attachments.map((attachment, index) => (
-				<span
+				<Badge
+					// biome-ignore lint/suspicious/noArrayIndexKey: attachments have no id and can repeat, so the position is part of the key
 					key={`${attachment.fileLocation ?? attachment.fileName}-${index}`}
-					className="border-border bg-background/70 inline-flex max-w-full items-center gap-1 rounded-sm border px-2 py-1 text-xs"
+					variant="secondary"
+					className="max-w-full"
 					title={attachment.fileName}
 				>
-					<PaperclipIcon className="size-3 shrink-0" />
+					<PaperclipIcon aria-hidden="true" />
 					<span className="min-w-0 truncate">
 						{attachment.fileName}
 					</span>
-				</span>
+				</Badge>
 			))}
 		</div>
 	);
@@ -323,22 +332,26 @@ const FeedItems = ({ run, nested = false }: FeedItemsProps) => {
 				<ThinkingBlock message={activity.message} />
 			) : activity.message.kind === "steer" ? (
 				// the user's own message, where the run read it
-				<div className="ms-auto flex w-full max-w-[85%] flex-col items-end gap-1">
-					<span className="text-muted-foreground text-xs">
-						You
-						{formatTime(activity.message.timestamp)
-							? ` · ${formatTime(activity.message.timestamp)}`
-							: ""}
-					</span>
-					<div className="bg-accent w-fit max-w-full rounded-2xl px-4 py-3 leading-normal">
-						<p className="text-sm wrap-break-word whitespace-pre-wrap">
-							{activity.message.text}
-						</p>
-					</div>
-					<span className="text-muted-foreground text-xs">
-						Sent while the assistant was working
-					</span>
-				</div>
+				<Message align="end" className="flex-col items-end">
+					<MessageContent className="items-end">
+						<MessageHeader>
+							You
+							{formatTime(activity.message.timestamp)
+								? ` · ${formatTime(activity.message.timestamp)}`
+								: ""}
+						</MessageHeader>
+						<Bubble align="end" variant="tinted">
+							<BubbleContent>
+								<p className="whitespace-pre-wrap">
+									{activity.message.text}
+								</p>
+							</BubbleContent>
+						</Bubble>
+						<MessageFooter>
+							Sent while the assistant was working
+						</MessageFooter>
+					</MessageContent>
+				</Message>
 			) : (
 				<div className="min-w-0 text-sm">
 					<AssistantMarkdown>
@@ -567,9 +580,9 @@ const RunFailureDetails = ({ run }: RunFailureDetailsProps) => {
 		].join("\n");
 		try {
 			await navigator.clipboard.writeText(text);
-			toast.success("Run details copied.");
+			toast.add({ type: "success", title: "Run details copied." });
 		} catch {
-			toast.error("Unable to copy run details.");
+			toast.add({ type: "error", title: "Unable to copy run details." });
 		}
 	};
 
@@ -644,17 +657,19 @@ export const AssistantTurn = ({ runId }: AssistantTurnProps) => {
 
 	return (
 		<section className="flex flex-col gap-3">
-			<div className="ms-auto flex w-full max-w-[85%] flex-col items-end gap-1">
-				<span className="text-muted-foreground text-xs">
-					You{submittedAt ? ` · ${submittedAt}` : ""}
-				</span>
-				<div className="bg-accent w-fit max-w-full rounded-2xl px-4 py-3 leading-normal">
-					<AttachmentChips attachments={run.attachments} />
-					<p className="text-sm wrap-break-word whitespace-pre-wrap">
-						{run.input}
-					</p>
-				</div>
-			</div>
+			<Message align="end" className="flex-col items-end">
+				<MessageContent className="items-end">
+					<MessageHeader>
+						You{submittedAt ? ` · ${submittedAt}` : ""}
+					</MessageHeader>
+					<Bubble align="end" variant="tinted">
+						<BubbleContent>
+							<AttachmentChips attachments={run.attachments} />
+							<p className="whitespace-pre-wrap">{run.input}</p>
+						</BubbleContent>
+					</Bubble>
+				</MessageContent>
+			</Message>
 
 			<RunHeader run={run} />
 

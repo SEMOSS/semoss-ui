@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import { channelMeta } from "@/features/collaboration/channel-meta";
 import { ThreadConversation } from "@/features/collaboration/components/thread-conversation";
 import { dateLabel } from "@/features/collaboration/date-label";
@@ -218,7 +218,7 @@ export function ThreadSource({ topic, view, emptyAction }: ThreadSourceProps) {
 						variant={
 							isInTopic(open, topic.id) ? "outline" : "default"
 						}
-						className="pointer-coarse:min-h-11 shrink-0"
+						className="shrink-0 pointer-coarse:min-h-11"
 						onClick={() =>
 							handleToggle(open.id, !isInTopic(open, topic.id))
 						}

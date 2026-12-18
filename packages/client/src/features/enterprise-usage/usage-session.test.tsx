@@ -1,4 +1,10 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Env } from "@semoss/sdk/react";
@@ -41,12 +47,26 @@ const pixelResponse = (output: unknown, operationType = "MAP") =>
 		],
 	});
 const fetchMock = vi.fn<typeof fetch>();
+/** A report row with every field the first tab's reports require. */
+const reportRow = {
+	REQUESTS: 1,
+	TOKENS: 20,
+	MESSAGE_ROWS: 2,
+	EVENTS: 1,
+	FAILED: 0,
+	KNOWN_OUTCOMES: 1,
+	DAY: "2024-01-01",
+	P95_MS: 20,
+	RATINGS: 0,
+	POSITIVE: 0,
+};
 
 beforeEach(() => {
 	vi.stubGlobal(
 		"ResizeObserver",
 		class {
 			observe() {}
+			unobserve() {}
 			disconnect() {}
 		},
 	);
@@ -78,22 +98,7 @@ describe("enterprise usage session", () => {
 			if (pixel === "META | init") return initialization;
 			if (pixel.startsWith("AdminGetEnterpriseUsage")) {
 				reportRequests.push(body);
-				return pixelResponse({
-					rows: [
-						{
-							REQUESTS: 1,
-							TOKENS: 20,
-							MESSAGE_ROWS: 2,
-							EVENTS: 1,
-							FAILED: 0,
-							KNOWN_OUTCOMES: 1,
-							DAY: "2024-01-01",
-							P95_MS: 20,
-							RATINGS: 0,
-							POSITIVE: 0,
-						},
-					],
-				});
+				return pixelResponse({ rows: [reportRow] });
 			}
 			return pixelResponse(null);
 		});
@@ -126,6 +131,82 @@ describe("enterprise usage session", () => {
 		expect(
 			screen.queryByText("Loading Usage Session..."),
 		).not.toBeInTheDocument();
+	});
+
+	it("reads the next page of a filter's choices once its list is scrolled near the end, and starts over for a search", async () => {
+		Element.prototype.scrollIntoView = vi.fn();
+		// a list five times as tall as what it shows of it
+		vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(
+			1000,
+		);
+		vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(200);
+		const pages: string[] = [];
+		fetchMock.mockImplementation(async (url, options) => {
+			if (String(url).endsWith("/api/config"))
+				return response({ logins: { NATIVE: { id: "admin" } } });
+			const pixel =
+				new URLSearchParams(String(options?.body)).get("expression") ??
+				"";
+			if (pixel === "META | init") return pixelResponse({});
+			if (pixel.startsWith("AdminGetEnterpriseUsageFilterOptions")) {
+				const search = /search=\["(.*?)"\]/.exec(pixel)?.[1] ?? "";
+				const offset = /offset=\[(\d+)\]/.exec(pixel)?.[1] ?? "";
+				pages.push(`${search}:${offset}`);
+				return pixelResponse({
+					hasMore: offset === "0",
+					rows: [
+						{
+							ENTITY_ID: `u-${search}${offset}`,
+							ENTITY_NAME: `Person ${search}${offset}`,
+							ENTITY_TYPE: "NATIVE",
+						},
+					],
+				});
+			}
+			if (pixel.startsWith("AdminGetEnterpriseUsage"))
+				return pixelResponse({ rows: [reportRow] });
+			return pixelResponse(null);
+		});
+		render(
+			<MemoryRouter>
+				<EnterpriseUsagePage />
+			</MemoryRouter>,
+		);
+		fireEvent.click(await screen.findByRole("combobox", { name: "User" }));
+		expect(
+			await screen.findByRole("option", { name: /Person 0/ }),
+		).toBeInTheDocument();
+		expect(pages).toEqual([":0"]);
+		const list = screen.getByRole("listbox", { name: "User Choices" });
+		fireEvent.scroll(list, { target: { scrollTop: 800 } });
+		expect(
+			await screen.findByRole("option", { name: /Person 50/ }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("option", { name: /Person 0/ }),
+		).toBeInTheDocument();
+		// the second page was the last one
+		fireEvent.scroll(list, { target: { scrollTop: 800 } });
+		expect(pages).toEqual([":0", ":50"]);
+
+		fireEvent.change(screen.getByPlaceholderText("Search Name Or ID"), {
+			target: { value: "ann" },
+		});
+		// the rows of the search before cannot be picked
+		expect(
+			screen.getByRole("option", { name: /Person 0/ }),
+		).toHaveAttribute("aria-disabled", "true");
+		expect(
+			await screen.findByRole("option", { name: /Person ann0/ }),
+		).toHaveAttribute("aria-disabled", "false");
+		expect(
+			screen.queryByRole("option", { name: /Person 50/ }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("option", { name: "Use Exact ID: ann" }),
+		).toBeInTheDocument();
+		expect(pages).toEqual([":0", ":50", "ann:0"]);
+		expect(list.scrollTop).toBe(0);
 	});
 
 	it("shows initialization errors without mounting report queries", async () => {

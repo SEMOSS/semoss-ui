@@ -1,15 +1,10 @@
 import { Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useInsight, usePixel } from "@semoss/sdk/react";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	H2,
-	P,
-	Skeleton,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { H2, P } from "@semoss/ui/typography";
 import { callPixel, pixel } from "@/lib/pixel";
 import { ROUTINE_RUN_DELETED } from "./api/delete-routine-run";
 import { CustomRoutineCard } from "./custom-routine-card";

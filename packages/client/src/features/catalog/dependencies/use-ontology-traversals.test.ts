@@ -5,15 +5,15 @@ import { useOntologyTraversals } from "./use-ontology-traversals";
 
 const mocks = vi.hoisted(() => ({
 	getCatalogDependencyGraph: vi.fn(),
-	toastError: vi.fn(),
+	toastAdd: vi.fn(),
 }));
 
 vi.mock("@/api/catalog-dependencies", () => ({
 	getCatalogDependencyGraph: mocks.getCatalogDependencyGraph,
 }));
 
-vi.mock("@semoss/ui/next", () => ({
-	toast: { error: mocks.toastError },
+vi.mock("@semoss/ui/toast", () => ({
+	toast: { add: mocks.toastAdd },
 }));
 
 afterEach(() => {
@@ -153,8 +153,9 @@ describe("useOntologyTraversals", () => {
 		await act(() => result.current.traverse(MODEL, "UPSTREAM", false));
 		expect(result.current.traversals.size).toBe(0);
 		expect(result.current.pendingTraversals.size).toBe(0);
-		expect(mocks.toastError).toHaveBeenCalledWith(
-			"You cannot view this model",
-		);
+		expect(mocks.toastAdd).toHaveBeenCalledWith({
+			type: "error",
+			title: "You cannot view this model",
+		});
 	});
 });

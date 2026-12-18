@@ -1,13 +1,12 @@
 import { ChevronDown } from "lucide-react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	Muted,
-	P,
-} from "@semoss/ui/next";
+} from "@semoss/ui/collapsible";
+import { Muted, P } from "@semoss/ui/typography";
 import type { ModelRouting } from "@/types";
 
 interface ModelRouterAttributionProps {
@@ -51,9 +50,9 @@ export const ModelRouterAttribution = ({
 	].filter((detail) => detail.value !== undefined);
 	return (
 		<div className="min-w-0 space-y-2">
-			<P className="wrap-anywhere text-base text-muted-foreground">
+			<P className="text-muted-foreground text-base wrap-anywhere">
 				Answered by{" "}
-				<span className="font-medium text-foreground">
+				<span className="text-foreground font-medium">
 					{name || routing.routed_engine_id}
 				</span>
 				{routing.routed_route_name
@@ -62,37 +61,39 @@ export const ModelRouterAttribution = ({
 			</P>
 			{trace && (
 				<Collapsible>
-					<CollapsibleTrigger asChild>
-						<Button
-							type="button"
-							variant="ghost"
-							size="sm"
-							className="h-auto min-h-8 max-w-full flex-wrap justify-start gap-2 whitespace-normal bg-transparent text-start text-foreground"
-						>
-							<ChevronDown
-								aria-hidden="true"
-								className="size-4 shrink-0"
+					<CollapsibleTrigger
+						render={
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								className="text-foreground h-auto min-h-8 max-w-full flex-wrap justify-start gap-2 bg-transparent text-start whitespace-normal"
 							/>
-							Routing details
-							{hasClassificationFailure && (
-								<Badge
-									variant="outline"
-									className="border-warning/50 text-warning"
-								>
-									Classification fallback
-								</Badge>
-							)}
-							{trace.fallback_used && (
-								<Badge
-									variant="outline"
-									className="border-warning/50 text-warning"
-								>
-									Destination failover
-								</Badge>
-							)}
-						</Button>
+						}
+					>
+						<ChevronDown
+							aria-hidden="true"
+							className="size-4 shrink-0"
+						/>
+						Routing details
+						{hasClassificationFailure && (
+							<Badge
+								variant="outline"
+								className="border-warning/50 text-warning"
+							>
+								Classification fallback
+							</Badge>
+						)}
+						{trace.fallback_used && (
+							<Badge
+								variant="outline"
+								className="border-warning/50 text-warning"
+							>
+								Destination failover
+							</Badge>
+						)}
 					</CollapsibleTrigger>
-					<CollapsibleContent className="min-w-0 space-y-4 rounded-md border border-border p-4">
+					<CollapsibleContent className="border-border min-w-0 space-y-4 rounded-md border p-4">
 						<P className="text-base">
 							{SOURCES[trace.selection_source || ""] ||
 								trace.selection_source ||
@@ -145,16 +146,16 @@ export const ModelRouterAttribution = ({
 								key={detail.label}
 								className="min-w-0 space-y-2"
 							>
-								<P className="font-medium text-base">
+								<P className="text-base font-medium">
 									{detail.label}
 								</P>
 								<section
 									// biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need to scroll the classifier payload.
 									tabIndex={0}
 									aria-label={detail.label}
-									className="max-h-80 min-w-0 overflow-auto rounded-md bg-muted p-3 focus-visible:outline-2 focus-visible:outline-ring"
+									className="bg-muted focus-visible:outline-ring max-h-80 min-w-0 overflow-auto rounded-md p-3 focus-visible:outline-2"
 								>
-									<pre className="wrap-anywhere whitespace-pre-wrap text-sm">
+									<pre className="text-sm wrap-anywhere whitespace-pre-wrap">
 										{JSON.stringify(detail.value, null, 2)}
 									</pre>
 								</section>

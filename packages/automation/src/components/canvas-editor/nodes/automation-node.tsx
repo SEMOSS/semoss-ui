@@ -1,24 +1,25 @@
-import { Handle, type NodeProps, Position } from "@xyflow/react";
+import { type NodeProps, Position } from "@xyflow/react";
 import {
 	ArrowUpRight,
 	Bot,
 	Clock3,
-	Loader2,
 	Pencil,
-	Plus,
 	Trash2,
+	TriangleAlert,
 } from "lucide-react";
+import { useTranslation } from "@semoss/i18n";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuItem,
 	ContextMenuSeparator,
 	ContextMenuTrigger,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/context-menu";
+import { FlowHandle, FlowNode } from "@semoss/ui/flow";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { formatDurationMs } from "@semoss/utility/date";
 import type {
 	AutomationNode as AutomationGraphNode,
@@ -32,12 +33,7 @@ import {
 import { getWorkflowNodeDefinition } from "../../../domain/automation-workflow-adapter";
 import { getWorkflowNodeDisplay } from "../../../domain/automation-workflow-display";
 import { useAutomationNode } from "../../../hooks/use-automation";
-import { StatusIcon } from "../../status-icon";
-import {
-	getFlowBorderClass,
-	LOOP_PATH_HIGHLIGHT_BORDER_CLASS,
-} from "../flow-colors";
-import { AutomationNodeCard } from "./automation-node-card";
+import { toFlowStatus } from "../flow-colors";
 
 export type AutomationNodeData = {
 	step: AutomationGraphNode;
@@ -45,6 +41,8 @@ export type AutomationNodeData = {
 	runStatus?: StepRunStatus;
 	runError?: string;
 	runDuration?: number;
+	/** Rows the step output, when the run retained its table; absent otherwise. */
+	runRows?: number;
 	runOutput?: string | null;
 	runTrace?: AutomationNodeTrace;
 	isIncomplete?: boolean;
@@ -66,18 +64,47 @@ export type AutomationNodeData = {
 	onMoveOut?: () => void;
 };
 
-const STATUS_BORDER: Record<string, string> = {
-	incomplete: "border-warning/60",
-	idle: "border-border",
+const RUN_STATUS_LABEL: Record<StepRunStatus, string> = {
+	idle: "Not run",
+	running: "Running",
+	waiting: "Waiting",
+	success: "Done",
+	error: "Failed",
 };
 
-export function AutomationNode({ data }: NodeProps) {
+function runStatusLabel(status: StepRunStatus): string | undefined {
+	return status === "idle" ? undefined : RUN_STATUS_LABEL[status];
+}
+
+/**
+ * The step's number in a 20px popover disc on the node's top-left corner, as the board draws it.
+ * The kit's `FlowNode` has no corner slot, so it sits in the node's children (the shell is
+ * `relative`).
+ */
+export function StepNumberBadge({ number }: { number: number }) {
+	return (
+		<span
+			className={cn(
+				surfaceVariants({ material: "popover" }),
+				"text-muted-foreground pointer-events-none absolute -top-2 -left-2 inline-flex size-5 items-center justify-center rounded-full text-xs font-medium tabular-nums",
+			)}
+		>
+			<span className="sr-only">Step </span>
+			{number}
+		</span>
+	);
+}
+
+/** A step on the canvas: the kit's `FlowNode` with the editor's run state, actions and handles. */
+export function AutomationNode({ data, selected }: NodeProps) {
 	const d = data as AutomationNodeData;
 	const automationNode = useAutomationNode(d.step.id);
+	const { t } = useTranslation("agent", { keyPrefix: "automation" });
 	const {
 		step,
 		runStatus,
 		runDuration,
+		runRows,
 		isIncomplete,
 		locked,
 		highlighted,
@@ -106,28 +133,12 @@ export function AutomationNode({ data }: NodeProps) {
 		? getWorkflowNodeDisplay(step.workflowType)
 		: null;
 	const Icon = workflowDisplay?.icon ?? meta.icon;
+	const tone = workflowDisplay ? workflowDisplay.tone : meta.tone;
 	const label =
 		step.label || workflowDefinition?.label || getStepHeaderLabel(step);
-	// Waiting-for-input wins over both the run-status color and the path highlight —
-	// it's the most actionable state for whoever's looking at the canvas.
-	const borderClass = isWaitingForInput
-		? STATUS_BORDER.incomplete
-		: getFlowBorderClass(
-				runStatus,
-				Boolean(pathHighlighted),
-				STATUS_BORDER[isIncomplete ? "incomplete" : "idle"],
-				d.loopPathHighlighted
-					? LOOP_PATH_HIGHLIGHT_BORDER_CLASS
-					: undefined,
-			);
-	const runningClass =
-		runStatus === "running" ? "automation-node-running" : "";
-	const highlightClass = highlighted
-		? "animate-pulse ring-2 ring-primary ring-offset-2 ring-offset-background"
-		: "";
-	const groupSelectionClass = d.groupSelectionActive
-		? "ring-2 ring-chart-2 ring-offset-2 ring-offset-background"
-		: "";
+	// Waiting-for-input wins over the run status: it's the most actionable
+	// state for whoever's looking at the canvas.
+	const status = isWaitingForInput ? "waiting" : toFlowStatus(runStatus);
 	const subtitle = (() => {
 		const c = step.config as unknown as Record<string, unknown>;
 		const parts: string[] = [];
@@ -138,144 +149,109 @@ export function AutomationNode({ data }: NodeProps) {
 
 	return (
 		<ContextMenu>
-			<ContextMenuTrigger asChild>
-				<AutomationNodeCard
-					label={label}
-					icon={Icon}
-					iconClassName={workflowDisplay?.color ?? meta.color}
-					index={d.index}
-					subtitle={subtitle}
-					className={`${borderClass} ${runningClass} ${highlightClass} ${groupSelectionClass} ${locked ? "opacity-75" : ""}`}
-					actions={
-						!locked && (
-							<div className="-top-2 absolute right-2 z-10 hidden items-center gap-0.5 rounded-full border bg-background px-1 py-0.5 shadow-sm group-hover:flex">
-								<button
-									type="button"
-									onClick={(e) => {
-										e.stopPropagation();
-										automationNode.open();
-									}}
-									className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-									aria-label="Edit step"
-								>
-									<Pencil className="h-3 w-3" />
-								</button>
-								<button
-									type="button"
-									onClick={(e) => {
-										e.stopPropagation();
-										automationNode.delete();
-									}}
-									className="rounded p-0.5 text-destructive/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
-									aria-label="Delete step"
-								>
-									<Trash2 className="h-3 w-3" />
-								</button>
-								{d.onMoveOut && (
-									<button
-										type="button"
-										aria-label={`Move ${label} out of loop`}
-										onClick={(event) => {
-											event.stopPropagation();
-											d.onMoveOut?.();
-										}}
-										className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-									>
-										<ArrowUpRight
-											className="h-3 w-3"
-											aria-hidden
-										/>
-									</button>
-								)}
-							</div>
-						)
-					}
-					status={
-						runStatus &&
-						runStatus !== "idle" && (
-							<div className="ml-auto shrink-0">
-								{runStatus === "running" ? (
-									<Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-								) : (
-									<StatusIcon
-										status={runStatus}
-										className={`h-3.5 w-3.5 ${runStatus === "success" ? "text-success" : runStatus === "waiting" ? "text-warning" : runStatus === "error" ? "text-destructive" : ""}`}
-									/>
-								)}
-							</div>
-						)
-					}
-					ports={
-						<>
-							<Handle
-								id={`in-${step.id}`}
-								type="target"
-								position={Position.Left}
-								isConnectable={!locked}
-								className="h-2! w-2! border-2! border-background! bg-muted-foreground/40!"
-							/>
-							{!locked ? (
-								<>
-									<Handle
-										id={`out-${step.id}`}
-										type="source"
-										position={Position.Right}
-										isConnectable={
-											!d.hasOutgoingControlEdge
-										}
-										onClick={(event) => {
-											if (d.hasOutgoingControlEdge)
-												return;
-											event.stopPropagation();
-											automationNode.addAfter();
-										}}
-										aria-label={
-											d.hasOutgoingControlEdge
-												? "Output connected"
-												: "Add node or drag to connect"
-										}
-										className={`${d.hasOutgoingControlEdge ? "h-2! w-2! bg-muted-foreground/50!" : "border! h-7! w-7! border-border! bg-background! shadow-sm transition-colors hover:border-primary!"} border-2! border-background!`}
-									/>
-									{!d.hasOutgoingControlEdge && (
-										<span
-											data-tour="add-step"
-											className="-translate-y-1/2 pointer-events-none absolute top-1/2 right-0 z-10 flex h-7 w-7 translate-x-1/2 items-center justify-center text-muted-foreground"
-										>
-											<Plus className="h-4 w-4" />
-										</span>
-									)}
-								</>
-							) : (
-								<Handle
-									id={`out-${step.id}`}
-									type="source"
-									position={Position.Right}
-									isConnectable={false}
-									className="h-2! w-2! border-2! border-background! bg-muted-foreground/40!"
+			<ContextMenuTrigger
+				render={
+					<FlowNode
+						className={cn(
+							"w-full",
+							locked && "opacity-75",
+							highlighted &&
+								"ring-info rounded-2xl ring-2 motion-safe:animate-pulse",
+						)}
+						icon={<Icon aria-hidden />}
+						tone={tone}
+						title={label}
+						description={subtitle}
+						status={status}
+						statusLabel={
+							runStatus ? runStatusLabel(runStatus) : undefined
+						}
+						selected={Boolean(selected || d.groupSelectionActive)}
+						onPath={Boolean(pathHighlighted)}
+						trailing={
+							isIncomplete && !runStatus ? (
+								<TriangleAlert
+									className="text-warning size-4 shrink-0"
+									aria-label="Step needs attention"
 								/>
-							)}
-						</>
-					}
-				>
-					{/* Run metadata and agent activity action. Keep the action below the
-							    header so the floating canvas toolbar cannot cover it at fit zoom. */}
-					{((runDuration != null && runStatus !== "running") ||
-						hasActiveAgentRun) && (
-						<div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-12">
-							{runDuration != null && runStatus !== "running" && (
-								<span className="text-muted-foreground/70 text-xs">
-									{runStatus === "error" ? `failed · ` : ""}
-									{formatDurationMs(runDuration)}
-								</span>
-							)}
-							{hasActiveAgentRun && (
-								<Tooltip>
-									<TooltipTrigger asChild>
+							) : undefined
+						}
+						actions={
+							!locked && (
+								<>
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-xs"
+										onClick={(e) => {
+											e.stopPropagation();
+											automationNode.open();
+										}}
+										aria-label="Edit step"
+									>
+										<Pencil />
+									</Button>
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-xs"
+										onClick={(e) => {
+											e.stopPropagation();
+											automationNode.delete();
+										}}
+										aria-label="Delete step"
+									>
+										<Trash2 />
+									</Button>
+									{d.onMoveOut && (
 										<Button
 											type="button"
 											variant="ghost"
-											size="icon"
-											className={`nodrag nopan size-7 shrink-0 ${isWaitingForInput ? "text-warning" : "text-primary"}`}
+											size="icon-xs"
+											aria-label={`Move ${label} out of loop`}
+											onClick={(event) => {
+												event.stopPropagation();
+												d.onMoveOut?.();
+											}}
+										>
+											<ArrowUpRight aria-hidden />
+										</Button>
+									)}
+								</>
+							)
+						}
+					/>
+				}
+			>
+				<StepNumberBadge number={d.index + 1} />
+
+				{/* Output variable, run metadata and agent activity on one row. */}
+				{(step.outputVar ||
+					(runDuration != null && runStatus !== "running") ||
+					hasActiveAgentRun) && (
+					<div className="flex min-w-0 items-center gap-2">
+						{step.outputVar && (
+							<span className="bg-muted text-foreground inline-flex h-6 min-w-0 items-center truncate rounded-full px-2.5 font-mono text-xs">
+								{step.outputVar}
+							</span>
+						)}
+						{runDuration != null && runStatus !== "running" && (
+							<span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+								{runStatus === "error" ? "failed · " : ""}
+								{formatDurationMs(runDuration)}
+								{runRows != null &&
+									` · ${t("nodeRows.rows", { count: runRows })}`}
+							</span>
+						)}
+						{hasActiveAgentRun && (
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon-sm"
+											className={`nodrag nopan shrink-0 ${isWaitingForInput ? "text-warning" : "text-ring"}`}
 											onClick={(event) => {
 												event.stopPropagation();
 												if (d.runTrace) {
@@ -289,60 +265,76 @@ export function AutomationNode({ data }: NodeProps) {
 													? "Agent is waiting for your input"
 													: "View active agent run"
 											}
-										>
-											{isWaitingForInput ? (
-												<Clock3
-													className="size-4"
-													aria-hidden
-												/>
-											) : (
-												<Bot
-													className="size-4 animate-pulse"
-													aria-hidden
-												/>
-											)}
-										</Button>
-									</TooltipTrigger>
-									<TooltipContent side="top">
-										{isWaitingForInput
-											? "Waiting for your input"
-											: "View active agent run"}
-									</TooltipContent>
-								</Tooltip>
-							)}
-						</div>
-					)}
+										/>
+									}
+								>
+									{isWaitingForInput ? (
+										<Clock3 aria-hidden />
+									) : (
+										<Bot
+											className="motion-safe:animate-pulse"
+											aria-hidden
+										/>
+									)}
+								</TooltipTrigger>
+								<TooltipContent side="top">
+									{isWaitingForInput
+										? "Waiting for your input"
+										: "View active agent run"}
+								</TooltipContent>
+							</Tooltip>
+						)}
+					</div>
+				)}
 
-					{/* Output var pill */}
-					{step.outputVar && (
-						<div className="mt-1.5 flex pl-12">
-							<span className="rounded-full bg-muted px-2 py-0.5 font-mono text-muted-foreground text-xs">
-								{step.outputVar}
-							</span>
-						</div>
-					)}
-				</AutomationNodeCard>
+				<FlowHandle
+					id={`in-${step.id}`}
+					type="target"
+					position={Position.Left}
+					isConnectable={!locked}
+				/>
+				{locked || d.hasOutgoingControlEdge ? (
+					<FlowHandle
+						id={`out-${step.id}`}
+						type="source"
+						position={Position.Right}
+						isConnectable={false}
+					/>
+				) : (
+					<FlowHandle
+						id={`out-${step.id}`}
+						type="source"
+						position={Position.Right}
+						variant="add"
+						data-tour="add-step"
+						onClick={(event) => {
+							event.stopPropagation();
+							automationNode.addAfter();
+						}}
+						aria-label="Add node or drag to connect"
+					/>
+				)}
 			</ContextMenuTrigger>
 			{!locked && (
 				<ContextMenuContent>
-					<ContextMenuItem onSelect={() => automationNode.open()}>
+					<ContextMenuItem onClick={() => automationNode.open()}>
 						Edit
 					</ContextMenuItem>
 					{d.onMoveOut && (
-						<ContextMenuItem onSelect={d.onMoveOut}>
+						<ContextMenuItem onClick={d.onMoveOut}>
 							Move out of loop
 						</ContextMenuItem>
 					)}
 					<ContextMenuSeparator />
 					<ContextMenuItem
 						className="text-destructive focus:text-destructive"
-						onSelect={() => automationNode.delete()}
+						onClick={() => automationNode.delete()}
 					>
 						Delete and Detach
 					</ContextMenuItem>
 					<ContextMenuItem
 						className="text-destructive focus:text-destructive"
-						onSelect={() => automationNode.deleteDownstream()}
+						onClick={() => automationNode.deleteDownstream()}
 					>
 						Delete and Remove All After
 					</ContextMenuItem>

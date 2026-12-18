@@ -7,7 +7,9 @@ import {
 	Timer,
 } from "lucide-react";
 import type { ToolViewProps } from "@semoss/shared";
-import { Alert, AlertDescription, H4, Muted, Spinner } from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Spinner } from "@semoss/ui/spinner";
+import { H4, Muted } from "@semoss/ui/typography";
 import {
 	OutlookCalendarIcon,
 	OutlookIcon,

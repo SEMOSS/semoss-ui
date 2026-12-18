@@ -1,27 +1,26 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 import type { ScheduledJob, ScheduledJobSort } from "@semoss/sdk";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Badge,
-	Button,
-	Checkbox,
-	cn,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { CopyableId } from "@/components/ui/copyable-id/copyable-id";
 import { getHumanReadableCronExpression } from "@/features/job-cron/job-cron";
 import { JobLastRun } from "@/features/job-status/job-last-run";
 import { JobNextRun } from "@/features/job-status/job-next-run";
 import { JobProjectAvatar } from "@/features/job-status/job-project-avatar";
 import {
+	getJobLastRunStatus,
 	getJobProjectName,
 	type JobAction,
 	NO_PROJECT_LABEL,
@@ -63,11 +62,11 @@ export interface JobListTableProps {
  * job's name opens its details. The tags of every row start at the same
  * place, and a narrow cell puts them under the name. The project shows with
  * its picture, and a job that runs for no project shows a schedule icon and No
- * Project. The cells line up on the row's first line, and the actions center
- * on the whole row. The table follows its own width, not the window's: the
- * name and the actions always show, each other column shows once there is
- * width for it, and below that the project and the last run move under the
- * name.
+ * Project. The cells line up on the row's first line; the actions, and a cell
+ * with only one line, such as No Project or Paused, center on the whole row.
+ * The table follows its own width, not the window's: the name and the actions
+ * always show, each other column shows once there is width for it, and below
+ * that the project and the last run move under the name.
  */
 export const JobListTable = ({
 	jobs,
@@ -112,7 +111,7 @@ export const JobListTable = ({
 		className: string,
 	): ReactNode => (
 		<TableHead
-			className={cn(className, "text-muted-foreground")}
+			className={className}
 			aria-sort={
 				order.sort === sort
 					? order.direction === "ASC"
@@ -124,20 +123,20 @@ export const JobListTable = ({
 			<Button
 				type="button"
 				variant="ghost"
-				size="sm"
-				className="-ms-2.5"
+				size="xs"
+				className="-ms-2"
 				onClick={() => onSort(sort)}
 			>
 				{label}
 				{order.sort !== sort ? (
 					<ArrowUpDown
-						className="text-muted-foreground size-4"
+						className="text-muted-foreground"
 						aria-hidden
 					/>
 				) : order.direction === "ASC" ? (
-					<ArrowUp className="size-4" aria-hidden />
+					<ArrowUp aria-hidden />
 				) : (
-					<ArrowDown className="size-4" aria-hidden />
+					<ArrowDown aria-hidden />
 				)}
 			</Button>
 		</TableHead>
@@ -186,13 +185,14 @@ export const JobListTable = ({
 			projectName !== null && projectName !== job.group
 				? job.group
 				: null;
+		const hasRun = getJobLastRunStatus(job) !== "NEVER";
+		const hasNextRun = job.state === "ACTIVE" && job.nextRunAt !== null;
 		return (
 			<TableRow
 				key={`${job.group}:${job.id}`}
 				data-state={selectedIds.has(job.id) ? "selected" : undefined}
-				className="*:py-3"
 			>
-				<TableCell className="w-10 pl-4 align-top">
+				<TableCell className="w-10 align-top">
 					<Checkbox
 						aria-label={`Select ${job.name}`}
 						checked={selectedIds.has(job.id)}
@@ -233,37 +233,35 @@ export const JobListTable = ({
 						</div>
 						{job.tags.length > 0 ? (
 							<Tooltip>
-								<TooltipTrigger asChild>
-									{/* a button, so every tag in full shows from the keyboard too */}
-									<button
-										type="button"
-										aria-label={`Tags: ${job.tags.join(", ")}`}
-										className="focus-visible:ring-ring flex min-w-0 grow basis-32 cursor-default flex-wrap gap-1 rounded-sm text-left focus-visible:ring-2 focus-visible:outline-none"
-									>
-										{job.tags
-											.slice(0, SHOWN_TAG_COUNT)
-											.map((tag) => (
-												<Badge
-													key={tag}
-													variant="secondary"
-													className="max-w-full"
-													style={getTagBadgeStyle(
-														tag,
-													)}
-												>
-													<span className="truncate">
-														{tag}
-													</span>
-												</Badge>
-											))}
-										{job.tags.length > SHOWN_TAG_COUNT ? (
-											<Badge variant="outline">
-												+
-												{job.tags.length -
-													SHOWN_TAG_COUNT}
+								{/* a button, so every tag in full shows from the keyboard too */}
+								<TooltipTrigger
+									render={
+										<button
+											type="button"
+											aria-label={`Tags: ${job.tags.join(", ")}`}
+											className="focus-visible:ring-ring flex min-w-0 grow basis-32 cursor-default flex-wrap gap-1 rounded-sm text-left focus-visible:ring-2 focus-visible:outline-none"
+										/>
+									}
+								>
+									{job.tags
+										.slice(0, SHOWN_TAG_COUNT)
+										.map((tag) => (
+											<Badge
+												key={tag}
+												variant="secondary"
+												className="max-w-full"
+												style={getTagBadgeStyle(tag)}
+											>
+												<span className="truncate">
+													{tag}
+												</span>
 											</Badge>
-										) : null}
-									</button>
+										))}
+									{job.tags.length > SHOWN_TAG_COUNT ? (
+										<Badge variant="outline">
+											+{job.tags.length - SHOWN_TAG_COUNT}
+										</Badge>
+									) : null}
 								</TooltipTrigger>
 								<TooltipContent className="max-w-xs break-words">
 									{job.tags.join(", ")}
@@ -272,7 +270,13 @@ export const JobListTable = ({
 						) : null}
 					</div>
 				</TableCell>
-				<TableCell className="hidden w-56 align-top @4xl:table-cell">
+				{/* a cell with one line, such as No Project, Never or Paused, centers on the whole row */}
+				<TableCell
+					className={cn(
+						"hidden w-56 @4xl:table-cell",
+						projectId ? "align-top" : "align-middle",
+					)}
+				>
 					{/* a set width, so a long name or id is cut short and the column stays its size */}
 					<div className="flex w-52 flex-col gap-1">
 						{projectLabel(job, false)}
@@ -294,14 +298,24 @@ export const JobListTable = ({
 						{job.timeZone.replaceAll("_", " ")}
 					</span>
 				</TableCell>
-				<TableCell className="hidden w-44 align-top @2xl:table-cell">
+				<TableCell
+					className={cn(
+						"hidden w-44 @2xl:table-cell",
+						hasRun ? "align-top" : "align-middle",
+					)}
+				>
 					<JobLastRun job={job} />
 				</TableCell>
-				<TableCell className="hidden w-44 align-top @md:table-cell">
+				<TableCell
+					className={cn(
+						"hidden w-44 @md:table-cell",
+						hasNextRun ? "align-top" : "align-middle",
+					)}
+				>
 					<JobNextRun job={job} />
 				</TableCell>
 				{/* the actions center on the whole row */}
-				<TableCell className="w-24 pr-4 align-middle">
+				<TableCell className="w-24">
 					<JobListRowMenu
 						job={job}
 						isPending={pendingIds.has(job.id)}
@@ -315,22 +329,25 @@ export const JobListTable = ({
 
 	return (
 		<Table>
-			<TableHeader className="bg-muted">
-				<TableRow className="hover:bg-transparent">
-					<TableHead className="w-10 pl-4">
+			<TableHeader>
+				<TableRow>
+					<TableHead className="w-10">
 						<Checkbox
 							aria-label="Select every job on this page"
-							checked={getCheckedState(jobs)}
+							checked={getCheckedState(jobs) === true}
+							indeterminate={
+								getCheckedState(jobs) === "indeterminate"
+							}
 							onCheckedChange={(checked) =>
 								onToggleJobsSelected(jobs, checked === true)
 							}
 						/>
 					</TableHead>
 					{sortHeader("Job", "NAME", "max-w-0")}
-					<TableHead className="text-muted-foreground hidden w-56 @4xl:table-cell">
+					<TableHead className="hidden w-56 @4xl:table-cell">
 						Project
 					</TableHead>
-					<TableHead className="text-muted-foreground hidden w-56 @6xl:table-cell">
+					<TableHead className="hidden w-56 @6xl:table-cell">
 						Schedule
 					</TableHead>
 					{sortHeader(
@@ -343,7 +360,7 @@ export const JobListTable = ({
 						"NEXT_RUN",
 						"hidden w-44 @md:table-cell",
 					)}
-					<TableHead className="w-24 pr-4">
+					<TableHead className="w-24">
 						<span className="sr-only">Actions</span>
 					</TableHead>
 				</TableRow>

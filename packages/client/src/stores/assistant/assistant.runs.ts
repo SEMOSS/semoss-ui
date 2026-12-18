@@ -103,6 +103,42 @@ export const subagentSummaryToRecord = (
 	jobId: summary.jobId,
 });
 
+/**
+ * A prompt and its reply that the model answered as a chat, without an agent
+ * run. The timeline shows it as a finished run.
+ */
+export interface ChatTurn {
+	/** The turn as a run record, under the id of its prompt message. */
+	record: WorkbenchRunRecord;
+	/** Ids of the turn's messages, starting with the prompt. */
+	messageIds: string[];
+}
+
+/**
+ * The agent run that wrote a saved message.
+ *
+ * @name getAgentRunId
+ * @param message - Saved room message.
+ * @return The run's id, or undefined for a chat message.
+ */
+export const getAgentRunId = (message: PlaygroundMessage): string | undefined =>
+	message.agentRun?.runId ?? message.ornaments?.agentRunId;
+
+/**
+ * The words the user typed in a saved prompt. The text the model reads can
+ * wrap them in context, so the display text comes first.
+ *
+ * @name getPromptText
+ * @param message - Saved prompt message, when the room has one.
+ * @return The prompt's text, or an empty string when it has none.
+ */
+export const getPromptText = (message?: PlaygroundMessage): string =>
+	(message?.parts ?? [])
+		.filter((part) => part.type === "TEXT")
+		.map((part) => part.uiText || part.text)
+		.filter(Boolean)
+		.join("\n\n");
+
 /** File attached to a run's input message. */
 export interface BuildAttachment {
 	/** Original name of the uploaded file. */
@@ -1012,10 +1048,12 @@ const upsertDurableTool = (tools: BuildTool[], next: BuildTool): void => {
  * @param runs - Run projections keyed by run id; parts are attached to the
  * run tagged in each message's agentRun context (or inferred via tool call ids).
  * @param messages - Durable playground messages to project.
+ * @param chatTurnIds - Turn id of each chat message, keyed by message id.
  */
 export const attachDurableMessages = (
 	runs: Record<string, BuildRun>,
 	messages: PlaygroundMessage[],
+	chatTurnIds: ReadonlyMap<string, string> = new Map(),
 ): void => {
 	for (const message of messages) {
 		const timestamp = normalizeTimestamp(message.dateCreated);
@@ -1045,7 +1083,8 @@ export const attachDurableMessages = (
 		}
 		for (const [partIndex, part] of (message.parts ?? []).entries()) {
 			const taggedRunId =
-				message.agentRun?.runId ?? message.ornaments?.agentRunId;
+				getAgentRunId(message) ??
+				chatTurnIds.get(message.messageId ?? "");
 			const inferredRun =
 				part.type === "TOOL_RESULT" && part.toolResult?.toolCallId
 					? Object.values(runs).find((candidate) =>
@@ -1169,30 +1208,49 @@ export const attachDurableMessages = (
 
 /**
  * Project a room's durable records + messages into a full run set: root runs
- * in record order, children sorted by creation date under their parents, and
- * message parts attached to their runs.
+ * and chat turns in the order of their messages, children sorted by creation
+ * date under their parents, and message parts attached to their runs.
  *
  * @name projectDurableRoom
  * @param params - The room's root run `records`, its durable playground
- * `messages`, and `childrenByParent` mapping root run ids to child records.
+ * `messages`, oldest first, `childrenByParent` mapping root run ids to child
+ * records, and the `chatTurns` grouped from the messages no run wrote.
  * @return The projected runs plus the ordered root run ids.
  */
 export const projectDurableRoom = ({
 	records,
 	messages,
 	childrenByParent,
+	chatTurns,
 }: {
 	records: WorkbenchRunRecord[];
 	messages: PlaygroundMessage[];
 	childrenByParent: Record<string, WorkbenchRunRecord[]>;
+	chatTurns: ChatTurn[];
 }): { runs: BuildRun[]; roomRunIds: string[] } => {
 	const runs: Record<string, BuildRun> = {};
-	const roomRunIds: string[] = [];
+	for (const record of [
+		...records,
+		...chatTurns.map((turn) => turn.record),
+	]) {
+		runs[record.runId] = createBuildRunFromRecord(record);
+	}
 
-	for (const record of records) {
-		const run = createBuildRunFromRecord(record);
-		runs[run.runId] = run;
-		roomRunIds.push(run.runId);
+	const chatTurnIds = new Map(
+		chatTurns.flatMap((turn) =>
+			turn.messageIds.map((messageId): [string, string] => [
+				messageId,
+				turn.record.runId,
+			]),
+		),
+	);
+	const roomRunIds: string[] = [];
+	for (const message of messages) {
+		const turnId =
+			getAgentRunId(message) ?? chatTurnIds.get(message.messageId ?? "");
+		if (turnId && runs[turnId] && !roomRunIds.includes(turnId)) {
+			roomRunIds.push(turnId);
+		}
 	}
 
 	for (const parentRunId of roomRunIds) {
@@ -1212,6 +1270,6 @@ export const projectDurableRoom = ({
 		}
 	}
 
-	attachDurableMessages(runs, messages);
+	attachDurableMessages(runs, messages, chatTurnIds);
 	return { runs: Object.values(runs), roomRunIds };
 };

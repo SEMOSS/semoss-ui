@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { JsonViewer } from "@semoss/shared";
-import { MultilineCode, P } from "@semoss/ui/next";
+import { MultilineCode, P } from "@semoss/ui/typography";
 import { tryParseJson } from "@semoss/utility/json";
 import {
 	type AuditEvent,
@@ -46,18 +46,18 @@ export function AuditFieldValue({
 		const parsed =
 			typeof value === "string" ? tryParseJson(value) : undefined;
 		return parsed !== null && typeof parsed === "object" ? (
-			<div className="max-h-80 overflow-auto rounded-md border bg-muted/30 p-2">
+			<div className="bg-muted/30 max-h-80 overflow-auto rounded-md border p-2">
 				<JsonViewer value={parsed} />
 			</div>
 		) : (
-			<MultilineCode className="block whitespace-pre-wrap break-words bg-muted text-foreground text-sm">
+			<MultilineCode className="block text-sm break-words whitespace-pre-wrap">
 				{formatAuditValue(value ?? null)}
 			</MultilineCode>
 		);
 	}
 	const labels = LABELED_COLUMNS[column];
 	return (
-		<P className="break-words text-sm">
+		<P className="text-sm break-words">
 			{TIME_COLUMNS.includes(column)
 				? formatAuditTime(value ?? null)
 				: labels

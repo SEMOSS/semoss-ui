@@ -9,20 +9,22 @@ import { SVGRenderer } from "echarts/renderers";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { type ReactElement, useEffect, useId, useRef, useState } from "react";
 import type { SchedulerStatsSlot, SchedulerStatsSlotUnit } from "@semoss/sdk";
+import { Button } from "@semoss/ui/button";
+import { readChartTokens } from "@semoss/ui/chart-tokens";
 import {
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
-	readChartTokens,
+} from "@semoss/ui/collapsible";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { cn } from "@semoss/ui/utils";
 import {
 	formatJobRunTimelineSlot,
 	JOB_RUN_TIMELINE_SERIES,
@@ -158,9 +160,9 @@ export const JobRunTimelineChart = ({
 					emphasis: { disabled: true },
 					itemStyle: {
 						color: colors[series.color],
-						// a ring of the card's color leaves a gap between the
+						// a ring of the page color leaves a gap between the
 						// stacked results
-						borderColor: tokens.card,
+						borderColor: tokens.canvas,
 						borderWidth: 1,
 						borderRadius:
 							index === JOB_RUN_TIMELINE_SERIES.length - 1
@@ -232,20 +234,22 @@ export const JobRunTimelineChart = ({
 			)}
 			{hasRuns ? (
 				<Collapsible open={isTableOpen} onOpenChange={setIsTableOpen}>
-					<CollapsibleTrigger asChild>
-						<Button
-							type="button"
-							variant="ghost"
-							size="sm"
-							className="-ms-2.5"
-						>
-							{isTableOpen ? (
-								<ChevronDown className="size-4" aria-hidden />
-							) : (
-								<ChevronRight className="size-4" aria-hidden />
-							)}
-							Counts by {slotName}
-						</Button>
+					<CollapsibleTrigger
+						render={
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								className="-ms-2.5"
+							/>
+						}
+					>
+						{isTableOpen ? (
+							<ChevronDown className="size-4" aria-hidden />
+						) : (
+							<ChevronRight className="size-4" aria-hidden />
+						)}
+						Counts by {slotName}
 					</CollapsibleTrigger>
 					<CollapsibleContent>
 						<section
@@ -254,13 +258,10 @@ export const JobRunTimelineChart = ({
 							tabIndex={0}
 							className="focus-visible:outline-ring mt-2 max-h-64 overflow-auto rounded-md border focus-visible:outline-2 focus-visible:-outline-offset-2"
 						>
-							<Table wrapperClassName="overflow-visible">
-								<TableHeader className="bg-muted sticky top-0">
-									<TableRow className="hover:bg-transparent">
-										<TableHead
-											scope="col"
-											className="text-muted-foreground pl-3"
-										>
+							<Table>
+								<TableHeader className="sticky top-0">
+									<TableRow>
+										<TableHead scope="col">
 											{slotName}
 										</TableHead>
 										{JOB_RUN_TIMELINE_SERIES.map(
@@ -268,7 +269,7 @@ export const JobRunTimelineChart = ({
 												<TableHead
 													key={series.key}
 													scope="col"
-													className="text-muted-foreground text-right"
+													className="text-end"
 												>
 													{series.label}
 												</TableHead>
@@ -279,7 +280,7 @@ export const JobRunTimelineChart = ({
 								<TableBody>
 									{timeline.map((slot) => (
 										<TableRow key={slot.start}>
-											<TableCell className="pl-3">
+											<TableCell>
 												{formatJobRunTimelineSlot(
 													slot.start,
 													slotUnit,
@@ -290,7 +291,7 @@ export const JobRunTimelineChart = ({
 												(series) => (
 													<TableCell
 														key={series.key}
-														className="text-right tabular-nums"
+														className="text-end"
 													>
 														{slot[series.key]}
 													</TableCell>

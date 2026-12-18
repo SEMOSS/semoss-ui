@@ -6,19 +6,19 @@ import {
 	type ModelUsageLimitEditorHandle,
 	type ModelUsageLimitSource,
 } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
 import { getErrorMessage } from "@semoss/utility/error";
 
+/** Props for {@link UsageLimitDialog}. */
 export interface UsageLimitDialogProps {
 	/** Whether the dialog is open */
 	open: boolean;
@@ -115,7 +115,7 @@ export const UsageLimitDialog = ({
 		>
 			<DialogContent className="sm:max-w-2xl">
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						{title}
 					</DialogTitle>
 					{description ? (
@@ -140,7 +140,7 @@ export const UsageLimitDialog = ({
 				) : null}
 				<DialogFooter className="items-center">
 					{shouldShowProblems && problem && !readOnlyReason ? (
-						<span className="me-auto text-destructive text-xs">
+						<span className="text-destructive me-auto text-xs">
 							{problem}
 						</span>
 					) : null}

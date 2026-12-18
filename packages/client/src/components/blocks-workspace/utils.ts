@@ -53,21 +53,26 @@ export const suggestVariableRenames = async (
 
 			// PROMPTS START -------------------------------------------------
 			if (value.type === "block") {
+				const target = value.to ? state.blocks[value.to] : undefined;
+				if (!target) return;
 				prompt = `
  I have this data structure:
  ${JSON.stringify({
-		widget: state.blocks[value.to!].widget,
-		data: state.blocks[value.to!].data,
+		widget: target.widget,
+		data: target.data,
  })},
  the current variable name for this data structure is "${key}".
  ${rules}
  `;
 			} else if (value.type === "cell") {
+				const cell =
+					value.to && value.cellId
+						? state.notebooks[value.to]?.cells[value.cellId]
+						: undefined;
+				if (!cell) return;
 				prompt = `
  I have this snippet of code:
- ${JSON.stringify(
-		state.notebooks[value.to!].cells[value.cellId!].parameters.code,
- )},
+ ${JSON.stringify(cell.parameters.code)},
  the current variable name for this code is "${key}".
  I need you to look at the code that gets ran based on above snippet and come up with a valid variableName for it.
  ${rules}

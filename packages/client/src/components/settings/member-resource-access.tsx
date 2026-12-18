@@ -3,17 +3,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Role } from "@semoss/sdk";
 import { useIteratorApi } from "@semoss/sdk/react";
 import { AppCatalogAvatar, EngineSubtypeIcon } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
 import {
-	Button,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	toast,
-	useDebouncedValue,
-	useInfiniteScroll,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { toast } from "@semoss/ui/toast";
 import {
 	type AccessKind,
 	editUserAccess,
@@ -253,17 +253,20 @@ export const MemberResourceAccess = ({
 		try {
 			const ok = await action();
 			if (ok) {
-				toast.success(successMessage);
+				toast.add({ type: "success", title: successMessage });
 				if (onLocalSuccess) {
 					onLocalSuccess();
 				} else {
 					refresh();
 				}
 			} else {
-				toast.error("The request did not succeed");
+				toast.add({
+					type: "error",
+					title: "The request did not succeed",
+				});
 			}
 		} catch (error) {
-			toast.error(String(error));
+			toast.add({ type: "error", title: String(error) });
 		} finally {
 			setBusy(false);
 		}
@@ -350,16 +353,18 @@ export const MemberResourceAccess = ({
 			);
 			const granted = results.filter(Boolean).length;
 			if (granted > 0) {
-				toast.success(
-					`Granted access to ${granted} ${
+				toast.add({
+					type: "success",
+					title: `Granted access to ${granted} ${
 						granted === 1 ? "resource" : "resources"
 					}`,
-				);
+				});
 			}
 			if (granted < selected.length) {
-				toast.error(
-					`Failed to grant ${selected.length - granted} of ${selected.length}`,
-				);
+				toast.add({
+					type: "error",
+					title: `Failed to grant ${selected.length - granted} of ${selected.length}`,
+				});
 			}
 			closeGrant();
 			refresh();
@@ -400,7 +405,30 @@ export const MemberResourceAccess = ({
 		onChange: (value: string) => void,
 		triggerClassName: string,
 	) => (
-		<Select value={value} onValueChange={onChange}>
+		<Select
+			items={[
+				{
+					value: "ALL",
+					label: (
+						<span className="flex items-center gap-2">
+							<CatalogTypeIcon type="ALL" />
+							All Types
+						</span>
+					),
+				},
+				...typeOptions.map((option) => ({
+					value: option.value,
+					label: (
+						<span className="flex items-center gap-2">
+							<CatalogTypeIcon type={option.value} />
+							{option.label}
+						</span>
+					),
+				})),
+			]}
+			value={value}
+			onValueChange={onChange}
+		>
 			<SelectTrigger className={triggerClassName}>
 				<SelectValue />
 			</SelectTrigger>

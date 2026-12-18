@@ -34,12 +34,12 @@ export const Ghost = observer(() => {
 
 	return (
 		<div
-			className="pointer-events-auto fixed z-20 flex cursor-grabbing select-none items-center whitespace-nowrap px-2"
+			className="pointer-events-auto fixed z-20 flex cursor-grabbing items-center px-2 whitespace-nowrap select-none"
 			style={{
 				...getGhostStyle(designer.drag.ghostPosition),
 			}}
 		>
-			<div className="rounded-lg border border-primary px-4 py-1 opacity-50">
+			<div className="border-ring rounded-lg border px-4 py-1 opacity-50">
 				<div className="flex flex-col items-center justify-center gap-2 p-2">
 					<div>
 						<img

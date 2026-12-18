@@ -23,6 +23,7 @@ export interface DesignerStoreInterface {
 		/** Display name of the dragged widget */
 		ghostDisplay: string;
 		/** Icon of the dragged widget */
+		// biome-ignore lint/suspicious/noExplicitAny: callers pass either an image src or a list of per-block icons that Ghost renders as src
 		ghostIcon: any;
 		/** Position of the dragged item */
 		ghostPosition: {

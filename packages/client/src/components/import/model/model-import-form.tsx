@@ -1,35 +1,35 @@
 /** biome-ignore-all lint/a11y/useKeyWithClickEvents: legacy click handlers */
 /** biome-ignore-all lint/a11y/noStaticElementInteractions: legacy click handlers */
 
-import { ChevronDown, ChevronUp, TriangleAlert, X } from "lucide-react";
+import { TriangleAlert, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useWatch } from "react-hook-form";
+import { useTranslation } from "@semoss/i18n";
 import { usePixel, useSessionInsight } from "@semoss/sdk/react";
 import {
-	Button,
-	Checkbox,
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-	Controller,
-	Field,
-	FieldDescription,
-	FieldLabel,
-	H4,
-	Input,
-	Muted,
-	P,
+	CatalogNewFormInput,
+	ImportActions,
+	ImportAdvanced,
+	ImportGrid,
+	ImportGridItem,
+	ImportSection,
+} from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { Controller, useForm } from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Separator,
-	Switch,
-	Textarea,
-	toast,
-	useForm,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Switch } from "@semoss/ui/switch";
+import { Textarea } from "@semoss/ui/textarea";
+import { toast } from "@semoss/ui/toast";
+import { P } from "@semoss/ui/typography";
 import { isRecord } from "@semoss/utility/object";
 import { formatToDataTestId } from "@semoss/utility/text";
 import {
@@ -41,6 +41,7 @@ import type {
 	ReasoningConfig,
 } from "@/components/engine/engine-metadata-display";
 import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
+import { isWideImportField } from "@/components/import/shared/import-form.utils";
 import { useNavigate } from "@/hooks/useNavigate";
 import { useStepper } from "@/hooks/useStepper";
 import type { CatalogMatchState } from "./model-catalog-match";
@@ -191,26 +192,20 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 
 	const { run: runPixel, upload } = useSessionInsight();
 	const navigate = useNavigate();
+	const { t } = useTranslation();
 	const { isLoading, setIsLoading } = useStepper();
 
-	const [advancedOpen, setAdvancedOpen] = useState(false);
 	const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 	const debounceTimeoutsRef = useRef<
 		Record<string, ReturnType<typeof setTimeout>>
 	>({});
-	const [isValidDatabaseName, setIsValidDatabaseName] =
-		useState<boolean>(false);
 
 	// prepare default values from fields + advanced
 	const {
 		control,
 		handleSubmit,
 		reset,
-		setError,
-		clearErrors,
-		setFocus,
 		setValue,
-		trigger,
 		formState: { isValid },
 	} = useForm({
 		mode: "onChange",
@@ -221,18 +216,6 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 			},
 			{},
 		),
-	});
-
-	const _lastField = useRef<{
-		lastFocussedField: string;
-		lastFocussedValue: string;
-		lastValidatedValue: unknown;
-		runValidate: boolean;
-	}>({
-		lastFocussedField: "",
-		lastFocussedValue: "",
-		lastValidatedValue: "",
-		runValidate: false,
 	});
 
 	//  Group fields by category
@@ -332,9 +315,6 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 		if (!error) return val.helperText || "";
 		if (typeof error === "string") return error;
 		if (error?.message) return error.message;
-		if (error.type === "checkField" && val.rules?.custom?.message) {
-			return val.rules.custom.message;
-		}
 		return "";
 	};
 
@@ -351,7 +331,10 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 					JSON.parse(newFormData.ROUTER_CONFIG_JSON),
 				);
 			} catch {
-				toast.error("Routing Configuration must be valid JSON.");
+				toast.add({
+					type: "error",
+					title: "Routing Configuration must be valid JSON.",
+				});
 				return;
 			}
 		} else if (
@@ -362,7 +345,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 				newFormData.ROUTER_CONFIG_JSON,
 			);
 			if (validation !== true) {
-				toast.error(validation);
+				toast.add({ type: "error", title: validation });
 				return;
 			}
 			newFormData.ROUTER_CONFIG_JSON = routerConfigToJson(
@@ -389,7 +372,10 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 				const uploadedFiles = await upload(FILE as File[]);
 
 				if (!uploadedFiles || !Array.isArray(uploadedFiles)) {
-					toast.error("Upload failed or returned invalid response.");
+					toast.add({
+						type: "error",
+						title: "Upload failed or returned invalid response.",
+					});
 					setIsLoading(false);
 					return;
 				}
@@ -398,7 +384,10 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 					`,filePaths=["${uploadedFiles[0].fileLocation}"])`,
 				);
 			} catch {
-				toast.error("Upload failed or returned invalid response.");
+				toast.add({
+					type: "error",
+					title: "Upload failed or returned invalid response.",
+				});
 				setIsLoading(false);
 				return;
 			}
@@ -412,7 +401,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 			setIsLoading(false);
 
 			if (operationType.indexOf("ERROR") > -1) {
-				toast.error(String(output));
+				toast.add({ type: "error", title: String(output) });
 				return;
 			}
 
@@ -445,13 +434,17 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 						throw new Error("Unable to save model description");
 					}
 				} catch {
-					toast.warning(
-						"Model added, but its description could not be saved.",
-					);
+					toast.add({
+						type: "warning",
+						title: "Model added, but its description could not be saved.",
+					});
 				}
 			}
 
-			toast.success("Successfully added LLM to catalog");
+			toast.add({
+				type: "success",
+				title: "Successfully added LLM to catalog",
+			});
 			navigate(`/model/${engineId}`);
 		});
 
@@ -537,6 +530,27 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 		const fieldInputTestId = getModelFieldTestId(f.key, "input");
 		const fieldErrorTestId = getModelFieldTestId(f.key, "error");
 
+		if (f.type === "text" && f.key === CATALOG_NAME_KEY) {
+			return (
+				<CatalogNewFormInput
+					kind="engine"
+					control={control}
+					name={f.key}
+					id={f.key}
+					defaultValue={defaultVal}
+					rules={{ required: f.required, pattern: f.rules?.pattern }}
+					label={f.label}
+					aria-required={f.required}
+					disabled={f.disabled}
+					description={f.helperText}
+					autoComplete="off"
+					fieldTestId={fieldWrapperTestId}
+					data-testid={fieldInputTestId}
+					messageTestId={fieldErrorTestId}
+				/>
+			);
+		}
+
 		if (f.type === "hidden") {
 			return (
 				<Controller
@@ -563,35 +577,6 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 			);
 		}
 
-		const validateFormField = async (
-			field,
-			userInput,
-		): Promise<boolean> => {
-			const pixelToExecute = field.rules.custom_rules.value.replace(
-				"[VALUE]",
-				userInput,
-			);
-
-			const response = await runPixel(pixelToExecute);
-			const output = response.pixelReturn[0].output,
-				operationType = response.pixelReturn[0].operationType;
-
-			if (operationType.indexOf("ERROR") > -1) {
-				toast.error(String(output));
-				return;
-			}
-
-			//if the name already exists then the engine name is not valid
-			if ((output as { exists?: boolean }).exists) {
-				setFocus(field.fieldName);
-				setIsValidDatabaseName(true);
-				return false;
-			}
-			setIsValidDatabaseName(false);
-
-			return true;
-		};
-
 		return (
 			<Controller
 				key={f.key}
@@ -615,11 +600,6 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 								validate: (value: unknown) =>
 									validateRouterConfig(value),
 							}
-						: {}),
-					// the backend refuses a new engine's name outside this
-					// rule, so the name is checked again on submit
-					...(f.key === CATALOG_NAME_KEY && f.rules?.pattern
-						? { pattern: f.rules.pattern }
 						: {}),
 				}}
 				render={({
@@ -670,57 +650,6 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 												] = setTimeout(() => {
 													onModelIdChange(typed);
 												}, MODEL_ID_LOOKUP_DEBOUNCE_MS);
-											}
-											if (f.rules?.custom_rules) {
-												if (
-													debounceTimeoutsRef.current[
-														f.key
-													]
-												) {
-													clearTimeout(
-														debounceTimeoutsRef
-															.current[f.key],
-													);
-												}
-												debounceTimeoutsRef.current[
-													f.key
-												] = setTimeout(async () => {
-													const value =
-														v.target.value;
-													if (value === "") {
-														setError(f.key, {});
-														return;
-													}
-													if (
-														!f.rules.pattern.value.test(
-															value,
-														)
-													) {
-														setError(f.key, {
-															message:
-																f.rules.pattern
-																	.message ||
-																"Invalid characters in input.",
-														});
-														return;
-													}
-													const isValid =
-														await validateFormField(
-															f,
-															value,
-														);
-													if (!isValid) {
-														setError(f.key, {
-															message:
-																f.rules
-																	?.custom_rules
-																	?.message ||
-																"Invalid value.",
-														});
-													} else {
-														clearErrors(f.key);
-													}
-												}, 300);
 											}
 										}}
 										disabled={
@@ -1010,22 +939,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 										disabled={f.disabled}
 										autoComplete="off"
 										data-testid={fieldInputTestId}
-										onFocus={() => {
-											_lastField.current = {
-												..._lastField.current,
-												lastFocussedField: field.name,
-												lastFocussedValue: String(
-													field.value ?? "",
-												),
-												lastValidatedValue: field.value,
-											};
-										}}
-										onBlur={() => {
-											if (f.rules?.custom_rules) {
-												_lastField.current.runValidate = true;
-												trigger(field.name);
-											}
-										}}
+										onBlur={field.onBlur}
 									/>
 									{f.helperText && !error && (
 										<FieldDescription
@@ -1170,6 +1084,10 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 										)}
 									</FieldLabel>
 									<Select
+										items={(f.options || []).map((opt) => ({
+											value: opt,
+											label: f.optionLabels?.[opt] || opt,
+										}))}
 										value={getSelectFieldValue(field.value)}
 										onValueChange={(value) =>
 											field.onChange(value)
@@ -1298,7 +1216,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 									</div>
 									{optionWarning !== "" && (
 										<p
-											className="flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400"
+											className="text-warning flex items-start gap-1.5 text-xs"
 											data-testid={getModelFieldTestId(
 												f.key,
 												"warning",
@@ -1358,96 +1276,65 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 		);
 	};
 
+	// A hidden field still mounts its Controller, but its cell is hidden so it leaves no gap.
+	const renderGridItem = (f: FieldDefinition) => (
+		<ImportGridItem
+			key={f.key}
+			wide={isWideImportField(f)}
+			hidden={f.type === "hidden"}
+		>
+			{renderField(f)}
+		</ImportGridItem>
+	);
+
 	return (
 		<form
 			onSubmit={handleSubmit(onSubmit)}
-			className="my-4"
+			className="flex flex-col gap-4"
 			autoComplete="off"
 		>
 			{Object.keys(grouped).map((category) => (
-				<div key={category} className="mb-4 flex flex-col gap-4">
-					<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-						{/* Left: Category title + description */}
-						<div className="flex flex-1 flex-col gap-1">
-							<H4
-								className="text-base font-semibold tracking-tight"
-								data-testid={`model-importForm-category-title`}
-							>
-								{category}
-							</H4>
-							<Muted
-								className="text-muted-foreground text-sm leading-6"
-								data-testid={`model-importForm-category-description`}
-							>
-								{importableModelsCategory[selectedProvider]?.[
-									category
-								] ?? "No description available."}
-							</Muted>
-						</div>
-
-						{/* Right: Fields under this category */}
-						<div className="flex flex-2 flex-col gap-2">
-							{grouped[category].map((f) => renderField(f))}
-						</div>
-					</div>
-					<Separator />
-				</div>
+				<ImportSection
+					key={category}
+					title={
+						<span data-testid="model-importForm-category-title">
+							{category}
+						</span>
+					}
+					description={
+						importableModelsCategory[selectedProvider]?.[
+							category
+						] ?? "No description available."
+					}
+					descriptionTestId="model-importForm-category-description"
+				>
+					<ImportGrid>
+						{grouped[category].map((f) => renderGridItem(f))}
+					</ImportGrid>
+				</ImportSection>
 			))}
 			{advanced.length > 0 && (
-				<div className="mt-4">
-					<Collapsible
-						open={advancedOpen}
-						onOpenChange={setAdvancedOpen}
-					>
-						<div className="flex flex-row items-center justify-between gap-2">
-							<H4 data-testid="model-advanced-settings-title">
-								Advanced Settings
-							</H4>
-							<CollapsibleTrigger asChild>
-								<Button
-									variant="ghost"
-									size="icon"
-									data-testid="model-advanced-settings-toggle"
-								>
-									{advancedOpen ? (
-										<ChevronUp className="size-4" />
-									) : (
-										<ChevronDown className="size-4" />
-									)}
-								</Button>
-							</CollapsibleTrigger>
-						</div>
-						<CollapsibleContent>
-							<div className="mb-4 flex flex-col gap-4">
-								<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-									{/* Left: Category title + description */}
-									<div className="flex flex-1 flex-col gap-1">
-										<Muted data-testid="model-advanced-settings-description">
-											Add advanced settings here
-										</Muted>
-									</div>
-
-									{/* Right: Fields under this category */}
-									<div className="flex flex-2 flex-col gap-2">
-										{advanced.map((f) => renderField(f))}
-									</div>
-								</div>
-							</div>
-						</CollapsibleContent>
-					</Collapsible>
-				</div>
+				<ImportAdvanced
+					title={t("import.advancedSettings")}
+					description="Add advanced settings here"
+					toggleLabel={t("import.toggleAdvanced")}
+					defaultOpen
+					testIdPrefix="model"
+				>
+					<ImportGrid>
+						{advanced.map((f) => renderGridItem(f))}
+					</ImportGrid>
+				</ImportAdvanced>
 			)}
-			<div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
+			<ImportActions>
 				<Button
 					data-testid="model-importForm-connect-button"
-					variant="default"
-					className="flex w-full items-center justify-center gap-2 px-4 py-2 sm:w-[147px]"
 					type="submit"
-					disabled={isLoading || !isValid || isValidDatabaseName}
+					disabled={isLoading || !isValid}
 				>
 					Connect
 				</Button>
-			</div>
+			</ImportActions>
 		</form>
 	);
 };

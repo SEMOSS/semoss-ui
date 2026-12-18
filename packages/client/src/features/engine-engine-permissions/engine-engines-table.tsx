@@ -4,23 +4,20 @@ import {
 	OWNERS_ONLY_LIMIT_REASON,
 	UsageLimitGuideButton,
 } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	H4,
-	Muted,
-	Spinner,
 	Table,
 	TableBody,
 	TableCell,
+	TableEmpty,
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H4, Muted } from "@semoss/ui/typography";
 import { UsageLimitDialog } from "@/features/bulk-access-management/usage-limit-dialog";
 import { GrantEndDate } from "@/features/grants/grant-end-date";
 import { GrantLevelCell } from "@/features/grants/grant-level-cell";
@@ -145,8 +142,8 @@ export const EngineEnginesTable = ({
 					<AlertDescription>{changes.levelError}</AlertDescription>
 				</Alert>
 			) : null}
-			<div className="border-border rounded-xl border">
-				<div className="border-border bg-background flex flex-wrap items-start justify-between gap-4 rounded-t-xl border-b px-6 py-3">
+			<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
+				<div className="border-edge flex flex-wrap items-start justify-between gap-4 border-b px-6 py-3">
 					<div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
 						<div className="flex flex-wrap items-center gap-2">
 							<H4 id={headingId}>
@@ -154,6 +151,7 @@ export const EngineEnginesTable = ({
 							</H4>
 							{hasLimits ? (
 								<UsageLimitGuideButton
+									isIconOnly
 									section="rules"
 									viewer={{
 										canSetModelLimits:
@@ -186,25 +184,47 @@ export const EngineEnginesTable = ({
 						</Button>
 					) : null}
 				</div>
+				{/* column fractions line this table up with the others on the access control page and the last column takes the rest; below min-w-4xl the grid scrolls instead of squashing */}
 				<Table
-					className="bg-background rounded-b-xl"
 					aria-labelledby={headingId}
+					className="min-w-4xl table-fixed [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6"
 				>
 					<TableHeader>
 						<TableRow>
-							<TableHead className="pr-4 pl-6">Engine</TableHead>
-							<TableHead className="px-4">Permission</TableHead>
+							<TableHead className="w-17/40">Engine</TableHead>
+							<TableHead
+								className={
+									hasLimits || hasEndDates || canChangeEngines
+										? "w-1/7"
+										: undefined
+								}
+							>
+								Permission
+							</TableHead>
 							{hasLimits ? (
-								<TableHead className="px-4">
+								<TableHead
+									className={
+										hasEndDates || canChangeEngines
+											? "w-1/7"
+											: undefined
+									}
+								>
 									Usage Limit
 								</TableHead>
 							) : null}
 							{hasEndDates ? (
-								<TableHead className="px-4">Ends</TableHead>
+								<TableHead
+									className={
+										canChangeEngines ? "w-1/7" : undefined
+									}
+								>
+									Ends
+								</TableHead>
 							) : null}
 							{canChangeEngines ? (
-								<TableHead className="w-px px-4 text-center whitespace-nowrap">
-									Actions
+								<TableHead className="text-end">
+									{/* the column has no visible label; screen readers still name it */}
+									<span className="sr-only">Actions</span>
 								</TableHead>
 							) : null}
 						</TableRow>
@@ -218,7 +238,7 @@ export const EngineEnginesTable = ({
 									<TableRow
 										key={`${grantee.subject.type}:${grantee.subject.id}`}
 									>
-										<TableCell className="pr-4 pl-6">
+										<TableCell>
 											<GrantResource
 												type={grantee.subject.type}
 												id={grantee.subject.id}
@@ -228,7 +248,7 @@ export const EngineEnginesTable = ({
 												}
 											/>
 										</TableCell>
-										<TableCell className="px-4">
+										<TableCell>
 											<GrantLevelCell
 												resourceType="ENGINE"
 												level={changes.levelOf(row)}
@@ -245,7 +265,7 @@ export const EngineEnginesTable = ({
 											/>
 										</TableCell>
 										{hasLimits ? (
-											<TableCell className="px-4 text-sm">
+											<TableCell>
 												<GrantUsageLimitCell
 													limit={
 														grantee.access
@@ -270,7 +290,7 @@ export const EngineEnginesTable = ({
 											</TableCell>
 										) : null}
 										{hasEndDates ? (
-											<TableCell className="px-4">
+											<TableCell>
 												<GrantEndDate
 													endDate={
 														grantee.access.endDate
@@ -279,26 +299,30 @@ export const EngineEnginesTable = ({
 											</TableCell>
 										) : null}
 										{canChangeEngines ? (
-											<TableCell className="px-4 text-center">
+											<TableCell className="text-end">
 												<Tooltip>
-													<TooltipTrigger asChild>
-														<Button
-															type="button"
-															variant="ghost"
-															size="icon-sm"
-															disabled={isBusy}
-															aria-label={`Remove access for ${name}`}
-															onClick={() =>
-																changes.openRemove(
-																	row,
-																)
-															}
-														>
-															<Trash2
-																className="size-4"
-																aria-hidden
+													<TooltipTrigger
+														render={
+															<Button
+																type="button"
+																variant="ghost"
+																size="icon-sm"
+																disabled={
+																	isBusy
+																}
+																aria-label={`Remove access for ${name}`}
+																onClick={() =>
+																	changes.openRemove(
+																		row,
+																	)
+																}
 															/>
-														</Button>
+														}
+													>
+														<Trash2
+															className="size-4"
+															aria-hidden
+														/>
 													</TooltipTrigger>
 													<TooltipContent>
 														Remove Access
@@ -310,21 +334,16 @@ export const EngineEnginesTable = ({
 								);
 							})
 						) : (
-							<TableRow>
-								<TableCell
-									colSpan={columnCount}
-									className="text-center"
-								>
-									{grants.isLoading ? (
-										<span className="text-muted-foreground flex items-center justify-center gap-2">
-											<Spinner />
-											Loading engines...
-										</span>
-									) : grants.error ? null : (
-										"No engines have access yet"
-									)}
-								</TableCell>
-							</TableRow>
+							<TableEmpty colSpan={columnCount}>
+								{grants.isLoading ? (
+									<>
+										<Spinner />
+										Loading engines...
+									</>
+								) : grants.error ? null : (
+									"No engines have access yet"
+								)}
+							</TableEmpty>
 						)}
 					</TableBody>
 				</Table>
@@ -388,12 +407,12 @@ export const EngineEnginesTable = ({
 					isRemoving={changes.isChanging}
 					onConfirm={changes.remove}
 					onCancel={changes.closeRemove}
-					onCloseAutoFocus={(event) => {
+					finalFocus={() => {
 						if (didRemoveRef.current) {
 							didRemoveRef.current = false;
-							event.preventDefault();
-							addButtonRef.current?.focus();
+							return addButtonRef.current;
 						}
+						return true;
 					}}
 				/>
 			) : null}

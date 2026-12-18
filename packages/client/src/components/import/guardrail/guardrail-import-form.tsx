@@ -2,54 +2,48 @@
 /** biome-ignore-all lint/a11y/noStaticElementInteractions: TODO */
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: TODO
 
-import {
-	CheckCircle2,
-	ChevronDown,
-	ChevronUp,
-	Copy,
-	Info,
-	X,
-} from "lucide-react";
+import { CheckCircle2, Copy, Info, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useTranslation } from "@semoss/i18n";
 import { useSessionInsight } from "@semoss/sdk/react";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	Checkbox,
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-	Field,
-	FieldDescription,
-	FieldLabel,
-	H4,
-	Input,
-	Label,
-	Muted,
-	P,
-	RadioGroup,
-	RadioGroupItem,
+	CatalogNewFormInput,
+	ImportActions,
+	ImportAdvanced,
+	ImportGrid,
+	ImportGridItem,
+	ImportHeader,
+	ImportSection,
+} from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Separator,
-	Textarea,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Textarea } from "@semoss/ui/textarea";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { Muted, P } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { createGuardrailEngine } from "@/api/guardrails";
 import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
 import { useNavigate } from "@/hooks/useNavigate";
-import { EngineFormHeader } from "../shared/engine-form-header";
 import { ImportEngineSelect } from "../shared/import-engine-select";
-import { computeVisibility } from "../shared/import-form.utils";
+import {
+	computeVisibility,
+	getImportInitials,
+	isWideImportField,
+} from "../shared/import-form.utils";
 
 const LOCAL_PYTHON_GUARDRAIL_RETURN_STRUCTURE = `{
   "pass": true,
@@ -94,37 +88,26 @@ export const GuardrailForm = ({
 	advanced,
 	categoryDescription,
 }: GuardrailFormProps) => {
-	const [openAdvanced, setOpenAdvanced] = useState(false);
+	const { t } = useTranslation();
 	const [resolvedFields, setResolvedFields] = useState(fields);
-	const [isValidDatabaseName, setIsValidDatabaseName] =
-		useState<boolean>(false);
 	const [initScriptCallback, setInitScriptCallback] = useState(null);
 	const [updateFieldName, setUpdateFieldName] = useState("");
 	const [isReturnStructureCopied, setIsReturnStructureCopied] =
 		useState(false);
 
-	const {
-		control,
-		handleSubmit,
-		watch,
-		setValue,
-		setFocus,
-		formState,
-		getValues,
-		setError,
-		clearErrors,
-	} = useForm({
-		mode: "onChange",
-		reValidateMode: "onChange",
-		defaultValues: [...fields].reduce((acc, f) => {
-			if (f.type === "parameter-list" || f.type === "string-list") {
-				acc[f.key] = Array.isArray(f.value) ? f.value : [];
-			} else {
-				acc[f.key] = f.value || "";
-			}
-			return acc;
-		}, {}),
-	});
+	const { control, handleSubmit, watch, setValue, formState, getValues } =
+		useForm({
+			mode: "onChange",
+			reValidateMode: "onChange",
+			defaultValues: [...fields].reduce((acc, f) => {
+				if (f.type === "parameter-list" || f.type === "string-list") {
+					acc[f.key] = Array.isArray(f.value) ? f.value : [];
+				} else {
+					acc[f.key] = f.value || "";
+				}
+				return acc;
+			}, {}),
+		});
 
 	const watchedFieldRef = useRef({});
 	const { run: runPixel, insightId } = useSessionInsight();
@@ -133,9 +116,6 @@ export const GuardrailForm = ({
 	const advancedFields = advanced;
 	const categoryDescriptions = categoryDescription;
 	const [loading, setLoading] = useState(false);
-	const debounceTimeoutsRef = useRef<
-		Record<string, ReturnType<typeof setTimeout>>
-	>({});
 	const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
 	//  Group fields by category
@@ -260,13 +240,17 @@ export const GuardrailForm = ({
 				formData[CATALOG_NAME_KEY],
 				newFormData,
 			);
-			toast.success("Successfully added new guardrail to catalog");
+			toast.add({
+				type: "success",
+				title: "Successfully added new guardrail to catalog",
+			});
 			navigate(`/guardrail/${engineId}`);
 		} catch (error) {
 			console.error(error);
-			toast.error(
-				getErrorMessage(error, "Unable to create the guardrail"),
-			);
+			toast.add({
+				type: "error",
+				title: getErrorMessage(error, "Unable to create the guardrail"),
+			});
 		} finally {
 			setLoading(false);
 		}
@@ -390,7 +374,7 @@ export const GuardrailForm = ({
 		const operationType = response.pixelReturn[0].operationType;
 
 		if (operationType.includes("ERROR")) {
-			toast.error(output as string);
+			toast.add({ type: "error", title: output as string });
 			return;
 		}
 
@@ -416,32 +400,6 @@ export const GuardrailForm = ({
 				),
 			);
 		}
-	};
-
-	const validateFormField = async (field, userInput) => {
-		if (!field.rules?.custom_rules?.value) return true;
-		const pixelToExecute = field.rules.custom_rules.value.replace(
-			"[VALUE]",
-			userInput.trim(),
-		);
-
-		const response = await runPixel(pixelToExecute);
-		const output = response.pixelReturn[0].output;
-		const operationType = response.pixelReturn[0].operationType;
-
-		if (operationType.includes("ERROR")) {
-			toast.error(output as string);
-			return false;
-		}
-
-		if ((output as { exists?: boolean }).exists) {
-			setFocus(field.key);
-			setIsValidDatabaseName(true);
-			return false;
-		}
-		setIsValidDatabaseName(false);
-
-		return true;
 	};
 
 	// Helper functions for file upload (matching database-form.tsx)
@@ -527,11 +485,36 @@ export const GuardrailForm = ({
 				setIsReturnStructureCopied(false);
 			}, 1200);
 		} catch {
-			toast.error("Unable to copy guardrail return structure");
+			toast.add({
+				type: "error",
+				title: "Unable to copy guardrail return structure",
+			});
 		}
 	};
 
-	const renderControllerField = (val) => (
+	const renderControllerField = (val) =>
+		val.key === CATALOG_NAME_KEY &&
+		val.type === "text" &&
+		computeVisibility(val, {}) ? (
+			<CatalogNewFormInput
+				kind="engine"
+				control={control}
+				name={val.key}
+				id={val.key}
+				rules={{ required: val.required }}
+				label={val.label}
+				aria-required={val.required}
+				disabled={val.disabled}
+				description={val.helperText}
+				autoComplete="off"
+				fieldTestId={`guardrail-form-field-${val.key}`}
+				data-testid={`guardrail-form-input-${val.key}`}
+			/>
+		) : (
+			renderStandardField(val)
+		);
+
+	const renderStandardField = (val) => (
 		<Controller
 			key={val.key}
 			name={val.key}
@@ -600,60 +583,6 @@ export const GuardrailForm = ({
 									id={val.key}
 									disabled={val.disabled}
 									data-testid={`guardrail-form-input-${val.key}`}
-									onChange={(e) => {
-										field.onChange(e);
-										if (val.rules?.custom_rules) {
-											if (
-												debounceTimeoutsRef.current[
-													val.key
-												]
-											) {
-												clearTimeout(
-													debounceTimeoutsRef.current[
-														val.key
-													],
-												);
-											}
-											debounceTimeoutsRef.current[
-												val.key
-											] = setTimeout(async () => {
-												const value = e.target.value;
-												if (value === "") {
-													setError(val.key, {});
-													return;
-												}
-												if (
-													!val.rules.pattern.value.test(
-														value,
-													)
-												) {
-													setError(val.key, {
-														message:
-															val.rules.pattern
-																.message ||
-															"Invalid characters in input.",
-													});
-													return;
-												}
-												const isValid =
-													await validateFormField(
-														val,
-														value,
-													);
-												if (!isValid) {
-													setError(val.key, {
-														message:
-															val.rules
-																?.custom_rules
-																?.message ||
-															"Invalid value.",
-													});
-												} else {
-													clearErrors(val.key);
-												}
-											}, 300);
-										}
-									}}
 								/>
 								{error && (
 									<FieldDescription className="text-destructive">
@@ -667,36 +596,36 @@ export const GuardrailForm = ({
 								)}
 								{val.key === "FUNCTION_NAME" && (
 									<div className="relative mt-2">
-										<Muted className="mb-1 text-[11px]">
+										<Muted className="mb-1 text-xs">
 											Here is an example dict response
 											that is expected:
 										</Muted>
-										<pre className="overflow-x-auto rounded bg-muted/60 p-2 pr-9 font-mono text-[11px] text-foreground leading-relaxed">
+										<pre className="bg-muted/60 text-foreground overflow-x-auto rounded p-2 pr-9 font-mono text-xs leading-relaxed">
 											{
 												LOCAL_PYTHON_GUARDRAIL_RETURN_STRUCTURE
 											}
 										</pre>
-										<Tooltip
-											disableHoverableContent={false}
-										>
-											<TooltipTrigger asChild>
-												<Button
-													type="button"
-													variant="ghost"
-													size="icon"
-													onClick={
-														copyLocalPythonGuardrailReturnStructure
-													}
-													aria-label="Copy guardrail return structure"
-													className="absolute top-1 right-1 h-6 w-6 text-muted-foreground hover:text-foreground"
-													data-testid="guardrail-copy-return-structure"
-												>
-													{isReturnStructureCopied ? (
-														<CheckCircle2 className="size-3.5" />
-													) : (
-														<Copy className="size-3.5" />
-													)}
-												</Button>
+										<Tooltip>
+											<TooltipTrigger
+												render={
+													<Button
+														type="button"
+														variant="ghost"
+														size="icon"
+														onClick={
+															copyLocalPythonGuardrailReturnStructure
+														}
+														aria-label="Copy guardrail return structure"
+														className="text-muted-foreground hover:text-foreground absolute top-1 right-1 h-6 w-6"
+														data-testid="guardrail-copy-return-structure"
+													/>
+												}
+											>
+												{isReturnStructureCopied ? (
+													<CheckCircle2 className="size-3.5" />
+												) : (
+													<Copy className="size-3.5" />
+												)}
 											</TooltipTrigger>
 											<TooltipContent>
 												{isReturnStructureCopied
@@ -798,6 +727,13 @@ export const GuardrailForm = ({
 									)}
 								</FieldLabel>
 								<Select
+									items={(Array.isArray(val?.options)
+										? val.options
+										: []
+									).map((opt) => ({
+										value: opt.value,
+										label: opt.display,
+									}))}
 									value={field.value}
 									onValueChange={(value) => {
 										field.onChange(value);
@@ -942,7 +878,7 @@ export const GuardrailForm = ({
 									)}
 								</P>
 								<div
-									className="flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-input border-dashed bg-secondary p-6 transition-colors hover:border-primary hover:bg-accent"
+									className="border-input bg-secondary hover:border-primary hover:bg-accent flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 transition-colors"
 									onClick={() =>
 										fileInputRefs.current[val.key]?.click()
 									}
@@ -978,7 +914,7 @@ export const GuardrailForm = ({
 										data-testid={`guardrail-form-input-${val.key}`}
 									/>
 									<div className="text-center">
-										<P className="font-medium text-foreground">
+										<P className="text-foreground font-medium">
 											Drop your file here or click to
 											browse
 										</P>
@@ -995,21 +931,22 @@ export const GuardrailForm = ({
 									Array.isArray(field.value) &&
 									field.value.length > 0 && (
 										<div className="mt-2 flex flex-col gap-2">
-											<P className="font-medium text-foreground text-sm">
+											<P className="text-foreground text-sm font-medium">
 												{field.value.length} file(s)
 												selected:
 											</P>
-											<div className="flex max-h-[200px] flex-col gap-1 overflow-auto rounded-md border border-border bg-muted/30 p-2">
+											<div className="border-border bg-muted/30 flex max-h-[200px] flex-col gap-1 overflow-auto rounded-md border p-2">
 												{field.value.map(
 													(file, index) => (
 														<div
+															// biome-ignore lint/suspicious/noArrayIndexKey: uploaded files can share a name, so the position is part of the key
 															key={`${file.name}-${index}`}
-															className="flex items-center justify-between gap-2 rounded-md bg-background px-3 py-2 transition-colors hover:bg-accent"
+															className="bg-background hover:bg-accent flex items-center justify-between gap-2 rounded-md px-3 py-2 transition-colors"
 															data-testid={`uploaded-file-item-${index}`}
 														>
 															<div className="flex min-w-0 flex-1 items-center gap-2">
 																<div className="min-w-0 flex-1">
-																	<P className="truncate text-foreground text-sm">
+																	<P className="text-foreground truncate text-sm">
 																		{
 																			file.name
 																		}
@@ -1039,7 +976,7 @@ export const GuardrailForm = ({
 																		field.value,
 																	);
 																}}
-																className="size-8 shrink-0 hover:bg-destructive/10 hover:text-destructive"
+																className="hover:bg-destructive/10 hover:text-destructive size-8 shrink-0"
 																data-testid={`remove-file-btn-${index}`}
 															>
 																<X className="size-4" />
@@ -1160,7 +1097,7 @@ export const GuardrailForm = ({
 													return (
 														<span
 															key={`${tag}-${nextCount}`}
-															className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-1 text-sm"
+															className="bg-secondary inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm"
 														>
 															{tag}
 															<button
@@ -1246,7 +1183,7 @@ export const GuardrailForm = ({
 										<div
 											// biome-ignore lint/suspicious/noArrayIndexKey: row order is stable
 											key={idx}
-											className="flex flex-col gap-2 rounded-md border border-input p-2 sm:flex-row sm:items-start"
+											className="border-input flex flex-col gap-2 rounded-md border p-2 sm:flex-row sm:items-start"
 										>
 											<Input
 												className="flex-1"
@@ -1476,9 +1413,6 @@ export const GuardrailForm = ({
 
 	const getHelperText = (error, val) => {
 		if (!error) return val.helperText || "";
-		if (error.type === "checkField" && val.rules?.custom_rules?.message) {
-			return val.rules.custom_rules.message;
-		}
 		return error.message;
 	};
 
@@ -1486,7 +1420,7 @@ export const GuardrailForm = ({
 		return (
 			<div className="flex h-screen items-center justify-center">
 				<div className="flex flex-col items-center gap-4">
-					<div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+					<div className="border-primary size-8 animate-spin rounded-full border-4 border-t-transparent" />
 					<P>Loading...</P>
 				</div>
 			</div>
@@ -1497,106 +1431,80 @@ export const GuardrailForm = ({
 		<form
 			onSubmit={handleSubmit(onFormSubmit)}
 			data-testid="guardrail-form"
-			className="my-4"
+			className="flex flex-col gap-4"
 		>
-			<EngineFormHeader
+			<ImportHeader
 				testIdPrefix="guardrail"
 				icon={icon}
+				initials={getImportInitials(title)}
 				title={title}
 				description={description}
 			/>
 			{notice && (
-				<Alert className="mt-4" data-testid="guardrail-form-notice">
+				<Alert data-testid="guardrail-form-notice">
 					<Info />
 					<AlertDescription>{notice}</AlertDescription>
 				</Alert>
 			)}
-
-			<div className="mt-4 mb-8" data-testid="guardrail-form-box">
-				<div className="flex flex-col gap-4">
-					{Object.keys(grouped).map((category) => (
-						<div
-							key={category}
-							className="mb-4 flex flex-col gap-4"
-						>
-							<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-								<div className="flex flex-1 flex-col gap-1">
-									<H4
-										className="font-semibold text-base tracking-tight"
-										data-testid="guardrail-importForm-category-title"
-									>
-										{category}
-									</H4>
-									<Muted
-										className="text-muted-foreground text-sm leading-6"
-										data-testid="model-importForm-category-description"
-									>
-										{categoryDescriptions[category] ??
-											"No description available."}
-									</Muted>
-								</div>
-								<div className="flex flex-2 flex-col gap-2">
-									{grouped[category].map((f) =>
-										renderControllerField(f),
-									)}
-								</div>
-							</div>
-							<Separator />
-						</div>
-					))}
-					{advancedFields?.length ? (
-						<div className="mt-4">
-							<Collapsible
-								open={openAdvanced}
-								onOpenChange={setOpenAdvanced}
-							>
-								<div className="flex w-full items-center justify-between py-4">
-									<H4 data-testid="guardrail-form-advanced-header">
-										ADVANCED SETTINGS
-									</H4>
-									<CollapsibleTrigger asChild>
-										<Button
-											variant="ghost"
-											size="icon"
-											data-testid="guardrail-form-advanced-toggle"
-										>
-											{openAdvanced ? (
-												<ChevronUp className="size-4" />
-											) : (
-												<ChevronDown className="size-4" />
-											)}
-										</Button>
-									</CollapsibleTrigger>
-								</div>
-								<CollapsibleContent>
-									{advancedFields?.map((val) => (
-										<div
-											key={val.key}
-											data-testid={`guardrail-form-field-${val.key}`}
-										>
-											{renderControllerField(val)}
-										</div>
-									))}
-								</CollapsibleContent>
-							</Collapsible>
-						</div>
-					) : null}
-				</div>
-
-				<div
-					className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end"
-					data-testid="guardrail-form-actions"
+			{Object.keys(grouped).map((category) => (
+				<ImportSection
+					key={category}
+					title={
+						<span data-testid="guardrail-importForm-category-title">
+							{category}
+						</span>
+					}
+					description={
+						categoryDescriptions[category] ??
+						"No description available."
+					}
+					descriptionTestId="model-importForm-category-description"
 				>
-					<Button
-						type="submit"
-						data-testid="guardrail-form-submit"
-						disabled={!formState.isValid || isValidDatabaseName}
-						className="w-full min-w-32 capitalize sm:w-auto"
-					>
-						Connect
-					</Button>
-				</div>
-			</div>
+					<ImportGrid>
+						{grouped[category].map((f) => (
+							<ImportGridItem
+								key={f.key}
+								wide={isWideImportField(f)}
+								hidden={!computeVisibility(f, {})}
+							>
+								{renderControllerField(f)}
+							</ImportGridItem>
+						))}
+					</ImportGrid>
+				</ImportSection>
+			))}
+			{advancedFields?.length ? (
+				<ImportAdvanced
+					title={t("import.advancedSettings")}
+					toggleLabel={t("import.toggleAdvanced")}
+					testIdPrefix="guardrail"
+				>
+					<ImportGrid>
+						{advancedFields.map((val) => (
+							<ImportGridItem
+								key={val.key}
+								wide={isWideImportField(val)}
+								hidden={!computeVisibility(val, {})}
+							>
+								<div
+									data-testid={`guardrail-form-field-${val.key}`}
+								>
+									{renderControllerField(val)}
+								</div>
+							</ImportGridItem>
+						))}
+					</ImportGrid>
+				</ImportAdvanced>
+			) : null}
+			<ImportActions>
+				<Button
+					type="submit"
+					data-testid="guardrail-form-submit"
+					disabled={!formState.isValid}
+				>
+					Connect
+				</Button>
+			</ImportActions>
 		</form>
 	);
 };

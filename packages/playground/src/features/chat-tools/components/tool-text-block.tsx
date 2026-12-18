@@ -1,4 +1,5 @@
-import { cn, Small } from "@semoss/ui/next";
+import { Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 
 /** Props for {@link ToolTextBlock}. */
 interface ToolTextBlockProps {
@@ -23,7 +24,7 @@ export const ToolTextBlock = ({
 		<Small className="text-muted-foreground">{label}</Small>
 		<pre
 			className={cn(
-				"overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-muted/50 p-2 font-mono text-xs",
+				"border-border bg-muted/50 overflow-auto rounded-md border p-2 font-mono text-xs break-words whitespace-pre-wrap",
 				isTall ? "max-h-96" : "max-h-48",
 			)}
 		>

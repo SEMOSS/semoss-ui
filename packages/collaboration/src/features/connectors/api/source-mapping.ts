@@ -1,4 +1,4 @@
-import type { z } from "@semoss/ui/next";
+import type { z } from "@semoss/ui/form";
 import type { ImportedSource, SourceParticipant } from "../types";
 import { safeSourceUrl } from "./microsoft";
 import type {

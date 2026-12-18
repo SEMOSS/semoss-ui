@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { Env, Session, waitForEmbedAuth } from "@semoss/sdk/react";
+import { ErrorBoundary } from "@semoss/shared";
 import { App, i18nReady } from "./app";
-import { ErrorBoundary } from "./components/common/error-boundary";
 import "./index.css";
 
 const container = document.getElementById("root");

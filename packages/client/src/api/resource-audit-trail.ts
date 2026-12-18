@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { auditPixelLiteral } from "./audit-pixel";
 import type { AuditTrailFilters } from "./audit-trail";
 

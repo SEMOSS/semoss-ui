@@ -1,23 +1,20 @@
 import { useId, useRef, useState } from "react";
 import { savePermissionBatches } from "@semoss/sdk";
 import { type Engine, EngineSelect } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
 import {
-	Alert,
-	AlertDescription,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	Field,
 	FieldDescription,
 	FieldError,
 	FieldLabel,
-	Form,
-	FormField,
-	toast,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/field";
+import { Form, FormField, useForm, z, zodResolver } from "@semoss/ui/form";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { getLevelLabel } from "@/features/bulk-access-management/permission-batch";
 import { GrantDialog } from "@/features/grants/grant-dialog";
@@ -224,11 +221,13 @@ export const AddEngineEngineDialog = ({
 			return;
 		}
 		const level = getLevelLabel(values.level);
-		toast.success(
-			values.grantees.length === 1
-				? `${values.grantees[0].name} has ${level} access`
-				: `${values.grantees.length} engines have ${level} access`,
-		);
+		toast.add({
+			type: "success",
+			title:
+				values.grantees.length === 1
+					? `${values.grantees[0].name} has ${level} access`
+					: `${values.grantees.length} engines have ${level} access`,
+		});
 		onClose(values.grantees.map((grantee) => grantee.id));
 	};
 

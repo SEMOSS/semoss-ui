@@ -9,7 +9,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { useBlocks } from "../../../hooks";
 import {
 	ActionMessages,
@@ -75,7 +75,7 @@ export const JoinTransformationCell: CellComponent<JoinTransformationCellDef> =
 				(c) =>
 					c.widget === "query-import" || c.widget === "data-import",
 			);
-		}, []);
+		}, [cell.query.cells]);
 
 		const targetCells: CellState<NotebookImportCellDef>[] = computed(() => {
 			return frames.filter(
@@ -88,7 +88,7 @@ export const JoinTransformationCell: CellComponent<JoinTransformationCellDef> =
 		const doFramesExist: boolean = computed(() => {
 			let count = 0;
 			for (const item of targetCells) {
-				if (!!item && (item.isExecuted || !!item.output)) count++;
+				if (item && (item.isExecuted || !!item.output)) count++;
 			}
 			return count >= 2;
 		}).get();
@@ -133,7 +133,7 @@ export const JoinTransformationCell: CellComponent<JoinTransformationCellDef> =
 					</span>
 
 					<div className="flex w-full flex-col gap-4">
-						<p className="font-medium text-sm">
+						<p className="text-sm font-medium">
 							From:{" "}
 							{cell.parameters.fromTargetCell.frameVariableName}
 						</p>
@@ -161,7 +161,7 @@ export const JoinTransformationCell: CellComponent<JoinTransformationCellDef> =
 							}}
 							label="Name of Columns"
 						/>
-						<p className="font-medium text-sm">
+						<p className="text-sm font-medium">
 							To: {cell.parameters.toTargetCell.frameVariableName}
 						</p>
 						<MultiCellColumnTransformationField
@@ -187,8 +187,17 @@ export const JoinTransformationCell: CellComponent<JoinTransformationCellDef> =
 							}}
 							label="Name of Columns"
 						/>
-						<p className="font-medium text-sm">Type of Join:</p>
+						<p className="text-sm font-medium">Type of Join:</p>
 						<Select
+							items={joinTypes.map((jt) => ({
+								value: jt.name,
+								label: (
+									<div className="flex items-center gap-2">
+										{iconMapping[jt.name]}
+										<span>{jt.name}</span>
+									</div>
+								),
+							}))}
 							disabled={!doFramesExist}
 							value={currentJoinName}
 							onValueChange={(val) => {
@@ -220,7 +229,7 @@ export const JoinTransformationCell: CellComponent<JoinTransformationCellDef> =
 								))}
 							</SelectContent>
 						</Select>
-						<p className="font-medium text-sm">Comparator:</p>
+						<p className="text-sm font-medium">Comparator:</p>
 						<Select
 							disabled={!doFramesExist}
 							value={

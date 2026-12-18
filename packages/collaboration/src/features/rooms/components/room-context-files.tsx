@@ -1,11 +1,7 @@
 import { X } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Button,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import type { UploadedRoomFile } from "../api/upload-room-files";
 import type { RoomSource } from "../source-import/room-source";
 
@@ -37,7 +33,7 @@ export function RoomContextFiles({
 			{files.map((file) => (
 				<li
 					key={file.fileLocation}
-					className="flex min-w-0 max-w-full items-center gap-1 rounded-md border border-border py-1 ps-3 pe-1 text-sm"
+					className="border-border flex max-w-full min-w-0 items-center gap-1 rounded-md border py-1 ps-3 pe-1 text-sm"
 				>
 					<span
 						className="min-w-0 flex-1 truncate"
@@ -51,21 +47,23 @@ export function RoomContextFiles({
 									: "Source conversation"
 							: file.fileName}
 					</span>
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								className="pointer-coarse:size-11 shrink-0"
-								aria-label={t("contextItems.remove", {
-									name: file.fileName,
-								})}
-								disabled={isDisabled}
-								onClick={() => onRemove(file.fileLocation)}
-							>
-								<X aria-hidden="true" />
-							</Button>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									className="shrink-0 pointer-coarse:size-11"
+									aria-label={t("contextItems.remove", {
+										name: file.fileName,
+									})}
+									disabled={isDisabled}
+									onClick={() => onRemove(file.fileLocation)}
+								/>
+							}
+						>
+							<X aria-hidden="true" />
 						</TooltipTrigger>
 						<TooltipContent>
 							{t("contextItems.remove", { name: file.fileName })}

@@ -1,16 +1,14 @@
 import { Ellipsis } from "lucide-react";
 import { type ReactElement, type ReactNode, useRef, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuTrigger,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/context-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
 import type { Thread, WorkItem } from "../state/collaboration.types";
-import { restoreThreadFocus } from "./thread-menu.utils";
+import { threadFocusTarget } from "./thread-menu.utils";
 import { ThreadMenuItems } from "./thread-menu-items";
 import {
 	type ThreadMenuAction,
@@ -60,10 +58,9 @@ export function ThreadMenu({
 		setIsDropdownOpen(false);
 		action.onSelect();
 	};
-	const handleCloseFocus = (event: Event) => {
-		event.preventDefault();
-		if (!movesFocus.current) restoreThreadFocus(triggerRef.current);
-	};
+	// an action that moves focus on its own keeps it
+	const handleFinalFocus = () =>
+		movesFocus.current ? false : threadFocusTarget(triggerRef.current);
 	const menu = (
 		<Popover
 			open={isDropdownOpen}
@@ -72,24 +69,26 @@ export function ThreadMenu({
 				setIsDropdownOpen(open);
 			}}
 		>
-			<PopoverTrigger asChild>
-				<Button
-					ref={triggerRef}
-					id={triggerId}
-					type="button"
-					variant="ghost"
-					size="icon-sm"
-					className="pointer-coarse:size-11 shrink-0"
-					aria-label={`${sourceMessageId ? "Email" : "Thread"} actions for ${thread.subject}`}
-				>
-					<Ellipsis aria-hidden="true" />
-				</Button>
-			</PopoverTrigger>
+			<PopoverTrigger
+				render={
+					<Button
+						ref={triggerRef}
+						id={triggerId}
+						type="button"
+						variant="ghost"
+						size="icon-sm"
+						className="shrink-0 pointer-coarse:size-11"
+						aria-label={`${sourceMessageId ? "Email" : "Thread"} actions for ${thread.subject}`}
+					>
+						<Ellipsis aria-hidden="true" />
+					</Button>
+				}
+			/>
 			<PopoverContent
 				align="end"
-				className="max-h-[min(24rem,var(--radix-popover-content-available-height))] w-64 max-w-[calc(100vw-1rem)] overflow-y-auto p-2"
+				className="max-h-[min(24rem,var(--available-height))] w-64 max-w-[calc(100vw-1rem)] overflow-y-auto p-2"
 				aria-label={`${sourceMessageId ? "Email" : "Thread"} actions for ${thread.subject}`}
-				onCloseAutoFocus={handleCloseFocus}
+				finalFocus={handleFinalFocus}
 			>
 				<ThreadMenuItems
 					groups={groups}
@@ -111,7 +110,7 @@ export function ThreadMenu({
 		>
 			{/* the popover opens from its button, right-click, or the keyboard menu key; never on hover */}
 			<ContextMenuTrigger
-				asChild
+				render={children ? children(menu) : <div>{menu}</div>}
 				onKeyDown={(event) => {
 					if (
 						event.key === "ContextMenu" ||
@@ -122,10 +121,8 @@ export function ThreadMenu({
 						setIsDropdownOpen(true);
 					}
 				}}
-			>
-				{children ? children(menu) : <div>{menu}</div>}
-			</ContextMenuTrigger>
-			<ContextMenuContent onCloseAutoFocus={handleCloseFocus}>
+			/>
+			<ContextMenuContent finalFocus={handleFinalFocus}>
 				<ThreadMenuItems
 					groups={groups}
 					presentation="context"

@@ -6,7 +6,12 @@ import {
 	useState,
 } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Button, cn, Input, P, Progress, Small, toast } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { Progress } from "@semoss/ui/progress";
+import { toast } from "@semoss/ui/toast";
+import { P, Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { pixel } from "@/lib/pixel";
 import { updateWorkItem, type WorkItemChange } from "../api/work-items";
 import {
@@ -183,12 +188,13 @@ export function useTaskContext(
 					updateWorkItem(actions, openTaskId, change),
 					() => {
 						if (isDropped) {
-							toast("Work item deleted.");
+							toast.add({ title: "Work item deleted." });
 							onDeleted?.();
 						} else if (change.status === "done")
-							toast("Work item marked done.", {
-								action: {
-									label: "Undo",
+							toast.add({
+								title: "Work item marked done.",
+								actionProps: {
+									children: "Undo",
 									onClick: () =>
 										save(
 											"item",

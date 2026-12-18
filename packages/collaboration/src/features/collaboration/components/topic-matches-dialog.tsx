@@ -1,21 +1,19 @@
 import type { RefObject } from "react";
 import { useInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	P,
-	Progress,
-	Small,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Progress } from "@semoss/ui/progress";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { P, Small } from "@semoss/ui/typography";
 import type {
 	TopicMatchApplyResult,
 	TopicMatchMode,
@@ -108,7 +106,9 @@ export function TopicMatchesDialog({
 	const handleApply = async (): Promise<void> => {
 		const result = await review.apply();
 		if (!result) return;
-		toast.success(`Updated ${topic.name}`, {
+		toast.add({
+			type: "success",
+			title: `Updated ${topic.name}`,
 			description: appliedSummary(result, mode),
 		});
 		if (left === 0) onOpenChange(false);
@@ -147,23 +147,15 @@ export function TopicMatchesDialog({
 			<DialogContent
 				className="min-w-0 sm:max-w-2xl"
 				showCloseButton={!isBusy}
-				onEscapeKeyDown={(event) => {
-					if (isBusy) event.preventDefault();
-				}}
-				onInteractOutside={(event) => {
-					if (isBusy) event.preventDefault();
-				}}
-				onCloseAutoFocus={(event) => {
+				finalFocus={() => {
 					// without a button (the menu, a toast) the dialog's own restore applies
 					const trigger = returnFocusRef.current;
-					if (!trigger?.isConnected) return;
-					event.preventDefault();
-					trigger.focus();
+					return trigger?.isConnected ? trigger : true;
 				}}
 			>
 				<DialogHeader>
 					{/* room for the close button, which sits inside the content's top corner */}
-					<DialogTitle className="wrap-anywhere px-6 sm:pl-0">
+					<DialogTitle className="px-6 wrap-anywhere sm:pl-0">
 						{resort
 							? `Re-sort ${topic.name}`
 							: `Find conversations for ${topic.name}`}
@@ -182,7 +174,7 @@ export function TopicMatchesDialog({
 							value={review.job?.progress ?? 0}
 							className="h-1.5"
 						/>
-						<Small className="font-normal text-muted-foreground text-xs tabular-nums">
+						<Small className="text-muted-foreground text-xs font-normal tabular-nums">
 							{typeof done === "number" &&
 							typeof total === "number"
 								? `${done} of ${total} checked`
@@ -198,7 +190,7 @@ export function TopicMatchesDialog({
 				{review.phase === "ready" && review.remaining.length > 0 && (
 					<div className="flex min-w-0 flex-col gap-3">
 						<div className="flex flex-wrap items-center justify-between gap-2">
-							<Small className="font-normal text-muted-foreground text-xs">
+							<Small className="text-muted-foreground text-xs font-normal">
 								Checked {conversations(review.scanned)}
 								{review.job?.finishedAt
 									? ` on ${dateLabel(review.job.finishedAt)}`
@@ -221,7 +213,7 @@ export function TopicMatchesDialog({
 						<div className="flex flex-col gap-3 sm:max-h-96 sm:overflow-y-auto">
 							<ul
 								aria-label={`Conversations for ${topic.name}`}
-								className="divide-y divide-border rounded-lg border"
+								className="divide-border divide-y rounded-lg border"
 							>
 								{review.visible.map((match) => (
 									<TopicMatchRow

@@ -1,22 +1,22 @@
 import { type ReactElement, useState } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Spinner } from "@semoss/ui/spinner";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	joinNames,
 	type ServedModelConfirmation,
 } from "./use-served-model-actions";
 
+/** Props for {@link ServedModelChangeDialog}. */
 export interface ServedModelChangeDialogProps {
 	/** The change to confirm; it stays while the dialog closes */
 	confirmation: ServedModelConfirmation | null;
@@ -103,15 +103,7 @@ export function ServedModelChangeDialog({
 			open={open && confirmation !== null}
 			onOpenChange={handleOpenChange}
 		>
-			<DialogContent
-				showCloseButton={!isConfirming}
-				onEscapeKeyDown={(event) => {
-					if (isConfirming) event.preventDefault();
-				}}
-				onInteractOutside={(event) => {
-					if (isConfirming) event.preventDefault();
-				}}
-			>
+			<DialogContent showCloseButton={!isConfirming}>
 				{text ? (
 					<>
 						<DialogHeader>

@@ -60,8 +60,8 @@ export function WikiSourceViewer({
 	}));
 	return (
 		<WorkbenchProvider store={store}>
-			<div className="bg-secondary-background relative h-[70vh] min-h-96 overflow-hidden rounded-lg border">
-				<Workbench snapshot={snapshot} layoutMode="auto" />
+			<div className="bg-control relative h-[70vh] min-h-96 overflow-hidden rounded-lg border">
+				<Workbench snapshot={snapshot} />
 			</div>
 		</WorkbenchProvider>
 	);

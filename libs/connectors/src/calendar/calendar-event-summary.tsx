@@ -58,13 +58,13 @@ export const CalendarEventSummary = ({
 	].filter((field) => field.value.trim() !== "");
 
 	return (
-		<dl className="flex flex-col gap-1 rounded-md border border-border bg-muted/20 p-2 text-sm">
+		<dl className="border-border bg-muted/20 flex flex-col gap-1 rounded-md border p-2 text-sm">
 			{fields.map((field) => (
 				<div key={field.label} className="flex min-w-0 gap-2">
-					<dt className="shrink-0 text-muted-foreground">
+					<dt className="text-muted-foreground shrink-0">
 						{field.label}
 					</dt>
-					<dd className="wrap-anywhere min-w-0">{field.value}</dd>
+					<dd className="min-w-0 wrap-anywhere">{field.value}</dd>
 				</div>
 			))}
 		</dl>

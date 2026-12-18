@@ -1,5 +1,5 @@
 import { Fragment, useId, useState } from "react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { ToolCallCard } from "@/features/tools/components/tool-call-card";
 import { useToolWorkbench } from "@/features/tools/tool-workbench.context";
 import {

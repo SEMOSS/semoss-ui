@@ -23,12 +23,11 @@ import {
 
 export const FUNCTION_CONNECTIONS = {
 	description: {
-		General:
-			"Choose between hosted OpenAI services for managed reliability, or custom-deployed environments for greater control over API usage and performance.",
+		General: "Name the function as it will appear in the catalog.",
 		Settings:
-			"Configure your model type, deployment parameters, and response behavior to align with your specific OpenAI integration.",
+			"Configure how this function runs, such as its region, endpoint, and request behavior.",
 		Credentials:
-			"Enter your OpenAI API key to securely authenticate and enable access to the OpenAI endpoints.",
+			"Enter the keys or tokens this function uses to authenticate with its provider.",
 		"Function Metadata":
 			"What a model sees when it picks this function out of a tool list: the name it calls, what the function says it does, and the parameters it takes. Every function type fills these in for itself, so set them only to override that wording.",
 	},
@@ -59,11 +58,6 @@ export const FUNCTION_CONNECTIONS = {
 					required: true,
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 					category: "General",
 				},
@@ -132,11 +126,6 @@ export const FUNCTION_CONNECTIONS = {
 					required: true,
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 					category: "General",
 				},
@@ -200,11 +189,6 @@ export const FUNCTION_CONNECTIONS = {
 					label: "Catalog Name",
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 					value: "",
 					type: "text",
@@ -267,11 +251,6 @@ export const FUNCTION_CONNECTIONS = {
 					required: true,
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 					category: "General",
 				},
@@ -340,11 +319,6 @@ export const FUNCTION_CONNECTIONS = {
 					required: true,
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 					category: "General",
 				},
@@ -394,11 +368,6 @@ export const FUNCTION_CONNECTIONS = {
 					required: true,
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 					category: "General",
 				},
@@ -450,11 +419,6 @@ export const FUNCTION_CONNECTIONS = {
 					required: true,
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 					category: "General",
 				},
@@ -697,11 +661,6 @@ export const FUNCTION_CONNECTIONS = {
 					required: true,
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 					category: "General",
 				},
@@ -912,11 +871,6 @@ export const FUNCTION_CONNECTIONS = {
 					required: true,
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 					category: "General",
 				},
@@ -1297,11 +1251,6 @@ export const FUNCTION_CONNECTIONS = {
 					required: true,
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 					category: "General",
 				},
@@ -1575,11 +1524,6 @@ export const FUNCTION_CONNECTIONS = {
 					required: true,
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 					category: "General",
 				},
@@ -1983,11 +1927,6 @@ export const FUNCTION_CONNECTIONS = {
 					required: true,
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 					category: "General",
 				},
@@ -2066,11 +2005,6 @@ export const FUNCTION_CONNECTIONS = {
 					required: true,
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 					category: "General",
 				},
@@ -2122,11 +2056,6 @@ export const FUNCTION_CONNECTIONS = {
 					required: true,
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 					category: "General",
 				},
@@ -2476,11 +2405,6 @@ export const FUNCTION_CONNECTIONS = {
 					required: true,
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 					category: "General",
 				},
@@ -2577,11 +2501,6 @@ export const FUNCTION_CONNECTIONS = {
 					required: true,
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 					category: "General",
 				},
@@ -2838,11 +2757,6 @@ export const FUNCTION_CONNECTIONS = {
 					required: true,
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 					category: "General",
 				},
@@ -3084,11 +2998,6 @@ export const FUNCTION_CONNECTIONS = {
 					required: true,
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 					category: "General",
 				},
@@ -3225,11 +3134,6 @@ export const FUNCTION_CONNECTIONS = {
 					required: true,
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 					category: "General",
 				},
@@ -3547,11 +3451,6 @@ export const FUNCTION_CONNECTIONS = {
 					required: true,
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 					category: "General",
 				},

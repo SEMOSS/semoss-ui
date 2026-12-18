@@ -7,7 +7,7 @@ import {
 	getValueByPath,
 	type PathValue,
 } from "@semoss/renderer";
-import { Switch } from "@semoss/ui/next";
+import { Switch } from "@semoss/ui/switch";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 //Legend component

@@ -1,27 +1,25 @@
 import { PanelRightOpen } from "lucide-react";
 import { useRef, useState } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
-	H3,
-	Muted,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H3, Muted } from "@semoss/ui/typography";
 import {
 	logQuery,
 	summaryQuery,
 	USAGE_PAGE_SIZE,
 } from "@/api/enterprise-usage-requests";
+import { AuditIdentity } from "@/features/audit-trail/audit-identity";
+import { auditText } from "@/features/audit-trail/audit-labels";
 import type { UsageFilters, UsageSelection, UsageSource } from "./usage.types";
 import { describeMessageBilledTo } from "./usage-billed-to";
 import { UsageDetail } from "./usage-detail";
@@ -84,7 +82,7 @@ export function UsageLog({ source, filters }: UsageLogProps) {
 	const handleExport = (): Promise<void> =>
 		exportReport({ view: "logs", format: "csv", source, filters });
 	return (
-		<div className="min-w-0 space-y-2">
+		<div className="flex min-w-0 flex-col gap-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex items-center gap-1">
 					<H3>{title}</H3>
@@ -108,7 +106,11 @@ export function UsageLog({ source, filters }: UsageLogProps) {
 						: "Export CSV (Up To 5,000 Rows)"}
 				</Button>
 			</div>
-			<output className="text-muted-foreground text-sm">
+			<output
+				className={
+					exportStatus ? "text-muted-foreground text-sm" : "sr-only"
+				}
+			>
 				{exportStatus}
 			</output>
 			{exportError && (
@@ -137,12 +139,9 @@ export function UsageLog({ source, filters }: UsageLogProps) {
 						}
 						// biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard scrolling of the bounded table requires a focus target.
 						tabIndex={0}
-						className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
+						className="focus-visible:outline-ring overflow-x-auto focus-visible:outline-2"
 					>
-						<Table
-							wrapperClassName="overflow-visible"
-							className="text-xs [&_td]:py-1 [&_th]:h-8"
-						>
+						<Table>
 							<TableHeader>
 								<TableRow>
 									{[
@@ -182,21 +181,22 @@ export function UsageLog({ source, filters }: UsageLogProps) {
 										<TableCell>
 											{String(row.TIME ?? "-")}
 										</TableCell>
-										<TableCell className="max-w-48 whitespace-normal break-words">
-											{String(
-												row.USER_NAME ||
-													row.USER_ID ||
-													"Unattributed",
-											)}
+										<TableCell className="max-w-56">
+											<AuditIdentity
+												id={auditText(row.USER_ID)}
+												type={auditText(row.USER_TYPE)}
+												name={auditText(row.USER_NAME)}
+												emptyLabel="Unattributed"
+											/>
 										</TableCell>
-										<TableCell className="max-w-48 whitespace-normal break-words">
+										<TableCell className="max-w-48 break-words whitespace-normal">
 											{String(
 												row.APP_NAME ||
 													row.APP_ID ||
 													"Unattributed",
 											)}
 										</TableCell>
-										<TableCell className="max-w-48 whitespace-normal break-words">
+										<TableCell className="max-w-48 break-words whitespace-normal">
 											{String(
 												row.MODEL_NAME ||
 													row.ENGINE_NAME ||
@@ -250,7 +250,7 @@ export function UsageLog({ source, filters }: UsageLogProps) {
 														(part) => (
 															<span
 																key={part.label}
-																className="block text-muted-foreground tabular-nums"
+																className="text-muted-foreground block tabular-nums"
 															>
 																{formatMetric(
 																	part.tokens,
@@ -260,7 +260,7 @@ export function UsageLog({ source, filters }: UsageLogProps) {
 														),
 													)}
 												</TableCell>
-												<TableCell className="tabular-nums">
+												<TableCell>
 													{row.MESSAGE_TYPE ===
 													"RESPONSE"
 														? formatCost(
@@ -271,7 +271,7 @@ export function UsageLog({ source, filters }: UsageLogProps) {
 															)
 														: "-"}
 												</TableCell>
-												<TableCell className="max-w-48 whitespace-normal break-words">
+												<TableCell className="max-w-48 break-words whitespace-normal">
 													{describeMessageBilledTo(
 														row,
 													)}
@@ -295,26 +295,30 @@ export function UsageLog({ source, filters }: UsageLogProps) {
 										)}
 										<TableCell className="text-center">
 											<Tooltip
-												disableHoverableContent={false}
+												disableHoverablePopup={false}
 											>
-												<TooltipTrigger asChild>
-													<Button
-														variant="ghost"
-														size="icon-sm"
-														className="text-muted-foreground hover:text-foreground"
-														aria-label={`View ${isModel ? "Message" : "Event"} Details: ${row.MESSAGE_ID ?? row.LOG_ID}`}
-														aria-haspopup="dialog"
-														onClick={(event) => {
-															trigger.current =
-																event.currentTarget;
-															setSelection({
-																source,
-																row,
-															});
-														}}
-													>
-														<PanelRightOpen aria-hidden="true" />
-													</Button>
+												<TooltipTrigger
+													render={
+														<Button
+															variant="ghost"
+															size="icon-sm"
+															className="text-muted-foreground hover:text-foreground"
+															aria-label={`View ${isModel ? "Message" : "Event"} Details: ${row.MESSAGE_ID ?? row.LOG_ID}`}
+															aria-haspopup="dialog"
+															onClick={(
+																event,
+															) => {
+																trigger.current =
+																	event.currentTarget;
+																setSelection({
+																	source,
+																	row,
+																});
+															}}
+														/>
+													}
+												>
+													<PanelRightOpen aria-hidden="true" />
 												</TooltipTrigger>
 												<TooltipContent
 													side="left"

@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import * as api from "@/features/rooms/api/agent-run-api";
 import { WithdrawDelegation } from "./withdraw-delegation";
 
@@ -21,9 +21,7 @@ const stopped = (overrides: Partial<api.AgentRun>): api.AgentRun => ({
 });
 
 beforeEach(() => {
-	vi.spyOn(toast, "success").mockReturnValue(1);
-	vi.spyOn(toast, "info").mockReturnValue(2);
-	vi.spyOn(toast, "error").mockReturnValue(3);
+	vi.spyOn(toast, "add").mockReturnValue("toast-1");
 });
 afterEach(() => {
 	cleanup();
@@ -64,10 +62,10 @@ it.each([
 		await user.click(screen.getByRole("button", { name: "Withdraw" }));
 		await user.click(screen.getByRole("button", { name: "Yes" }));
 		expect(api.cancelRun).toHaveBeenCalledWith("insight-1", "ask-dana");
-		expect(toast[kind]).toHaveBeenCalledExactlyOnceWith(message);
-		expect(
-			toast[kind === "success" ? "info" : "success"],
-		).not.toHaveBeenCalled();
+		expect(toast.add).toHaveBeenCalledExactlyOnceWith({
+			type: kind,
+			title: message,
+		});
 		expect(screen.queryByRole("button")).not.toBeInTheDocument();
 	},
 );
@@ -80,9 +78,9 @@ it("offers Withdraw again when the stop did not take", async () => {
 	render(<WithdrawDelegation runId="ask-dana" assignee="Dana" />);
 	await user.click(screen.getByRole("button", { name: "Withdraw" }));
 	await user.click(screen.getByRole("button", { name: "Yes" }));
-	expect(toast.success).not.toHaveBeenCalled();
-	expect(toast.error).toHaveBeenCalledExactlyOnceWith(
-		"The request to Dana could not be withdrawn. Please try again.",
-	);
+	expect(toast.add).toHaveBeenCalledExactlyOnceWith({
+		type: "error",
+		title: "The request to Dana could not be withdrawn. Please try again.",
+	});
 	expect(screen.getByRole("button", { name: "Yes" })).toBeEnabled();
 });

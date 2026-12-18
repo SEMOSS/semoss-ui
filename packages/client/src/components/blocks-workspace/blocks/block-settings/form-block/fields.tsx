@@ -11,12 +11,14 @@ import {
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
+} from "@semoss/ui/accordion";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 
 interface SelectInputSettingsProps<D extends BlockDef = BlockDef> {
 	id: string;
@@ -36,7 +38,7 @@ export const FieldSettings = observer(
 
 		if (!block) {
 			return (
-				<p className="font-normal text-base">No block found for ID</p>
+				<p className="text-base font-normal">No block found for ID</p>
 			);
 		}
 
@@ -70,15 +72,13 @@ export const FieldSettings = observer(
 		return (
 			<div className="mx-auto w-full max-w-[700px]">
 				{childrenIds.length === 0 ? (
-					<p className="font-normal text-base text-muted-foreground">
+					<p className="text-muted-foreground text-base font-normal">
 						No children found
 					</p>
 				) : (
 					<Accordion
-						type="single"
-						collapsible
-						value={expandedId}
-						onValueChange={(val) => setExpandedId(val)}
+						value={expandedId ? [expandedId] : []}
+						onValueChange={([val]) => setExpandedId(val ?? null)}
 					>
 						{childrenIds.map((childId) => {
 							const child = state.getBlock(childId);
@@ -93,7 +93,7 @@ export const FieldSettings = observer(
 										value={childId}
 									>
 										<AccordionTrigger>
-											<span className="font-bold text-sm uppercase">
+											<span className="text-sm font-medium uppercase">
 												{childId}
 											</span>
 										</AccordionTrigger>
@@ -105,16 +105,26 @@ export const FieldSettings = observer(
 							return (
 								<AccordionItem key={childId} value={childId}>
 									<AccordionTrigger>
-										<span className="text-sm uppercase tracking-wide">
+										<span className="text-sm tracking-wide uppercase">
 											{childId}
 										</span>
 									</AccordionTrigger>
 									<AccordionContent>
 										<div className="flex flex-col gap-1">
-											<p className="font-normal text-muted-foreground text-sm">
+											<p className="text-muted-foreground text-sm font-normal">
 												Required
 											</p>
 											<Select
+												items={[
+													{
+														value: "true",
+														label: "True",
+													},
+													{
+														value: "false",
+														label: "False",
+													},
+												]}
 												value={requiredStr}
 												onValueChange={(val) => {
 													handleTextToggle(
@@ -137,10 +147,20 @@ export const FieldSettings = observer(
 												</SelectContent>
 											</Select>
 
-											<p className="font-normal text-muted-foreground text-sm">
+											<p className="text-muted-foreground text-sm font-normal">
 												Disabled
 											</p>
 											<Select
+												items={[
+													{
+														value: "true",
+														label: "True",
+													},
+													{
+														value: "false",
+														label: "False",
+													},
+												]}
 												value={disabledStr}
 												onValueChange={(val) => {
 													handleTextToggle(

@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-/**
- * Debounce a value
- * @param value - new value
- * @param delay - delay timer
- * @returns debounced value
- */
+/** `value`, updated only once it has stopped changing for `delay` ms (300 by default). */
 export const useDebouncedValue = <T>(value: T, delay: number = 300) => {
 	const [debouncedValue, setDebouncedValue] = useState<T>(value);
 	const timeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);

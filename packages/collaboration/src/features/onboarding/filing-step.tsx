@@ -1,5 +1,7 @@
 import { ArrowRight } from "lucide-react";
-import { Badge, Button, Spinner } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
 import type { OnboardingStepProps } from "./onboarding-step-props";
 import {
 	Failure,
@@ -81,18 +83,18 @@ export function FilingStep({ actions, onBack, eyebrow }: OnboardingStepProps) {
 				review.appliedRevision === review.revision &&
 				review.result.topics.length > 0 && (
 					<section aria-label="Saved topics" className="space-y-3">
-						<p className="font-medium text-sm">Saved topics</p>
+						<p className="text-sm font-medium">Saved topics</p>
 						<ul className="space-y-3">
 							{review.result.topics.map((topic) => (
 								<li
 									key={topic.id}
 									className="space-y-1 rounded-xl border p-4"
 								>
-									<p className="break-words font-medium">
+									<p className="font-medium break-words">
 										{topic.name}
 									</p>
 									{topic.description && (
-										<p className="whitespace-pre-wrap break-words text-muted-foreground text-sm">
+										<p className="text-muted-foreground text-sm break-words whitespace-pre-wrap">
 											{topic.description}
 										</p>
 									)}
@@ -110,7 +112,7 @@ export function FilingStep({ actions, onBack, eyebrow }: OnboardingStepProps) {
 					</section>
 				)}
 			{((ready && !noTopics) || partial) && (
-				<output className="block text-muted-foreground text-sm">
+				<output className="text-muted-foreground block text-sm">
 					This filing pass placed {formatCount(topics.filed)} threads
 					under your topics.
 					{Number(topics.asked ?? 0) > 0

@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
 import { useSession, useSessionRetry } from "@semoss/sdk/react";
-import { Button, Muted, Spinner } from "@semoss/ui/next";
-import { ErrorState } from "@/components/common/error-state";
+import { ErrorState } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { Muted } from "@semoss/ui/typography";
 
 /**
  * Layout for the routes that need a signed in user: a signed out user goes to

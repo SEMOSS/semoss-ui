@@ -89,16 +89,6 @@ export function isChangingState(state: string): boolean {
 	return CHANGING_STATES.has(state);
 }
 
-/** Whether a model in this state holds, or is trying to get, the GPU. */
-export function isRunningState(state: string): boolean {
-	return (
-		state === "READY" ||
-		state === "STARTING" ||
-		state === "WAITING_FOR_GPU" ||
-		state === "FAILED"
-	);
-}
-
 /**
  * A duration in words, rounded to what matters for a model start:
  * "45 s", "3 min 20 s", "1 h 5 min".

@@ -1,14 +1,8 @@
-import {
-	Button,
-	cn,
-	P,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { RoomContextUsage } from "../api/room-context";
 
 /** 1500 -> 1.5k, 2000000 -> 2.0M */
@@ -65,51 +59,55 @@ export function RoomContextIndicator({
 	return (
 		<Popover>
 			<Tooltip>
-				<TooltipTrigger asChild>
-					<PopoverTrigger asChild>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							className={cn(
-								"shrink-0 rounded-full pointer-coarse:size-11",
-								className,
-							)}
-							aria-label={label}
-						>
-							<svg
-								aria-hidden="true"
-								className="size-4 -rotate-90"
-								viewBox="0 0 18 18"
-							>
-								<circle
-									cx="9"
-									cy="9"
-									r={RADIUS}
-									fill="none"
-									strokeWidth="2"
-									className="stroke-muted-foreground/30"
+				<TooltipTrigger
+					render={
+						<PopoverTrigger
+							render={
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									className={cn(
+										"shrink-0 rounded-full pointer-coarse:size-11",
+										className,
+									)}
+									aria-label={label}
 								/>
-								<circle
-									cx="9"
-									cy="9"
-									r={RADIUS}
-									fill="none"
-									strokeWidth="2"
-									strokeLinecap="round"
-									strokeDasharray={CIRCUMFERENCE}
-									strokeDashoffset={
-										CIRCUMFERENCE * (1 - percent / 100)
-									}
-									className={
-										isHigh
-											? "stroke-destructive"
-											: "stroke-muted-foreground"
-									}
-								/>
-							</svg>
-						</Button>
-					</PopoverTrigger>
+							}
+						/>
+					}
+				>
+					<svg
+						aria-hidden="true"
+						className="size-4 -rotate-90"
+						viewBox="0 0 18 18"
+					>
+						<circle
+							cx="9"
+							cy="9"
+							r={RADIUS}
+							fill="none"
+							strokeWidth="2"
+							className="stroke-muted-foreground/30"
+						/>
+						<circle
+							cx="9"
+							cy="9"
+							r={RADIUS}
+							fill="none"
+							strokeWidth="2"
+							strokeLinecap="round"
+							strokeDasharray={CIRCUMFERENCE}
+							strokeDashoffset={
+								CIRCUMFERENCE * (1 - percent / 100)
+							}
+							className={
+								isHigh
+									? "stroke-destructive"
+									: "stroke-muted-foreground"
+							}
+						/>
+					</svg>
 				</TooltipTrigger>
 				<TooltipContent>{label}</TooltipContent>
 			</Tooltip>

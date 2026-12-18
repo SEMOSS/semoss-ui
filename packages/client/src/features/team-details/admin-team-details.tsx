@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useConfig } from "@semoss/sdk/react";
-import { Card, CardDescription, CardHeader, CardTitle } from "@semoss/ui/next";
+import { Card, CardDescription, CardHeader, CardTitle } from "@semoss/ui/card";
 import { BulkAccessManagementCard } from "@/features/bulk-access-management/bulk-access-management-card";
 import { useGroupManagersSource } from "@/features/group-managers/use-group-managers-source";
 import { useTeamMembersSource } from "@/features/team-members/use-team-members-source";

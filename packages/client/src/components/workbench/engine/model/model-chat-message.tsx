@@ -4,7 +4,11 @@ import {
 	ChatReasoning,
 	ChatToolCallRow,
 } from "@semoss/shared";
-import { cn, Markdown, Muted } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Bubble, BubbleContent } from "@semoss/ui/bubble";
+import { Markdown } from "@semoss/ui/markdown";
+import { Message, MessageContent, MessageFooter } from "@semoss/ui/message";
+import { Muted } from "@semoss/ui/typography";
 import { FeedbackButtons } from "@/components/engine/FeedbackButtons";
 import type { ModelChatMessage as ModelChatMessageModel } from "@/stores/workbench/model";
 import { ModelChatActionButton } from "./model-chat-action-button";
@@ -51,108 +55,120 @@ export const ModelChatMessage = ({
 
 	if (message.io === "INPUT") {
 		return (
-			<div
-				className="group/message ms-auto flex max-w-full flex-col items-end"
+			<Message
+				align="end"
+				className="ms-auto"
 				data-testid={`model-chat-message-input-${message.id}`}
 			>
-				<div className="items-start self-stretch rounded-lg bg-accent px-4 py-3 leading-normal">
-					<span
-						dir="auto"
-						className="wrap-break-word whitespace-pre-wrap text-foreground text-sm"
-					>
-						{message.text}
-					</span>
-					{message.attachments && (
-						<div className="flex flex-wrap gap-1.5 pt-2">
-							{message.attachments.map((attachment) => (
-								<span
-									key={
-										attachment.fileLocation ??
-										attachment.fileName
-									}
-									className="inline-flex max-w-48 items-center gap-1 rounded-sm border border-border bg-background/70 px-2 py-1 text-xs"
-									title={attachment.fileName}
-								>
-									<PaperclipIcon
-										className="size-3 shrink-0"
-										aria-hidden
-									/>
-									<span className="min-w-0 truncate">
-										{attachment.fileName}
-									</span>
-								</span>
-							))}
-						</div>
-					)}
-				</div>
-				<div className={cn(MESSAGE_ACTIONS_CLASS, "pt-2")}>
-					<ModelChatActionButton
-						label="Copy prompt"
-						icon={CopyIcon}
-						onClick={copy}
-					/>
-				</div>
-			</div>
+				<MessageContent className="items-end">
+					<Bubble variant="tinted" align="end">
+						<BubbleContent>
+							<span
+								dir="auto"
+								className="wrap-break-word whitespace-pre-wrap"
+							>
+								{message.text}
+							</span>
+							{message.attachments && (
+								<div className="flex flex-wrap gap-1.5 pt-2">
+									{message.attachments.map((attachment) => (
+										<Badge
+											key={
+												attachment.fileLocation ??
+												attachment.fileName
+											}
+											variant="outline"
+											className="max-w-48"
+											title={attachment.fileName}
+										>
+											<PaperclipIcon aria-hidden />
+											<span className="min-w-0 truncate">
+												{attachment.fileName}
+											</span>
+										</Badge>
+									))}
+								</div>
+							)}
+						</BubbleContent>
+					</Bubble>
+					<MessageFooter className={MESSAGE_ACTIONS_CLASS}>
+						<ModelChatActionButton
+							label="Copy prompt"
+							icon={CopyIcon}
+							onClick={copy}
+						/>
+					</MessageFooter>
+				</MessageContent>
+			</Message>
 		);
 	}
 
 	const isEmptyStream = message.isStreaming && !message.text;
 
 	return (
-		<div
-			className="group/message flex w-full min-w-0 flex-col gap-2"
-			data-testid={`model-chat-message-output-${message.id}`}
-		>
-			{message.thinking && (
-				<ChatReasoning
-					thinking={message.thinking}
-					isStreaming={message.isStreaming ?? false}
-				/>
-			)}
-
-			{message.toolCalls?.map((toolCall) => (
-				<ChatToolCallRow
-					key={toolCall.id}
-					name={toolCall.name}
-					status={
-						toolCall.output === undefined ? "running" : "completed"
-					}
-				/>
-			))}
-
-			{isEmptyStream ? (
-				<ChatGeneratingIndicator active />
-			) : (
-				<Markdown dir="auto" className="wrap-anywhere" copyableCode>
-					{message.text}
-				</Markdown>
-			)}
-
-			{!message.isStreaming && (
-				<div className={MESSAGE_ACTIONS_CLASS}>
-					<ModelChatActionButton
-						label="Copy response"
-						icon={CopyIcon}
-						onClick={copy}
+		<Message data-testid={`model-chat-message-output-${message.id}`}>
+			<MessageContent className="min-w-0">
+				{message.thinking && (
+					<ChatReasoning
+						thinking={message.thinking}
+						isStreaming={message.isStreaming ?? false}
 					/>
-					<ModelChatActionButton
-						label="Regenerate response"
-						icon={RefreshCwIcon}
-						disabled={isBusy}
-						onClick={() => onRewrite(message.id)}
+				)}
+
+				{message.toolCalls?.map((toolCall) => (
+					<ChatToolCallRow
+						key={toolCall.id}
+						name={toolCall.name}
+						status={
+							toolCall.output === undefined
+								? "running"
+								: "completed"
+						}
 					/>
-					<FeedbackButtons
-						messageId={message.id}
-						onFeedbackCall={onFeedback}
-						initialValue={feedback}
-					/>
-					{message.tokens ? (
-						<Muted className="px-2 text-xs">
-							{message.tokens} tokens
-						</Muted>
-					) : null}
-				</div>
-			)}
-		</div>
+				))}
+
+				<Bubble variant="ghost">
+					<BubbleContent>
+						{isEmptyStream ? (
+							<ChatGeneratingIndicator active />
+						) : (
+							<Markdown
+								dir="auto"
+								className="wrap-anywhere"
+								copyableCode
+							>
+								{message.text}
+							</Markdown>
+						)}
+					</BubbleContent>
+				</Bubble>
+
+				{!message.isStreaming && (
+					<MessageFooter className={MESSAGE_ACTIONS_CLASS}>
+						<ModelChatActionButton
+							label="Copy response"
+							icon={CopyIcon}
+							onClick={copy}
+						/>
+						<ModelChatActionButton
+							label="Regenerate response"
+							icon={RefreshCwIcon}
+							disabled={isBusy}
+							onClick={() => onRewrite(message.id)}
+						/>
+						<FeedbackButtons
+							messageId={message.id}
+							onFeedbackCall={onFeedback}
+							initialValue={feedback}
+						/>
+						{message.tokens ? (
+							<Muted className="px-2 text-xs">
+								{message.tokens} tokens
+							</Muted>
+						) : null}
+					</MessageFooter>
+				)}
+			</MessageContent>
+		</Message>
 	);
 };

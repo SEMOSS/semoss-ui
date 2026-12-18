@@ -10,25 +10,25 @@ import {
 import { type ComponentProps, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { CellOutputBlock, unwrapPixelOutput } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { Code } from "@semoss/ui/code";
 import {
-	Button,
-	Code,
 	Dialog,
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import type { RoomStore } from "@/stores";
 import { BlockHeader } from "./block-header";
@@ -169,7 +169,7 @@ export const CodePreviewBlock = ({
 
 	return (
 		<>
-			<div className="relative overflow-clip rounded-md border border-border bg-background">
+			<div className="border-border bg-background relative overflow-clip rounded-md border">
 				<BlockHeader
 					label={langLabel}
 					isCollapsed={isCollapsed}
@@ -178,21 +178,23 @@ export const CodePreviewBlock = ({
 				>
 					{canExecute && (
 						<Tooltip>
-							<TooltipTrigger asChild>
-								<Button
-									className="text-muted-foreground text-xs hover:text-foreground"
-									variant="ghost"
-									size="sm"
-									disabled={!room || isExecuting}
-									onClick={() => void execute()}
-								>
-									{isExecuting ? (
-										<Spinner className="size-3" />
-									) : (
-										<PlayIcon className="size-3" />
-									)}
-									{isExecuting ? "Running" : "Run"}
-								</Button>
+							<TooltipTrigger
+								render={
+									<Button
+										className="text-muted-foreground hover:text-foreground text-xs"
+										variant="ghost"
+										size="sm"
+										disabled={!room || isExecuting}
+										onClick={() => void execute()}
+									/>
+								}
+							>
+								{isExecuting ? (
+									<Spinner className="size-3" />
+								) : (
+									<PlayIcon className="size-3" />
+								)}
+								{isExecuting ? "Running" : "Run"}
 							</TooltipTrigger>
 							<TooltipContent>Run the script</TooltipContent>
 						</Tooltip>
@@ -201,19 +203,23 @@ export const CodePreviewBlock = ({
 					{canSaveAsNotebook ? (
 						<DropdownMenu>
 							<Tooltip>
-								<TooltipTrigger asChild>
-									<DropdownMenuTrigger asChild>
-										<Button
-											className="text-muted-foreground text-xs hover:text-foreground"
-											variant="ghost"
-											size="sm"
-											disabled={!room || !code}
-										>
-											<SaveIcon className="size-3" />
+								<TooltipTrigger
+									render={
+										<DropdownMenuTrigger
+											render={
+												<Button
+													className="text-muted-foreground hover:text-foreground text-xs"
+													variant="ghost"
+													size="sm"
+													disabled={!room || !code}
+												/>
+											}
+										/>
+									}
+								>
+									<SaveIcon className="size-3" />
 
-											<ChevronDownIcon className="size-3" />
-										</Button>
-									</DropdownMenuTrigger>
+									<ChevronDownIcon className="size-3" />
 								</TooltipTrigger>
 								<TooltipContent side="bottom">
 									Save
@@ -236,53 +242,66 @@ export const CodePreviewBlock = ({
 						</DropdownMenu>
 					) : (
 						<Tooltip>
-							<TooltipTrigger asChild>
-								<Button
-									className="text-muted-foreground text-xs hover:text-foreground"
-									variant="ghost"
-									size="sm"
-									disabled={!room || !code}
-									onClick={openSaveCodeDialog}
-								>
-									<SaveIcon className="size-3" />
-								</Button>
+							<TooltipTrigger
+								render={
+									<Button
+										className="text-muted-foreground hover:text-foreground text-xs"
+										variant="ghost"
+										size="sm"
+										disabled={!room || !code}
+										onClick={openSaveCodeDialog}
+									/>
+								}
+							>
+								<SaveIcon className="size-3" />
 							</TooltipTrigger>
 							<TooltipContent side="bottom">Save</TooltipContent>
 						</Tooltip>
 					)}
 					<Tooltip>
-						<TooltipTrigger asChild>
-							<Button
-								className="text-muted-foreground text-xs hover:text-foreground"
-								variant="ghost"
-								size="sm"
-								disabled={!code}
-								onClick={() =>
-									void copyTextToClipboard(code, {
-										onSuccess: () =>
-											toast.success(
-												t("notifications.copySuccess"),
-											),
-										onError: (msg) => toast.error(msg),
-									})
-								}
-							>
-								<CopyIcon className="size-3" />
-							</Button>
+						<TooltipTrigger
+							render={
+								<Button
+									className="text-muted-foreground hover:text-foreground text-xs"
+									variant="ghost"
+									size="sm"
+									disabled={!code}
+									onClick={() =>
+										void copyTextToClipboard(code, {
+											onSuccess: () =>
+												toast.add({
+													type: "success",
+													title: t(
+														"notifications.copySuccess",
+													),
+												}),
+											onError: (msg) =>
+												toast.add({
+													type: "error",
+													title: msg,
+												}),
+										})
+									}
+								/>
+							}
+						>
+							<CopyIcon className="size-3" />
 						</TooltipTrigger>
 						<TooltipContent>Copy</TooltipContent>
 					</Tooltip>
 					<Tooltip>
-						<TooltipTrigger asChild>
-							<Button
-								className="text-muted-foreground text-xs hover:text-foreground"
-								variant="ghost"
-								size="sm"
-								disabled={!code}
-								onClick={() => setIsFullViewOpen(true)}
-							>
-								<ExpandIcon className="size-3" />
-							</Button>
+						<TooltipTrigger
+							render={
+								<Button
+									className="text-muted-foreground hover:text-foreground text-xs"
+									variant="ghost"
+									size="sm"
+									disabled={!code}
+									onClick={() => setIsFullViewOpen(true)}
+								/>
+							}
+						>
+							<ExpandIcon className="size-3" />
 						</TooltipTrigger>
 						<TooltipContent side="bottom">Full view</TooltipContent>
 					</Tooltip>
@@ -302,7 +321,7 @@ export const CodePreviewBlock = ({
 				)}
 				{executeResult && (
 					<div className="border-border border-t">
-						<div className="flex items-center justify-between gap-2 border-border border-b px-3 py-2 text-muted-foreground text-xs">
+						<div className="border-border text-muted-foreground flex items-center justify-between gap-2 border-b px-3 py-2 text-xs">
 							<span>
 								{executeResult.pending
 									? "Running…"
@@ -311,7 +330,7 @@ export const CodePreviewBlock = ({
 										: "Output"}
 							</span>
 							<Button
-								className="-my-1 -me-2 h-6 px-2 text-muted-foreground text-xs hover:text-foreground"
+								className="text-muted-foreground hover:text-foreground -my-1 -me-2 h-6 px-2 text-xs"
 								variant="ghost"
 								size="sm"
 								disabled={isExecuting}

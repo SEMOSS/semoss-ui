@@ -5,10 +5,9 @@ import {
 	FieldDescription,
 	FieldError,
 	FieldLabel,
-	FormField,
-	Input,
-	useFormContext,
-} from "@semoss/ui/next";
+} from "@semoss/ui/field";
+import { FormField, useFormContext } from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import type { TwinProfile } from "./api/digital-twin";

@@ -9,30 +9,21 @@ import { EnginePickerField } from "./engine-picker-field";
 const { usePixel } = vi.hoisted(() => ({ usePixel: vi.fn() }));
 
 vi.mock("@semoss/sdk/react", () => ({ usePixel }));
+// EngineSelect renders the list it is given in place, without opening the popup
 vi.mock("@semoss/shared", () => ({
-	EngineSelect: () => <div data-testid="engine-select" />,
+	EngineSelect: ({ engines }: { engines?: Engine[] }) => (
+		<div data-testid="engine-select" data-lists-given={String(!!engines)}>
+			{engines?.map((engine) => (
+				<div key={engine.engine_id} data-engine-id={engine.engine_id} />
+			))}
+		</div>
+	),
 }));
-// The options render in place, without opening the menu
-vi.mock("@semoss/ui/next", () => ({
+vi.mock("@semoss/ui/field", () => ({
 	Field: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 	FieldLabel: ({ children }: { children: ReactNode }) => (
 		<span>{children}</span>
 	),
-	Select: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-	SelectContent: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	SelectItem: ({
-		value,
-		children,
-	}: {
-		value: string;
-		children: ReactNode;
-	}) => <div data-engine-id={value}>{children}</div>,
-	SelectTrigger: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	SelectValue: () => null,
 }));
 
 /**
@@ -122,10 +113,19 @@ describe("EnginePickerField", () => {
 		).toEqual(["decision"]);
 	});
 
-	it("uses the searchable picker when nothing is restricted", async () => {
-		expect(await offeredEngines({})).toEqual([]);
+	it("keeps a restricted picker searchable", async () => {
+		await offeredEngines({ excludedCapabilities: ["RERANKING"] });
 		expect(
 			container.querySelector("[data-testid='engine-select']"),
 		).not.toBeNull();
+	});
+
+	it("reads every engine page by page when nothing is restricted", async () => {
+		expect(await offeredEngines({})).toEqual([]);
+		expect(
+			container
+				.querySelector("[data-testid='engine-select']")
+				?.getAttribute("data-lists-given"),
+		).toBe("false");
 	});
 });

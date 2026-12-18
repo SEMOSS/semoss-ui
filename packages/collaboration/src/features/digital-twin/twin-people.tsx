@@ -2,19 +2,20 @@ import { CalendarDays, ChevronDown } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useConfig } from "@semoss/sdk/react";
 import { type AddMembersCandidate, MembersTable } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
+} from "@semoss/ui/collapsible";
+import {
 	Field,
 	FieldDescription,
 	FieldError,
 	FieldLabel,
-	H2,
-	Input,
-	P,
-} from "@semoss/ui/next";
+} from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { H2, P } from "@semoss/ui/typography";
 import { formatLocalDateKey, parseLocalWallClock } from "@semoss/utility/date";
 import { TwinInviteDialog } from "./twin-invite-dialog";
 import { useTwinPeopleSource } from "./use-twin-people-source";
@@ -79,22 +80,24 @@ export function TwinPeople({ twin }: TwinPeopleProps) {
 					</P>
 				</div>
 				<Collapsible className="w-full @3xl/twins:w-auto @3xl/twins:max-w-72">
-					<CollapsibleTrigger asChild>
-						<Button
-							type="button"
-							size="sm"
-							variant="outline"
-							className="group pointer-coarse:min-h-11"
-						>
-							<CalendarDays aria-hidden="true" />
-							{endDay
-								? `New access ends ${parseLocalWallClock(endDay)?.toLocaleDateString(undefined, { dateStyle: "medium" }) ?? endDay}`
-								: "Set an end date"}
-							<ChevronDown
-								aria-hidden="true"
-								className="group-data-[state=open]:rotate-180"
+					<CollapsibleTrigger
+						render={
+							<Button
+								type="button"
+								size="sm"
+								variant="outline"
+								className="group pointer-coarse:min-h-11"
 							/>
-						</Button>
+						}
+					>
+						<CalendarDays aria-hidden="true" />
+						{endDay
+							? `New access ends ${parseLocalWallClock(endDay)?.toLocaleDateString(undefined, { dateStyle: "medium" }) ?? endDay}`
+							: "Set an end date"}
+						<ChevronDown
+							aria-hidden="true"
+							className="group-data-panel-open:rotate-180"
+						/>
 					</CollapsibleTrigger>
 					<CollapsibleContent className="pt-3">
 						<Field data-invalid={isPast} className="max-w-md">

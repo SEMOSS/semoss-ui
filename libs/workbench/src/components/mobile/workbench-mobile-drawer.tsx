@@ -1,18 +1,17 @@
 import type { FC } from "react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
 	Drawer,
 	DrawerContent,
 	DrawerDescription,
 	DrawerHeader,
 	DrawerTitle,
-	Item,
-	ItemActions,
-	ItemContent,
-	ItemTitle,
-	Muted,
-	ScrollArea,
-} from "@semoss/ui/next";
+} from "@semoss/ui/drawer";
+import { Item, ItemActions, ItemContent, ItemTitle } from "@semoss/ui/item";
+import { ScrollArea } from "@semoss/ui/scroll-area";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { useWorkbench } from "../../hooks/use-workbench";
 import type { WorkbenchBorderSlot } from "../../types";
 import { resolveBorderSlot } from "../../utility/workbench-border-slot";
@@ -93,48 +92,47 @@ export const WorkbenchMobileDrawer: FC<WorkbenchMobileDrawerProps> = ({
 												    room for a second control
 												    per panel */}
 												<Item
-													asChild
-													size="sm"
-													variant={
-														isActive
-															? "muted"
-															: "default"
+													render={
+														<Button
+															variant="ghost"
+															type="button"
+															data-testid={`workbench-mobile-drawer-panel-${pid}`}
+															aria-current={
+																isActive
+																	? "true"
+																	: undefined
+															}
+															className={cn(
+																"h-auto w-full justify-start text-start",
+																isActive &&
+																	"bg-accent",
+															)}
+															onClick={() => {
+																actions.activatePanel(
+																	{
+																		kind: stack.kind,
+																		id: stack.id,
+																	},
+																	pid,
+																);
+																onOpenChange(
+																	false,
+																);
+															}}
+														/>
 													}
+													size="sm"
 												>
-													<button
-														type="button"
-														data-testid={`workbench-mobile-drawer-panel-${pid}`}
-														aria-current={
-															isActive
-																? "true"
-																: undefined
-														}
-														className="w-full cursor-pointer text-start hover:bg-accent/50"
-														onClick={() => {
-															actions.activatePanel(
-																{
-																	kind: stack.kind,
-																	id: stack.id,
-																},
-																pid,
-															);
-															onOpenChange(false);
-														}}
-													>
-														<ItemContent className="min-w-0">
-															<ItemTitle className="w-full truncate">
-																{
-																	panels[pid]
-																		?.name
-																}
-															</ItemTitle>
-														</ItemContent>
-														<ItemActions>
-															<Badge variant="secondary">
-																{stack.label}
-															</Badge>
-														</ItemActions>
-													</button>
+													<ItemContent className="min-w-0">
+														<ItemTitle className="w-full truncate">
+															{panels[pid]?.name}
+														</ItemTitle>
+													</ItemContent>
+													<ItemActions>
+														<Badge variant="secondary">
+															{stack.label}
+														</Badge>
+													</ItemActions>
 												</Item>
 											</li>
 										);

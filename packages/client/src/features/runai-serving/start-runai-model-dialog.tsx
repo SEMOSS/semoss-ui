@@ -1,36 +1,36 @@
 import { Copy } from "lucide-react";
 import { type FormEvent, type ReactElement, useState } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	Field,
 	FieldDescription,
 	FieldGroup,
 	FieldLabel,
-	InlineCode,
-	Input,
+} from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import {
 	Select,
 	SelectContent,
 	SelectGroup,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Separator,
-	Spinner,
-	Switch,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Separator } from "@semoss/ui/separator";
+import { Spinner } from "@semoss/ui/spinner";
+import { Switch } from "@semoss/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { InlineCode } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	type RunaiCluster,
@@ -53,6 +53,7 @@ import {
 import { RunaiInferenceSpecEditor } from "./runai-inference-spec-editor";
 import { formatGpuCount } from "./runai-serving-labels";
 
+/** Props for {@link StartRunaiModelDialog}. */
 export interface StartRunaiModelDialogProps {
 	open: boolean;
 	templates: readonly RunaiInferenceTemplate[];
@@ -72,6 +73,7 @@ export interface StartRunaiModelDialogProps {
 
 type SourceMode = "template" | "custom";
 
+/** The start Run:ai model dialog. */
 export function StartRunaiModelDialog({
 	open,
 	templates,
@@ -328,6 +330,10 @@ export function StartRunaiModelDialog({
 									<Select
 										value={projectId}
 										onValueChange={setProjectId}
+										items={projects.map((p) => ({
+											value: p.projectId,
+											label: p.name,
+										}))}
 									>
 										<SelectTrigger id="runai-deploy-project">
 											<SelectValue placeholder="Default project" />
@@ -385,6 +391,10 @@ export function StartRunaiModelDialog({
 								<Select
 									value={clusterId}
 									onValueChange={setClusterId}
+									items={clusters.map((c) => ({
+										value: c.clusterId,
+										label: c.name,
+									}))}
 								>
 									<SelectTrigger id="runai-deploy-cluster">
 										<SelectValue placeholder="Choose cluster" />
@@ -434,6 +444,10 @@ export function StartRunaiModelDialog({
 										<Select
 											value={templateId}
 											onValueChange={setTemplateId}
+											items={templates.map((t) => ({
+												value: t.templateId,
+												label: t.name,
+											}))}
 										>
 											<SelectTrigger id="runai-deploy-template">
 												<SelectValue placeholder="Choose a template" />

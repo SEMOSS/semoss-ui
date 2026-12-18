@@ -35,6 +35,10 @@
 		"hooks": {
 			"title": "Hooks",
 			"description": "Aangepast gedrag dat op momenten in de levenscyclus van de agent wordt uitgevoerd."
+		},
+		"tools": {
+			"title": "Tools",
+			"description": "Ingebouwde tools en toolboxen die de agent kan aanroepen."
 		}
 	},
 	"about": {
@@ -69,6 +73,14 @@
 		"prompts": "Geen prompts.",
 		"subagents": "Geen subagents.",
 		"hooks": "Geen hooks."
+	},
+	"emptyHint": {
+		"knowledge": "Koppel een documentset of database zodat de agent kan antwoorden vanuit je gegevens.",
+		"toolboxes": "Koppel een API of MCP-server om de agent tools te geven.",
+		"skills": "Koppel herbruikbare instructies die de agent laadt wanneer een taak overeenkomt.",
+		"prompts": "Voeg opgeslagen prompts toe zodat mensen met één klik een chat starten.",
+		"subagents": "Voeg agents toe waaraan deze agent werk kan overdragen.",
+		"hooks": "Voer een opdracht uit voor of na een toolaanroep, zoals een budgetcontrole."
 	},
 	"resource": {
 		"open": "{{name}} openen",
@@ -176,7 +188,16 @@
 		"everyEvent": "Elke gebeurtenis",
 		"noPixel": "Geen pixel-expressie",
 		"remove": "Hook {{label}} verwijderen",
-		"removeTooltip": "Verwijderen"
+		"removeTooltip": "Verwijderen",
+		"events": {
+			"onRoomCreation": "Wanneer een ruimte wordt gemaakt.",
+			"beforeRun": "Voordat elke run begint.",
+			"afterAgentInit": "Nadat de agent is opgestart.",
+			"beforeTool": "Voor elke toolaanroep.",
+			"afterTool": "Na elke toolaanroep.",
+			"afterRun": "Nadat elke run is afgelopen.",
+			"beforeAgentDeInit": "Voordat de agent afsluit."
+		}
 	},
 	"form": {
 		"name": "Naam",
@@ -191,29 +212,31 @@
 		"modelHelp": "Laat leeg om het model van de ruimte te gebruiken.",
 		"picker": {
 			"cancel": "Annuleren",
-			"done": "Gereed"
+			"done": "Gereed",
+			"doneCount": "Gereed ({{count}})"
 		},
 		"knowledge": {
 			"add": "Kennis toevoegen",
-			"description": "Selecteer de kennisbronnen die deze agent kan doorzoeken. Klik op een bron om die toe te voegen of te verwijderen."
+			"description": "Kies de documentsets en databases die deze agent kan doorzoeken."
 		},
 		"toolboxes": {
-			"add": "Toolboxen toevoegen",
-			"description": "Selecteer de toolboxen die deze agent kan aanroepen. Klik op een toolbox om die toe te voegen of te verwijderen."
+			"add": "Toolbox toevoegen",
+			"description": "Kies de API's en MCP-servers die deze agent kan gebruiken."
 		},
 		"skills": {
-			"add": "Vaardigheden toevoegen",
-			"description": "Selecteer de herbruikbare vaardigheden die deze agent kan laden. Klik op een vaardigheid om die toe te voegen of te verwijderen."
+			"add": "Vaardigheid toevoegen",
+			"description": "Kies de herbruikbare instructies die deze agent kan laden."
 		},
 		"prompts": {
-			"add": "Prompts toevoegen",
-			"description": "Selecteer de vooraf ingestelde prompts die deze agent aanbiedt. Vink een prompt aan om die toe te voegen."
+			"add": "Prompt toevoegen",
+			"description": "Kies de startprompts die mensen zien als ze met deze agent chatten."
 		},
 		"subagents": {
 			"add": "Subagent toevoegen",
 			"searchPlaceholder": "Agents zoeken...",
 			"noneToAdd": "Geen andere agents om toe te voegen.",
-			"noMatch": "Geen agents komen overeen met je zoekopdracht."
+			"noMatch": "Geen agents komen overeen met je zoekopdracht.",
+			"description": "Kies de agents waaraan deze agent werk kan overdragen."
 		},
 		"builtInTools": {
 			"enable": "Ingebouwde agenttools inschakelen",
@@ -228,5 +251,127 @@
 			"add": "Hook toevoegen"
 		},
 		"createSettingsFailed": "De agent is gemaakt, maar sommige instellingen konden niet worden opgeslagen. Open de bewerkpagina van de agent om het opnieuw te proberen."
+	},
+	"automation": {
+		"addStep": {
+			"title": "Stap toevoegen",
+			"description": "Kies een stap voor deze automatisering.",
+			"loopTitle": "Lusstap toevoegen",
+			"loopDescription": "Kies een actie om in de lus op te nemen.",
+			"search": "Stappen zoeken",
+			"empty": "Geen stappen komen overeen met je zoekopdracht.",
+			"categories": {
+				"trigger": "Trigger",
+				"database": "Database",
+				"model": "AI-modellen",
+				"agent": "Agents",
+				"storage": "Opslag",
+				"data": "Gegevens",
+				"vector": "Vectoren",
+				"function": "Functies",
+				"app": "Apps",
+				"control": "Stroomcontrole",
+				"developer": "Ontwikkelaar"
+			},
+			"afterTitle": "Stap toevoegen na {{step}}"
+		},
+		"inspector": {
+			"title": "Inspector",
+			"panels": "Inspectorpanelen",
+			"assistant": "Assistent",
+			"viewOnly": "Alleen-lezen",
+			"deleteStep": "Stap verwijderen",
+			"done": "Klaar",
+			"close": "Paneel sluiten"
+		},
+		"runPanel": {
+			"views": "Weergaven van het uitvoeringspaneel",
+			"details": "Uitvoeringsdetails",
+			"history": "Uitvoeringsgeschiedenis",
+			"live": "Live uitvoering",
+			"latest": "Laatste uitvoering",
+			"viewOnCanvas": "Bekijk op canvas",
+			"empty": "Nog geen acties hebben resultaten gemeld.",
+			"iterations": "{{count}} iteraties"
+		},
+		"agentRun": {
+			"graph": "Activiteitengrafiek van de agentuitvoering",
+			"calls": "{{count}} aanroepen",
+			"kind": {
+				"room": "Ruimte",
+				"run": "Uitvoering",
+				"input": "Invoer",
+				"message": "Bericht",
+				"reasoning": "Redenering",
+				"tool": "Hulpmiddel",
+				"subagent": "Subagent"
+			},
+			"status": {
+				"waiting": "Wachtend",
+				"running": "Bezig",
+				"needs-input": "Invoer nodig",
+				"done": "Klaar",
+				"failed": "Mislukt",
+				"skipped": "Overgeslagen",
+				"cancelled": "Geannuleerd"
+			},
+			"action": {
+				"approve": "Goedkeuren",
+				"argsInvalid": "De argumenten van het hulpmiddel moeten geldige JSON zijn.",
+				"argsLabel": "Argumenten van het hulpmiddel (JSON)",
+				"argsObject": "De argumenten van het hulpmiddel moeten een JSON-object zijn.",
+				"cancelEdit": "Bewerking annuleren",
+				"decisionSubmitted": "Beslissing verzonden. Wachten tot de uitvoering is afgestemd.",
+				"edit": "Bewerken",
+				"editorsOnly": "Alleen editors van het Automatiseringsproject kunnen deze actie afhandelen.",
+				"invalidInput": "Dit invoerverzoek is ongeldig en kan niet worden weergegeven.",
+				"reject": "Afwijzen",
+				"resolved": "Afgehandeld",
+				"resolving": "Bezig met afhandelen",
+				"review": "Controleer deze aanroep van het hulpmiddel voordat de agent verdergaat.",
+				"runWithEdits": "Uitvoeren met bewerkingen",
+				"submitFailed": "Deze actie kan niet worden verzonden.",
+				"submitted": "Antwoorden verzonden. Wachten tot de uitvoering is afgestemd.",
+				"submitting": "Antwoorden verzenden…"
+			}
+		},
+		"flow": {
+			"zoomOut": "Uitzoomen",
+			"zoomIn": "Inzoomen",
+			"zoomToFit": "Passend maken"
+		},
+		"runBanner": {
+			"running": "Wordt uitgevoerd",
+			"success": "Geslaagd",
+			"failed": "Mislukt",
+			"waiting": "Wacht op invoer",
+			"stopped": "Gestopt",
+			"dismiss": "Uitvoeringsstatus sluiten",
+			"stepStopped": "{{step}} stopte na {{duration}}.",
+			"askAssistant": "Assistent om hulp vragen"
+		},
+		"nodeRows": {
+			"rows_one": "{{count}} rij",
+			"rows_other": "{{count}} rijen"
+		},
+		"canvas": {
+			"readOnly": "Alleen-lezen",
+			"viewingRun": "Uitvoering van {{date}}: alleen-lezen",
+			"returnToEditor": "Terug naar editor",
+			"aiUpdated": "AI heeft je automatisering bijgewerkt.",
+			"undo": "Ongedaan maken",
+			"dismiss": "Sluiten",
+			"editorMode": "Editormodus",
+			"design": "Ontwerp",
+			"dev": "Dev",
+			"devHint": "Dev-modus: Python-broncode-editors"
+		}
+	},
+	"new": {
+		"title": "Nieuwe Agent",
+		"subtitle": "Configureer een agent met kennis, tools, vaardigheden en richtlijnen."
+	},
+	"toolGroups": {
+		"builtIn": "Ingebouwd"
 	}
 }

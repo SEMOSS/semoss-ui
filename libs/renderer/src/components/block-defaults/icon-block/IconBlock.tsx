@@ -52,7 +52,7 @@ export const IconBlock: BlockComponent = observer(({ id }) => {
 			{data.showBadge && data.badgeContent > 0 ? (
 				<div className="relative inline-flex">
 					{iconElement}
-					<span className="-top-1 -right-1 absolute flex h-4 w-4 items-center justify-center rounded-full bg-primary font-medium text-[10px] text-primary-foreground">
+					<span className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-medium">
 						{data.badgeContent > 99 ? "99+" : data.badgeContent}
 					</span>
 				</div>

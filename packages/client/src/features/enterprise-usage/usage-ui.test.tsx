@@ -35,13 +35,40 @@ vi.mock("@semoss/sdk", async (importOriginal) => ({
 	runPixel: vi.fn(),
 	download: vi.fn(),
 }));
-vi.mock("@semoss/sdk/react", () => ({
-	usePixel: mocks.usePixel,
-	useInsight: () => ({ insightId: "test-insight" }),
-	useSession: (
-		selector: (state: { user: { isAdmin: boolean } }) => unknown,
-	) => selector({ user: { isAdmin: mocks.isAdmin } }),
-}));
+vi.mock("@semoss/sdk/react", async () => {
+	const { useEffect } = await import("react");
+	/** Reads a list's first page through the same replies as `usePixel`. */
+	const useIteratorPixel: typeof import("@semoss/sdk/react").useIteratorPixel =
+		(pixelQuery, getTotalCount, getData, options = {}) => {
+			const { limit = 25, onSuccess } = options;
+			const page = mocks.usePixel(pixelQuery(limit, 0));
+			const isLoaded = page.status === "SUCCESS";
+			const data = isLoaded ? getData(page.data) : [];
+			const totalCount = isLoaded ? getTotalCount(page.data) : 0;
+			// told once per page, as the hook does
+			useEffect(() => {
+				if (isLoaded) onSuccess?.(data, false);
+			}, [isLoaded]);
+			return {
+				data,
+				totalCount,
+				isError: page.status === "ERROR",
+				error: page.error ?? null,
+				isLoading: page.status === "LOADING",
+				hasMore: data.length < totalCount,
+				next: vi.fn(),
+				reset: page.refresh,
+			};
+		};
+	return {
+		useIteratorPixel,
+		usePixel: mocks.usePixel,
+		useInsight: () => ({ insightId: "test-insight" }),
+		useSession: (
+			selector: (state: { user: { isAdmin: boolean } }) => unknown,
+		) => selector({ user: { isAdmin: mocks.isAdmin } }),
+	};
+});
 
 const summary = {
 	REQUESTS: 2,
@@ -71,6 +98,7 @@ const logRow = {
 	MESSAGE_TYPE: "INPUT",
 	USER_ID: "u-1",
 	USER_NAME: "Test user",
+	USER_TYPE: "NATIVE",
 	APP_ID: "app-1",
 	APP_NAME: "Finance",
 	MODEL_ID: "model-1",
@@ -217,6 +245,15 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
+/** Base UI picks a Select option on the full press, not on a bare click. */
+const pickOption = (option: HTMLElement): void => {
+	fireEvent.pointerDown(option, { pointerType: "mouse" });
+	fireEvent.mouseDown(option);
+	fireEvent.pointerUp(option, { pointerType: "mouse" });
+	fireEvent.mouseUp(option);
+	fireEvent.click(option);
+};
+
 describe("enterprise usage interactions", () => {
 	it("recovers from an export error and downloads only a server-generated file", async () => {
 		render(<EnterpriseUsage />);
@@ -273,12 +310,12 @@ describe("enterprise usage interactions", () => {
 		const start = mocks.usePixel.mock.calls.length;
 		fireEvent.click(screen.getByRole("combobox", { name: "User" }));
 		const option = await screen.findByRole("option", {
-			name: /O'Brien.*ID: u-1.*Type: NATIVE/,
+			name: /Native login.*O'Brien.*id: u-1/,
 		});
 		fireEvent.click(option);
-		expect(
-			screen.getByRole("combobox", { name: "User" }),
-		).toHaveTextContent("O'Brien | u-1 | NATIVE");
+		const trigger = screen.getByRole("combobox", { name: "User" });
+		expect(trigger).toHaveTextContent("O'Brien | u-1");
+		expect(trigger).toHaveTextContent("Native login");
 		expect(
 			mocks.usePixel.mock.calls
 				.slice(start)
@@ -300,6 +337,101 @@ describe("enterprise usage interactions", () => {
 			screen.getByRole("button", { name: /Clear User/ }),
 		).toHaveTextContent("User ID: u-1");
 	});
+	it("names the logins of a chosen user id that several logins share", async () => {
+		const answer = mocks.usePixel.getMockImplementation();
+		mocks.usePixel.mockImplementation((pixel: string) =>
+			pixel.includes("AdminGetEnterpriseUsageFilterOptions") &&
+			pixel.includes('dimension=["user"]')
+				? {
+						status: "SUCCESS",
+						refresh: mocks.refresh,
+						data: {
+							hasMore: false,
+							rows: ["NATIVE", "MICROSOFT"].map((type) => ({
+								ENTITY_ID: "u-1",
+								ENTITY_NAME: "O'Brien",
+								ENTITY_TYPE: type,
+							})),
+						},
+					}
+				: answer?.(pixel),
+		);
+		render(<EnterpriseUsage />);
+		const trigger = screen.getByRole("combobox", { name: "User" });
+		fireEvent.click(trigger);
+		expect(
+			await screen.findByRole("option", { name: /Native login/ }),
+		).toBeInTheDocument();
+		fireEvent.click(
+			screen.getByRole("option", { name: /Microsoft login/ }),
+		);
+		expect(trigger).toHaveTextContent("O'Brien | u-1 | Native, Microsoft");
+		expect(trigger).not.toHaveTextContent("login");
+	});
+	it("shows people with their login, name and id in both logs and in the user ranking", async () => {
+		const answer = mocks.usePixel.getMockImplementation();
+		mocks.usePixel.mockImplementation((pixel: string) =>
+			pixel.includes('view=["ranking"]') &&
+			pixel.includes('dimension=["user"]')
+				? {
+						status: "SUCCESS",
+						refresh: mocks.refresh,
+						data: {
+							rows: [
+								{
+									...summary,
+									ENTITY_ID: "u-1",
+									ENTITY_NAME: "Test user",
+									ENTITY_TYPE: "NATIVE",
+								},
+								// an id whose messages used several logins
+								{
+									...summary,
+									ENTITY_ID: "u-2",
+									ENTITY_NAME: "Shared user",
+									ENTITY_TYPE: null,
+								},
+								{
+									...summary,
+									ENTITY_ID: null,
+									ENTITY_NAME: null,
+									ENTITY_TYPE: null,
+								},
+							],
+						},
+					}
+				: answer?.(pixel),
+		);
+		render(<EnterpriseUsage />);
+		for (const [tab, title] of [
+			["Messages", "Model Message Log"],
+			["Activity Log", "Enterprise Activity Log"],
+		]) {
+			fireEvent.click(screen.getByRole("tab", { name: tab }));
+			expect(await screen.findByText(title)).toBeInTheDocument();
+			const cell = screen.getByText("Test user").closest("td");
+			expect(cell).toHaveTextContent("Native login");
+			expect(cell).toHaveTextContent("id: u-1");
+		}
+		fireEvent.click(
+			screen.getByRole("tab", { name: "Users, Apps & Models" }),
+		);
+		fireEvent.click(await screen.findByRole("tab", { name: "Users" }));
+		const person = await screen.findByRole("button", {
+			name: /Native login.*Test user.*id: u-1/,
+		});
+		const shared = screen.getByRole("button", { name: /Shared user/ });
+		expect(shared).not.toHaveTextContent("login");
+		expect(screen.getByText("Unattributed")).toBeInTheDocument();
+		fireEvent.click(person);
+		expect(screen.getByRole("tab", { name: "Messages" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		expect(
+			screen.getByRole("button", { name: /Clear User/ }),
+		).toHaveTextContent("User ID: u-1");
+	});
 	it("lands on platform activity and keeps token consumption on its own tab", async () => {
 		render(<EnterpriseUsage />);
 		expect(screen.getByText("Activity Events")).toBeInTheDocument();
@@ -313,10 +445,7 @@ describe("enterprise usage interactions", () => {
 					String(pixel).includes('source=["activity"]'),
 				),
 		).toBe(true);
-		fireEvent.mouseDown(
-			screen.getByRole("tab", { name: "Token Consumption" }),
-			{ button: 0, ctrlKey: false },
-		);
+		fireEvent.click(screen.getByRole("tab", { name: "Token Consumption" }));
 		expect(await screen.findByText("Model Requests")).toBeInTheDocument();
 		expect(screen.queryByText("Activity Events")).not.toBeInTheDocument();
 	});
@@ -325,18 +454,19 @@ describe("enterprise usage interactions", () => {
 		render(<EnterpriseUsage />);
 		const apply = screen.getByRole("button", { name: "Apply Filters" });
 		expect(apply).toBeDisabled();
+		expect(screen.queryByText(/^Selected dates:/)).not.toBeInTheDocument();
 		expect(screen.queryByLabelText("Start Date")).not.toBeInTheDocument();
 		fireEvent.click(screen.getByRole("combobox", { name: "Date Range" }));
-		fireEvent.click(
-			await screen.findByRole("option", { name: "Last 7 Days" }),
-		);
+		pickOption(await screen.findByRole("option", { name: "Last 7 Days" }));
 		expect(apply).toBeEnabled();
 		expect(apply).toHaveClass("bg-primary");
 		expect(screen.getByText("Unapplied Changes")).toBeInTheDocument();
+		expect(screen.getByText(/^Selected dates:/)).toBeInTheDocument();
 		fireEvent.click(apply);
 		await waitFor(() => expect(apply).toBeDisabled());
+		expect(screen.queryByText(/^Selected dates:/)).not.toBeInTheDocument();
 		fireEvent.click(screen.getByRole("combobox", { name: "Date Range" }));
-		fireEvent.click(await screen.findByRole("option", { name: "Custom" }));
+		pickOption(await screen.findByRole("option", { name: "Custom" }));
 		expect(screen.getByLabelText("Start Date")).toBeInTheDocument();
 		fireEvent.change(screen.getByLabelText("Start Date"), {
 			target: { value: "2026-01-01" },
@@ -345,9 +475,8 @@ describe("enterprise usage interactions", () => {
 	});
 	it("drills from a model to its message log and loads bodies only after inspection", async () => {
 		render(<EnterpriseUsage />);
-		fireEvent.mouseDown(
+		fireEvent.click(
 			screen.getByRole("tab", { name: "Users, Apps & Models" }),
-			{ button: 0, ctrlKey: false },
 		);
 		fireEvent.click(
 			await screen.findByRole("button", { name: "Model One" }),
@@ -485,9 +614,8 @@ describe("enterprise usage interactions", () => {
 			return answer?.(pixel);
 		});
 		render(<EnterpriseUsage />);
-		fireEvent.mouseDown(
+		fireEvent.click(
 			screen.getByRole("tab", { name: "Users, Apps & Models" }),
-			{ button: 0, ctrlKey: false },
 		);
 		expect(
 			await screen.findByRole("progressbar", {
@@ -544,9 +672,8 @@ describe("enterprise usage interactions", () => {
 			return answer?.(pixel);
 		});
 		render(<EnterpriseUsage />);
-		fireEvent.mouseDown(
+		fireEvent.click(
 			screen.getByRole("tab", { name: "Users, Apps & Models" }),
-			{ button: 0, ctrlKey: false },
 		);
 		expect(
 			await screen.findByRole("progressbar", {
@@ -565,9 +692,8 @@ describe("enterprise usage interactions", () => {
 
 	it("lists access, setting and usage limit changes and denied requests with their people, and reads an event only once opened", async () => {
 		render(<EnterpriseUsage />);
-		fireEvent.mouseDown(
+		fireEvent.click(
 			screen.getByRole("tab", { name: "Access, Settings & Limits" }),
-			{ button: 0, ctrlKey: false },
 		);
 		expect(
 			await screen.findByText("Usage Limit Changed"),
@@ -756,6 +882,24 @@ describe("chart tooltips and benchmarks", () => {
 				{ DAY: "2024-03-01" },
 			]),
 		).toBeNull();
+	});
+	it("names the applied comparison in the picker", () => {
+		render(
+			<UsageBenchmark
+				filters={{
+					from: "2024-03-01",
+					to: "2024-03-31",
+					user: "",
+					app: "",
+					engine: "",
+				}}
+				value={{ mode: "previous-period", from: "", to: "" }}
+				onApply={vi.fn()}
+			/>,
+		);
+		expect(
+			screen.getByRole("combobox", { name: "Compare Against" }),
+		).toHaveTextContent("Previous Period (Same Length)");
 	});
 	it("allows a custom comparison and displays the applied dates", async () => {
 		const onApply = vi.fn();

@@ -3,7 +3,7 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useLoadingMessage } from "@semoss/shared";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/next";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import type { ResponseMessageStore } from "@/stores";
 
 const APPEAR_DELAY_MS = 150;
@@ -46,18 +46,18 @@ export const RoomCompactionIndicator: React.FC<RoomCompactionIndicatorProps> =
 				<div className="pb-4">
 					{message.conversationCompactedAbove ? (
 						<Tooltip>
-							<TooltipTrigger asChild>
-								<div className="relative flex h-6 w-full cursor-default items-center justify-center overflow-hidden rounded-sm">
-									<div
-										className="absolute inset-0 opacity-[0.18]"
-										style={STRIPE_STYLE}
-									/>
-									<div className="relative z-10 flex items-center gap-1.5 rounded bg-background px-2 text-muted-foreground text-xs leading-normal">
-										<ArchiveIcon className="h-3 w-3" />
-										<span>
-											{t("settings.compactedAbove")}
-										</span>
-									</div>
+							<TooltipTrigger
+								render={
+									<div className="relative flex h-6 w-full cursor-default items-center justify-center overflow-hidden rounded-sm" />
+								}
+							>
+								<div
+									className="absolute inset-0 opacity-[0.18]"
+									style={STRIPE_STYLE}
+								/>
+								<div className="bg-background text-muted-foreground relative z-10 flex items-center gap-1.5 rounded px-2 text-xs leading-normal">
+									<ArchiveIcon className="h-3 w-3" />
+									<span>{t("settings.compactedAbove")}</span>
 								</div>
 							</TooltipTrigger>
 							<TooltipContent>
@@ -70,7 +70,7 @@ export const RoomCompactionIndicator: React.FC<RoomCompactionIndicatorProps> =
 								className="absolute inset-0 opacity-[0.18]"
 								style={STRIPE_STYLE}
 							/>
-							<div className="relative z-10 flex items-center gap-1.5 rounded bg-background px-2 text-muted-foreground text-xs leading-normal">
+							<div className="bg-background text-muted-foreground relative z-10 flex items-center gap-1.5 rounded px-2 text-xs leading-normal">
 								<ArchiveIcon className="h-3 w-3 animate-pulse" />
 								<span>{loadingMessage}</span>
 							</div>

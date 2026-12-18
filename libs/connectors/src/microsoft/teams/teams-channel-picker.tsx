@@ -8,22 +8,18 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
-	Muted,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { Muted } from "@semoss/ui/typography";
 import { ConnectorViewerStatus } from "../../components/connector-viewer-status";
 import { useConnectorQuery } from "../../core/use-connector-query";
 import { parseChannels } from "../microsoft.parsers";
@@ -95,83 +91,84 @@ export const TeamsChannelPicker = ({
 				setIsOpen(open);
 			}}
 		>
-			<PopoverTrigger asChild>
-				<Button
-					ref={triggerRef}
-					type="button"
-					variant="outline"
-					size="sm"
-					className="bg-background w-fit max-w-full min-w-0 justify-start gap-1.5 font-normal shadow-none max-md:min-h-11"
-					aria-label={
-						choice.team
-							? t("teams.changeLocation", {
-									team: choice.team.displayName,
-									channel:
-										choice.channel?.displayName ??
-										t("teams.chooseChannel"),
-								})
-							: undefined
-					}
-				>
-					{choice.team ? (
-						<>
-							<span className="text-muted-foreground min-w-0 shrink-2 truncate">
-								{choice.team.displayName}
-							</span>
-							<HashIcon
-								aria-hidden
-								className="text-muted-foreground"
-							/>
-							<span className="min-w-0 truncate font-medium">
-								{choice.channel?.displayName ??
-									t("teams.chooseChannel")}
-							</span>
-						</>
-					) : (
-						<>
-							<UsersIcon
-								aria-hidden
-								className="text-muted-foreground"
-							/>
-							<span className="text-muted-foreground min-w-0 truncate">
-								{t("teams.chooseTeam")}
-							</span>
-						</>
-					)}
-					<ChevronDownIcon
-						aria-hidden
-						className="text-muted-foreground ms-1"
+			<PopoverTrigger
+				render={
+					<Button
+						ref={triggerRef}
+						type="button"
+						variant="outline"
+						size="sm"
+						className="w-fit max-w-full min-w-0 justify-start gap-1.5 font-normal max-md:min-h-11"
+						aria-label={
+							choice.team
+								? t("teams.changeLocation", {
+										team: choice.team.displayName,
+										channel:
+											choice.channel?.displayName ??
+											t("teams.chooseChannel"),
+									})
+								: undefined
+						}
 					/>
-				</Button>
+				}
+			>
+				{choice.team ? (
+					<>
+						<span className="text-muted-foreground min-w-0 shrink-2 truncate">
+							{choice.team.displayName}
+						</span>
+						<HashIcon
+							aria-hidden
+							className="text-muted-foreground"
+						/>
+						<span className="min-w-0 truncate font-medium">
+							{choice.channel?.displayName ??
+								t("teams.chooseChannel")}
+						</span>
+					</>
+				) : (
+					<>
+						<UsersIcon
+							aria-hidden
+							className="text-muted-foreground"
+						/>
+						<span className="text-muted-foreground min-w-0 truncate">
+							{t("teams.chooseTeam")}
+						</span>
+					</>
+				)}
+				<ChevronDownIcon
+					aria-hidden
+					className="text-muted-foreground ms-1"
+				/>
 			</PopoverTrigger>
 			<PopoverContent
 				align="start"
-				collisionPadding={12}
-				className="flex max-h-(--radix-popover-content-available-height) w-80 max-w-(--radix-popover-content-available-width) flex-col overflow-hidden p-0"
+				className="flex max-h-(--available-height) w-80 max-w-(--available-width) flex-col overflow-hidden p-0"
 				aria-label={t(
 					browsedTeam ? "teams.chooseChannel" : "teams.chooseTeam",
 				)}
-				onOpenAutoFocus={(event) => {
-					event.preventDefault();
-					inputRef.current?.focus();
-				}}
+				initialFocus={inputRef}
 			>
 				{browsedTeam ? (
 					<div className="border-border flex shrink-0 flex-wrap items-center gap-1 border-b p-1">
 						<Tooltip>
-							<TooltipTrigger asChild>
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									aria-label={t("teams.allTeams")}
-									onClick={() => handleBrowseTeam(null)}
-								>
-									<ArrowLeftIcon
-										aria-hidden
-										className="rtl:-scale-x-100"
+							<TooltipTrigger
+								render={
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										className="pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+										aria-label={t("teams.allTeams")}
+										onClick={() => handleBrowseTeam(null)}
 									/>
-								</Button>
+								}
+							>
+								<ArrowLeftIcon
+									aria-hidden
+									className="rtl:-scale-x-100"
+								/>
 							</TooltipTrigger>
 							<TooltipContent>
 								{t("teams.allTeams")}
@@ -317,7 +314,7 @@ export const TeamsChannelPicker = ({
 				</Command>
 				{showFooter ? (
 					<div className="border-border flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-3 py-1.5">
-						<Muted className="text-xs">
+						<Muted>
 							{t("teams.showingResults", {
 								shown: Math.min(limit, matches.length),
 								total: matches.length,
@@ -328,6 +325,7 @@ export const TeamsChannelPicker = ({
 								type="button"
 								variant="ghost"
 								size="sm"
+								className="pointer-coarse:min-h-11"
 								onClick={() =>
 									setLimit((previous) => previous + PAGE_SIZE)
 								}
@@ -340,6 +338,7 @@ export const TeamsChannelPicker = ({
 								type="button"
 								variant="ghost"
 								size="sm"
+								className="pointer-coarse:min-h-11"
 								onClick={() => {
 									setSearch("");
 									setLimit(PAGE_SIZE);

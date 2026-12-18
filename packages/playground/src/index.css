@@ -5,3 +5,29 @@
 @import "@semoss/panels/globals.css";
 
 @source "./**/*.{ts,tsx}";
+
+/* This app's SEMOSS backdrop: the Twilight wallpaper, a soft blue-to-peach
+ * wash in light mode and its navy-to-plum version in dark, painted once behind
+ * the whole page so the translucent `card`, `popover`, `sidebar` and `control`
+ * surfaces from `@semoss/ui/globals.css` have something to blur. The scenes
+ * are shared (`@semoss/shared/assets/img/backdrops/`); the app owns this rule.
+ * A fixed pseudo-element (rather than `background-attachment: fixed`) keeps it
+ * still while the page scrolls, including on iOS. Over the scene,
+ * `bg-background` stays the solid colour shown while the image loads, and is
+ * all that shows until `PlatformTheme` has read the theme and set
+ * `data-platform-theme`, so the default scene never paints before a custom one.
+ */
+@layer base {
+  :root[data-platform-theme] body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url("@semoss/shared/assets/img/backdrops/twilight.svg") center / cover no-repeat;
+  }
+
+  :root[data-platform-theme].dark body::before {
+    background-image: url("@semoss/shared/assets/img/backdrops/twilight-dark.svg");
+  }
+}

@@ -1,4 +1,11 @@
 {
+	"resourceName": {
+		"placeholder": "नाम दर्ज करें",
+		"checking": "नाम की उपलब्धता जाँची जा रही है…",
+		"available": "नाम उपलब्ध है",
+		"taken": "नाम पहले से उपयोग में है",
+		"error": "नाम की उपलब्धता की जाँच नहीं हो सकी"
+	},
 	"buttons": {
 		"save": "सहेजें",
 		"cancel": "रद्द करें",
@@ -68,6 +75,7 @@
 	},
 	"fileExplorer": {
 		"search": "खोजें",
+		"clearSearch": "खोज साफ़ करें",
 		"name": "नाम",
 		"dateModified": "संशोधन की तारीख",
 		"pathLabel": "पथ: {{path}}",
@@ -192,7 +200,9 @@
 				"directoryCreated": "निर्देशिका सफलतापूर्वक बनाई गई",
 				"anError": "एक त्रुटि हुई"
 			}
-		}
+		},
+		"emptyFolder": "खाली फ़ोल्डर",
+		"noResults": "कोई परिणाम नहीं मिला"
 	},
 	"cellOutput": {
 		"panels": {
@@ -222,5 +232,21 @@
 		"lines_other": "{{count}} पंक्तियाँ",
 		"images_one": "{{count}} छवि",
 		"images_other": "{{count}} छवियाँ"
+	},
+	"import": {
+		"advancedSettings": "उन्नत सेटिंग्स",
+		"toggleAdvanced": "उन्नत सेटिंग्स दिखाएँ या छिपाएँ",
+		"zipFile": "ज़िप फ़ाइल",
+		"dropFile": "अपनी फ़ाइल यहाँ छोड़ें या ब्राउज़ करने के लिए क्लिक करें",
+		"zipOnly": "केवल ZIP फ़ाइलें समर्थित हैं",
+		"uploadZip": "ZIP फ़ाइल अपलोड करें",
+		"newSkill": "नया कौशल",
+		"newSkillSubtitle": "पुन: प्रयोज्य निर्देश लिखें जिन्हें एजेंट किसी कार्य के मेल खाने पर लोड करता है।",
+		"newNotebook": "नई नोटबुक",
+		"newNotebookSubtitle": "डेटा प्रोसेसिंग और विश्लेषण के लिए एक पुन: प्रयोज्य नोटबुक बनाएं।",
+		"newAutomation": "नया ऑटोमेशन",
+		"newAutomationSubtitle": "एक नियंत्रित वर्कफ़्लो बनाएं जो आपके डेटा, टूल, मॉडल और एप्लिकेशन को जोड़ता है।",
+		"removeTag": "{{tag}} हटाएं",
+		"image": "छवि"
 	}
 }

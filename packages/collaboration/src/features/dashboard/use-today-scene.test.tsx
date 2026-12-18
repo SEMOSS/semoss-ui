@@ -1,6 +1,5 @@
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import heroPhoto from "@/assets/img/today-hero.jpg";
 import { CollaborationHeroPage } from "@/features/collaboration/components/collaboration-hero-page";
 import { useTodayScene } from "./use-today-scene";
 
@@ -46,12 +45,9 @@ afterEach(() => {
 	sessionStorage.clear();
 });
 
-it("keeps the desk without reading any images for a hidden header or an owner without a studio", () => {
+it("shows no picture without reading any images for a hidden header or an owner without a studio", () => {
 	const page = render(<Home />);
-	expect(page.container.querySelector("img")).toHaveAttribute(
-		"src",
-		heroPhoto,
-	);
+	expect(page.container.querySelector("img")).toBeNull();
 	wide = false;
 	page.rerender(<Home avatar="portrait" />);
 	expect(run).not.toHaveBeenCalled();
@@ -89,17 +85,19 @@ it("stays still for the visit, then starts after the scene actually displayed, e
 	expect(run).toHaveBeenLastCalledWith("META | WorkGetTwinScene(start=[0]);");
 });
 
-it("keeps the fallback until the first scene finishes and then stops polling", async () => {
+it("shows no picture until the first scene finishes and then stops polling", async () => {
 	vi.useFakeTimers();
 	run.mockResolvedValueOnce(answer({ pending: true })).mockResolvedValueOnce(
 		answer({ index: 0, image: "QQ==" }),
 	);
 	const page = render(<Home avatar="portrait" />);
 	await act(() => vi.advanceTimersByTimeAsync(9_999));
-	const photo = page.container.querySelector("img");
-	expect(photo).toHaveAttribute("src", heroPhoto);
+	expect(page.container.querySelector("img")).toBeNull();
 	await act(() => vi.advanceTimersByTimeAsync(30_000));
-	expect(photo).toHaveAttribute("src", "data:image/jpeg;base64,QQ==");
+	expect(page.container.querySelector("img")).toHaveAttribute(
+		"src",
+		"data:image/jpeg;base64,QQ==",
+	);
 	expect(run).toHaveBeenCalledTimes(2);
 });
 
@@ -116,12 +114,8 @@ it("rotates across visits even if the tab cannot use session storage", async () 
 	page.unmount();
 	run.mockResolvedValueOnce(answer({}));
 	const next = render(<Home avatar="portrait" />);
-	await waitFor(() =>
-		expect(next.container.querySelector("img")).toHaveAttribute(
-			"src",
-			heroPhoto,
-		),
-	);
+	await waitFor(() => expect(run).toHaveBeenCalledTimes(2));
+	expect(next.container.querySelector("img")).toBeNull();
 	expect(run).toHaveBeenLastCalledWith("META | WorkGetTwinScene(start=[1]);");
 });
 
@@ -140,9 +134,6 @@ it("discards a late read after a reset and leaves the cursor alone on decode fai
 	run.mockResolvedValueOnce(answer({ index: 1, image: "Qg==" }));
 	page.rerender(<Home avatar="second" />);
 	await waitFor(() => expect(decode).toHaveBeenCalledOnce());
-	expect(page.container.querySelector("img")).toHaveAttribute(
-		"src",
-		heroPhoto,
-	);
+	expect(page.container.querySelector("img")).toBeNull();
 	expect(sessionStorage.length).toBe(0);
 });

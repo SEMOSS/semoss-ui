@@ -1,11 +1,8 @@
 import { Cpu, Server } from "lucide-react";
 import { Navigate, useSearchParams } from "react-router";
-import {
-	Muted,
-	Separator,
-	ToggleGroup,
-	ToggleGroupItem,
-} from "@semoss/ui/next";
+import { Separator } from "@semoss/ui/separator";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { Muted } from "@semoss/ui/typography";
 import { ModelServing } from "@/features/model-serving/model-serving";
 import { RunaiModelServing } from "@/features/runai-serving/runai-serving";
 import { useSettings } from "@/hooks/useSettings";
@@ -48,10 +45,11 @@ export const ModelServingPage = () => {
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div className="flex flex-wrap items-center gap-3">
 					<ToggleGroup
-						type="single"
 						variant="outline"
-						value={platform}
-						onValueChange={handlePlatformChange}
+						value={[platform]}
+						onValueChange={(next) =>
+							handlePlatformChange(next[0] ?? "")
+						}
 						aria-label="Model serving platform"
 					>
 						<ToggleGroupItem value="runai" className="gap-1.5 px-3">

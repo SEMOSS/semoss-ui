@@ -1,5 +1,5 @@
 import { type ReactNode, useContext } from "react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import type { AgentConfiguration } from "@/features/agents/types/agent";
 import { CollaborationHeaderLayoutContext } from "@/features/collaboration/components/collaboration-header.context";
 import { roomWorkbenchTriggerId } from "../room-workbench-trigger-id";
@@ -29,8 +29,6 @@ interface RoomConversationProps {
 	headerTopics?: ReactNode;
 	/** Who the chat is with, under its title. */
 	headerAgentLine?: ReactNode;
-	/** That line in full and what the agent can reach, in the title's details. */
-	headerAgentDetails?: ReactNode;
 	transcriptActions?: ReactNode;
 	status: ReactNode;
 	composer: ReactNode;
@@ -57,7 +55,6 @@ export function RoomConversation({
 	headerActions,
 	headerTopics,
 	headerAgentLine,
-	headerAgentDetails,
 	transcriptActions,
 	status,
 	composer,
@@ -77,10 +74,10 @@ export function RoomConversation({
 			hidden={isHidden}
 			aria-label="Communication thread"
 			className={cn(
-				"@container/conversation size-full min-h-0 min-w-0 flex-col",
+				"@container/conversation size-full min-h-0 min-w-0 flex-col gap-3.5",
 				isHidden ? "hidden" : "flex",
 				isLanding && "overflow-y-auto",
-				hasFullHeightWorkbench && "md:pt-14",
+				hasFullHeightWorkbench && "md:pt-13",
 			)}
 		>
 			{!isLanding && (
@@ -89,7 +86,6 @@ export function RoomConversation({
 					agentImage={agentImage}
 					title={title}
 					agentLine={headerAgentLine}
-					agentDetails={headerAgentDetails}
 					isToolWorkbenchOpen={isToolWorkbenchOpen}
 					showToolWorkbench={showToolWorkbench}
 					workbenchTriggerId={roomWorkbenchTriggerId(conversationId)}
@@ -123,7 +119,7 @@ export function RoomConversation({
 					"shrink-0",
 					isLanding
 						? "my-auto w-full px-1 py-6"
-						: "px-4 pt-2 pb-4 sm:px-5 lg:px-7",
+						: "px-4 pt-2 pb-5 sm:px-5 lg:px-7",
 				)}
 			>
 				<div className="mx-auto w-full max-w-4xl">{composer}</div>

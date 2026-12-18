@@ -1,6 +1,8 @@
 import { Tag } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { Badge, Button, cn } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { cn } from "@semoss/ui/utils";
 import { getDependencyTypeConfig } from "@/features/catalog/dependencies/catalog-dependency";
 import { DEPENDENCY_FAMILIES, getDependencyFamily } from "./dependency-graph";
 

@@ -1,6 +1,6 @@
 import type { ReactFlowInstance } from "@xyflow/react";
 import { KeyRound, Plus, Trash2 } from "lucide-react";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
 import type {
 	DependencyEdgeAction,
 	DependencyEdgeMarker,
@@ -8,7 +8,6 @@ import type {
 } from "@/features/dependency-map/dependency-edge";
 import {
 	DependencyFlowCanvas,
-	edgeMarker,
 	type GraphMenuTarget,
 } from "@/features/dependency-map/dependency-flow-canvas";
 import { describeDelegatedAccess } from "@/features/dependency-map/dependency-graph";
@@ -236,11 +235,6 @@ export const CatalogDependencyCanvas = ({
 				focusable: false,
 				selectable: false,
 				zIndex: isHighlighted ? 1 : 0,
-				markerEnd: edgeMarker(
-					isHighlighted
-						? "var(--color-primary)"
-						: "var(--color-muted-foreground)",
-				),
 				data: {
 					edge,
 					emphasis: draftLink?.isRemoved
@@ -257,6 +251,8 @@ export const CatalogDependencyCanvas = ({
 
 	// the area the items shown cover: when it changes, the view fits it again
 	const bounds = getGraphBounds(view);
+	const [isPlaced, setIsPlaced] = useState(false);
+	const handleFirstFit = useCallback((): void => setIsPlaced(true), []);
 
 	return (
 		<DependencyFlowCanvas
@@ -281,8 +277,9 @@ export const CatalogDependencyCanvas = ({
 			minZoom={MIN_ZOOM}
 			fitView={true}
 			fitViewOptions={FIT_VIEW_OPTIONS}
+			isPlacing={!isPlaced}
 		>
-			<FitViewOnChange bounds={bounds} />
+			<FitViewOnChange bounds={bounds} onFirstFit={handleFirstFit} />
 			{children}
 		</DependencyFlowCanvas>
 	);

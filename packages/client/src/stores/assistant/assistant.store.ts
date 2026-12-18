@@ -64,6 +64,8 @@ import {
 	attachDurableMessages,
 	createBuildRunFromRecord,
 	createEmptyRunStore,
+	getAgentRunId,
+	getPromptText,
 	isTerminalAgentRunStatus,
 	mergeDurableRun,
 	projectDurableRoom,
@@ -77,6 +79,7 @@ import {
 	findLatestCompactableResponseId,
 } from "./assistant.usage";
 import { APP_BUILDER_AGENT } from "./assistant-agents";
+import { groupChatTurns } from "./assistant-chat-turns";
 import { parseSlashCommands } from "./assistant-commands";
 import { attachAssistantNotifications } from "./assistant-notifications";
 import {
@@ -1845,12 +1848,11 @@ export const createAssistantStore = (
 
 					// There is no list-runs-for-room API; root runs are
 					// recovered from the agentRun context the backend stamps
-					// onto each run's persisted messages.
+					// onto each run's persisted messages. Messages without
+					// one are chat turns, grouped from the messages alone.
 					const rootRunIds: string[] = [];
 					for (const message of messages) {
-						const runId =
-							message.agentRun?.runId ??
-							message.ornaments?.agentRunId;
+						const runId = getAgentRunId(message);
 						if (runId && !rootRunIds.includes(runId)) {
 							rootRunIds.push(runId);
 						}
@@ -1890,18 +1892,13 @@ export const createAssistantStore = (
 									messages.find(
 										(message) =>
 											message.io === "INPUT" &&
-											(message.agentRun?.runId ??
-												message.ornaments
-													?.agentRunId) === runId,
+											getAgentRunId(message) === runId,
 									);
-								const inputText = inputMessage?.parts?.find(
-									(part) => part.type === "TEXT" && part.text,
-								)?.text;
 
 								return {
 									...(snapshot ?? {}),
 									runId,
-									input: inputText ?? "",
+									input: getPromptText(inputMessage),
 									dateCreated: inputMessage?.dateCreated,
 								};
 							},
@@ -1913,6 +1910,7 @@ export const createAssistantStore = (
 						records,
 						messages,
 						childrenByParent,
+						chatTurns: groupChatTurns(messages),
 					});
 					for (const run of projected.runs)
 						for (const tool of run.tools)

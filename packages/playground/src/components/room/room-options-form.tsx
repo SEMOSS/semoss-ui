@@ -1,32 +1,28 @@
-import { Bot, ChevronDown, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { EngineSelect, EngineSubtypeIcon } from "@semoss/shared";
 import {
-	Button,
-	Field,
-	FieldDescription,
-	FieldLabel,
-	Form,
-	FormField,
-	H3,
-	H4,
-	Slider,
-	Textarea,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+	EngineSelect,
+	EngineSubtypeIcon,
+	ImportSection,
+	ProjectSelect,
+} from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { Form, FormField, useForm, z, zodResolver } from "@semoss/ui/form";
+import { Slider } from "@semoss/ui/slider";
+import { Textarea } from "@semoss/ui/textarea";
+import { H2 } from "@semoss/ui/typography";
 import { MCPOverlay } from "@/components/mcp/mcp-overlay";
 import { RoomToolsDefaultSection } from "@/features/chat-tools/components/room-tools-default-section";
 import { RoomToolsToolboxesSection } from "@/features/chat-tools/components/room-tools-toolboxes-section";
-import { SectionInfoTooltip } from "@/features/chat-tools/components/section-info-tooltip";
 import { offersDefaultAgent } from "@/features/conversation/agent-mode-choice";
 import { RoomSelectedResources } from "@/features/conversation/room-selected-resources";
 import { useRoot } from "@/hooks/use-root";
 import type { RoomStore } from "@/stores/room/room.store";
 import { isRemovableToolbox, splitMcpByType } from "@/utility/mcp-utils";
+import { useRoomAgentChoice } from "./use-room-agent-choice";
 
 const instructionsSchema = z.object({ instructions: z.string() });
 
@@ -84,7 +80,7 @@ export const RoomOptionsForm = observer(
 			resolver: zodResolver(instructionsSchema),
 		});
 		const [overlay, setOverlay] = useState<{
-			type: "AGENT" | "KNOWLEDGE" | "TOOLBOX";
+			type: "KNOWLEDGE" | "TOOLBOX";
 			isOpen: boolean;
 		}>({ type: "KNOWLEDGE", isOpen: false });
 		const { knowledge, toolbox: toolboxes } = splitMcpByType(options.mcp);
@@ -101,16 +97,23 @@ export const RoomOptionsForm = observer(
 				});
 			}
 		};
-		// the agent the room runs; an agent run with none picked uses the
-		// default agent
-		const agentName =
-			options.workspace?.name ||
-			options.workspace?.workspace_id ||
-			t(
-				isAgentMode
-					? "room:modes.defaultAgent"
-					: "room:menuWorkspace.selectAgent",
-			);
+		const { choose: chooseAgent } = useRoomAgentChoice({
+			options,
+			onOptionsChange,
+			onDefaultAgentChange,
+		});
+		// Default Agent stands beside No Agent where the room can run without a
+		// saved agent
+		const offersDefault =
+			onDefaultAgentChange !== undefined &&
+			offersDefaultAgent(root.theme.chat.agentMode);
+		const isDefaultAgent = isAgentMode && !options.workspace;
+		// an agent run with none picked uses the default agent
+		const agentName = options.workspace
+			? options.workspace.name || options.workspace.workspace_id
+			: isDefaultAgent
+				? t("room:modes.defaultAgent")
+				: "";
 		const handleSubmit = (values: InstructionsValues): void => {
 			if (!disabled) onOptionsChange(values);
 		};
@@ -121,7 +124,7 @@ export const RoomOptionsForm = observer(
 				className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 sm:p-6"
 			>
 				<div className="space-y-2">
-					<H3>{t("room:workspacePlaces.settings")}</H3>
+					<H2>{t("room:workspacePlaces.settings")}</H2>
 					<FieldDescription>
 						{t("room:settings.description")}
 					</FieldDescription>
@@ -135,37 +138,46 @@ export const RoomOptionsForm = observer(
 							<FieldLabel htmlFor={`${id}-agent`}>
 								{t("room:form.agentLabel")}
 							</FieldLabel>
-							{/* styled as the model picker's trigger below */}
-							<Button
+							<ProjectSelect
 								id={`${id}-agent`}
-								type="button"
-								variant="outline"
+								name={agentName}
+								value={options.workspace?.workspace_id ?? ""}
+								projectTypes={["WORKSPACE"]}
+								showProjectImage
 								disabled={disabled || !agentEditable}
-								title={agentName}
-								className="border-input w-full min-w-0 justify-start overflow-hidden bg-transparent px-3 py-2"
-								onClick={() =>
-									setOverlay({ type: "AGENT", isOpen: true })
+								popoverContentProps={{ align: "start" }}
+								noneOption={{
+									label: t("room:modes.noAgent"),
+									selected:
+										!options.workspace && !isDefaultAgent,
+									onSelect: () => chooseAgent(null),
+								}}
+								extraOptions={
+									offersDefault
+										? [
+												{
+													label: t(
+														"room:modes.defaultAgent",
+													),
+													selected: isDefaultAgent,
+													onSelect: () =>
+														chooseAgent(null, true),
+												},
+											]
+										: undefined
 								}
-							>
-								<div className="flex w-full min-w-0 items-center gap-2 overflow-hidden">
-									<Bot
-										aria-hidden="true"
-										className="size-5 shrink-0"
-									/>
-									<span className="min-w-0 truncate">
-										{agentName}
-									</span>
-									{agentEditable && (
-										<ChevronDown
-											aria-hidden="true"
-											className="ms-auto inline-block! size-4 shrink-0 opacity-70"
-										/>
-									)}
-								</div>
-							</Button>
+								onChange={(project) =>
+									chooseAgent({
+										workspace_id: project.project_id,
+										name:
+											project.project_display_name ||
+											project.project_name,
+									})
+								}
+							/>
 						</Field>
 					)}
-					{root.theme.featureFlags?.enableModelSelect && (
+					{root.theme.featureFlags.enableModelSelect && (
 						<Field>
 							<FieldLabel htmlFor={`${id}-model`}>
 								{t("room:form.modelLabel")}
@@ -232,7 +244,7 @@ export const RoomOptionsForm = observer(
 						}
 						onRemove={handleRemove}
 					/>
-					{root.theme.featureFlags?.enableTemperature && (
+					{root.theme.featureFlags.enableTemperature && (
 						<Field>
 							<FieldLabel htmlFor={`${id}-temperature`}>
 								{t("room:form.temperatureLabel")} (
@@ -258,24 +270,18 @@ export const RoomOptionsForm = observer(
 				</fieldset>
 				{/* outside the fieldset, so its sections still open and explain
 				    themselves while a response runs; its edits lock on their own */}
-				<section
-					aria-labelledby={`${id}-tools`}
-					className="flex min-w-0 flex-col gap-6"
-				>
-					<div className="flex flex-wrap items-center gap-2">
-						<H4 id={`${id}-tools`} className="text-base">
-							{t("room:settings.toolsTitle")}
-						</H4>
-						<SectionInfoTooltip
-							label={t("room:settings.toolsTitle")}
-						>
-							{t("chatTools:sections.tools.tooltip")}
-						</SectionInfoTooltip>
+				<ImportSection
+					title={t("room:settings.toolsTitle")}
+					description={t(
+						disabled
+							? "room:studio.toolsLocked"
+							: "room:settings.toolsDescription",
+					)}
+					action={
 						<Button
 							type="button"
-							variant="outline"
+							variant="secondary"
 							size="sm"
-							className="ms-auto"
 							disabled={disabled}
 							onClick={() =>
 								setOverlay({
@@ -287,14 +293,8 @@ export const RoomOptionsForm = observer(
 							<PlusIcon aria-hidden="true" />
 							{t("room:menuToolbox.addToolbox")}
 						</Button>
-						<FieldDescription className="w-full">
-							{t(
-								disabled
-									? "room:studio.toolsLocked"
-									: "room:studio.toolsHint",
-							)}
-						</FieldDescription>
-					</div>
+					}
+				>
 					<RoomToolsDefaultSection
 						defaultTools={options.defaultTools}
 						disabled={disabled}
@@ -314,37 +314,16 @@ export const RoomOptionsForm = observer(
 						disabled={disabled}
 						onRemove={handleRemove}
 					/>
-				</section>
+				</ImportSection>
 				<MCPOverlay
 					open={overlay.isOpen}
 					disabled={disabled}
-					allowDefaultAgent={offersDefaultAgent(
-						root.theme.featureFlags,
-					)}
-					isDefaultAgent={
-						onDefaultAgentChange
-							? isAgentMode && !options.workspace
-							: undefined
-					}
 					defaultTab={overlay.type}
 					values={options.mcp}
 					workspace={options.workspace ?? null}
-					agentEditable={agentEditable}
 					onClose={(next) => {
-						if (next && !disabled) {
-							onOptionsChange({
-								mcp: next.mcp,
-								...(agentEditable && "workspace" in next
-									? { workspace: next.workspace ?? undefined }
-									: {}),
-							});
-							if (
-								onDefaultAgentChange &&
-								next.isDefaultAgent !== undefined
-							) {
-								onDefaultAgentChange(next.isDefaultAgent);
-							}
-						}
+						if (next && !disabled)
+							onOptionsChange({ mcp: next.mcp });
 						setOverlay((current) => ({
 							...current,
 							isOpen: false,

@@ -33,10 +33,6 @@ interface FieldRules {
 		value: RegExp;
 		message: string;
 	};
-	custom_rules: {
-		value: string;
-		message: string;
-	};
 }
 
 export interface FieldDefinition {
@@ -438,11 +434,6 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 							rules: {
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 						},
 						{
@@ -575,11 +566,6 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 							rules: {
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 						},
 						{
@@ -709,11 +695,6 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 							rules: {
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 						},
 						{
@@ -823,11 +804,6 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 							rules: {
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 						},
 						{
@@ -927,11 +903,6 @@ export const IMPORTABLE_MODELS = {
 							rules: {
 								required: true,
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 							category: "General",
 						},
@@ -1071,11 +1042,6 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 							rules: {
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 						},
 						{
@@ -1177,11 +1143,6 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 							rules: {
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 						},
 						{
@@ -1301,11 +1262,6 @@ export const IMPORTABLE_MODELS = {
 							rules: {
 								required: true,
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 						},
 						{
@@ -1370,11 +1326,6 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 							rules: {
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 						},
 						{
@@ -1450,11 +1401,6 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 							rules: {
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 						},
 						{
@@ -1599,11 +1545,6 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 							rules: {
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 						},
 						{
@@ -1699,11 +1640,6 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 							rules: {
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 						},
 						{
@@ -1882,11 +1818,6 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 							rules: {
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 						},
 						{
@@ -1984,11 +1915,6 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 							rules: {
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 						},
 						{
@@ -2084,11 +2010,6 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 							rules: {
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 						},
 						{
@@ -2214,11 +2135,6 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 							rules: {
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 						},
 						{
@@ -2323,11 +2239,6 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 							rules: {
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 						},
 						{
@@ -2450,11 +2361,6 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 							rules: {
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 						},
 						{
@@ -2526,11 +2432,6 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 							rules: {
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 						},
 						{
@@ -2663,11 +2564,6 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 							rules: {
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 						},
 						{
@@ -2810,11 +2706,6 @@ export const IMPORTABLE_MODELS = {
 							category: "General",
 							rules: {
 								pattern: CATALOG_NAME_PATTERN_RULE,
-								custom_rules: {
-									value: 'CheckEngineName ( "[VALUE]") ;',
-									message:
-										"This Catalog name has already been used, please try another.",
-								},
 							},
 						},
 						{

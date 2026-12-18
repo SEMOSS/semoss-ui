@@ -2,7 +2,8 @@ import { HelpCircle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { getLanguageDirection, useTranslation } from "@semoss/i18n";
-import { useCacheData } from "@semoss/ui/next";
+import { useCacheData } from "@semoss/ui/hooks/use-cache-data";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import type { WorkbenchLayout, WorkbenchSnapshot } from "@semoss/workbench";
 import {
 	useWorkbench,
@@ -13,7 +14,6 @@ import {
 } from "@semoss/workbench";
 import type { SelectedFile } from "../../types";
 import { inferExt } from "../terminal-file/terminal-file";
-import { Tooltip } from "../tooltip";
 import { HelpDialog } from "./help-dialog";
 import { SaveModal } from "./save-modal";
 import {
@@ -92,15 +92,22 @@ const SidebarFooter = ({ onHelpClick, defaultLayout }: SidebarFooterProps) => {
 	const { t } = useTranslation("chrome");
 	return (
 		<div className="flex flex-col items-center gap-1 py-1.5">
-			<Tooltip label={t("actions.help")} side="right" align="center">
-				<button
-					type="button"
-					className="flex size-7 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-					onClick={onHelpClick}
-					aria-label={t("actions.help")}
+			<Tooltip>
+				<TooltipTrigger
+					render={
+						<button
+							type="button"
+							className="text-muted-foreground hover:bg-accent hover:text-accent-foreground flex size-7 items-center justify-center rounded"
+							onClick={onHelpClick}
+							aria-label={t("actions.help")}
+						/>
+					}
 				>
 					<HelpCircle className="size-4" />
-				</button>
+				</TooltipTrigger>
+				<TooltipContent side="right" align="center">
+					{t("actions.help")}
+				</TooltipContent>
 			</Tooltip>
 			<WorkbenchResetButton snapshot={defaultLayout} />
 			<UserMenu />
@@ -299,19 +306,19 @@ export const Terminal = ({
 		terminal.location === "workspace" || terminal.location === "popup";
 
 	return (
-		<div className="absolute inset-0 bg-background text-foreground">
+		<div className="bg-background text-foreground absolute inset-0">
 			<div className="absolute inset-0 flex flex-col">
 				{showHeader && (
-					<div className="z-[2] flex h-9 flex-none items-center overflow-hidden border-border border-b bg-muted px-3">
+					<div className="border-border bg-muted z-[2] flex h-9 flex-none items-center overflow-hidden border-b px-3">
 						<div className="flex flex-1 items-center gap-3">
 							{terminal.title && (
-								<span className="min-w-[100px] overflow-hidden text-ellipsis whitespace-nowrap font-medium">
+								<span className="min-w-[100px] overflow-hidden font-medium text-ellipsis whitespace-nowrap">
 									{terminal.title}
 								</span>
 							)}
 						</div>
 						<div className="flex items-center gap-2">
-							<div className="inline-flex overflow-hidden rounded border border-border">
+							<div className="border-border inline-flex overflow-hidden rounded border">
 								{(
 									[
 										["inline", "⮞", "views.inline"],
@@ -337,7 +344,7 @@ export const Terminal = ({
 							</div>
 							<button
 								type="button"
-								className="rounded px-2 py-1 text-destructive hover:bg-destructive/10"
+								className="text-destructive hover:bg-destructive/10 rounded px-2 py-1"
 								onClick={() => terminal.setOpen(false)}
 								title={t("actions.closeTerminal")}
 							>

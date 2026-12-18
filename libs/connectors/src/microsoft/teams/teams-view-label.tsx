@@ -9,5 +9,5 @@ interface TeamsViewLabelProps {
  * files, and chats read apart even though they share the Teams logo.
  */
 export const TeamsViewLabel = ({ label }: TeamsViewLabelProps) => (
-	<span className="shrink-0 font-medium text-sm">{label}</span>
+	<span className="shrink-0 text-sm font-medium">{label}</span>
 );

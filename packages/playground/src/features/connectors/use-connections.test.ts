@@ -30,8 +30,9 @@ vi.mock("@semoss/sdk/react", () => ({
 					: { groupInfo: { groups: mocks.groups } },
 		}),
 }));
-vi.mock("@/hooks/use-playground-theme", () => ({
-	usePlaygroundTheme: () => ({
+vi.mock("@semoss/shared", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/shared")>()),
+	usePlatformTheme: () => ({
 		connectors: { providerGroups: mocks.providerGroups },
 	}),
 }));
