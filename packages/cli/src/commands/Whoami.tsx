@@ -1,7 +1,11 @@
 import { Box, Text, useApp } from "ink";
 import { useEffect, useState } from "react";
 import { Env, Insight } from "@semoss/sdk";
-import { listProfiles, resolveCredentials } from "../auth/store.js";
+import {
+	authenticate,
+	listProfiles,
+	resolveCredentials,
+} from "../auth/store.js";
 
 type UserInfo = { name: string; username: string; email: string };
 type Status = "loading" | "done" | "error";
@@ -12,6 +16,7 @@ export function Whoami({ profile = "default" }: { profile?: string }) {
 	const profiles = listProfiles();
 	const [status, setStatus] = useState<Status>(creds ? "loading" : "done");
 	const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
+	const [error, setError] = useState("");
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: mount-only effect; CLI exits after whoami
 	useEffect(() => {
@@ -22,12 +27,11 @@ export function Whoami({ profile = "default" }: { profile?: string }) {
 
 		(async () => {
 			try {
-				Env.update({
-					MODULE: creds.module,
-					ACCESS_KEY: creds.accessKey,
-					SECRET_KEY: creds.secretKey,
-					HEADLESS: true,
-				});
+				const account = await authenticate(creds, profile);
+				if (account) {
+					setUserInfo({ name: "", username: account, email: "" });
+					return;
+				}
 				const originalWarn = console.warn;
 				console.warn = () => undefined;
 				const insight = new Insight();
@@ -52,8 +56,9 @@ export function Whoami({ profile = "default" }: { profile?: string }) {
 						});
 					}
 				}
-			} catch {
-				// User info is a nice-to-have; don't fail whoami if the fetch errors
+			} catch (err) {
+				process.exitCode = 1;
+				setError(err instanceof Error ? err.message : String(err));
 			} finally {
 				setStatus("done");
 				setTimeout(() => exit(), 100);
@@ -61,11 +66,13 @@ export function Whoami({ profile = "default" }: { profile?: string }) {
 		})();
 	}, []);
 
-	const maskedKey = creds
-		? creds.accessKey.length > 8
-			? `${"•".repeat(8)}…${creds.accessKey.slice(-4)}`
-			: "•".repeat(creds.accessKey.length)
-		: "";
+	if (error) return <Text color="red">{error}</Text>;
+	const maskedKey =
+		creds && "accessKey" in creds
+			? creds.accessKey.length > 8
+				? `${"•".repeat(8)}…${creds.accessKey.slice(-4)}`
+				: "•".repeat(creds.accessKey.length)
+			: "";
 
 	if (!creds) {
 		return (
@@ -110,11 +117,13 @@ export function Whoami({ profile = "default" }: { profile?: string }) {
 			)}
 			<Box gap={2}>
 				<Text bold>Server </Text>
-				<Text>{creds.module}</Text>
+				<Text>{Env.MODULE}</Text>
 			</Box>
 			<Box gap={2}>
-				<Text bold>Access Key </Text>
-				<Text>{maskedKey}</Text>
+				<Text bold>
+					{maskedKey ? "Access Key " : "Authentication "}
+				</Text>
+				<Text>{maskedKey || "Native session"}</Text>
 			</Box>
 			<Box gap={2}>
 				<Text bold>Profile </Text>

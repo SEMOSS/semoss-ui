@@ -6,8 +6,8 @@ import { File } from "node:buffer";
 import { execSync } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { Env, Insight, upload } from "@semoss/sdk";
-import { resolveCredentials } from "../auth/store.js";
+import { Insight, upload } from "@semoss/sdk";
+import { authenticate, resolveCredentials } from "../auth/store.js";
 import { type Task, TaskList } from "../components/TaskList.js";
 import { loadConfig } from "../config.js";
 
@@ -59,12 +59,8 @@ export function Deploy({
 			{
 				title: "Connecting to server",
 				run: async () => {
-					Env.update({
-						MODULE: creds?.module,
-						ACCESS_KEY: creds?.accessKey,
-						SECRET_KEY: creds?.secretKey,
-						HEADLESS: true,
-					});
+					if (!creds) throw new Error("Run smss login first.");
+					await authenticate(creds, profile);
 					await insight.current.initialize({});
 					if (insight.current.error) throw insight.current.error;
 					if (

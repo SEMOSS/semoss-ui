@@ -4,7 +4,11 @@ import { useMemo, useRef, useState } from "react";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { CSRF, Env, Insight } from "@semoss/sdk";
-import { type Credentials, resolveCredentials } from "../auth/store.js";
+import {
+	authenticate,
+	type Credentials,
+	resolveCredentials,
+} from "../auth/store.js";
 import { AuthPrompt } from "../components/AuthPrompt.js";
 import { type Task, TaskList } from "../components/TaskList.js";
 import { TextInput } from "../components/TextInput.js";
@@ -58,13 +62,7 @@ export function Init({
 						throw new Error(
 							"No credentials — run smss login first",
 						);
-					const c = creds;
-					Env.update({
-						MODULE: c.module,
-						ACCESS_KEY: c.accessKey,
-						SECRET_KEY: c.secretKey,
-						HEADLESS: true,
-					});
+					await authenticate(creds, profile);
 					await insight.current.initialize({});
 					if (insight.current.error) throw insight.current.error;
 					if (

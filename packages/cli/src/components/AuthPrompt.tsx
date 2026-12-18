@@ -1,6 +1,6 @@
 import { Box, Text } from "ink";
 import { useState } from "react";
-import type { Credentials } from "../auth/store.js";
+import type { KeyCredentials } from "../auth/store.js";
 import { TextInput } from "./TextInput.js";
 
 type Step = "module" | "accessKey" | "secretKey";
@@ -10,7 +10,7 @@ export function AuthPrompt({
 	onDone,
 }: {
 	initialServer?: string;
-	onDone: (creds: Credentials) => void;
+	onDone: (creds: KeyCredentials) => void;
 }) {
 	const [step, setStep] = useState<Step>(
 		initialServer ? "accessKey" : "module",
@@ -30,7 +30,7 @@ export function AuthPrompt({
 			setAccessKey(v.trim());
 			setStep("secretKey");
 		} else {
-			const creds: Credentials = {
+			const creds: KeyCredentials = {
 				module,
 				accessKey,
 				secretKey: v.trim(),

@@ -1,7 +1,7 @@
 import { Box, Text, useApp } from "ink";
 import { useEffect, useState } from "react";
-import { Env, Insight } from "@semoss/sdk";
-import { resolveCredentials } from "../auth/store.js";
+import { Insight } from "@semoss/sdk";
+import { authenticate, resolveCredentials } from "../auth/store.js";
 
 export type ResourceType =
 	| "projects"
@@ -95,12 +95,7 @@ export function Resources({
 
 		(async () => {
 			try {
-				Env.update({
-					MODULE: creds.module,
-					ACCESS_KEY: creds.accessKey,
-					SECRET_KEY: creds.secretKey,
-					HEADLESS: true,
-				});
+				await authenticate(creds, profile);
 				const originalWarn = console.warn;
 				console.warn = () => undefined;
 				const insight = new Insight();
@@ -108,12 +103,15 @@ export function Resources({
 				console.warn = originalWarn;
 
 				if (insight.error) throw insight.error;
+				if (!insight.isAuthorized || !insight.isReady)
+					throw new Error("Not authorized. Run smss login again.");
 
 				const { pixelReturn } =
 					await insight.actions.run<[unknown[]]>(pixel);
 				const output = pixelReturn[0]?.output;
 				setRows(Array.isArray(output) ? parse(output) : []);
 			} catch (err) {
+				process.exitCode = 1;
 				setError(err instanceof Error ? err.message : String(err));
 			} finally {
 				setTimeout(() => exit(), 100);

@@ -6,7 +6,15 @@ const VERSION = "1.0.0-beta.16";
 
 const argv = minimist(process.argv.slice(2), {
 	string: ["name", "template", "profile", "server", "mode", "config"],
-	boolean: ["dry-run", "all", "force", "help", "version"],
+	boolean: [
+		"dry-run",
+		"all",
+		"force",
+		"help",
+		"version",
+		"native",
+		"persist",
+	],
 	alias: {
 		n: "name",
 		t: "template",
@@ -27,6 +35,8 @@ smss — SEMOSS CLI v${VERSION}
 
 Usage:
   smss login      Authenticate with a SEMOSS server
+  smss login --native --server URL [--persist]
+                  Verify native login; --persist saves the session on Windows or macOS
   smss logout     Remove stored credentials
   smss whoami     Show current account
   smss projects   List your apps / projects
@@ -66,8 +76,32 @@ async function main() {
 		process.exit(0);
 	}
 
+	if (
+		argv.persist &&
+		(command !== "login" ||
+			!argv.native ||
+			!["win32", "darwin"].includes(process.platform))
+	) {
+		throw new Error(
+			"--persist requires login --native on Windows or macOS.",
+		);
+	}
 	switch (command) {
 		case "login": {
+			if (argv.native) {
+				const { NativeLogin } = await import(
+					"./commands/NativeLogin.js"
+				);
+				const { nativeServer } = await import("./auth/native.js");
+				render(
+					React.createElement(NativeLogin, {
+						server: nativeServer(argv.server),
+						persist: argv.persist,
+						profile: argv.profile,
+					}),
+				);
+				break;
+			}
 			const { Login } = await import("./commands/Login.js");
 			render(
 				React.createElement(Login, {

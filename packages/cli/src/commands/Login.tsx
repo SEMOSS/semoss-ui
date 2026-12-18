@@ -1,7 +1,7 @@
 import { Box, Text, useApp } from "ink";
 import { useState } from "react";
 import { Env, Insight } from "@semoss/sdk";
-import { type Credentials, saveCredentials } from "../auth/store.js";
+import { type KeyCredentials, saveCredentials } from "../auth/store.js";
 import { AuthPrompt } from "../components/AuthPrompt.js";
 
 type Status = "prompting" | "validating" | "done" | "error";
@@ -17,7 +17,7 @@ export function Login({
 	const [status, setStatus] = useState<Status>("prompting");
 	const [message, setMessage] = useState("");
 
-	async function handleCredentials(creds: Credentials) {
+	async function handleCredentials(creds: KeyCredentials) {
 		setStatus("validating");
 		try {
 			Env.update({

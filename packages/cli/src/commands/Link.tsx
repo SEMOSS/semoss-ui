@@ -1,7 +1,7 @@
 import { Box, Text, useApp } from "ink";
 import { useEffect, useState } from "react";
-import { Env, Insight } from "@semoss/sdk";
-import { resolveCredentials } from "../auth/store.js";
+import { Insight } from "@semoss/sdk";
+import { authenticate, resolveCredentials } from "../auth/store.js";
 import { loadConfig, saveConfig } from "../config.js";
 
 type Phase = "connecting" | "done" | "error";
@@ -46,12 +46,8 @@ export function Link({
 
 		(async () => {
 			try {
-				Env.update({
-					MODULE: creds?.module,
-					ACCESS_KEY: creds?.accessKey,
-					SECRET_KEY: creds?.secretKey,
-					HEADLESS: true,
-				});
+				if (!creds) throw new Error("Run smss login first.");
+				await authenticate(creds, profile);
 				const originalWarn = console.warn;
 				console.warn = () => undefined;
 				const insight = new Insight();
@@ -59,6 +55,8 @@ export function Link({
 				console.warn = originalWarn;
 
 				if (insight.error) throw insight.error;
+				if (!insight.isAuthorized || !insight.isReady)
+					throw new Error("Not authorized. Run smss login again.");
 
 				// Look up the project by ID to confirm it exists and get its name
 				const { pixelReturn } = await insight.actions.run<
@@ -91,6 +89,7 @@ export function Link({
 				setProjectName(name);
 				setPhase("done");
 			} catch (err) {
+				process.exitCode = 1;
 				const msg = err instanceof Error ? err.message : String(err);
 				setErrorMsg(msg);
 				setPhase("error");

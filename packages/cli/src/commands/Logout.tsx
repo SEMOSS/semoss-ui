@@ -12,15 +12,23 @@ export function Logout({
 	const { exit } = useApp();
 
 	useEffect(() => {
-		if (all) {
-			const profiles = listProfiles();
-			for (const p of profiles) deleteCredentials(p);
-			console.log(`Logged out of ${profiles.length} profile(s).`);
-		} else {
-			deleteCredentials(profile);
-			console.log(`Logged out of profile "${profile}".`);
+		async function signOut() {
+			const profiles = all ? listProfiles() : [profile];
+			for (const name of profiles) {
+				try {
+					await deleteCredentials(name);
+					console.log(`Logged out of profile "${name}".`);
+				} catch (err) {
+					process.exitCode = 1;
+					console.error(
+						`Logout failed for "${name}":`,
+						err instanceof Error ? err.message : String(err),
+					);
+				}
+			}
+			exit();
 		}
-		exit();
+		void signOut();
 	}, [all, exit, profile]);
 
 	return (

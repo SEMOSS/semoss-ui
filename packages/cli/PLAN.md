@@ -37,7 +37,35 @@ That's it. `smss init` creates `smss.json` in your project root. Every `smss dep
 
 #### `smss login`
 
-Authenticates you against a SEMOSS server. Opens a browser — click Allow, and the CLI saves your token to `~/.semoss/credentials`.
+By default, prompts for an access key and secret key and saves the validated profile under `~/.semoss/`.
+
+For a one-time **native SEMOSS** login check, run `smss login --native --server http://localhost:9090/Monolith` (use HTTPS for remote servers). Enter your username and password at the prompts. The CLI checks the signed-in account and signs out without saving credentials or changing profiles. This experimental check does not authenticate later commands or support LDAP, SSO, or OTP.
+
+On Windows or macOS, add `--persist` to keep the native session instead of signing out. Windows uses current-user DPAPI. macOS stores the session in Keychain under `org.semoss.cli.native` and saves only a marker in the CLI profile. The password is never saved. Use a separate profile from your access keys. As with key profiles, CI credentials in the environment take precedence.
+
+```powershell
+$cli = (Resolve-Path .\packages\cli\bin\run.js).Path
+node $cli login --native --persist --server http://localhost:9090/Monolith --profile native-test
+node $cli whoami --profile native-test
+node $cli projects --profile native-test
+node $cli logout --profile native-test
+```
+
+For a macOS smoke test, run from the repository root with Node 26 and pnpm 12.18. The automated test uses a local mock server and a temporary profile. Allow Keychain access when prompted during the test. Then use your own SEMOSS server for the interactive commands:
+
+```bash
+pnpm --filter '@semoss/cli...' -r run build
+node --test packages/cli/tests/native.test.ts packages/cli/tests/persistence.test.ts
+node packages/cli/bin/run.js login --native --persist --server http://localhost:9090/Monolith --profile mac-test
+# Open a new terminal at the repository root. These should not ask for a SEMOSS password.
+node packages/cli/bin/run.js whoami --profile mac-test
+node packages/cli/bin/run.js projects --profile mac-test
+node packages/cli/bin/run.js logout --profile mac-test
+# Expect "Not logged in" after logout.
+node packages/cli/bin/run.js whoami --profile mac-test
+```
+
+Use HTTPS for remote servers. Repeat login when the server session expires. Logout attempts to end the server session and remove local storage even when the server is unreachable. If Keychain deletion fails, grant access and retry logout. The macOS tool limits each input line to 4096 bytes; oversized sessions fail rather than falling back to plaintext.
 
 ```bash
 smss login --server https://your-semoss-server.com
@@ -45,13 +73,13 @@ smss login --server https://your-semoss-server.com
 # Named profile (useful if you work against multiple servers)
 smss login --server https://staging.semoss.com --profile staging
 
-# Non-interactive environments (SSH, containers)
-smss login --mode manual --server https://your-semoss-server.com
+# Native login check using the local branch in PowerShell
+node .\packages\cli\bin\run.js login --native --server http://localhost:9090/Monolith
 ```
 
 #### `smss logout`
 
-Revokes your token server-side and deletes it locally.
+Removes the local profile. For native sessions, also requests server sign-out. Access keys are not revoked.
 
 ```bash
 smss logout
