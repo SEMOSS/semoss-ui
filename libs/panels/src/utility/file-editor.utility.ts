@@ -127,3 +127,7 @@ export const getFilePanelType = (path: string): string => {
 		FILE_PANEL_TYPES_BY_KIND[getFileEditorKind(path)]
 	);
 };
+
+/** Whether a path is a CSV, the one text format that can also open as a spreadsheet. */
+export const isCsvPath = (path: string): boolean =>
+	path.split(".").pop()?.toLowerCase() === "csv";
