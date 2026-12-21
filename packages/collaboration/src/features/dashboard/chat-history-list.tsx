@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import {
@@ -171,19 +171,12 @@ export function ChatHistoryList({
 								history.scrollTop.current =
 									event.currentTarget.scrollTop;
 						}}
-						className="min-h-0 flex-1 overflow-y-auto px-2 pb-2"
+						className="min-h-0 flex-1 overflow-y-auto px-2"
 					>
-						{isShowingAll && (
-							<Button
-								variant="ghost"
-								size="sm"
-								className="text-muted-foreground w-full justify-start px-2 text-xs pointer-coarse:min-h-11"
-								onClick={() => setIsShowingAll(false)}
-							>
-								Show recent chats
-							</Button>
-						)}
-						<nav aria-label={lexicon.chats} className="space-y-2">
+						<nav
+							aria-label={lexicon.chats}
+							className="space-y-2 pb-2"
+						>
 							{roomsByDate.map(({ bucket, rooms }) => (
 								<div key={bucket} className="space-y-0.5">
 									<Small className="text-muted-foreground px-2 text-xs leading-4">
@@ -321,18 +314,6 @@ export function ChatHistoryList({
 								</P>
 							)}
 						<div ref={sentinelRef} className="h-1" />
-						{!isShowingAll &&
-							(activeRooms.length > RECENT_CHAT_LIMIT ||
-								history.hasMore) && (
-								<Button
-									variant="ghost"
-									size="sm"
-									className="text-muted-foreground w-full justify-start px-2 text-xs pointer-coarse:min-h-11"
-									onClick={() => setIsShowingAll(true)}
-								>
-									All chats
-								</Button>
-							)}
 						{isShowingAll &&
 							history.hasMore &&
 							!history.isLoading &&
@@ -346,6 +327,30 @@ export function ChatHistoryList({
 									Load more chats
 								</Button>
 							)}
+						{(isShowingAll ||
+							activeRooms.length > RECENT_CHAT_LIMIT ||
+							history.hasMore) && (
+							// pinned to the foot of a long list, so the way back never scrolls out of sight; the list has no bottom padding so nothing shows behind it
+							<div className="bg-sidebar sticky bottom-0 -mx-2 px-2 pt-1 pb-2">
+								<Button
+									variant="ghost"
+									size="sm"
+									className="text-muted-foreground w-full justify-start px-2 text-xs pointer-coarse:min-h-11"
+									onClick={() =>
+										setIsShowingAll(!isShowingAll)
+									}
+								>
+									{isShowingAll
+										? "Show fewer"
+										: "Show all chats"}
+									{isShowingAll ? (
+										<ChevronUp aria-hidden="true" />
+									) : (
+										<ChevronDown aria-hidden="true" />
+									)}
+								</Button>
+							</div>
+						)}
 					</div>
 				</CollapsibleContent>
 			</section>
