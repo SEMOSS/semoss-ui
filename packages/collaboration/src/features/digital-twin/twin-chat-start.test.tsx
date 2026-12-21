@@ -1,4 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
@@ -29,6 +31,24 @@ vi.mock("@/features/daily-chat/landing-chat-composer", () => ({
 	),
 }));
 
+// the owner's file dock is its own workbench; here a stand-in gives what the page hands it
+const dock = vi.hoisted(() => ({
+	selectItem: vi.fn(),
+	config: vi.fn(),
+}));
+vi.mock("@/features/routines/routine-documents-dock", () => ({
+	RoutineDocumentsDock: ({
+		config,
+		renderOverview,
+	}: {
+		config: unknown;
+		renderOverview: (explorer: unknown) => ReactNode;
+	}) => {
+		dock.config(config);
+		return <>{renderOverview({ tree: { selectItem: dock.selectItem } })}</>;
+	},
+}));
+
 const answer = (output: unknown) => ({
 	pixelReturn: [{ output, operationType: ["OPERATION"] }],
 });
@@ -48,14 +68,24 @@ const row = (owner: string | null) => [
 	},
 ];
 /** Answers the twin's own read with `workspace` and every read of the list with `rows`. */
-const serve = (workspace: unknown, rows: unknown) =>
+const serve = (workspace: unknown, rows: unknown, assets: unknown = []) =>
 	insight.actions.run.mockImplementation(async (pixel: string) =>
-		answer(pixel.startsWith("GetWorkspace(") ? workspace : rows),
+		answer(
+			pixel.startsWith("GetWorkspace(")
+				? workspace
+				: pixel.startsWith("SearchAppAssets(")
+					? assets
+					: pixel.startsWith("GetAppAssets(")
+						? "Ask IT to reset it."
+						: rows,
+		),
 	);
 
 beforeEach(() => {
 	localStorage.clear();
 	insight.actions.run.mockReset();
+	dock.selectItem.mockReset();
+	dock.config.mockReset();
 });
 afterEach(cleanup);
 
@@ -94,6 +124,9 @@ it("shows who the twin is and whose, its greeting as written, and the ask box", 
 		],
 		[
 			'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[true], project=["twin-2"], limit=[1]);',
+		],
+		[
+			'SearchAppAssets(project=["twin-2"], filePath=["/public"], search=["."], options=["regex"]);',
 		],
 	]);
 	// a twin's name is its owner's to choose, so the page says whose it is
@@ -209,4 +242,82 @@ it("asks the server nothing for a link that names no twin", async () => {
 	);
 	expect(insight.actions.run).not.toHaveBeenCalled();
 	expect(screen.queryByText("The ask box")).toBeNull();
+});
+
+const SHARED = [
+	{
+		path: "public/emails/Access policy.md",
+		type: "file",
+		lastModified: "12/10/2026 10:00:00",
+	},
+	{ path: "public/teams-chats/VPN chat.md", type: "file" },
+	{ path: "public/files/Laptop guide.pdf", type: "file" },
+	{ path: "public/files", type: "directory" },
+	{ path: "public/files/placeholder.txt", type: "file" },
+	{ path: "public/agent-files-index.json", type: "file" },
+];
+
+it("opens and closes what a shared twin shares below the chat from one What it knows button", async () => {
+	serve(twin({}), row("Dana Ortiz"), SHARED);
+	renderStart("twin-2");
+	const button = await screen.findByRole("button", { name: "What it knows" });
+	expect(screen.queryByRole("heading", { name: "What it knows" })).toBeNull();
+	await userEvent.click(button);
+	expect(
+		screen.getByRole("heading", { name: "What it knows" }),
+	).toBeVisible();
+	// bookkeeping is not a document
+	expect(screen.getByRole("button", { name: /^All\s*3/ })).toBeVisible();
+	expect(screen.getByText("Access policy.md")).toBeVisible();
+	expect(screen.getByText("VPN chat.md")).toBeVisible();
+	await userEvent.click(button);
+	expect(screen.queryByRole("heading", { name: "What it knows" })).toBeNull();
+});
+
+it("opens the document of a row in the owner's file dock over the twin's public folder", async () => {
+	serve(twin({}), row("Dana Ortiz"), SHARED);
+	renderStart("twin-2");
+	await userEvent.click(
+		await screen.findByRole("button", { name: "What it knows" }),
+	);
+	expect(dock.config).toHaveBeenCalledWith({
+		mode: { type: "APP", app: "twin-2" },
+		rootPath: "/public",
+	});
+	await userEvent.click(
+		screen.getByRole("button", { name: "Open VPN chat.md" }),
+	);
+	expect(dock.selectItem).toHaveBeenCalledWith({
+		name: "VPN chat.md",
+		path: "/teams-chats/VPN chat.md",
+	});
+});
+
+it("shows a shared twin with nothing shared no What it knows button", async () => {
+	serve(twin({}), row("Dana Ortiz"), []);
+	renderStart("twin-2");
+	await screen.findByText("The ask box");
+	expect(screen.queryByRole("button", { name: "What it knows" })).toBeNull();
+});
+
+it("gives the owner no What it knows button and no read of the shared documents", async () => {
+	serve(
+		{
+			...twin({}),
+			permission: "OWNER",
+			digital_twin_file_access: "manage",
+		},
+		row("Robin Hale"),
+		SHARED,
+	);
+	renderStart("twin-2");
+	await screen.findByRole("heading", {
+		name: "Choose What This Persona Shares",
+	});
+	expect(screen.queryByRole("button", { name: "What it knows" })).toBeNull();
+	expect(
+		insight.actions.run.mock.calls.some(([pixel]) =>
+			String(pixel).startsWith("SearchAppAssets("),
+		),
+	).toBe(false);
 });

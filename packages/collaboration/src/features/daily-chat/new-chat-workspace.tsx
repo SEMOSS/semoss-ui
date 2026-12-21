@@ -210,7 +210,7 @@ export function NewChatWorkspace({
 					ref={dock}
 					hidden={!isOpen}
 					aria-label="Workbench"
-					className="relative h-128 min-h-0 min-w-0 bg-background"
+					className="bg-background relative h-128 min-h-0 min-w-0"
 				>
 					<ToolWorkbench />
 				</aside>
