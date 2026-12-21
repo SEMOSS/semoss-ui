@@ -16,7 +16,6 @@ vi.mock("@semoss/sdk/react", () => ({
 
 /** Render account actions with real menu and routing behavior. */
 function renderMenu() {
-	const onNavigate = vi.fn();
 	const state = createInitialCollaborationState();
 	state.profile.name = "Stored name";
 	state.liveProfile = {
@@ -27,7 +26,7 @@ function renderMenu() {
 	const router = createMemoryRouter([
 		{
 			path: "*",
-			element: <CollaborationProfileMenu onNavigate={onNavigate} />,
+			element: <CollaborationProfileMenu />,
 		},
 		{ path: "/login", element: <p>Signed out</p> },
 	]);
@@ -36,7 +35,7 @@ function renderMenu() {
 			<RouterProvider router={router} />
 		</CollaborationSessionProvider>,
 	);
-	return { router, onNavigate, user: userEvent.setup() };
+	return { router, user: userEvent.setup() };
 }
 
 beforeEach(() => {
@@ -45,8 +44,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-it("shows the current account and supports keyboard dismissal and Settings navigation", async () => {
-	const { router, onNavigate, user } = renderMenu();
+it("shows the current account without a Settings item and supports keyboard dismissal", async () => {
+	const { user } = renderMenu();
 	const trigger = screen.getByRole("button", {
 		name: "Account menu for Taylor Morgan",
 	});
@@ -54,16 +53,13 @@ it("shows the current account and supports keyboard dismissal and Settings navig
 	act(() => trigger.focus());
 	await user.keyboard("{Enter}");
 	expect(screen.getByText("taylor@example.invalid")).toBeVisible();
-	const settings = screen.getByRole("menuitem", { name: "Settings" });
-	await waitFor(() => expect(settings).toHaveFocus());
-	await user.keyboard("{ArrowDown}");
-	expect(screen.getByRole("menuitem", { name: "Log out" })).toHaveFocus();
+	expect(
+		screen.queryByRole("menuitem", { name: "Settings" }),
+	).not.toBeInTheDocument();
+	const logOut = screen.getByRole("menuitem", { name: "Log out" });
+	await waitFor(() => expect(logOut).toHaveFocus());
 	await user.keyboard("{Escape}");
 	await waitFor(() => expect(trigger).toHaveFocus());
-	await user.click(trigger);
-	await user.click(screen.getByRole("menuitem", { name: "Settings" }));
-	expect(router.state.location.pathname).toBe("/settings");
-	expect(onNavigate).toHaveBeenCalledOnce();
 	expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 	expect(logout).not.toHaveBeenCalled();
 });
@@ -83,8 +79,6 @@ it("waits for logout success and prevents repeated submissions", async () => {
 	expect(item).toHaveAttribute("aria-disabled", "true");
 	await user.keyboard("{Enter}{Enter}");
 	expect(logout).toHaveBeenCalledOnce();
-	await user.click(screen.getByRole("menuitem", { name: "Settings" }));
-	expect(router.state.location.pathname).toBe("/");
 	await act(async () => finishLogout());
 	await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
 	expect(router.state.historyAction).toBe("REPLACE");

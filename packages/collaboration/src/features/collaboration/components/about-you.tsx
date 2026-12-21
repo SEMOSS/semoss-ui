@@ -1,9 +1,10 @@
 import { useId } from "react";
 import { Link } from "react-router";
-import { Card, H2, P } from "@semoss/ui/next";
+import { Card, P } from "@semoss/ui/next";
 import { givenFirst } from "@/lib/person-name";
 import { personaPath } from "@/lib/workspace-paths";
 import { useCollaborationSession } from "../state/collaboration-session.context";
+import { CollaborationPageHeader } from "./collaboration-page-header";
 import { PersonAvatar } from "./person-avatar";
 import { ProfileForm } from "./profile-form";
 
@@ -13,12 +14,11 @@ export function AboutYou() {
 	const profile = useCollaborationSession().state.liveProfile;
 	return (
 		<section className="min-w-0" aria-labelledby={titleId}>
-			<Card className="gap-5 p-5 shadow-none">
-				<header className="space-y-2 border-b pb-4">
-					<H2 id={titleId} className="text-xl font-medium">
-						About you
-					</H2>
-					<P className="text-muted-foreground text-base">
+			<CollaborationPageHeader
+				titleId={titleId}
+				title="About you"
+				description={
+					<>
 						The profile your Digital Twin knows you by. How you
 						write is under{" "}
 						<Link
@@ -28,8 +28,10 @@ export function AboutYou() {
 							Your Style
 						</Link>
 						.
-					</P>
-				</header>
+					</>
+				}
+			/>
+			<Card className="gap-5 p-5 shadow-none">
 				{profile ? (
 					<>
 						<div className="flex items-start gap-4">

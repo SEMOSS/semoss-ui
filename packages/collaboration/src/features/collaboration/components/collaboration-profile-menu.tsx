@@ -1,6 +1,6 @@
-import { LogOut, Settings } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { useSession } from "@semoss/sdk/react";
 import {
 	Button,
@@ -25,14 +25,11 @@ import { PersonAvatar } from "./person-avatar";
 interface CollaborationProfileMenuProps {
 	/** Compact navigation shows only the avatar icon. */
 	isCollapsed?: boolean;
-	/** Closes mobile navigation after choosing a destination. */
-	onNavigate?: () => void;
 }
 
 /** Account actions use the current session and leave failed logout attempts retryable. */
 export function CollaborationProfileMenu({
 	isCollapsed = false,
-	onNavigate,
 }: CollaborationProfileMenuProps) {
 	const { state } = useCollaborationSession();
 	const logout = useSession((state) => state.logout);
@@ -74,7 +71,7 @@ export function CollaborationProfileMenu({
 							variant="ghost"
 							size={isCollapsed ? "icon" : "sm"}
 							className={cn(
-								"min-h-9 pointer-coarse:min-h-11 w-full justify-start gap-2 rounded-lg px-2 font-normal text-xs",
+								"min-h-9 w-full justify-start gap-2 rounded-lg px-2 text-xs font-normal pointer-coarse:min-h-11",
 								isCollapsed &&
 									"size-11 justify-center rounded-full px-0",
 							)}
@@ -87,7 +84,7 @@ export function CollaborationProfileMenu({
 								tone="bg-primary/10 text-primary"
 							/>
 							{!isCollapsed && (
-								<span className="min-w-0 truncate text-foreground">
+								<span className="text-foreground min-w-0 truncate">
 									{givenFirst(name)}
 								</span>
 							)}
@@ -104,33 +101,14 @@ export function CollaborationProfileMenu({
 				className="w-64 motion-reduce:animate-none"
 			>
 				<DropdownMenuLabel className="space-y-1 px-2 py-2">
-					<P className="break-words font-medium text-sm">{name}</P>
+					<P className="text-sm font-medium break-words">{name}</P>
 					{email && (
-						<Small className="block break-words font-normal text-muted-foreground text-xs">
+						<Small className="text-muted-foreground block text-xs font-normal break-words">
 							{email}
 						</Small>
 					)}
 				</DropdownMenuLabel>
 				<DropdownMenuSeparator />
-				<DropdownMenuItem
-					asChild
-					disabled={isLoggingOut}
-					className="pointer-coarse:min-h-11"
-				>
-					<Link
-						to="/settings"
-						onClick={(event) => {
-							if (isLogoutPending.current) {
-								event.preventDefault();
-								return;
-							}
-							onNavigate?.();
-						}}
-					>
-						<Settings aria-hidden="true" />
-						Settings
-					</Link>
-				</DropdownMenuItem>
 				<DropdownMenuItem
 					disabled={isLoggingOut}
 					className="pointer-coarse:min-h-11"
@@ -149,7 +127,7 @@ export function CollaborationProfileMenu({
 				{error && (
 					<P
 						role="alert"
-						className="px-2 py-2 text-destructive text-sm"
+						className="text-destructive px-2 py-2 text-sm"
 					>
 						{error}
 					</P>

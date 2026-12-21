@@ -1,5 +1,4 @@
 import { useLocation } from "react-router";
-import { H1 } from "@semoss/ui/next";
 import { AboutYou } from "@/features/collaboration/components/about-you";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
 import { AppearanceSettings } from "./appearance-settings";
@@ -22,8 +21,7 @@ export function SettingsPanel() {
 		<>
 			<SettingsTabBar />
 			<CollaborationPage>
-				{/* each section titles itself */}
-				<H1 className="sr-only">Settings</H1>
+				{/* each section opens with its own page heading */}
 				<div
 					className={
 						selected === "wiki" ? "min-w-0" : "max-w-4xl min-w-0"

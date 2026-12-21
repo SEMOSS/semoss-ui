@@ -363,7 +363,7 @@ it("greets by the given name for first-last and last-first profile names", () =>
 	expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
 		/^Good (morning|afternoon|evening), Riley\.$/,
 	);
-	expect(screen.getByText("Nothing is due today.")).toBeVisible();
+	expect(screen.queryByText("Nothing is due today.")).not.toBeInTheDocument();
 	cleanup();
 	const state = createBriefState();
 	state.profile.name = "Wong, Riley";
@@ -371,7 +371,7 @@ it("greets by the given name for first-last and last-first profile names", () =>
 	expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
 		/^Good (morning|afternoon|evening), Riley\.$/,
 	);
-	expect(screen.getByText("Nothing is due today.")).toBeVisible();
+	expect(screen.queryByText("Nothing is due today.")).not.toBeInTheDocument();
 });
 
 it("counts the listed work items due today or overdue in the headline", async () => {
