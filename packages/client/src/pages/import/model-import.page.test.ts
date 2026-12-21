@@ -3,6 +3,7 @@ import { JEV_MODEL_VERSIONS } from "@/components/import/model/jev-model-import.c
 import {
 	type FieldDefinition,
 	IMPORTABLE_MODELS,
+	MODEL_VERSIONS,
 	type ModelVersionDefinition,
 } from "@/components/import/model/model-import.constants";
 import {
@@ -214,6 +215,96 @@ describe("static model metadata defaults", () => {
 		for (const key of ["REASONING", "TOOL_CALL", "STRUCTURED_OUTPUT"]) {
 			expect(fields.some((field) => field.key === key)).toBe(false);
 		}
+	});
+
+	it.each([
+		["xAI", "XAI"],
+		["Azure OpenAI", "AZURE_OPENAI"],
+		["Google Gemini", "GOOGLE_VERTEX"],
+	])("names xAI as the maker of a Grok model on %s", (provider, host) => {
+		const fields = buildModelMetadataFields(
+			provider,
+			{
+				name: "grok-4.7",
+				display: "Grok 4.7",
+				icon: "",
+				modelBrand: "GROK",
+			},
+			null,
+		);
+
+		expect(getField(fields, "MODEL_PROVIDER").default).toBe("XAI");
+		expect(getField(fields, "SERVING_PROVIDER").default).toBe(host);
+	});
+
+	it("starts from the card's own token limits when it has them", () => {
+		const fields = buildModelMetadataFields(
+			"OpenAI",
+			{
+				...GPT_5,
+				hostTokenLimits: { maxTokens: 1000, contextWindow: 2000 },
+			},
+			GPT_5_STATIC_METADATA,
+		);
+
+		expect(getField(fields, "MAX_TOKENS").default).toBe(1000);
+		expect(getField(fields, "CONTEXT_WINDOW").default).toBe(2000);
+	});
+
+	it("starts from the card's own input types when it has them", () => {
+		const fields = buildModelMetadataFields(
+			"Google Gemini",
+			{
+				name: "mistral-medium-3",
+				display: "Mistral Medium 3",
+				icon: "",
+				modelBrand: "MISTRAL_AI",
+				hostInputModalities: ["TEXT", "IMAGE"],
+			},
+			{ input_modalities: ["text", "image", "pdf"] },
+		);
+
+		const input = getField(fields, "INPUT_MODALITIES");
+		expect(input.default).toEqual(["TEXT", "IMAGE"]);
+		expect(input.warningOptions).toContain("PDF");
+		expect(getField(fields, "MODEL_PROVIDER").default).toBe("MISTRAL_AI");
+	});
+
+	it("reads a reranking card as a reranking model", () => {
+		const fields = buildModelMetadataFields(
+			"NVIDIA NIM",
+			{
+				name: "other-nvidia-nim-reranking-model",
+				display: "Other NVIDIA NIM Reranking Model",
+				icon: "/src/assets/img/NEMO.png",
+				modelType: "reranking",
+			},
+			null,
+		);
+
+		expect(getField(fields, "CAPABILITY").default).toBe("RERANKING");
+	});
+
+	it("has a form for every card that can be picked", () => {
+		const missing = Object.entries(MODEL_VERSIONS).flatMap(
+			([providerName, cards]) => {
+				const formTypes = IMPORTABLE_MODELS.providers
+					.find(({ name }) => name === providerName)
+					?.types.flatMap(({ model_types }) => model_types);
+				return cards
+					.filter(
+						(card) =>
+							!card.disable &&
+							!formTypes?.includes(
+								card.modelType ??
+									(card.embedding ? "embedding" : "llm"),
+							),
+					)
+					.map((card) => `${providerName}: ${card.name}`);
+			},
+		);
+
+		expect(missing).toEqual([]);
 	});
 
 	it("uses individual NIM model capabilities without assuming OpenAI features", () => {

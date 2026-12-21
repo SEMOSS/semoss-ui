@@ -42,6 +42,7 @@ export * from "./kbd";
 export * from "./label";
 export * from "./loading-screen";
 export * from "./markdown";
+export { readMarkdownLinks } from "./markdown-links";
 export * from "./pagination";
 export * from "./popover";
 export * from "./progress";

@@ -69,7 +69,7 @@ export function NewChatWorkbenchProvider({
 					modelId: snapshot.modelId,
 					modelName: snapshot.modelName,
 					settings: snapshot.settings,
-					inheritedMcp: snapshot.agent?.mcp ?? [],
+					inheritedMcp: chat.inheritedMcp,
 					isReadOnly:
 						!snapshot.isReady ||
 						snapshot.isPreparing ||

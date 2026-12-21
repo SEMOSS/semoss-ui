@@ -1,7 +1,8 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { I18nBuilder, playgroundResources } from "@semoss/i18n";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
 import { CollaborationSessionProvider } from "@/features/collaboration/state/collaboration-session.context";
 import { markTwinOpened } from "./opened-twins";
@@ -11,9 +12,15 @@ import { TwinHub } from "./twin-hub";
 const insight = vi.hoisted(() => ({ actions: { run: vi.fn() } }));
 vi.mock("@semoss/sdk/react", () => ({ useInsight: () => insight }));
 // the copies that wait for the owner in their twins, which the shell reads once for every page
-const waiting = vi.hoisted(() => ({ updates: [] as { twinId: string }[] }));
+const waiting = vi.hoisted(() => ({
+	updates: [] as { twinId: string }[],
+	refresh: vi.fn(),
+}));
 vi.mock("@/features/dashboard/dashboard.context", () => ({
-	useTwinUpdates: () => ({ data: { updates: waiting.updates } }),
+	useTwinUpdates: () => ({
+		data: { updates: waiting.updates },
+		refresh: waiting.refresh,
+	}),
 }));
 
 const ROBIN = { project_id: "twin-1", project_name: "Robin Twin" };
@@ -36,19 +43,31 @@ const NO_SECTIONS = {
 };
 /** The caller's persona as the server answers it; none until a test writes one. */
 let persona: unknown;
+const activate = vi.fn();
+
+beforeAll(async () => {
+	await new I18nBuilder(
+		{ ...playgroundResources, ns: ["workspace", "common"] },
+		{ lockToEnglish: true },
+	).ready;
+});
 
 beforeEach(() => {
 	localStorage.clear();
 	twins = { mine: [], all: [] };
 	persona = { exists: false, sections: NO_SECTIONS, offTwins: [] };
 	waiting.updates = [];
+	waiting.refresh.mockReset();
 	insight.actions.run.mockReset();
+	activate.mockReset();
 	insight.actions.run.mockImplementation(async (statement: string) => {
-		const answer = statement.startsWith("WorkGetTwinPersona")
-			? persona
-			: statement.includes("createdByMe=[true]")
-				? twins.mine
-				: twins.all;
+		const answer = statement.startsWith("WorkSetPersonaActive")
+			? await activate(statement)
+			: statement.startsWith("WorkGetTwinPersona")
+				? persona
+				: statement.includes("createdByMe=[true]")
+					? twins.mine
+					: twins.all;
 		if (answer instanceof Error) throw answer;
 		return {
 			pixelReturn: [{ output: answer, operationType: ["OPERATION"] }],
@@ -61,9 +80,14 @@ const STATE = createInitialCollaborationState();
 /** Who the marks are kept for. */
 const PERSON = STATE.profile.email || STATE.profile.id;
 
-const renderHub = () =>
+const renderHub = (personaMaxActive = STATE.settings.personaMaxActive) =>
 	render(
-		<CollaborationSessionProvider initialState={STATE}>
+		<CollaborationSessionProvider
+			initialState={{
+				...STATE,
+				settings: { ...STATE.settings, personaMaxActive },
+			}}
+		>
 			<MemoryRouter>
 				<TwinHub />
 			</MemoryRouter>
@@ -330,4 +354,122 @@ it("expands the owned gallery and searches every twin and shared owner without c
 			screen.getByRole("region", { name: "Personas You Share" }),
 		).getAllByRole("listitem"),
 	).toHaveLength(3);
+});
+
+const paused = {
+	project_id: "paused",
+	project_name: "Training",
+	digital_twin_active: false,
+};
+const five = Array.from({ length: 5 }, (_, index) => ({
+	project_id: `owner-${index}`,
+	project_name: `Active ${index}`,
+}));
+
+it("disables both creation and reactivation at the configured limit", async () => {
+	twins = { mine: [ROBIN, paused], all: [ROBIN, DANA] };
+	renderHub(1);
+	expect(await screen.findByText("1 of 1 active")).toBeVisible();
+	const create = screen.getByRole("button", { name: "Create a Persona" });
+	expect(create).toBeDisabled();
+	expect(create).toHaveAccessibleDescription(/up to 1 active persona\./);
+	expect(
+		screen.getByRole("button", { name: "Reactivate Training" }),
+	).toBeDisabled();
+});
+
+it.each([
+	[8, "5 of 8 active"],
+	[-1, "5 active"],
+] as const)(
+	"offers creation and reactivation past five with a limit of %i",
+	async (limit, label) => {
+		twins = { mine: [...five, paused], all: five };
+		renderHub(limit);
+		expect(await screen.findByText(label)).toBeVisible();
+		expect(
+			screen.getByRole("link", { name: "Create a Persona" }),
+		).toBeVisible();
+		expect(
+			screen.getByRole("button", { name: "Reactivate Training" }),
+		).toBeEnabled();
+	},
+);
+
+it("keeps creation and reactivation disabled at five even when search hides active personas", async () => {
+	twins = { mine: [...five, paused], all: [...five, DANA] };
+	renderHub();
+	expect(await screen.findByText("5 of 5 active")).toBeVisible();
+	expect(screen.queryByRole("link", { name: "Create a Persona" })).toBeNull();
+	const create = screen.getByRole("button", { name: "Create a Persona" });
+	expect(create).toBeDisabled();
+	expect(create).toHaveAccessibleDescription(/up to 5 active personas/);
+	await userEvent.type(screen.getByRole("searchbox"), "training");
+	expect(
+		screen.queryByRole("region", { name: "Personas You Share" }),
+	).toBeNull();
+	const inactive = within(
+		screen.getByRole("region", { name: "Inactive Personas" }),
+	);
+	const resume = inactive.getByRole("button", {
+		name: "Reactivate Training",
+	});
+	expect(resume).toBeDisabled();
+	expect(resume).toHaveAccessibleDescription(/Deactivate one/);
+	expect(inactive.queryByRole("link")).toBeNull();
+	expect(screen.queryByText("No matching personas")).toBeNull();
+	expect(activate).not.toHaveBeenCalled();
+});
+
+it("reactivates the fifth persona without counting shared or inactive personas", async () => {
+	const four = five.slice(0, 4);
+	twins = { mine: [...four, paused], all: [...four, ROBIN, DANA] };
+	activate.mockImplementation(() => {
+		const active = [...four, { ...paused, digital_twin_active: true }];
+		twins = { mine: active, all: [...active, ROBIN, DANA] };
+		return { project: "paused", active: true };
+	});
+	renderHub();
+	expect(await screen.findByText("4 of 5 active")).toBeVisible();
+	expect(
+		screen.getByRole("link", { name: "Create a Persona" }),
+	).toBeVisible();
+	expect(screen.queryByRole("link", { name: "Chat: Training" })).toBeNull();
+	await userEvent.click(
+		screen.getByRole("button", { name: "Reactivate Training" }),
+	);
+	expect(waiting.refresh).toHaveBeenCalledOnce();
+	expect(activate).toHaveBeenCalledExactlyOnceWith(
+		'WorkSetPersonaActive(project=["paused"], active=[true]);',
+	);
+	expect(
+		await screen.findByRole("link", { name: "Chat: Training" }),
+	).toBeVisible();
+	expect(
+		screen.queryByRole("region", { name: "Inactive Personas" }),
+	).toBeNull();
+	expect(screen.getByText("5 of 5 active")).toBeVisible();
+	expect(
+		screen.getByRole("button", { name: "Create a Persona" }),
+	).toBeDisabled();
+});
+
+it("keeps the inactive persona and shows a server refusal when another tab used the last slot", async () => {
+	twins = { mine: [paused], all: [] };
+	activate.mockImplementation(() => {
+		twins = { mine: [...five, paused], all: five };
+		throw new Error("The limit is 5 active personas.");
+	});
+	renderHub();
+	await userEvent.click(
+		await screen.findByRole("button", { name: "Reactivate Training" }),
+	);
+	expect(await screen.findByRole("alert")).toHaveTextContent(
+		"The limit is 5 active personas.",
+	);
+	expect(await screen.findByText("5 of 5 active")).toBeVisible();
+	expect(
+		screen.getByRole("button", { name: "Reactivate Training" }),
+	).toBeDisabled();
+	expect(screen.queryByRole("link", { name: "Chat: Training" })).toBeNull();
 });

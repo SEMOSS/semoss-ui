@@ -28,6 +28,7 @@ import {
 	type TwinProfile,
 	type TwinProfileCheckpoint,
 } from "./api/digital-twin";
+import { ARCHETYPE_NONE, archetypeLabel } from "./api/twin-archetype";
 import type { TwinPersona } from "./persona/api/persona";
 import { TwinProfileFields } from "./twin-profile-fields";
 import { TwinProfilePersona } from "./twin-profile-persona";
@@ -36,9 +37,9 @@ import { twinProfileSchema } from "./twin-profile-schema";
 const PROFILE_GROUPS = [
 	{
 		id: "identity",
-		title: "Name and portrait",
+		title: "Name, portrait and archetype",
 		icon: Image,
-		fields: ["name", "image"],
+		fields: ["name", "image", "archetype"],
 	},
 	{
 		id: "conversation",
@@ -127,6 +128,7 @@ export function TwinProfileForm({
 		profile: twin.profile,
 		about: isNoteUnread ? undefined : twin.profile.about,
 		usePersona: hasPersona ? twin.profile.usePersona : undefined,
+		archetype: twin.profile.archetype,
 	});
 	const published = useRef({
 		about: checkpoint.current.about,
@@ -182,17 +184,29 @@ export function TwinProfileForm({
 		invalid: "Check fields",
 		error: "Not saved",
 	}[autosave.status];
-	const [name, instructions, greeting, about, selectedSkills, toolboxes] =
-		form.watch([
-			"name",
-			"instructions",
-			"greeting",
-			"about",
-			"skills",
-			"toolboxes",
-		]);
+	const [
+		name,
+		archetype,
+		instructions,
+		greeting,
+		about,
+		selectedSkills,
+		toolboxes,
+	] = form.watch([
+		"name",
+		"archetype",
+		"instructions",
+		"greeting",
+		"about",
+		"skills",
+		"toolboxes",
+	]);
 	const summaries = {
-		identity: name.trim() || "A name is required",
+		identity: name.trim()
+			? archetype === ARCHETYPE_NONE
+				? name.trim()
+				: `${name.trim()} \u00b7 ${archetypeLabel(archetype)}`
+			: "A name is required",
 		conversation:
 			instructions.trim() ||
 			greeting.trim() ||
@@ -210,12 +224,12 @@ export function TwinProfileForm({
 			noValidate
 			className="@container/profile flex min-w-0 flex-col gap-4"
 		>
-			<div className="grid min-w-0 @3xl/profile:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start gap-5">
+			<div className="grid min-w-0 items-start gap-5 @3xl/profile:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
 				<section aria-labelledby={`${id}-settings`} className="min-w-0">
 					<div className="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-2">
 						<H2
 							id={`${id}-settings`}
-							className="font-semibold text-lg"
+							className="text-lg font-semibold"
 						>
 							Profile details
 						</H2>
@@ -247,7 +261,7 @@ export function TwinProfileForm({
 						type="multiple"
 						value={expanded}
 						onValueChange={setExpanded}
-						className="rounded-xl border bg-card @lg/profile:px-5 px-4 text-card-foreground"
+						className="bg-card text-card-foreground rounded-xl border px-4 @lg/profile:px-5"
 					>
 						{PROFILE_GROUPS.map(
 							({ id: group, title, icon: Icon, fields }) => (
@@ -258,18 +272,18 @@ export function TwinProfileForm({
 										className="min-w-0 items-center justify-start gap-3 py-3.5 hover:no-underline"
 									>
 										<span
-											className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
+											className="bg-muted text-muted-foreground grid size-9 shrink-0 place-items-center rounded-lg"
 											aria-hidden="true"
 										>
 											<Icon className="size-4" />
 										</span>
 										<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-											<span className="font-semibold text-sm">
+											<span className="text-sm font-semibold">
 												{title}
 											</span>
 											<span
 												id={`${id}-${group}-summary`}
-												className="block truncate font-normal text-muted-foreground text-sm"
+												className="text-muted-foreground block truncate text-sm font-normal"
 											>
 												{profileExcerpt(
 													fields

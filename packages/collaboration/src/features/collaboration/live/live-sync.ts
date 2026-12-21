@@ -734,7 +734,6 @@ const SETTINGS_FIELDS = [
 	"draftSignatureOn",
 	"syncEveryMinutes",
 	"newTopicsEveryHours",
-	"closeAcrossThreads",
 	"twinCheckEveryHours",
 ] as const;
 
