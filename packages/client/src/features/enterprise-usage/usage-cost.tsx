@@ -1,0 +1,97 @@
+import { ExternalLink } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Alert, AlertDescription, AlertTitle, Skeleton } from "@semoss/ui/next";
+import { costViewUrl, loadCostPlugin } from "./cost-plugin";
+
+type PluginState =
+	| { status: "loading" }
+	| { status: "off" }
+	| { status: "error"; message: string }
+	| { status: "ready"; origin: string };
+
+/**
+ * Cost by application and user, shown by the SEMOSS cost plugin inside a frame. The plugin
+ * signs the person in and applies SEMOSS permissions itself; an administrator sees every
+ * application and user. The page is only mounted inside the administrator-only usage route.
+ */
+export function UsageCost() {
+	const [state, setState] = useState<PluginState>({ status: "loading" });
+
+	useEffect(() => {
+		const controller = new AbortController();
+		loadCostPlugin(controller.signal)
+			.then((origin) => {
+				if (controller.signal.aborted) return;
+				setState(
+					origin ? { status: "ready", origin } : { status: "off" },
+				);
+			})
+			.catch((error: unknown) => {
+				if (controller.signal.aborted) return;
+				setState({
+					status: "error",
+					message:
+						error instanceof Error
+							? error.message
+							: "Unable to read the cost plugin configuration.",
+				});
+			});
+		return () => controller.abort();
+	}, []);
+
+	if (state.status === "loading") {
+		return (
+			<div className="space-y-2">
+				<output>Loading Cost...</output>
+				<Skeleton className="h-28 w-full" />
+			</div>
+		);
+	}
+	if (state.status === "off") {
+		return (
+			<Alert>
+				<AlertTitle>Cost Is Not Turned On</AlertTitle>
+				<AlertDescription>
+					Cost by application and user comes from the SEMOSS cost
+					plugin. To turn it on, start the plugin and set{" "}
+					<code>cost-plugin.json</code> beside this client to{" "}
+					<code>{'{"enabled": true, "url": "https://…"}'}</code>.
+				</AlertDescription>
+			</Alert>
+		);
+	}
+	if (state.status === "error") {
+		return (
+			<Alert variant="destructive">
+				<AlertTitle>Cost Configuration Problem</AlertTitle>
+				<AlertDescription>{state.message}</AlertDescription>
+			</Alert>
+		);
+	}
+	const src = costViewUrl(state.origin);
+	return (
+		<div className="space-y-2">
+			<iframe
+				title="Cost by application and user"
+				src={src}
+				className="bg-background h-[calc(100vh-16rem)] min-h-[32rem] w-full rounded-md border"
+				referrerPolicy="no-referrer"
+				sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+			/>
+			<p className="text-muted-foreground text-xs">
+				Signed in separately from this page, with your SEMOSS account.
+				If the view stays blank,{" "}
+				<a
+					href={src}
+					target="_blank"
+					rel="noopener noreferrer"
+					className="inline-flex items-center gap-1 underline"
+				>
+					open it in its own tab
+					<ExternalLink className="size-3" aria-hidden="true" />
+				</a>{" "}
+				and check that the plugin allows this page to frame it.
+			</p>
+		</div>
+	);
+}
