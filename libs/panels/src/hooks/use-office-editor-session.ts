@@ -14,7 +14,7 @@ interface OfficeEditorElement extends HTMLElement {
 	fileName: string;
 	readonly dirty: boolean;
 	load(bytes: Uint8Array | ArrayBuffer, fileName?: string): Promise<void>;
-	saveBytes(): Promise<Uint8Array>;
+	saveBytes(format?: "xlsx" | "csv"): Promise<Uint8Array>;
 	markClean(): void;
 	/** Excel validates its active cell before serializing. */
 	commitEdit?: () => boolean;
@@ -32,6 +32,8 @@ interface OfficeEditorSessionOptions {
 	changeEvent: "document-change" | "workbook-change";
 	onSave: (content: string) => Promise<boolean>;
 	saveErrorMessage: string;
+	/** Serialization format for saves; defaults to the element's native format. */
+	saveFormat?: "xlsx" | "csv";
 }
 
 interface LoadedOfficeSession {
@@ -65,6 +67,7 @@ export const useOfficeEditorSession = ({
 	changeEvent,
 	onSave,
 	saveErrorMessage,
+	saveFormat,
 }: OfficeEditorSessionOptions): OfficeEditorSession => {
 	const [error, setError] = useState<Error | null>(null);
 	const [isDirty, setIsDirty] = useState(false);
@@ -182,7 +185,7 @@ export const useOfficeEditorSession = ({
 		try {
 			if (session.element.commitEdit?.() === false) return;
 			const revision = session.revision;
-			const bytes = await session.element.saveBytes();
+			const bytes = await session.element.saveBytes(saveFormat);
 			if (sessionRef.current !== session || !canWriteRef.current) return;
 			if (
 				(await onSave(encodeBytesToBase64(bytes))) &&
@@ -201,7 +204,7 @@ export const useOfficeEditorSession = ({
 			savingRef.current = false;
 			setIsSaving(false);
 		}
-	}, [onSave, readOnly, readStatus, saveErrorMessage]);
+	}, [onSave, readOnly, readStatus, saveErrorMessage, saveFormat]);
 
 	return { error, isDirty, isLoading, isSaving, save };
 };
