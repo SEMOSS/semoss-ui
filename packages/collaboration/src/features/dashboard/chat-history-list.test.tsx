@@ -82,11 +82,11 @@ it("keeps five recent chats and the older active chat reachable, with the archiv
 	expect(
 		screen.getByRole("button", { name: "Conversation 7" }),
 	).toHaveAttribute("aria-current", "page");
-	await user.click(screen.getByRole("button", { name: "All chats" }));
+	await user.click(screen.getByRole("button", { name: "Show all chats" }));
 	expect(
 		screen.getByRole("button", { name: "Conversation 5" }),
 	).toBeVisible();
-	await user.click(screen.getByRole("button", { name: "Show recent chats" }));
+	await user.click(screen.getByRole("button", { name: "Show fewer" }));
 	expect(
 		screen.queryByRole("button", { name: "Conversation 5" }),
 	).not.toBeInTheDocument();
@@ -149,7 +149,7 @@ it("pauses automatic pagination while Sessions is collapsed and resumes on reope
 	render(<RouterProvider router={router} />);
 	unfoldChats();
 	expect(observe).not.toHaveBeenCalled();
-	await user.click(screen.getByRole("button", { name: "All chats" }));
+	await user.click(screen.getByRole("button", { name: "Show all chats" }));
 	expect(observe).toHaveBeenCalledOnce();
 	await user.click(screen.getByRole("button", { name: "Chats" }));
 	expect(disconnect).toHaveBeenCalledOnce();
