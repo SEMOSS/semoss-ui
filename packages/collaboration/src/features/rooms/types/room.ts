@@ -67,6 +67,8 @@ export interface RoomViewProps {
 	roomSession?: RoomSession;
 	roomSnapshot?: RoomSessionSnapshot;
 	agent: AgentConfiguration;
+	/** The additional skills inherited from the personal twin are never part of a room save. */
+	twinSkillCount?: number;
 	insightId: string;
 	sessions: Session[];
 	agentId: string;

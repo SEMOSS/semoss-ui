@@ -8,7 +8,8 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { I18nBuilder, playgroundResources } from "@semoss/i18n";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
 import { CollaborationSessionProvider } from "@/features/collaboration/state/collaboration-session.context";
 import { TwinProfileForm } from "./twin-profile-form";
@@ -16,6 +17,7 @@ import { TwinProfileForm } from "./twin-profile-form";
 // one actions object, as the provider gives
 const insight = vi.hoisted(() => ({ actions: { run: vi.fn() } }));
 const upload = vi.hoisted(() => vi.fn());
+const IDENTITY_TITLE = "Name, portrait and archetype";
 
 vi.mock("@semoss/sdk/react", () => ({ useInsight: () => insight }));
 vi.mock("@semoss/sdk", async (importOriginal) => ({
@@ -29,6 +31,13 @@ const ran = (): string[] =>
 	insight.actions.run.mock.calls.map(([statement]) =>
 		String(statement).slice(0, String(statement).indexOf("(")),
 	);
+
+beforeAll(async () => {
+	await new I18nBuilder(
+		{ ...playgroundResources, ns: ["twinStudio"] },
+		{ lockToEnglish: true },
+	).ready;
+});
 
 beforeEach(() => {
 	vi.useFakeTimers({
@@ -168,7 +177,7 @@ it("reads a short preview for a folded note and retains all of its original text
 
 it("summarizes the draft and keeps the fields folded until their section is opened", async () => {
 	const { user, edit } = renderForm();
-	const identity = screen.getByRole("button", { name: "Name and portrait" });
+	const identity = screen.getByRole("button", { name: IDENTITY_TITLE });
 	expect(identity).toHaveAttribute("aria-expanded", "false");
 	expect(identity).toHaveAccessibleDescription("Robin Twin");
 	expect(screen.queryByRole("textbox")).toBeNull();
@@ -176,10 +185,10 @@ it("summarizes the draft and keeps the fields folded until their section is open
 		screen.getByRole("button", { name: "Skills and toolboxes" }),
 	).toHaveAccessibleDescription("2 skills · 1 toolbox");
 
-	await edit("Name and portrait");
+	await edit(IDENTITY_TITLE);
 	await user.clear(nameField());
 	await user.type(nameField(), "Renewals Twin");
-	await edit("Name and portrait");
+	await edit(IDENTITY_TITLE);
 	expect(identity).toHaveAccessibleDescription("Renewals Twin");
 	expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
 	expect(insight.actions.run).not.toHaveBeenCalled();
@@ -352,7 +361,7 @@ it("reads full skill content on demand, retries failures, and returns focus to V
 
 it("opens on what is saved, with a skill the owner lost named as such, and saves without creating", async () => {
 	const { onSaved, user, edit } = renderForm();
-	await edit("Name and portrait");
+	await edit(IDENTITY_TITLE);
 	await edit("Instructions and greeting");
 	await edit("Skills and toolboxes");
 	expect(nameField()).toHaveValue("Robin Twin");
@@ -387,7 +396,7 @@ it.each([
 	],
 ])("refuses the name %j before anything is sent", async (name, problem) => {
 	const { onSaved, user, edit } = renderForm();
-	await edit("Name and portrait");
+	await edit(IDENTITY_TITLE);
 	await user.clear(nameField());
 	if (name) await user.type(nameField(), name);
 	await edit("Instructions and greeting");
@@ -407,7 +416,7 @@ it.each([
 
 it("uploads a newly chosen image once and clears the file picker", async () => {
 	const { onSaved, user, edit } = renderForm();
-	await edit("Name and portrait");
+	await edit(IDENTITY_TITLE);
 	const image = new File(["x"], "robin.png", { type: "image/png" });
 	const input = screen.getByLabelText<HTMLInputElement>("Image");
 	await user.upload(input, image);
@@ -424,7 +433,7 @@ it("uploads a newly chosen image once and clears the file picker", async () => {
 
 it("keeps a replacement portrait selected while the previous file is uploading", async () => {
 	const { user, edit } = renderForm();
-	await edit("Name and portrait");
+	await edit(IDENTITY_TITLE);
 	const input = screen.getByLabelText<HTMLInputElement>("Image");
 	const options = { type: "image/png", lastModified: 1234 };
 	const first = new File(["1"], "robin.png", options);
@@ -447,7 +456,7 @@ it("keeps a replacement portrait selected while the previous file is uploading",
 
 it("refuses an image the server would not take, and saves nothing", async () => {
 	const { edit } = renderForm();
-	await edit("Name and portrait");
+	await edit(IDENTITY_TITLE);
 	// a file dragged onto the field gets past the picker's own filter
 	const user = userEvent.setup({
 		applyAccept: false,
@@ -484,7 +493,7 @@ it("shows a save that failed, with what was entered still there, and saves on th
 
 it("offers no generated options where the server cannot make them", async () => {
 	const { edit } = renderForm();
-	await edit("Name and portrait");
+	await edit(IDENTITY_TITLE);
 	expect(
 		screen.queryByRole("button", { name: "Generate options" }),
 	).toBeNull();
@@ -497,7 +506,7 @@ it("uploads a generated option the owner picked, as it does a chosen file", asyn
 	// three bytes, as base64
 	answers.WorkGenerateTwinAvatar = { image: "AQID" };
 	const { onSaved, user, edit } = renderForm(true);
-	await edit("Name and portrait");
+	await edit(IDENTITY_TITLE);
 	await user.click(screen.getByRole("button", { name: "Generate options" }));
 	await user.click(await screen.findByRole("radio", { name: "Option 2" }));
 	expect(screen.getByRole("radio", { name: "Option 2" })).toBeChecked();
@@ -516,7 +525,7 @@ it("uploads a generated option the owner picked, as it does a chosen file", asyn
 it("holds one image at a time: a picked option takes a chosen file's place, and a chosen file a picked option's", async () => {
 	answers.WorkGenerateTwinAvatar = { image: "AQID" };
 	const { user, edit } = renderForm(true);
-	await edit("Name and portrait");
+	await edit(IDENTITY_TITLE);
 	const input = screen.getByLabelText<HTMLInputElement>("Image");
 	await user.upload(
 		input,
@@ -599,7 +608,7 @@ it("retains the note when its write fails and retries on request", async () => {
 it("retries a failed portrait without rewriting the note that was already saved", async () => {
 	const { edit, user } = renderForm();
 	await edit("About you");
-	await edit("Name and portrait");
+	await edit(IDENTITY_TITLE);
 	upload.mockRejectedValueOnce(new Error("Storage unavailable"));
 	const portrait = new File(["x"], "robin.png", { type: "image/png" });
 	await user.type(

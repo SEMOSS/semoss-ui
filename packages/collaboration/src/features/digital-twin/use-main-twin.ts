@@ -46,7 +46,11 @@ interface ChatAgentInput {
 	/** The agent the chat is set to; blank runs the seeded agent. */
 	agentId: string;
 	/** That agent once it has loaded. A new draft's is the seeded agent, under its own name. */
-	agent?: { name: string; mcp?: AgentConfiguration["mcp"] } | null;
+	agent?: {
+		name: string;
+		mcp?: AgentConfiguration["mcp"];
+		skills?: AgentConfiguration["skills"];
+	} | null;
 	/** The room's saved options, which mark a delegation room. */
 	options?: Record<string, unknown> | null;
 	/** The page is one agent's own, such as a twin's chat page, where the address names the agent. */
@@ -57,6 +61,8 @@ interface ChatAgent {
 	name: string;
 	/** Server-provided tools shown as locked in settings and excluded from room saves. */
 	inheritedMcp: AgentConfiguration["mcp"];
+	/** Personal skills beyond the agent's own, displayed without loading the catalog into every chat. */
+	twinSkillCount?: number;
 	/** The person's own twin's picture; none for any other agent, which keeps its own. */
 	avatar: string | undefined;
 	/** Whose chat it is: the person's own twin, a delegated task's agent, or any other agent. */
@@ -83,8 +89,8 @@ export function useChatAgent({
 		delegation != null &&
 		(typeof delegation !== "string" || delegation.trim() !== "");
 	const isMainTwin = isSeeded && !isOwnPage && !isDelegation;
-	const { webSearchEnabled, digitalTwinMcpApps } =
-		useOptionalCollaborationSession()?.state.settings ?? {};
+	const state = useOptionalCollaborationSession()?.state;
+	const { webSearchEnabled, digitalTwinMcpApps } = state?.settings ?? {};
 	const isUnattended =
 		options?.collaboration_routine === true &&
 		options.collaboration_routine_handed_over !== true;
@@ -102,13 +108,19 @@ export function useChatAgent({
 		}
 		return [...inherited.values()];
 	}, [agent?.mcp, inheritsTwinTools, webSearchEnabled, digitalTwinMcpApps]);
-	if (isMainTwin)
+	if (isMainTwin) {
+		const skills = new Set(
+			inheritsTwinTools ? state?.mainTwin?.skills : [],
+		);
+		for (const skill of agent?.skills ?? []) skills.delete(skill.id);
 		return {
 			name: twin.name,
 			avatar: twin.avatar,
 			kind: "mainTwin",
 			inheritedMcp,
+			twinSkillCount: skills.size,
 		};
+	}
 	// The seeded agent's own name is never shown. An agent's own page starts its draft on that agent, until
 	// the one its address names is applied; a delegated task's room can be saved with it.
 	const seededName = isOwnPage ? "Digital Twin" : "Agent";

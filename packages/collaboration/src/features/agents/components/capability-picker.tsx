@@ -35,6 +35,8 @@ interface CapabilityPickerBaseProps {
 	/** Skills use the existing catalog query, with display names already resolved. */
 	skills?: {
 		options: { name: string; value: string; detail: string }[];
+		/** When full, selected skills can still be unchecked. */
+		limit?: number;
 		isLoading: boolean;
 		error: Error | null;
 		refresh?: () => void;
@@ -129,6 +131,7 @@ export function CapabilityPicker({
 		...values.map((value) => value.id),
 		...lockedValues.map((value) => value.id),
 	]).size;
+	const limit = kind === "SKILL" ? skills?.limit : undefined;
 	const PickerContainer = presentation === "dialog" ? DialogContent : "div";
 
 	return (
@@ -217,6 +220,10 @@ export function CapabilityPicker({
 					const isSelected =
 						isLocked ||
 						values.some((value) => value.id === option.id);
+					const atLimit =
+						!isSelected &&
+						limit !== undefined &&
+						selectedCount >= limit;
 					return (
 						<label
 							key={option.id}
@@ -224,14 +231,15 @@ export function CapabilityPicker({
 							className={cn(
 								"hover:bg-muted/60 has-focus-visible:ring-ring flex min-h-16 cursor-pointer items-center gap-3 rounded-md px-3 py-3 has-focus-visible:ring-2",
 								isSelected && "bg-primary/5",
-								(isLocked || disabled) && "cursor-default",
-								disabled && "opacity-50",
+								(isLocked || disabled || atLimit) &&
+									"cursor-default",
+								(disabled || atLimit) && "opacity-50",
 							)}
 						>
 							<Checkbox
 								id={`${pickerId}-${option.id}`}
 								checked={isSelected}
-								disabled={disabled || isLocked}
+								disabled={disabled || isLocked || atLimit}
 								aria-label={[
 									option.name,
 									kind === "SKILL" ? option.description : "",
@@ -303,7 +311,8 @@ export function CapabilityPicker({
 				)}
 			>
 				<output className="text-muted-foreground text-sm">
-					{selectedCount} selected
+					{selectedCount}
+					{limit !== undefined && ` / ${limit}`} selected
 				</output>
 				{presentation === "dialog" ? (
 					<DialogClose asChild>

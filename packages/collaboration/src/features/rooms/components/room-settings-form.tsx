@@ -1,5 +1,6 @@
 import { ArrowLeft, BookOpen, Wrench } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useTranslation } from "@semoss/i18n";
 import { EngineSelect, type MCPConfig, splitMcpByType } from "@semoss/shared";
 import {
 	Alert,
@@ -59,6 +60,7 @@ const roomSettingsSchema = z.object({
 type RoomSettingsFormValues = z.infer<typeof roomSettingsSchema>;
 type RoomSettingsView = "settings" | "knowledge" | "toolboxes";
 
+/** Room-only settings plus the inherited resources displayed for reference. */
 export interface RoomSettingsFormProps {
 	/** Room-local values; inherited agent resources remain read-only. */
 	agentName: string;
@@ -69,6 +71,8 @@ export interface RoomSettingsFormProps {
 	isModelLocked?: boolean;
 	settings: RoomSettings;
 	inheritedMcp: MCPConfig[];
+	/** Skills contributed by the Digital Twin in addition to the agent's own. */
+	twinSkillCount?: number;
 	/** Modal hosts supply the dialog semantics; dock hosts keep the form embedded. */
 	presentation?: "dialog" | "panel";
 	onCancel: () => void;
@@ -120,11 +124,16 @@ export function RoomSettingsForm({
 	isModelLocked = false,
 	settings,
 	inheritedMcp,
+	twinSkillCount = 0,
 	onCancel,
 	onSaved,
 	onSubmittingChange,
 	onSave,
 }: RoomSettingsFormProps) {
+	const { t } = useTranslation("twinStudio");
+	const skills = agent?.skills.map((skill) => skill.name) ?? [];
+	if (twinSkillCount > 0)
+		skills.push(t("skills.chatCount", { count: twinSkillCount }));
 	const promptId = useId();
 	const temperatureId = useId();
 	const promptErrorId = useId();
@@ -297,35 +306,32 @@ export function RoomSettingsForm({
 								aria-label="Agent configuration"
 							>
 								<div className="flex flex-wrap items-center justify-between gap-2">
-									<span className="font-medium text-sm">
+									<span className="text-sm font-medium">
 										Agent: {agentName}
 									</span>
 								</div>
+								{(agent || skills.length > 0) && (
+									<Muted className="block text-xs">
+										{t("skills.title")}:{" "}
+										{skills.join(", ") || "None configured"}
+									</Muted>
+								)}
 								{agent && (
-									<>
-										<Muted className="block text-xs">
-											Skills:{" "}
-											{agent.skills
-												.map((skill) => skill.name)
-												.join(", ") ||
-												"None configured"}
-										</Muted>
-										<Muted className="block text-xs">
-											Agent limits:{" "}
-											{agent.config_json?.budgets
-												?.max_turns ?? 40}{" "}
-											turns;{" "}
-											{agent.config_json?.budgets
-												?.max_reflections ??
-												"backend default"}{" "}
-											reflections
-											{agent.config_json?.budgets
-												?.max_seconds !== undefined
-												? `; ${agent.config_json.budgets.max_seconds} seconds`
-												: ""}
-											.
-										</Muted>
-									</>
+									<Muted className="block text-xs">
+										Agent limits:{" "}
+										{agent.config_json?.budgets
+											?.max_turns ?? 40}{" "}
+										turns;{" "}
+										{agent.config_json?.budgets
+											?.max_reflections ??
+											"backend default"}{" "}
+										reflections
+										{agent.config_json?.budgets
+											?.max_seconds !== undefined
+											? `; ${agent.config_json.budgets.max_seconds} seconds`
+											: ""}
+										.
+									</Muted>
 								)}
 							</section>
 							{isReadOnly && (
@@ -340,7 +346,7 @@ export function RoomSettingsForm({
 								name="modelId"
 								render={({ field }) => (
 									<fieldset className="space-y-2">
-										<legend className="font-medium text-sm">
+										<legend className="text-sm font-medium">
 											Model
 										</legend>
 										<EngineSelect

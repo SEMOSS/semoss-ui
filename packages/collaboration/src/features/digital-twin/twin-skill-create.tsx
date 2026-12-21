@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
 import {
 	Alert,
@@ -34,6 +35,7 @@ interface TwinSkillCreateProps {
 
 /** Create a skill without leaving or submitting the surrounding twin form. */
 export function TwinSkillCreate({ disabled, onCreated }: TwinSkillCreateProps) {
+	const { t } = useTranslation("twinStudio");
 	const { actions } = useInsight();
 	const [isOpen, setIsOpen] = useState(false);
 	const form = useForm<TwinSkillValues>({
@@ -92,8 +94,7 @@ export function TwinSkillCreate({ disabled, onCreated }: TwinSkillCreateProps) {
 				<DialogHeader>
 					<DialogTitle>Create skill</DialogTitle>
 					<DialogDescription>
-						Add reusable instructions to your skill catalog and
-						select the new skill for this persona.
+						{t("skills.createHint")}
 					</DialogDescription>
 				</DialogHeader>
 				<Form
@@ -112,7 +113,7 @@ export function TwinSkillCreate({ disabled, onCreated }: TwinSkillCreateProps) {
 					<FormTextarea
 						name="description"
 						label="Description (required)"
-						description="When this persona should use this skill."
+						description={t("skills.when")}
 						required
 						rows={2}
 						disabled={isSubmitting}
@@ -120,7 +121,7 @@ export function TwinSkillCreate({ disabled, onCreated }: TwinSkillCreateProps) {
 					<FormTextarea
 						name="content"
 						label="Skill instructions (required)"
-						description="Write the instructions this persona should follow. Markdown is supported."
+						description={t("skills.instructions")}
 						required
 						rows={10}
 						disabled={isSubmitting}

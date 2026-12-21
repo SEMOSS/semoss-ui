@@ -98,6 +98,7 @@ describe("useChatAgent", () => {
 		avatar: expect.stringMatching(/\/msgraph\/photo/),
 		kind: "mainTwin",
 		inheritedMcp: [],
+		twinSkillCount: 0,
 	};
 	const chat = (
 		input: Parameters<typeof useChatAgent>[0],
@@ -105,6 +106,38 @@ describe("useChatAgent", () => {
 	) =>
 		renderHook(() => useChatAgent(input), withSession(state)).result
 			.current;
+
+	it("counts only the extra skills the personal twin contributes to a chat", () => {
+		const state = {
+			...ROBIN,
+			mainTwin: {
+				name: "Robin",
+				avatar: "",
+				agentId: SEEDED,
+				skills: ["shared", "personal", "personal"],
+			},
+		};
+		const agent = {
+			name: "Collaboration Agent",
+			skills: [{ id: "shared", name: "Briefs" }],
+		};
+		const input = { agentId: SEEDED, agent };
+		expect(chat({ agentId: "" }, state).twinSkillCount).toBe(2);
+		expect(chat(input, state).twinSkillCount).toBe(1);
+		expect(
+			chat(
+				{
+					...input,
+					options: {
+						collaboration_routine: true,
+						collaboration_routine_handed_over: true,
+					},
+				},
+				state,
+			).twinSkillCount,
+		).toBe(1);
+		expect(agent.skills).toEqual([{ id: "shared", name: "Briefs" }]);
+	});
 
 	it("inherits each app once in personal chats independently of web search", () => {
 		const app = { id: "jira", name: "Jira", type: "PROJECT" } as const;
@@ -132,10 +165,16 @@ describe("useChatAgent", () => {
 		).toEqual([app]);
 	});
 
-	it("keeps personal chat tools off other agents, delegated tasks and unattended runs", () => {
+	it("keeps personal tools and skills off other agents, delegated tasks and unattended runs", () => {
 		const app = { id: "jira", name: "Jira", type: "PROJECT" } as const;
 		const enabled = {
 			...ROBIN,
+			mainTwin: {
+				name: "Robin",
+				avatar: "",
+				agentId: SEEDED,
+				skills: ["personal"],
+			},
 			settings: {
 				...ROBIN.settings,
 				webSearchEnabled: true,
@@ -173,9 +212,9 @@ describe("useChatAgent", () => {
 			{ options: { collaboration_routine: true } },
 			{ options: { subagent_parent_room_id: "parent" } },
 		]) {
-			expect(
-				chat({ ...input, ...overrides }, enabled).inheritedMcp,
-			).toEqual([existing]);
+			const other = chat({ ...input, ...overrides }, enabled);
+			expect(other.inheritedMcp).toEqual([existing]);
+			expect(other.twinSkillCount ?? 0).toBe(0);
 		}
 	});
 

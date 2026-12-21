@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { useContext, useSyncExternalStore } from "react";
 import { createMemoryRouter, useParams } from "react-router";
 import { RouterProvider } from "react-router/dom";
+import { I18nBuilder, playgroundResources } from "@semoss/i18n";
 import { TooltipProvider } from "@semoss/ui/next";
 import {
 	WorkUpdatesContext,
@@ -351,7 +352,11 @@ async function settleFocus(): Promise<void> {
 			),
 	);
 }
-beforeAll(() => {
+beforeAll(async () => {
+	await new I18nBuilder(
+		{ ...playgroundResources, ns: ["twinStudio"] },
+		{ lockToEnglish: true },
+	).ready;
 	vi.stubGlobal("matchMedia", (query: string) => ({
 		matches: false,
 		media: query,
@@ -1151,6 +1156,15 @@ const ROBIN: MainTwin = {
 	avatar: "data:image/png;base64,AAAA",
 	agentId: "collaboration-agent",
 };
+const SEEDED_AGENT = {
+	workspace_id: ROBIN.agentId,
+	name: "Collaboration Agent",
+	description: "",
+	system_prompt: "",
+	mcp: [],
+	skills: [{ id: "shared", name: "Briefs" }],
+	prompts: [],
+};
 
 it("names the person's own twin in Today's ask box, with its picture, and says who the chat is with in its options", async () => {
 	setup(undefined, "", "/today", null, ROBIN);
@@ -1191,17 +1205,9 @@ it("shows the seeded agent as the person's own twin, whatever that agent is call
 		sessions[0].update({
 			settings: {
 				...sessions[0].getSnapshot().settings,
-				agentId: "collaboration-agent",
+				agentId: ROBIN.agentId,
 			},
-			agent: {
-				workspace_id: "collaboration-agent",
-				name: "Collaboration Agent",
-				description: "",
-				system_prompt: "",
-				mcp: [],
-				skills: [],
-				prompts: [],
-			},
+			agent: SEEDED_AGENT,
 		}),
 	);
 	expect(
@@ -1223,7 +1229,7 @@ it("puts the focus in the ask box only when the page was opened to ask", async (
 	await waitFor(() => expect(screen.getByRole("textbox")).toHaveFocus());
 });
 
-it("locks the personal twin's app and web search defaults and saves only room tools", async () => {
+it("shows personal twin skills and tool defaults while saving only room settings", async () => {
 	const user = userEvent.setup();
 	const app = { id: "jira", name: "Jira", type: "PROJECT" } as const;
 	const local = {
@@ -1231,14 +1237,22 @@ it("locks the personal twin's app and web search defaults and saves only room to
 		name: "Room app",
 		type: "PROJECT",
 	} as const;
-	setup(undefined, "", "/today", null, ROBIN, {
-		webSearchEnabled: true,
-		digitalTwinMcpApps: [app],
-	});
+	setup(
+		undefined,
+		"",
+		"/today",
+		null,
+		{ ...ROBIN, skills: ["personal"] },
+		{
+			webSearchEnabled: true,
+			digitalTwinMcpApps: [app],
+		},
+	);
 	act(() =>
 		sessions[0].update({
 			settings: {
 				...sessions[0].getSnapshot().settings,
+				instructions: "Room override",
 				mcp: [app, local],
 			},
 		}),
@@ -1248,6 +1262,11 @@ it("locks the personal twin's app and web search defaults and saves only room to
 	);
 	await user.click(screen.getByRole("menuitem", { name: "Settings" }));
 	expect(await screen.findByText("Web Search MCP")).toBeVisible();
+	expect(screen.getByText("Skills: 1 from your Digital Twin")).toBeVisible();
+	act(() => sessions[0].update({ agent: SEEDED_AGENT }));
+	expect(
+		screen.getByText("Skills: Briefs, 1 from your Digital Twin"),
+	).toBeVisible();
 	expect(screen.getByText("Jira")).toBeVisible();
 	expect(screen.getAllByText("From agent")).toHaveLength(2);
 	expect(
@@ -1260,7 +1279,13 @@ it("locks the personal twin's app and web search defaults and saves only room to
 	await waitFor(() =>
 		expect(sessions[0].saveSettings).toHaveBeenCalledWith(
 			expect.any(String),
-			expect.objectContaining({ mcp: [local] }),
+			{
+				agentId: "",
+				modelId: "model",
+				temperature: null,
+				instructions: "Room override",
+				mcp: [local],
+			},
 		),
 	);
 });

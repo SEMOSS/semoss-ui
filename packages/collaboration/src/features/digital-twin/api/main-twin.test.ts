@@ -61,6 +61,25 @@ it("sends only what was changed, as one call kept out of the insight's list of c
 	);
 });
 
+it("replaces or clears the private skill list without sending identity changes and requires confirmation", async () => {
+	answer = { name: "Rob", skills: ["client", "brief"], hasStudio: true };
+	await expect(
+		saveMainTwin(actions, { skills: ["client", "brief"] }),
+	).resolves.toEqual(answer);
+	expect(run).toHaveBeenLastCalledWith(
+		'META | WorkSaveMainTwin(skills=["client","brief"]);',
+	);
+	answer = { name: "Rob", skills: [] };
+	await expect(saveMainTwin(actions, { skills: [] })).resolves.toEqual(
+		answer,
+	);
+	expect(run).toHaveBeenLastCalledWith("META | WorkSaveMainTwin(skills=[]);");
+	answer = { name: "Rob" };
+	await expect(saveMainTwin(actions, { skills: ["client"] })).rejects.toThrow(
+		/unexpected shape/,
+	);
+});
+
 it("draws a picture no larger than the server keeps it, and sends it bare", async () => {
 	await saveMainTwin(actions, { image: file });
 	expect(createImageBitmap).toHaveBeenCalledExactlyOnceWith(file);

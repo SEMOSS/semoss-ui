@@ -1,4 +1,19 @@
 {
+	"skills": {
+		"title": "Vaardigheden",
+		"description": "Kies maximaal {{limit}} vaardigheden voor privégesprekken met je digitale tweeling. Wijzigingen gelden vanaf je volgende bericht.",
+		"personaDescription": "Kies de instructies die deze persona volgt in gesprekken met mensen met wie je de persona deelt.",
+		"empty": "Geen vaardigheden toegevoegd.",
+		"unavailable": "Een vaardigheid die je niet meer kunt gebruiken",
+		"loading": "Vaardigheden laden…",
+		"saved": "De vaardigheden van je digitale tweeling zijn opgeslagen.",
+		"saveError": "Je vaardigheden konden niet worden opgeslagen. Probeer het opnieuw.",
+		"chatCount": "{{count}} van je digitale tweeling",
+		"createHint": "Sla herbruikbare instructies op in je catalogus en selecteer de nieuwe vaardigheid hier.",
+		"when": "Beschrijf wanneer deze vaardigheid van pas komt.",
+		"instructions": "Schrijf de instructies die moeten worden gevolgd. Je kunt Markdown gebruiken.",
+		"viewHint": "De opgeslagen instructies voor deze vaardigheid."
+	},
 	"title": "Avatarstudio",
 	"intro": "Maak een privéavatar voor je digitale tweeling.",
 	"steps": "Voortgang van je avatar",

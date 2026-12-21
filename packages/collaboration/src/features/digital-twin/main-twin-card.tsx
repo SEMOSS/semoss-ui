@@ -1,4 +1,4 @@
-import { ArrowUpRight, Palette, Pencil } from "lucide-react";
+import { ArrowUpRight, Palette, Pencil, Sparkles } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "@semoss/i18n";
@@ -8,6 +8,7 @@ import { isBrainEnabled } from "@/features/collaboration/state/collaboration.typ
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { newRoomPath } from "@/lib/workspace-paths";
 import { MainTwinEdit } from "./main-twin-edit";
+import { MainTwinSkills } from "./main-twin-skills";
 import type { PersonaSections } from "./persona/api/persona";
 import { TwinStudio } from "./studio/twin-studio";
 import {
@@ -22,18 +23,21 @@ const HEADING = "Your Digital Twin";
 /**
  * The signed-in person's own Digital Twin at the top of its page, whose
  * heading it is: who it is, that it is private to them, and the ways into its
- * chat, its personal avatar studio and its name and picture. The page can
+ * chat, skills, avatar studio and name and picture. The page can
  * supply its saved voice for an optional expression suggestion.
  */
 export function MainTwinCard({ sections }: { sections?: PersonaSections }) {
 	const { t } = useTranslation("twinStudio");
-	const [editor, setEditor] = useState<"studio" | "profile" | null>(null);
+	const [editor, setEditor] = useState<
+		"studio" | "profile" | "skills" | null
+	>(null);
 	const titleId = useId();
 	const twin = useMainTwin();
 	const session = useOptionalCollaborationSession();
 	const brainEnabled = isBrainEnabled(session?.state.settings);
 	// a server that predates the twin has nowhere to save a name or a picture
 	const canEdit = session?.state.mainTwin !== undefined;
+	const skills = session?.state.mainTwin?.skills;
 	const canOpenStudio =
 		canEdit &&
 		session?.state.settings.twinStudio &&
@@ -41,6 +45,8 @@ export function MainTwinCard({ sections }: { sections?: PersonaSections }) {
 			session.state.mainTwin?.hasStudio);
 	const studioOpen = editor === "studio" && canOpenStudio;
 	const profileOpen = editor === "profile" && canEdit;
+	const skillsOpen = editor === "skills" && skills !== undefined;
+	const editing = studioOpen || profileOpen || skillsOpen;
 	// Restore focus after the editor unmounts unless the user has moved elsewhere during a save.
 	const opener = useRef<HTMLButtonElement>(null);
 	useLayoutEffect(() => {
@@ -95,11 +101,31 @@ export function MainTwinCard({ sections }: { sections?: PersonaSections }) {
 							Chat <ArrowUpRight aria-hidden="true" />
 						</Link>
 					</Button>
+					{skills && (
+						<Button
+							type="button"
+							variant="outline"
+							hidden={editing}
+							className="pointer-coarse:min-h-11"
+							onClick={(event) => {
+								opener.current = event.currentTarget;
+								setEditor("skills");
+							}}
+						>
+							<Sparkles aria-hidden="true" />
+							{t("skills.title")}{" "}
+							{skills.length > 0 && (
+								<span className="text-muted-foreground tabular-nums">
+									{skills.length}
+								</span>
+							)}
+						</Button>
+					)}
 					{canOpenStudio && (
 						<Button
 							type="button"
 							variant="outline"
-							hidden={studioOpen || profileOpen}
+							hidden={editing}
 							className="pointer-coarse:min-h-11"
 							onClick={(event) => {
 								opener.current = event.currentTarget;
@@ -114,7 +140,7 @@ export function MainTwinCard({ sections }: { sections?: PersonaSections }) {
 						<Button
 							type="button"
 							variant="outline"
-							hidden={studioOpen || profileOpen}
+							hidden={editing}
 							className="pointer-coarse:min-h-11"
 							onClick={(event) => {
 								opener.current = event.currentTarget;
@@ -131,6 +157,9 @@ export function MainTwinCard({ sections }: { sections?: PersonaSections }) {
 				<TwinStudio sections={sections} onClose={closeEditor} />
 			)}
 			{profileOpen && <MainTwinEdit onClose={closeEditor} />}
+			{skillsOpen && (
+				<MainTwinSkills skills={skills} onClose={closeEditor} />
+			)}
 		</section>
 	);
 }

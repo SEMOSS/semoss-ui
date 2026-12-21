@@ -1,4 +1,19 @@
 {
+	"skills": {
+		"title": "Skills",
+		"description": "Choose up to {{limit}} skills for private chats with your Digital Twin. Changes apply from your next message.",
+		"personaDescription": "Choose instructions for this persona to use when chatting with anyone you share it with.",
+		"empty": "No skills added.",
+		"unavailable": "A skill you can no longer use",
+		"loading": "Loading skills…",
+		"saved": "Digital Twin skills saved.",
+		"saveError": "We couldn’t save your skills. Try again.",
+		"chatCount": "{{count}} from your Digital Twin",
+		"createHint": "Save reusable instructions in your catalog and select the new skill here.",
+		"when": "Describe when to use this skill.",
+		"instructions": "Write the instructions to follow. You can use Markdown.",
+		"viewHint": "The saved instructions for this skill."
+	},
 	"title": "Avatar Studio",
 	"intro": "Create a private avatar for your Digital Twin.",
 	"steps": "Avatar progress",

@@ -10,13 +10,14 @@ import { RoomSessionView } from "./room-session-view";
 
 // the room below it shows the agent it was handed, as every surface of the room names it
 vi.mock("./room-view", () => ({
-	RoomView: ({ agent, roomInstructions }: RoomViewProps) => (
+	RoomView: ({ agent, roomInstructions, twinSkillCount }: RoomViewProps) => (
 		<>
 			<output aria-label="Agent in the room">{agent.name}</output>
 			<output aria-label="Inherited tools">
 				{agent.mcp.map((tool) => tool.id).join(",")}
 			</output>
 			<output aria-label="Room instructions">{roomInstructions}</output>
+			<output aria-label="Twin skills">{twinSkillCount}</output>
 		</>
 	),
 }));
@@ -53,6 +54,7 @@ function renderRoom(changes: Partial<RoomSessionSnapshot>) {
 					name: "Robin's Digital Twin",
 					avatar: "",
 					agentId: "collaboration-agent",
+					skills: ["personal", "shared"],
 				},
 			}}
 		>
@@ -75,7 +77,7 @@ const named = () => screen.getByLabelText("Agent in the room").textContent;
 
 it("names the seeded agent as the person's own twin in every part of the room, and keeps what is saved with the room", () => {
 	const snapshot = renderRoom({
-		agent: SEEDED,
+		agent: { ...SEEDED, skills: [{ id: "shared", name: "Briefs" }] },
 		settings: settings("collaboration-agent"),
 	});
 	expect(named()).toBe("Robin's Digital Twin");
@@ -83,6 +85,8 @@ it("names the seeded agent as the person's own twin in every part of the room, a
 		/^web-search$/,
 	);
 	expect(snapshot.agent?.mcp).toEqual([]);
+	expect(screen.getByLabelText("Twin skills")).toHaveTextContent(/^1$/);
+	expect(snapshot.agent?.skills).toEqual([{ id: "shared", name: "Briefs" }]);
 	expect(snapshot.settings.mcp).toEqual([]);
 	// the agent's own instructions still stand behind the room's
 	expect(screen.getByLabelText("Room instructions")).toHaveTextContent(
@@ -109,6 +113,7 @@ it("leaves any other agent under its own name, and never shows the seeded agent'
 	};
 	renderRoom({ agent: research, settings: settings("research") });
 	expect(named()).toBe("Research assistant");
+	expect(screen.getByLabelText("Twin skills")).toBeEmptyDOMElement();
 	expect(screen.getByLabelText("Inherited tools")).toBeEmptyDOMElement();
 	cleanup();
 

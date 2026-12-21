@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { useTranslation } from "@semoss/i18n";
 import {
 	Alert,
 	AlertDescription,
@@ -21,6 +22,7 @@ interface TwinSkillContentProps {
 
 /** Read the saved SKILL.md, including frontmatter, without changing the skill. */
 export function TwinSkillContent({ skill }: TwinSkillContentProps) {
+	const { t } = useTranslation("twinStudio");
 	const read = useCallback(
 		(actions: InsightActions) => readTwinSkill(actions, skill.id),
 		[skill.id],
@@ -32,9 +34,7 @@ export function TwinSkillContent({ skill }: TwinSkillContentProps) {
 				<DialogTitle className="wrap-anywhere">
 					{skill.name}
 				</DialogTitle>
-				<DialogDescription>
-					The saved instructions this persona can follow.
-				</DialogDescription>
+				<DialogDescription>{t("skills.viewHint")}</DialogDescription>
 			</DialogHeader>
 			{content.isLoading ? (
 				<output className="text-muted-foreground flex items-center gap-2">

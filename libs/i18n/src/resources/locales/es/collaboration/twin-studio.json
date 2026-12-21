@@ -1,4 +1,19 @@
 {
+	"skills": {
+		"title": "Habilidades",
+		"description": "Elige hasta {{limit}} habilidades para tus chats privados con tu gemelo digital. Los cambios se aplican a partir del próximo mensaje.",
+		"personaDescription": "Elige las instrucciones que seguirá este personaje al chatear con las personas con las que lo compartas.",
+		"empty": "No se han añadido habilidades.",
+		"unavailable": "Una habilidad que ya no puedes usar",
+		"loading": "Cargando habilidades…",
+		"saved": "Se guardaron las habilidades de tu gemelo digital.",
+		"saveError": "No se pudieron guardar tus habilidades. Inténtalo de nuevo.",
+		"chatCount": "{{count}} de tu gemelo digital",
+		"createHint": "Guarda instrucciones reutilizables en tu catálogo y selecciona aquí la nueva habilidad.",
+		"when": "Describe cuándo se debe usar esta habilidad.",
+		"instructions": "Escribe las instrucciones que se deben seguir. Puedes usar Markdown.",
+		"viewHint": "Instrucciones guardadas para esta habilidad."
+	},
 	"title": "Estudio de avatares",
 	"intro": "Crea un avatar privado para tu gemelo digital.",
 	"steps": "Progreso del avatar",

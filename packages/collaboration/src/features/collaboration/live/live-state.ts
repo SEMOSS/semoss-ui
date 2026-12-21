@@ -275,7 +275,7 @@ function mapThreadAgent(value: unknown): ThreadAgent | null {
 
 /**
  * The person's own Digital Twin as `BrainGetSettings` sends it and as a save
- * answers: a name, and a picture only once they chose one.
+ * answers, including personal skill IDs when the server supports them.
  *
  * @param agentId - The seeded agent's id, which the settings send beside it.
  * @returns The twin, or undefined from a server that predates it.
@@ -288,8 +288,10 @@ export function mapMainTwin(
 	const name = str(row.name).trim();
 	if (!name) return undefined;
 	const image = str(row.image);
+	const skills = z.array(z.string().min(1)).safeParse(row.skills);
 	return {
 		name,
+		...(skills.success && { skills: skills.data }),
 		...(row.hasStudio === true && { hasStudio: true }),
 		// sent as bare base64: its address is built once here, not on each render
 		avatar: image ? `data:image/png;base64,${image}` : "",

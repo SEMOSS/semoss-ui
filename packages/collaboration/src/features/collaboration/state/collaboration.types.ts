@@ -469,6 +469,8 @@ export interface ThreadWorkspace {
  * they see it under their own name and picture.
  */
 export interface MainTwin {
+	/** Catalog IDs chosen for private chats. Older servers omit this field. */
+	skills?: string[];
 	/** Only the studio loads the full images. */
 	hasStudio?: boolean;
 	/** What the twin is called now: the name its owner gave it, or the server's default. */

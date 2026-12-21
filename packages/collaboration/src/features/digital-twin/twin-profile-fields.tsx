@@ -1,4 +1,4 @@
-import { Sparkles, Wrench } from "lucide-react";
+import { Wrench } from "lucide-react";
 import {
 	FieldGroup,
 	FormField,
@@ -16,8 +16,7 @@ import type { CatalogSkill } from "@/features/routines/custom-routine-schema";
 import type { TwinProfile } from "./api/digital-twin";
 import { ARCHETYPE_NONE, TWIN_ARCHETYPES } from "./api/twin-archetype";
 import { TwinImageField } from "./twin-image-field";
-import { TwinSkillCreate } from "./twin-skill-create";
-import { TwinSkillView } from "./twin-skill-view";
+import { TwinSkillPicker } from "./twin-skill-picker";
 
 /** Profile field groups used by the create flow and the saved profile editor. */
 export type TwinFieldGroup =
@@ -59,16 +58,6 @@ export function TwinProfileFields({
 	const isSubmitting = !imageUrl && form.formState.isSubmitting;
 	const shows = (candidate: TwinFieldGroup): boolean =>
 		!group || group === candidate;
-	const skillNames = new Map(skills.map((skill) => [skill.id, skill.name]));
-	const skillOptions = {
-		options: skills.map((skill) => ({
-			name: skill.name,
-			value: skill.id,
-			detail: skill.description,
-		})),
-		isLoading: false,
-		error: null,
-	};
 	return (
 		<div className="flex min-w-0 flex-col gap-8">
 			{group !== "abilities" && (
@@ -169,60 +158,15 @@ export function TwinProfileFields({
 					<FormField
 						control={form.control}
 						name="skills"
-						render={({ field }) => {
-							// a skill the owner lost access to keeps a row, so they can remove it
-							const attached = field.value.map((skillId) => ({
-								id: skillId,
-								name:
-									skillNames.get(skillId) ??
-									"A skill you can no longer use",
-								type: "PROJECT" as const,
-							}));
-							return (
-								<CapabilitySection
-									title="Skills"
-									description="Instructions from your skill catalog that this persona follows. They run for everyone you share it with."
-									emptyText="No skills added."
-									icon={Sparkles}
-									items={attached}
-									disabled={isSubmitting}
-									actions={
-										<TwinSkillCreate
-											disabled={isSubmitting}
-											onCreated={(skill) => {
-												onSkillCreated(skill);
-												field.onChange([
-													...form.getValues("skills"),
-													skill.id,
-												]);
-											}}
-										/>
-									}
-									itemAction={(skill) => (
-										<TwinSkillView skill={skill} />
-									)}
-									onRemove={(skillId) =>
-										field.onChange(
-											field.value.filter(
-												(value) => value !== skillId,
-											),
-										)
-									}
-								>
-									<CapabilityPicker
-										kind="SKILL"
-										disabled={isSubmitting}
-										values={attached}
-										onChange={(values) =>
-											field.onChange(
-												values.map((value) => value.id),
-											)
-										}
-										skills={skillOptions}
-									/>
-								</CapabilitySection>
-							);
-						}}
+						render={({ field }) => (
+							<TwinSkillPicker
+								catalog={skills}
+								value={field.value}
+								onChange={field.onChange}
+								disabled={isSubmitting}
+								onSkillCreated={onSkillCreated}
+							/>
+						)}
 					/>
 					<FormField
 						control={form.control}

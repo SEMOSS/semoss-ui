@@ -1,14 +1,15 @@
 import { z } from "@semoss/ui/next";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 
-/** Main twin identity returned from regular and studio saves, without the gallery payload. */
+/** The owner's private twin settings returned from regular and studio saves. */
 export const savedMainTwinSchema = z.object({
+	skills: z.array(z.string().min(1)).optional(),
 	hasStudio: z.boolean().optional(),
 	name: z.string().min(1),
 	image: z.string().min(1).optional(),
 });
 
-/** A person's own Digital Twin as a save answers it: its name now, and its picture as bare base64 when it keeps one. */
+/** The picture in a save response is still bare base64. */
 type SavedMainTwin = z.infer<typeof savedMainTwinSchema>;
 
 /** The longer side of the picture the server keeps, in pixels. */
@@ -52,17 +53,17 @@ export async function encodeTwinImage(
 }
 
 /**
- * Save the name, the picture, or both of the signed-in person's own Digital
- * Twin. What is left out stays as it is.
+ * Save only the supplied fields of the signed-in person's Digital Twin.
  *
  * @param changes - `name`: the new name, or empty to go back to the default.
  * `image`: a picture to keep, or empty to go back to the Microsoft photo.
+ * `skills`: the selected catalog IDs, or an empty list to detach them all.
  * @returns The twin as the server now holds it.
  * @throws {PixelError} with the server's reason when it refuses the save.
  */
 export async function saveMainTwin(
 	actions: InsightActions,
-	changes: { name?: string; image?: File | "" },
+	changes: { name?: string; image?: File | ""; skills?: string[] },
 ): Promise<SavedMainTwin> {
 	const image =
 		changes.image instanceof File
@@ -72,7 +73,9 @@ export async function saveMainTwin(
 	// upload of its own if pictures grow. META keeps the call, and so the picture, out of the insight's list of calls.
 	return callPixel(
 		actions,
-		`META | ${pixel("WorkSaveMainTwin", { name: changes.name, image })}`,
-		savedMainTwinSchema,
+		`META | ${pixel("WorkSaveMainTwin", { name: changes.name, image, skills: changes.skills })}`,
+		changes.skills === undefined
+			? savedMainTwinSchema
+			: savedMainTwinSchema.required({ skills: true }),
 	);
 }

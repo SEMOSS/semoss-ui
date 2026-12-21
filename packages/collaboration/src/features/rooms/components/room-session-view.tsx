@@ -73,6 +73,7 @@ export function RoomSessionView({
 				roomSession={session}
 				roomSnapshot={snapshot}
 				agent={agent}
+				twinSkillCount={chat.twinSkillCount}
 				insightId={session.insight.insightId}
 				sessions={[
 					pendingSession(

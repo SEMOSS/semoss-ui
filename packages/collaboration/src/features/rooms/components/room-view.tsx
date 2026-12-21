@@ -40,10 +40,12 @@ const ROOM_COMPONENTS = {
 const revealsApproval = (tool: ConversationTool): boolean =>
 	Boolean(collaborationToolName(tool));
 
+/** Host the conversation and its workbench with the current agent's inherited resources. */
 export function RoomView({
 	roomSession,
 	roomSnapshot,
 	agent,
+	twinSkillCount,
 	insightId,
 	sessions,
 	agentId,
@@ -170,6 +172,7 @@ export function RoomView({
 									modelName,
 									settings: roomSettings,
 									inheritedMcp: agent.mcp,
+									twinSkillCount,
 									isReadOnly:
 										isSending || isRunning || isModelSaving,
 									isModelLocked,

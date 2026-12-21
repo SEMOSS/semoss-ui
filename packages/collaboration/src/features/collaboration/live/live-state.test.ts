@@ -225,6 +225,18 @@ it("maps the person's own Digital Twin from the settings, with the seeded agent'
 	});
 });
 
+it("distinguishes an empty private skill list from an unsupported or invalid one", async () => {
+	const mainTwin = { name: "Rob", skills: ["client", "brief"] };
+	expect((await loadWithSettings({ mainTwin })).mainTwin?.skills).toEqual(
+		mainTwin.skills,
+	);
+	expect(mapMainTwin({ name: "Rob", skills: [] }, "")?.skills).toEqual([]);
+	expect(
+		mapMainTwin({ name: "Rob", skills: [null] }, "")?.skills,
+	).toBeUndefined();
+	expect(mapMainTwin({ name: "Rob" }, "")?.skills).toBeUndefined();
+});
+
 it("reads a save's answer as the settings' twin, and nothing from an answer with no name", () => {
 	expect(mapMainTwin({ name: " Rob ", image: "AAAA" }, "agent-1")).toEqual({
 		name: "Rob",

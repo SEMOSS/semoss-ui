@@ -1,4 +1,19 @@
 {
+	"skills": {
+		"title": "Compétences",
+		"description": "Choisissez jusqu’à {{limit}} compétences pour vos discussions privées avec votre jumeau numérique. Les changements s’appliqueront dès votre prochain message.",
+		"personaDescription": "Choisissez les instructions que ce personnage suivra lors des échanges avec les personnes avec qui vous le partagez.",
+		"empty": "Aucune compétence ajoutée.",
+		"unavailable": "Une compétence que vous ne pouvez plus utiliser",
+		"loading": "Chargement des compétences…",
+		"saved": "Les compétences de votre jumeau numérique ont été enregistrées.",
+		"saveError": "Impossible d’enregistrer vos compétences. Réessayez.",
+		"chatCount": "{{count}} de votre jumeau numérique",
+		"createHint": "Enregistrez des instructions réutilisables dans votre catalogue et sélectionnez la nouvelle compétence ici.",
+		"when": "Décrivez quand utiliser cette compétence.",
+		"instructions": "Rédigez les instructions à suivre. Vous pouvez utiliser Markdown.",
+		"viewHint": "Les instructions enregistrées pour cette compétence."
+	},
 	"title": "Studio d’avatars",
 	"intro": "Créez un avatar privé pour votre jumeau numérique.",
 	"steps": "Étapes de création de l’avatar",

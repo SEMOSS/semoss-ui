@@ -70,6 +70,7 @@ export function NewChatWorkbenchProvider({
 					modelName: snapshot.modelName,
 					settings: snapshot.settings,
 					inheritedMcp: chat.inheritedMcp,
+					twinSkillCount: chat.twinSkillCount,
 					isReadOnly:
 						!snapshot.isReady ||
 						snapshot.isPreparing ||
