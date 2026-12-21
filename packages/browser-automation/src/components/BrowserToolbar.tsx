@@ -31,6 +31,7 @@ interface BrowserToolbarProps {
 	onReload: () => void;
 	isRecording: boolean;
 	recordingControlsDisabled: boolean;
+	backgroundCapture?: boolean;
 	onToggleRecording: () => void;
 }
 
@@ -61,6 +62,7 @@ export const BrowserToolbar: React.FC<BrowserToolbarProps> = ({
 	onReload,
 	isRecording,
 	recordingControlsDisabled,
+	backgroundCapture,
 	onToggleRecording,
 }) => {
 	const [urlInput, setUrlInput] = useState(currentUrl);
@@ -146,35 +148,65 @@ export const BrowserToolbar: React.FC<BrowserToolbarProps> = ({
 				</ToolbarTip>
 			</div>
 
-			<div className="flex shrink-0 items-center gap-1 pl-1 max-sm:mr-auto max-sm:pl-0">
+			{backgroundCapture ? (
 				<ToolbarTip
 					label={
 						isRecording
-							? "Stop recording future interactions"
-							: "Start recording future interactions"
+							? "Temporarily capturing steps. Save or pause in Browser options."
+							: "Step capture paused"
 					}
 				>
-					<Button
-						size="sm"
-						variant="ghost"
-						disabled={
-							recordingControlsDisabled ||
-							connectionState !== "connected"
+					<span
+						role="status"
+						aria-label={
+							isRecording
+								? "Capturing steps"
+								: "Step capture paused"
 						}
-						onClick={onToggleRecording}
-						aria-label={isRecording ? "Stop recording" : "Record"}
+						className="flex size-6 items-center justify-center"
 					>
-						{isRecording ? (
-							<Square className="text-destructive fill-current" />
-						) : (
-							<Circle className="fill-current" />
-						)}
-						<span className="inline">
-							{isRecording ? "Stop" : "Record"}
-						</span>
-					</Button>
+						<Circle
+							className={
+								isRecording
+									? "text-destructive size-2 fill-current"
+									: "text-muted-foreground size-2"
+							}
+						/>
+					</span>
 				</ToolbarTip>
-			</div>
+			) : (
+				<div className="flex shrink-0 items-center gap-1 pl-1 max-sm:mr-auto max-sm:pl-0">
+					<ToolbarTip
+						label={
+							isRecording
+								? "Stop recording future interactions"
+								: "Start recording future interactions"
+						}
+					>
+						<Button
+							size="sm"
+							variant="ghost"
+							disabled={
+								recordingControlsDisabled ||
+								connectionState !== "connected"
+							}
+							onClick={onToggleRecording}
+							aria-label={
+								isRecording ? "Stop recording" : "Record"
+							}
+						>
+							{isRecording ? (
+								<Square className="text-destructive fill-current" />
+							) : (
+								<Circle className="fill-current" />
+							)}
+							<span className="inline">
+								{isRecording ? "Stop" : "Record"}
+							</span>
+						</Button>
+					</ToolbarTip>
+				</div>
+			)}
 		</div>
 	);
 };

@@ -41,6 +41,7 @@ interface SaveRecordingDialogProps {
 	isGeneratingMetadata: boolean;
 	isSaving: boolean;
 	canSave: boolean;
+	keepOpen?: boolean;
 	showPlaygroundDestinations: boolean;
 	destination: RecordingSaveDestination;
 	onClose: () => void;
@@ -298,7 +299,8 @@ export function SaveRecordingDialog(props: SaveRecordingDialogProps) {
 						{props.isSaving && <Spinner />}
 						{props.isSaving
 							? "Saving..."
-							: props.showPlaygroundDestinations
+							: props.showPlaygroundDestinations &&
+									!props.keepOpen
 								? "Save and return"
 								: "Save"}
 					</Button>

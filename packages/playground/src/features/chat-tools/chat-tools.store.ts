@@ -147,7 +147,9 @@ export class ChatToolsStore {
 		const browserTools = BROWSER_TOOL_DEFINITIONS.filter(
 			({ name }) =>
 				this.getDefaultToolMode(name) !== "disabled" &&
-				(!legacyBrowser || name === BROWSER_TOOL_NAMES.OPEN),
+				(!legacyBrowser ||
+					name === BROWSER_TOOL_NAMES.OPEN ||
+					name === BROWSER_TOOL_NAMES.TASK),
 		);
 		return [...folderTools, ...browserTools];
 	}
@@ -402,7 +404,47 @@ export class ChatToolsStore {
 
 		const state = this.room.workbench.getState();
 		const browser = getBrowserPanels(state)[0];
+		if (
+			name === BROWSER_TOOL_NAMES.TASK &&
+			(typeof args.goal !== "string" ||
+				!args.goal.trim() ||
+				args.goal.length > 4000)
+		) {
+			await saveOutcome(
+				failure(
+					"Provide a browser goal between 1 and 4000 characters.",
+				),
+			);
+			return;
+		}
+		if (
+			name === BROWSER_TOOL_NAMES.TASK &&
+			!browser &&
+			!String(args.start_url ?? "").trim()
+		) {
+			await saveOutcome(
+				failure(
+					"There is no active page. Provide start_url or ask the user for a website.",
+				),
+			);
+			return;
+		}
 		if (browser && browser.config.toolId !== tool.id) {
+			const owner = browser.config.toolId
+				? this.room.getTool(browser.config.toolId)
+				: null;
+			if (
+				owner?.status === "LOADING" ||
+				owner?.pendingAction ||
+				owner?.status === "INITIAL"
+			) {
+				await saveOutcome(
+					failure(
+						"Another browser action is still in progress. Wait for it to finish.",
+					),
+				);
+				return;
+			}
 			if (name === BROWSER_TOOL_NAMES.OPEN && !args.start_url) {
 				this.room.openSidebar();
 				state.layout.actions.navigatePanel(browser.id);
@@ -411,14 +453,14 @@ export class ChatToolsStore {
 					payload: { opened: true, reusedExisting: true },
 					changes: [],
 				});
-			} else {
-				await saveOutcome(
-					failure(
-						"A browser is already open. Close it before starting this browser session.",
-					),
-				);
+				return;
 			}
-			return;
+			owner?.setIsOpen(false);
+			for (const panel of getBrowserPanels(state)) {
+				state.layout.actions.updatePanel(panel.id, {
+					config: { ...panel.config, toolId: tool.id },
+				});
+			}
 		}
 
 		runInAction(() => {

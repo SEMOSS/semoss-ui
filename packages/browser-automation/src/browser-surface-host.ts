@@ -13,6 +13,8 @@ export interface BrowserSurfaceTabs {
 export interface BrowserSurfaceHost {
 	context: McpToolContext;
 	insightId: string;
+	engineId?: string;
+	cancelled?: boolean;
 	onTabsChange: (state: BrowserSurfaceTabs) => void;
 	onComplete: (
 		result: Record<string, unknown>,

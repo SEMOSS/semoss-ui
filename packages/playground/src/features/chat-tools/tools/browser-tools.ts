@@ -5,6 +5,7 @@ import type { FolderToolDefinition } from "./folder-tools";
 /** Tool names advertised to a normal Playground chat without a toolbox. */
 export const BROWSER_TOOL_NAMES = {
 	OPEN: "open_browser",
+	TASK: "run_browser_task",
 	RECORD: "record_browser_session",
 	FIND: "find_browser_recordings",
 	REPLAY: "replay_browser_recording",
@@ -33,11 +34,29 @@ export const BROWSER_TOOL_DEFINITIONS: readonly (Omit<
 		name: BROWSER_TOOL_NAMES.OPEN,
 		title: "Open Browser",
 		description:
-			"Open the native Browser in this Playground room, without recording. Omit start_url to open the browser without navigating.",
+			"Show the room browser or navigate to start_url. For any task beyond opening a site, use run_browser_task directly.",
 		inputSchema: {
 			type: "object",
 			properties: { start_url: START_URL },
 			required: [],
+		},
+	},
+	{
+		name: BROWSER_TOOL_NAMES.TASK,
+		title: "Run Browser Task",
+		description:
+			"Perform a user-requested browser task and return findings. Supply start_url to visit a website, or omit it to continue on the current page. Include the exact goal and any previous selection with its name or product ID. Report uncertain results as unconfirmed. Never retry an uncertain write. Ask the user for missing information.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				goal: {
+					type: "string",
+					description:
+						"The requested action or question, including constraints and the expected result.",
+				},
+				start_url: START_URL,
+			},
+			required: ["goal"],
 		},
 	},
 	{
@@ -124,6 +143,8 @@ export const hasLegacyBrowserToolbox = (
 export const getUsualBrowserToolExecution = (
 	name: BrowserToolName,
 ): "auto" | "ask" =>
-	name === BROWSER_TOOL_NAMES.OPEN || name === BROWSER_TOOL_NAMES.FIND
+	name === BROWSER_TOOL_NAMES.OPEN ||
+	name === BROWSER_TOOL_NAMES.TASK ||
+	name === BROWSER_TOOL_NAMES.FIND
 		? "auto"
 		: "ask";

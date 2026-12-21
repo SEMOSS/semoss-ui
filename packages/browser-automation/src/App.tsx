@@ -50,6 +50,10 @@ import {
 	type BrowserPanel,
 	ReplaySidebar,
 } from "./components/replay/ReplaySidebar";
+import {
+	type AutomationHistoryEntry,
+	runBrowserTask,
+} from "./domain/browser-task";
 import { normalizeBrowserUrl } from "./domain/browser-url";
 import {
 	applyGeneratedRecordingMetadata,
@@ -120,15 +124,6 @@ type ResolvePlaywrightRecordingResponse = {
 	searchedRoomRecordings: number;
 };
 
-type AutomationHistoryEntry = {
-	iteration: number;
-	type: "click" | "fill" | "select" | "scroll";
-	label: string;
-	value?: string;
-	pageUrl: string;
-	reason: string;
-};
-
 type PendingTextSelection = {
 	context: SelectedTextContext | null;
 	clientX: number;
@@ -174,11 +169,19 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 	const [snackError, setSnackError] = useState<string | null>(null);
 	const [snackMessage, setSnackMessage] = useState<string | null>(null);
 	const [isRecording, setIsRecording] = useState(false);
+	const handleRecordingLimit = useCallback(() => {
+		setIsRecording(false);
+		setSnackError(
+			"Recording paused at 5,000 steps. Save and clear history before resuming.",
+		);
+	}, []);
 	const [standaloneContext, setToolContext] = useState<McpToolContext | null>(
 		null,
 	);
 	const toolContext = host?.context ?? standaloneContext;
 	const onHostComplete = host?.onComplete;
+	const completedTool = useRef<string | undefined>(undefined);
+	const hostToolId = host?.context.id;
 	const onHostTabsChange = host?.onTabsChange;
 	const roomInsightId = host?.insightId;
 	const readRoomInsight = useCallback(
@@ -195,11 +198,21 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 			status: "success" | "error" | "paused",
 			parameters?: Record<string, unknown>,
 		) => {
-			if (onHostComplete)
+			if (!onHostComplete) {
+				sendMcpResponseToRoom(result, status, parameters);
+				return;
+			}
+			if (hostToolId && completedTool.current === hostToolId) return;
+			completedTool.current = hostToolId;
+			try {
 				await onHostComplete(result, status, parameters);
-			else sendMcpResponseToRoom(result, status, parameters);
+			} catch (error) {
+				if (completedTool.current === hostToolId)
+					completedTool.current = undefined;
+				throw error;
+			}
 		},
-		[onHostComplete],
+		[hostToolId, onHostComplete],
 	);
 	const [semossContextReady, setSemossContextReady] = useState(false);
 	const [mcpStartUrlInput, setMcpStartUrlInput] = useState("");
@@ -286,7 +299,8 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 	} | null>(null);
 
 	const autoStartedRef = useRef(false);
-	const autoRecordingStartedRef = useRef(false);
+	const recordingCommand = useRef("");
+	const autoRecordingStartedRef = useRef("");
 	const autoPlaybackProjectSelectedRef = useRef(false);
 	const autoPlaybackRecordingSelectedRef = useRef(false);
 	const autoPlaybackLoadStartedRef = useRef(false);
@@ -296,7 +310,12 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 	const selectedContextSequenceRef = useRef(0);
 	const textSelectionRequestRef = useRef(0);
 	const activeToolExecutionRef = useRef("");
-	const automationRunTokenRef = useRef(0);
+	const automationRun = useRef<AbortController | null>(null);
+	const taskStarted = useRef("");
+	const navigationStarted = useRef("");
+	const [resolvedReplay, setResolvedReplay] = useState("");
+	const [readyCommand, setReadyCommand] = useState("");
+	const [capturePending, setCapturePending] = useState(false);
 	const automationGoalExecutionRef = useRef("");
 
 	useEffect(() => {
@@ -314,6 +333,17 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 	const isPlaygroundMode = !!toolContext;
 	const isMcpPlaybackMode = isPlayRecordingTool(toolContext);
 	const isOpenBrowserMode = isOpenBrowserTool(toolContext);
+	const isTask = toolContext?.name === "run_browser_task";
+	const isRecordTool =
+		!!toolContext?.id &&
+		!isOpenBrowserMode &&
+		!isTask &&
+		!isMcpPlaybackMode;
+	const taskGoal = isTask
+		? getToolStringParameter(toolContext, "goal").trim()
+		: "";
+	const cancelled = !!host?.cancelled;
+	const roomEngine = host?.engineId;
 	const browserLaunchReported = useRef(false);
 	const mcpStartUrl = normalizeBrowserUrl(
 		getToolStringParameter(toolContext, "start_url") ||
@@ -402,6 +432,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 		captureSelectedText,
 	} = useBrowserSocket({
 		wsUrl: session?.webSocketUrl ?? null,
+		onRecordingLimit: handleRecordingLimit,
 		onFrame: handleFrame,
 		onNavigated: handleNavigated,
 		onLoadingChanged: setIsRemoteNavigating,
@@ -569,7 +600,11 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 		}
 		activeToolExecutionRef.current = toolExecutionKey;
 		autoStartedRef.current = false;
-		autoRecordingStartedRef.current = false;
+		browserLaunchReported.current = false;
+		setReadyCommand("");
+		setResolvedReplay("");
+		setPlaybackCloseCountdown(null);
+		automationRun.current?.abort();
 		autoPlaybackProjectSelectedRef.current = false;
 		autoPlaybackRecordingSelectedRef.current = false;
 		autoPlaybackLoadStartedRef.current = false;
@@ -580,8 +615,6 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 		setSaveDialogOpen(false);
 		setPanel(null);
 		setShowAutomationControls(false);
-		setSelectedTextContexts([]);
-		setRecordedSteps([]);
 		setAutomationGoal("");
 		setAutomationGoalGenerationError("");
 		automationGoalExecutionRef.current = "";
@@ -717,7 +750,8 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 	}, [roomInsightId]);
 
 	useEffect(() => {
-		if (!semossContextReady) return;
+		if (!semossContextReady || cancelled) return;
+		if (isMcpPlaybackMode && resolvedReplay !== toolExecutionKey) return;
 		if (autoStartedRef.current || session || isCreating) return;
 		const startupUrl = isMcpPlaybackMode
 			? mcpStartUrl || playback.startUrl
@@ -725,6 +759,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 		if (isPlaygroundMode && !startupUrl) return;
 
 		autoStartedRef.current = true;
+		navigationStarted.current = toolExecutionKey;
 		if (startupUrl) setCurrentUrl(startupUrl);
 		createSession(
 			isPlaygroundMode ? startupUrl : "",
@@ -733,7 +768,23 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 			!isPlaygroundMode,
 		).then((info) => {
 			if (!info) {
-				autoStartedRef.current = false;
+				if (toolContext?.id) {
+					void completeTool(
+						{
+							status: "failed",
+							error: "Could not start the browser session.",
+						},
+						"error",
+						toolContext.parameters,
+					).catch((error) =>
+						setSnackError(
+							getErrorMessage(
+								error,
+								"Could not report browser failure.",
+							),
+						),
+					);
+				}
 				return;
 			}
 			setCurrentUrl(
@@ -744,6 +795,11 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 		});
 	}, [
 		createSession,
+		cancelled,
+		resolvedReplay,
+		completeTool,
+		toolContext,
+		toolExecutionKey,
 		isCreating,
 		isMcpPlaybackMode,
 		isPlaygroundMode,
@@ -755,7 +811,108 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 
 	useEffect(() => {
 		if (
+			!roomInsightId ||
+			!toolContext?.id ||
+			cancelled ||
+			!session ||
+			(connectionState !== "closed" && connectionState !== "error")
+		)
+			return;
+		automationRun.current?.abort();
+		void completeTool(
+			{
+				status: "failed",
+				error: "The browser disconnected. Reopen it and check the page before repeating any action.",
+			},
+			"error",
+			toolContext.parameters,
+		).catch((error) =>
+			setSnackError(
+				getErrorMessage(error, "Could not report the disconnection."),
+			),
+		);
+	}, [
+		roomInsightId,
+		toolContext,
+		session,
+		connectionState,
+		cancelled,
+		completeTool,
+	]);
+
+	useEffect(() => {
+		if (
+			!roomInsightId ||
+			!toolContext?.id ||
+			cancelled ||
+			!session ||
+			connectionState !== "connected" ||
+			isMcpPlaybackMode
+		)
+			return;
+		if (navigationStarted.current === toolExecutionKey || !mcpStartUrl) {
+			setReadyCommand(toolExecutionKey);
+			return;
+		}
+		navigationStarted.current = toolExecutionKey;
+		setPendingNavigationCount((count) => count + 1);
+		void sendBrowserAction({
+			type: "navigate",
+			url: mcpStartUrl,
+			requestId: crypto.randomUUID(),
+		})
+			.then(
+				(url) => {
+					if (activeToolExecutionRef.current !== toolExecutionKey)
+						return;
+					setCurrentUrl(url || mcpStartUrl);
+					setReadyCommand(toolExecutionKey);
+				},
+				(error) => {
+					if (activeToolExecutionRef.current !== toolExecutionKey)
+						return;
+					browserLaunchReported.current = true;
+					taskStarted.current = toolExecutionKey;
+					return completeTool(
+						{
+							status: "failed",
+							error: getErrorMessage(error, "Navigation failed."),
+						},
+						"error",
+						toolContext.parameters,
+					);
+				},
+			)
+			.catch((error) =>
+				setSnackError(
+					getErrorMessage(
+						error,
+						"Could not report navigation failure.",
+					),
+				),
+			)
+			.finally(() => setPendingNavigationCount((count) => count - 1));
+	}, [
+		roomInsightId,
+		toolContext,
+		toolExecutionKey,
+		session,
+		connectionState,
+		cancelled,
+		isMcpPlaybackMode,
+		mcpStartUrl,
+		completeTool,
+		sendBrowserAction,
+	]);
+
+	useEffect(() => {
+		if (
 			!isOpenBrowserMode ||
+			cancelled ||
+			(roomInsightId &&
+				mcpStartUrl &&
+				(readyCommand !== toolExecutionKey ||
+					pendingNavigationCount > 0)) ||
 			!semossContextReady ||
 			browserLaunchReported.current ||
 			(mcpStartUrl && (connectionState !== "connected" || !session))
@@ -779,6 +936,11 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 		connectionState,
 		currentUrl,
 		isOpenBrowserMode,
+		roomInsightId,
+		readyCommand,
+		toolExecutionKey,
+		cancelled,
+		pendingNavigationCount,
 		mcpStartUrl,
 		semossContextReady,
 		session,
@@ -808,31 +970,55 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 		};
 	}, [configureRoomRecordings, isMcpPlaybackMode, panel, roomInsightId]);
 
+	const controlCapture = useCallback(
+		async (enabled: boolean, clear = false) => {
+			setCapturePending(true);
+			try {
+				await sendRecordingControlEvent({
+					type: "recording-control",
+					recording: enabled,
+					discard: clear,
+					requestId: crypto.randomUUID(),
+				});
+				setIsRecording(enabled);
+				if (clear) {
+					setRecordedSteps([]);
+					setSelectedTextContexts([]);
+					setSnackMessage("Recording history cleared");
+				}
+			} catch (error) {
+				setSnackError(
+					getErrorMessage(error, "Could not update step capture."),
+				);
+			} finally {
+				setCapturePending(false);
+			}
+		},
+		[sendRecordingControlEvent],
+	);
+
 	useEffect(() => {
 		if (
-			!isPlaygroundMode ||
-			isOpenBrowserMode ||
-			(roomInsightId !== undefined && !toolContext?.id) ||
-			isMcpPlaybackMode ||
-			autoRecordingStartedRef.current ||
 			!session ||
-			connectionState !== "connected"
-		) {
+			connectionState !== "connected" ||
+			(!roomInsightId && !isRecordTool)
+		)
 			return;
-		}
-
-		autoRecordingStartedRef.current = true;
-		sendEvent({ type: "recording-control", recording: true });
-		setIsRecording(true);
+		if (
+			autoRecordingStartedRef.current === session.sessionId &&
+			(!isRecordTool || recordingCommand.current === toolExecutionKey)
+		)
+			return;
+		if (isRecordTool) recordingCommand.current = toolExecutionKey;
+		autoRecordingStartedRef.current = session.sessionId;
+		void controlCapture(true);
 	}, [
-		connectionState,
-		isMcpPlaybackMode,
-		isOpenBrowserMode,
-		isPlaygroundMode,
-		roomInsightId,
-		toolContext?.id,
-		sendEvent,
 		session,
+		connectionState,
+		roomInsightId,
+		isRecordTool,
+		toolExecutionKey,
+		controlCapture,
 	]);
 
 	useEffect(() => {
@@ -949,6 +1135,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 							recording: envelope,
 							parameterValues,
 						});
+						setResolvedReplay(toolExecutionKey);
 						setSnackMessage(
 							`Matched room recording ${directRoomPath} (exact filename)`,
 						);
@@ -1024,28 +1211,25 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 			// Room recordings do not need one; only the project-sourced branch below
 			// dereferences it.
 			if (!selectedProject && selected.source !== "room") {
-				setSnackError(
+				throw new Error(
 					"No Playwright project is available for playback",
 				);
-				return;
 			}
 
 			if (selected.source === "room") {
 				if (!selected.roomPath) {
-					setSnackError(
+					throw new Error(
 						`Could not load room recording ${selected.roomPath}`,
 					);
-					return;
 				}
 				const envelope = await getRoomRecordingEnvelope(
 					roomInsightId,
 					selected.roomPath,
 				);
 				if (!envelope) {
-					setSnackError(
+					throw new Error(
 						`Could not load room recording ${selected.roomPath}`,
 					);
-					return;
 				}
 				if (cancelled) return;
 				playback.configureResolvedRecording({
@@ -1059,6 +1243,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 					recording: envelope,
 					parameterValues,
 				});
+				setResolvedReplay(toolExecutionKey);
 				setSnackMessage(
 					`Matched room recording ${selected.roomPath} (${selected.reason})`,
 				);
@@ -1073,6 +1258,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 					mcpStartUrl || selected.startUrl || "https://example.com",
 				parameterValues,
 			});
+			setResolvedReplay(toolExecutionKey);
 			setSnackMessage(
 				`Matched ${selected.fileName} (${selected.reason})`,
 			);
@@ -1119,7 +1305,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 	]);
 
 	useEffect(() => {
-		if (!isRecording || !session) {
+		if (!session || panel !== "steps") {
 			setRecordedSteps([]);
 			return;
 		}
@@ -1133,12 +1319,12 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 		};
 
 		refresh();
-		const id = window.setInterval(refresh, 1500);
+		const id = isRecording ? window.setInterval(refresh, 1500) : undefined;
 		return () => {
 			cancelled = true;
 			window.clearInterval(id);
 		};
-	}, [getRecordedSteps, isRecording, session]);
+	}, [getRecordedSteps, isRecording, panel, session]);
 
 	const dismissPendingTextSelection = useCallback(() => {
 		textSelectionRequestRef.current += 1;
@@ -1424,7 +1610,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 
 	const handleCloseBrowserTab = useCallback(
 		async (tabId: string) => {
-			if (isRecording || browserTabsRef.current.length <= 1) return false;
+			if (browserTabsRef.current.length <= 1) return false;
 			requestPlaybackPause("Playback will pause after closing a tab");
 			try {
 				await sendTabControlEvent({
@@ -1440,15 +1626,14 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 				return false;
 			}
 		},
-		[isRecording, requestPlaybackPause, sendTabControlEvent],
+		[requestPlaybackPause, sendTabControlEvent],
 	);
 
 	useEffect(() => {
 		onHostTabsChange?.({
 			tabs: browserTabs,
 			activeTabId: activeBrowserTabId,
-			isRecording:
-				isRecording || isSavingRecording || isReturningToPlayground,
+			isRecording: isSavingRecording || isReturningToPlayground,
 			switchTab: handleSwitchBrowserTab,
 			closeTab: handleCloseBrowserTab,
 		});
@@ -1456,7 +1641,6 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 		onHostTabsChange,
 		browserTabs,
 		activeBrowserTabId,
-		isRecording,
 		isSavingRecording,
 		isReturningToPlayground,
 		handleSwitchBrowserTab,
@@ -1682,7 +1866,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 			await completeTool(
 				{
 					saved: true,
-					returnToPlayground: true,
+					returnToPlayground: !roomInsightId,
 					destination: "room",
 					savedToPlaywrightApp: !!appRecording,
 					appProjectId: appRecording?.projectId ?? null,
@@ -1702,7 +1886,13 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 				toolContext.parameters,
 			);
 		},
-		[completeTool, mcpStartUrl, selectedTextContexts, toolContext],
+		[
+			completeTool,
+			mcpStartUrl,
+			selectedTextContexts,
+			toolContext,
+			roomInsightId,
+		],
 	);
 
 	const handleSaveRecording = useCallback(async () => {
@@ -1728,14 +1918,16 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 		let recordingStopped = false;
 		let browserClosed = false;
 		try {
-			await sendRecordingControlEvent({
-				type: "recording-control",
-				recording: false,
-				discard: false,
-				requestId: crypto.randomUUID(),
-			});
-			recordingStopped = true;
-			setIsRecording(false);
+			if (!roomInsightId) {
+				await sendRecordingControlEvent({
+					type: "recording-control",
+					recording: false,
+					discard: false,
+					requestId: crypto.randomUUID(),
+				});
+				recordingStopped = true;
+				setIsRecording(false);
+			}
 
 			let roomSaved:
 				| Awaited<ReturnType<typeof saveRecordingToRoom>>
@@ -1775,10 +1967,11 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 			}
 
 			setSaveDialogOpen(false);
-			await closeBrowserSession();
-			browserClosed = true;
-
-			if (roomSaved) {
+			if (!roomInsightId) {
+				await closeBrowserSession();
+				browserClosed = true;
+			}
+			if (roomSaved && (!roomInsightId || isRecordTool)) {
 				await returnSavedRecordingToPlayground(
 					roomSaved,
 					session.sessionId,
@@ -1815,6 +2008,8 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 		}
 	}, [
 		closeBrowserSession,
+		roomInsightId,
+		isRecordTool,
 		defaultRecordingName,
 		effectiveInsightId,
 		isPlaygroundMode,
@@ -1935,6 +2130,8 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 	useEffect(() => {
 		if (
 			!isMcpPlaybackMode ||
+			resolvedReplay !== toolExecutionKey ||
+			cancelled ||
 			autoPlaybackLoadStartedRef.current ||
 			connectionState !== "connected" ||
 			!session ||
@@ -1950,12 +2147,22 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 
 		autoPlaybackLoadStartedRef.current = true;
 		void playback.load();
-	}, [connectionState, isMcpPlaybackMode, playback, session]);
+	}, [
+		connectionState,
+		isMcpPlaybackMode,
+		playback,
+		session,
+		cancelled,
+		resolvedReplay,
+		toolExecutionKey,
+	]);
 
 	useEffect(() => {
 		if (
 			!isMcpPlaybackMode ||
+			cancelled ||
 			!toolContext ||
+			resolvedReplay !== toolExecutionKey ||
 			autoPlaybackRunStartedRef.current ||
 			!playback.loadedRecording ||
 			!playback.selectedRecording ||
@@ -1980,7 +2187,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 				// The session stays open briefly so the page can be inspected on the
 				// last executed step, then the countdown closes it to release the
 				// remote browser rather than waiting for the server side TTL.
-				if (result.completed) {
+				if (result.completed && !roomInsightId) {
 					setPlaybackStepsRun(result.stepsRun);
 					setPlaybackCloseCountdown(PLAYBACK_CLOSE_SECONDS);
 				}
@@ -2020,6 +2227,10 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 		completeTool,
 		connectionState,
 		isMcpPlaybackMode,
+		roomInsightId,
+		cancelled,
+		resolvedReplay,
+		toolExecutionKey,
 		playback,
 		session,
 		toolContext,
@@ -2083,6 +2294,8 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 		if (
 			!isPlaygroundMode ||
 			isMcpPlaybackMode ||
+			isTask ||
+			!showAutomationControls ||
 			!toolExecutionKey ||
 			!automationModelId ||
 			automationGoalExecutionRef.current === toolExecutionKey
@@ -2094,6 +2307,8 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 	}, [
 		automationModelId,
 		generateAutomationGoal,
+		isTask,
+		showAutomationControls,
 		isMcpPlaybackMode,
 		isPlaygroundMode,
 		toolExecutionKey,
@@ -2460,113 +2675,155 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 	);
 
 	const cancelGoalAutomation = useCallback(() => {
-		automationRunTokenRef.current += 1;
-		setIsGoalAutomationRunning(false);
-		setAutomationProgress(null);
-		toast("Goal automation stopped.");
+		automationRun.current?.abort();
 	}, []);
 
-	const runGoalAutomation = useCallback(async () => {
-		if (!session?.sessionId) {
-			toast("No active browser session.");
+	useEffect(() => () => automationRun.current?.abort(), []);
+	useEffect(() => {
+		if (!cancelled) return;
+		if (isTask) cancelGoalAutomation();
+		if (isMcpPlaybackMode) requestPlaybackPause("Playback stopped by chat");
+	}, [
+		cancelled,
+		isTask,
+		isMcpPlaybackMode,
+		cancelGoalAutomation,
+		requestPlaybackPause,
+	]);
+
+	const runGoalAutomation = useCallback(
+		async (chat = false) => {
+			const goal = (chat ? taskGoal : automationGoal).trim();
+			if (
+				!session ||
+				!toolContext?.roomId ||
+				!goal ||
+				!effectiveInsightId ||
+				automationRun.current ||
+				playback.isRunning
+			) {
+				const error =
+					"A browser page, goal and idle browser are required.";
+				if (chat)
+					await completeTool(
+						{ status: "blocked", summary: error },
+						"success",
+						toolContext?.parameters,
+					);
+				else toast(error);
+				return;
+			}
+			const run = new AbortController();
+			automationRun.current = run;
+			setAutomationMode(false);
+			setIsGoalAutomationRunning(true);
+			const maxIterations = chat ? 12 : automationMaxIterations;
+			let result: Record<string, unknown>;
+			let status: "success" | "error" | "paused" = "success";
+			try {
+				result = await runBrowserTask({
+					goal,
+					roomId: toolContext.roomId,
+					sessionId: session.sessionId,
+					insightId: effectiveInsightId,
+					engine: chat ? roomEngine || "" : automationModelId,
+					signal: run.signal,
+					maxActions: maxIterations,
+					progress: (iteration) =>
+						setAutomationProgress({ iteration, maxIterations }),
+					perform: executePlannedAutomationAction,
+				});
+			} catch (error) {
+				status = run.signal.aborted ? "paused" : "error";
+				result = run.signal.aborted
+					? {
+							status: "cancelled",
+							summary:
+								"Browser task stopped. Check the page before repeating an action.",
+						}
+					: {
+							status: "failed",
+							summary: getErrorMessage(
+								error,
+								"Browser task failed.",
+							),
+							retry: "Check the current page before retrying. An action may already have taken effect.",
+						};
+			} finally {
+				if (automationRun.current === run) {
+					automationRun.current = null;
+					setIsGoalAutomationRunning(false);
+					setAutomationProgress(null);
+				}
+			}
+			if (chat)
+				await completeTool(result, status, toolContext.parameters);
+			else toast(String(result.summary));
+		},
+		[
+			automationGoal,
+			automationMaxIterations,
+			automationModelId,
+			completeTool,
+			effectiveInsightId,
+			executePlannedAutomationAction,
+			playback.isRunning,
+			roomEngine,
+			session,
+			taskGoal,
+			toolContext,
+		],
+	);
+
+	useEffect(() => {
+		if (
+			!isTask ||
+			!toolContext ||
+			cancelled ||
+			taskStarted.current === toolExecutionKey
+		)
 			return;
-		}
-		const roomId = toolContext?.roomId ?? "";
-		if (!roomId) {
-			toast(
-				"No room context available — open this tool from a Playground room.",
+		if (!session && !mcpStartUrl) {
+			taskStarted.current = toolExecutionKey;
+			void completeTool(
+				{
+					status: "needs_input",
+					summary: "Provide a website URL before starting the task.",
+				},
+				"success",
+				toolContext.parameters,
 			);
 			return;
 		}
-
-		const runToken = automationRunTokenRef.current + 1;
-		automationRunTokenRef.current = runToken;
-		setAutomationMode(false);
-		setIsGoalAutomationRunning(true);
-		const history: AutomationHistoryEntry[] = [];
-		const resolvedGoal = automationGoal.trim();
-		let reachedGoal = false;
-		if (!resolvedGoal) {
-			setIsGoalAutomationRunning(false);
-			toast("Review or enter an automation goal before running.");
+		if (
+			readyCommand !== toolExecutionKey ||
+			!session ||
+			connectionState !== "connected" ||
+			isBrowserLoading ||
+			capturePending
+		)
 			return;
-		}
-
-		try {
-			for (
-				let iteration = 1;
-				iteration <= automationMaxIterations;
-				iteration += 1
-			) {
-				if (automationRunTokenRef.current !== runToken) return;
-				setAutomationProgress({
-					iteration,
-					maxIterations: automationMaxIterations,
-				});
-
-				const response = await runPixel<Record<string, unknown>>(
-					`PlanNextPlaywrightAction(engine=${JSON.stringify(automationModelId)}, roomId=${JSON.stringify(roomId)}, sessionId=${JSON.stringify(session.sessionId)}, goal=${JSON.stringify(resolvedGoal)}, history=${JSON.stringify(JSON.stringify(history))}, iteration=${iteration}, maxIterations=${automationMaxIterations}, limit=20);`,
-					effectiveInsightId,
-				);
-				if (automationRunTokenRef.current !== runToken) return;
-
-				const output = response.pixelReturn?.[0]?.output;
-				if (!isRecord(output) || output.success !== true) {
-					throw new Error(
-						isRecord(output) && typeof output.error === "string"
-							? output.error
-							: "Browser automation planning failed.",
-					);
-				}
-				if (!automationModelId && typeof output.engineId === "string") {
-					setAutomationModelId(output.engineId);
-				}
-				const reason =
-					typeof output.reason === "string" ? output.reason : "";
-				if (output.goalReached === true) {
-					reachedGoal = true;
-					toast(reason || "Browser automation reached the goal.");
-					return;
-				}
-				if (!isRecord(output.action)) {
-					toast(
-						reason || "Browser automation has no safe next action.",
-					);
-					return;
-				}
-
-				const completed = await executePlannedAutomationAction(
-					output,
-					iteration,
-				);
-				if (automationRunTokenRef.current !== runToken) return;
-				history.push(completed);
-			}
-
-			if (!reachedGoal) {
-				toast(
-					`Browser automation stopped after ${automationMaxIterations} iterations without confirming the goal.`,
-				);
-			}
-		} catch (error) {
-			if (automationRunTokenRef.current === runToken) {
-				toast(getErrorMessage(error, "Browser automation failed."));
-			}
-		} finally {
-			if (automationRunTokenRef.current === runToken) {
-				setIsGoalAutomationRunning(false);
-				setAutomationProgress(null);
-			}
-		}
+		taskStarted.current = toolExecutionKey;
+		void runGoalAutomation(true).catch((error) =>
+			setSnackError(
+				getErrorMessage(error, "Failed to return the browser result."),
+			),
+		);
 	}, [
-		automationGoal,
-		automationMaxIterations,
-		automationModelId,
-		effectiveInsightId,
-		executePlannedAutomationAction,
-		session?.sessionId,
-		toolContext?.roomId,
+		cancelled,
+		capturePending,
+		completeTool,
+		connectionState,
+		isBrowserLoading,
+		isTask,
+		mcpStartUrl,
+		readyCommand,
+		runGoalAutomation,
+		session,
+		toolContext,
+		toolExecutionKey,
 	]);
+
 	const pendingSelectionContext = pendingTextSelection?.context ?? null;
 
 	const showStart =
@@ -2574,6 +2831,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 	const canReturnToPlayground = isPlaygroundMode && !!session;
 	const showAutomation =
 		canReturnToPlayground &&
+		!(isTask && isGoalAutomationRunning) &&
 		(showAutomationControls ||
 			automationMode ||
 			isAutomationGenerating ||
@@ -2588,7 +2846,10 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 			recordedSteps={recordedSteps}
 			isRecording={isRecording}
 			onSaveRecording={handleOpenSaveRecording}
-			onStop={handleToggleRecording}
+			onStop={
+				host ? () => void controlCapture(false) : handleToggleRecording
+			}
+			backgroundCapture={!!host}
 			isSaving={isSaving || isSavingRecording}
 			selectedTextContexts={selectedTextContexts}
 			onCopySelectedContext={handleCopySelectedContext}
@@ -2628,11 +2889,23 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 							onForward={handleForward}
 							onReload={handleReload}
 							isRecording={isRecording}
+							backgroundCapture={!!host}
 							recordingControlsDisabled={savingRecording}
 							onToggleRecording={handleToggleRecording}
 						/>
 					)}
 					<div className="col-start-2 ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
+						{isGoalAutomationRunning && (
+							<Button
+								size="sm"
+								variant="outline"
+								onClick={cancelGoalAutomation}
+							>
+								<Spinner /> Stop task{" "}
+								{automationProgress?.iteration}/
+								{automationProgress?.maxIterations}
+							</Button>
+						)}
 						{panel !== "replay" &&
 							(playback.isRunning || playback.isPaused) && (
 								<Button
@@ -2691,7 +2964,10 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 										>
 											Recording steps
 										</DropdownMenuItem>
-										<DropdownMenuItem onSelect={showReplay}>
+										<DropdownMenuItem
+											disabled={isGoalAutomationRunning}
+											onSelect={showReplay}
+										>
 											Replay recording
 										</DropdownMenuItem>
 										<DropdownMenuItem
@@ -2713,7 +2989,47 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 													: "Show automation controls"}
 											</DropdownMenuItem>
 										)}
-										{isRecording && (
+										{host && (
+											<>
+												<DropdownMenuItem
+													disabled={
+														capturePending ||
+														savingRecording ||
+														playback.isRunning
+													}
+													onSelect={() =>
+														void controlCapture(
+															!isRecording,
+														)
+													}
+												>
+													{isRecording
+														? "Pause recording"
+														: "Resume recording"}
+												</DropdownMenuItem>
+												<DropdownMenuItem
+													disabled={
+														capturePending ||
+														savingRecording ||
+														playback.isRunning
+													}
+													onSelect={() => {
+														if (
+															window.confirm(
+																"Clear unsaved steps from this browser?",
+															)
+														)
+															void controlCapture(
+																isRecording,
+																true,
+															);
+													}}
+												>
+													Clear recording history
+												</DropdownMenuItem>
+											</>
+										)}
+										{(isRecording || host) && (
 											<DropdownMenuItem
 												disabled={savingRecording}
 												onSelect={
@@ -2723,7 +3039,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 												Save recording
 											</DropdownMenuItem>
 										)}
-										{canReturnToPlayground && (
+										{canReturnToPlayground && !host && (
 											<DropdownMenuItem
 												disabled={savingRecording}
 												onSelect={() =>
@@ -3029,7 +3345,8 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 				isLoadingModels={isLoadingMetadataModels}
 				isGeneratingMetadata={isGeneratingRecordingMetadata}
 				isSaving={isSaving || isSavingRecording}
-				canSave={!!session && isRecording}
+				canSave={!!session && (isRecording || !!host)}
+				keepOpen={!!host}
 				showPlaygroundDestinations={isPlaygroundMode}
 				destination={saveDestination}
 				onClose={() => setSaveDialogOpen(false)}

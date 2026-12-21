@@ -32,7 +32,6 @@ function getToolFunctionName(context: McpToolContext | null): string {
 	return (context?.originalName || context?.name || "").trim();
 }
 
-/** Whether the host wants a browsing session without starting recording. */
 export function isOpenBrowserTool(context: McpToolContext | null): boolean {
 	return getToolFunctionName(context) === "open_browser";
 }

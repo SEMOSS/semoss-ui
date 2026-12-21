@@ -11,6 +11,7 @@ import type {
 } from "../types/browserEvents";
 
 interface UseBrowserSocketOptions {
+	onRecordingLimit: () => void;
 	wsUrl: string | null;
 	onFrame: (
 		data: string,
@@ -87,6 +88,7 @@ export function useBrowserSocket({
 	onError,
 	onTabsChanged,
 	onTabActivated,
+	onRecordingLimit,
 	onCursorChanged,
 }: UseBrowserSocketOptions): UseBrowserSocketReturn {
 	const [connectionState, setConnectionState] =
@@ -185,6 +187,9 @@ export function useBrowserSocket({
 							);
 						break;
 					}
+					case "recording-limit":
+						onRecordingLimit();
+						break;
 					case "recording-control-result": {
 						const pending = pendingRecordingControlRef.current.get(
 							msg.requestId,
@@ -248,6 +253,7 @@ export function useBrowserSocket({
 		};
 
 		ws.onclose = () => {
+			if (wsRef.current !== ws) return;
 			setConnectionState("closed");
 			onLoadingChanged(false);
 			wsRef.current = null;
@@ -302,6 +308,7 @@ export function useBrowserSocket({
 		onError,
 		onTabsChanged,
 		onTabActivated,
+		onRecordingLimit,
 		onCursorChanged,
 	]);
 

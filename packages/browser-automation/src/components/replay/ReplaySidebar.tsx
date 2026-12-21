@@ -23,6 +23,7 @@ interface ReplaySidebarProps {
 	playback: PlaybackController;
 	recordedSteps: RemoteBrowserRecordedStep[];
 	isRecording: boolean;
+	backgroundCapture?: boolean;
 	isSaving: boolean;
 	onSaveRecording: () => void;
 	onStop: () => void;
@@ -84,7 +85,7 @@ export function ReplaySidebar(props: ReplaySidebarProps) {
 					{props.isRecording && (
 						<div className="flex justify-end gap-2 border-t p-3">
 							<Button variant="outline" onClick={props.onStop}>
-								Stop
+								{props.backgroundCapture ? "Pause" : "Stop"}
 							</Button>
 							<Button
 								disabled={props.isSaving}

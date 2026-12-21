@@ -379,9 +379,11 @@ export const BrowserWorkspace = observer(
 						result,
 					);
 				} else if (liveTool?.message) {
+					if (!["LOADING", "INITIAL"].includes(liveTool.status))
+						return;
 					await liveTool.message.saveToolExecution(
 						liveTool,
-						JSON.stringify(result),
+						JSON.stringify(result).replace(/</g, "\\u003c"),
 						status === "paused" ? "cancelled" : status,
 						parameters,
 					);
@@ -399,7 +401,7 @@ export const BrowserWorkspace = observer(
 			[room, toolId],
 		);
 
-		// Snapshot the launch arguments for the lifetime of the session. Tool results
+		// Snapshot the arguments for each instruction. Tool results
 		// update the chat store, but must not restart the live browser.
 		const context = useMemo<McpToolContext>(() => {
 			const current = ownerId ? room.getTool(ownerId) : null;
@@ -424,10 +426,12 @@ export const BrowserWorkspace = observer(
 					createPortal(
 						<Suspense fallback={<Skeleton className="size-full" />}>
 							<BrowserSurface
-								key={ownerId}
+								key={room.roomId}
 								host={{
 									context,
 									insightId: room.insightId,
+									cancelled: tool?.status === "CANCELLED",
+									engineId: room.model?.engine_id,
 									onTabsChange,
 									onComplete,
 								}}

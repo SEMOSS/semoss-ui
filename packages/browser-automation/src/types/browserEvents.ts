@@ -140,6 +140,7 @@ export type ClientToServerEvent =
 // ─── Events sent from Java backend → React ───────────────────────────────────
 
 export type ServerToClientEvent =
+	| { type: "recording-limit" }
 	| {
 			type: "frame";
 			data: string; // base64 JPEG
