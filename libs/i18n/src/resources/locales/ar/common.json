@@ -111,6 +111,7 @@
 			"renameFailed": "فشلت إعادة التسمية",
 			"unzipFailed": "فشل فك ضغط الملف",
 			"saveSuccess": "تم حفظ الملف بنجاح",
+			"saveWarnings": "تم الحفظ مع تحذيرات",
 			"saveFailed": "خطأ في حفظ الملف",
 			"downloadFileSuccess": "تم تنزيل الملف بنجاح",
 			"downloadFileFailed": "خطأ في تنزيل الملف"
@@ -192,6 +193,10 @@
 				"directoryCreated": "تم إنشاء المجلد بنجاح",
 				"anError": "حدث خطأ"
 			}
+		},
+		"smssJson": {
+			"edit": "تعديل إعدادات الكتالوج",
+			"editorTab": "إعدادات الكتالوج - {{name}}"
 		}
 	},
 	"cellOutput": {

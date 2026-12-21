@@ -111,6 +111,7 @@
 			"renameFailed": "Échec du renommage",
 			"unzipFailed": "Échec de la décompression du fichier",
 			"saveSuccess": "Fichier enregistré avec succès",
+			"saveWarnings": "Enregistré avec des avertissements",
 			"saveFailed": "Erreur lors de l'enregistrement du fichier",
 			"downloadFileSuccess": "Fichier téléchargé avec succès",
 			"downloadFileFailed": "Erreur lors du téléchargement du fichier"
@@ -192,6 +193,10 @@
 				"directoryCreated": "Répertoire créé avec succès",
 				"anError": "Une erreur s'est produite"
 			}
+		},
+		"smssJson": {
+			"edit": "Modifier les paramètres du catalogue",
+			"editorTab": "Paramètres du catalogue - {{name}}"
 		}
 	},
 	"cellOutput": {

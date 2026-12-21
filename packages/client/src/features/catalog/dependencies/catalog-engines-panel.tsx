@@ -1,9 +1,15 @@
 import { BlocksIcon } from "lucide-react";
 import { useMemo, useState } from "react";
+import {
+	FILE_PANEL_EVENTS,
+	type FilesChangedEvent,
+	getFilePanelScope,
+	SMSS_JSON,
+} from "@semoss/panels";
 import type { CatalogDependencyRow, Engine } from "@semoss/shared";
 import { Muted, ScrollArea, toast } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
-import type { WorkbenchPanelConfig } from "@semoss/workbench";
+import { useWorkbench, type WorkbenchPanelConfig } from "@semoss/workbench";
 import { setCatalogDependencies } from "@/api/catalog-dependencies";
 import { useProject } from "@/hooks/use-project";
 import {
@@ -35,7 +41,8 @@ const EXTRA_CATEGORIES: readonly Engine["engine_type"][] = [
  * configuration and show their role instead. Saves go through
  * SetCatalogDependencies with the manual rows only (preserving project-kind
  * and other-category ones), which also refreshes the agent's engine context
- * on the backend.
+ * on the backend and rewrites the project's smss.json, so an open editor on
+ * it is told to read it again.
  */
 const CatalogEnginesPanel = () => {
 	const { project, dependencies, permission, refresh } = useProject();
@@ -44,6 +51,13 @@ const CatalogEnginesPanel = () => {
 	>(null);
 	const [isRemoving, setIsRemoving] = useState(false);
 	const canEdit = permission === "OWNER" || permission === "EDIT";
+	const emit = useWorkbench((state) => state.events.actions.emit);
+	// a save rewrote the project's smss.json, which may be open beside this
+	const notifySmssJsonChanged = () =>
+		emit<FilesChangedEvent>(FILE_PANEL_EVENTS.FILES_CHANGED, {
+			scope: getFilePanelScope({ type: "APP", app: project.project_id }),
+			paths: [...SMSS_JSON.PATHS],
+		});
 
 	const buckets = useMemo(() => {
 		const next = new Map<string, CatalogDependencyRow[]>();
@@ -79,6 +93,7 @@ const CatalogEnginesPanel = () => {
 			);
 			toast.success(`Removed ${getDependencyDisplayName(engine)}`);
 			refresh();
+			notifySmssJsonChanged();
 		} catch (error) {
 			toast.error(getErrorMessage(error, "Couldn't remove the engine"));
 		} finally {
@@ -118,7 +133,10 @@ const CatalogEnginesPanel = () => {
 					catalogId={project.project_id}
 					dependencies={dependencies}
 					onClose={(didSave) => {
-						if (didSave) refresh();
+						if (didSave) {
+							refresh();
+							notifySmssJsonChanged();
+						}
 						setManageCategory(null);
 					}}
 				/>

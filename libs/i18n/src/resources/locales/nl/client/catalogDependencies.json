@@ -1,0 +1,19 @@
+{
+	"name": {
+		"label": "Naam",
+		"labelFor": "Naam van {{target}}",
+		"description": "De alias waarmee een Code-app de ID van deze afhankelijkheid leest. Laat leeg om de naam van de afhankelijkheid te gebruiken.",
+		"taken": "Een andere afhankelijkheid heeft deze naam al",
+		"tooLong": "Gebruik {{limit}} tekens of minder"
+	},
+	"linkDialog": {
+		"addDescription": "Kies waarvan dit afhangt, geef elk een naam en vermeld eventueel waarvoor het dient. Sla op in de werkbalk om ze te bewaren.",
+		"editDescription": "Wijzig de naam of waarvoor het dient. Sla op in de werkbalk om de wijziging te bewaren."
+	},
+	"manageEngines": {
+		"namesTitle": "Namen",
+		"namesDescription": "De alias waarmee een Code-app de ID van elke engine leest. Laat er een leeg om de naam van de engine te gebruiken."
+	},
+	"problems_one": "1 afhankelijkheid heeft een naam die niet kan worden opgeslagen. Wijzig de naam of verwijder deze voordat u opslaat.",
+	"problems_other": "{{count}} afhankelijkheden hebben namen die niet kunnen worden opgeslagen. Wijzig de namen of verwijder ze voordat u opslaat."
+}
