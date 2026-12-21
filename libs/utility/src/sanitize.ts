@@ -1,10 +1,10 @@
-import { safeHttpsUrl } from "./browser";
 import { isImageDataUri } from "./image";
 
 const HEX_COLOR = /^#[0-9a-f]{3,8}$/i;
 const FUNCTION_COLOR =
 	/^(?:rgba?|hsla?|oklch|oklab|lab|lch)\(\s*[-0-9.%\s,/a-z]*\)$/i;
-const SERVER_PATH = /^\/(?!\/)[\w\-./~%?=&+]*$/;
+// a path, absolute or relative: no colon, so no scheme, and no leading `//`, so no other host
+const SERVER_PATH = /^(?!\/\/)[\w\-./~%?=&+]+$/;
 
 /**
  * Keep a colour only when it is a hex or colour-function value, for text that is written into a
@@ -25,10 +25,9 @@ export const sanitizeCssColor = (value: unknown): string => {
 };
 
 /**
- * Keep a link or image source only when it is an https URL, a path on this server, or a base64
- * image data URI (so an image can be carried without a file).
- * Each lands in CSS `url("…")`, an `img` or an `href`, so quotes, backslashes and other schemes
- * are refused; `isImageDataUri` admits nothing that could end a quoted `url()`.
+ * Keep a link or image source only when an `img src` could take it safely: an http or https URL, a
+ * path (absolute or relative), or a base64 image data URI. Quotes, spaces and brackets are refused,
+ * since the value can land in a CSS `url("…")`.
  *
  * @param value - Any value.
  * @returns The source, or empty text.
@@ -36,6 +35,5 @@ export const sanitizeCssColor = (value: unknown): string => {
 export const sanitizeImageSource = (value: unknown): string => {
 	if (typeof value !== "string" || !value) return "";
 	if (isImageDataUri(value) || SERVER_PATH.test(value)) return value;
-	const url = safeHttpsUrl(value);
-	return url && !/["'\\\s()]/.test(url) ? url : "";
+	return /^https?:\/\/[^"'\\\s()]+$/i.test(value) ? value : "";
 };

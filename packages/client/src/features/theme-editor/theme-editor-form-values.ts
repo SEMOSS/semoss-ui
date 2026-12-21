@@ -37,6 +37,8 @@ export interface ThemeEditorPlaygroundValues
 		| "allowedFileTypes"
 		| "allowedUrlPrefixes"
 		| "gracefulErrors"
+		| "systemPromptVars"
+		| "preChatTool"
 	> & {
 		defaults: {
 			/** JSON. */
@@ -57,6 +59,10 @@ export interface ThemeEditorPlaygroundValues
 		allowedUrlPrefixes: string;
 		/** JSON. */
 		gracefulErrors: string;
+		/** JSON. */
+		systemPromptVars: string;
+		/** JSON. */
+		preChatTool: string;
 	};
 }
 
@@ -131,6 +137,11 @@ export const buildThemeEditorSchema = (messages: ThemeEditorFormMessages) =>
 				],
 				[["playground", "chat", "defaultTools"], chat.defaultTools],
 				[["playground", "chat", "gracefulErrors"], chat.gracefulErrors],
+				[
+					["playground", "chat", "systemPromptVars"],
+					chat.systemPromptVars,
+				],
+				[["playground", "chat", "preChatTool"], chat.preChatTool],
 			];
 			for (const [path, text] of jsonFields) {
 				if (!isJson(text)) fail(path, messages.invalidJson);
@@ -195,6 +206,11 @@ export const toThemeEditorFormValues = (
 				allowedFileTypes: chat.allowedFileTypes.join(", "),
 				allowedUrlPrefixes: chat.allowedUrlPrefixes.join(", "),
 				gracefulErrors: toJson(chat.gracefulErrors),
+				// empty text for none, so the field starts blank rather than `{}` or `null`
+				systemPromptVars: Object.keys(chat.systemPromptVars).length
+					? toJson(chat.systemPromptVars)
+					: "",
+				preChatTool: chat.preChatTool ? toJson(chat.preChatTool) : "",
 			},
 		},
 	};
@@ -239,6 +255,8 @@ export const fromThemeEditorFormValues = (
 				allowedFileTypes: fromList(chat.allowedFileTypes),
 				allowedUrlPrefixes: fromList(chat.allowedUrlPrefixes),
 				gracefulErrors: json(chat.gracefulErrors),
+				systemPromptVars: json(chat.systemPromptVars),
+				preChatTool: json(chat.preChatTool),
 			},
 		},
 	});

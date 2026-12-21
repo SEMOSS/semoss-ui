@@ -16,11 +16,18 @@ describe("sanitizeCssColor", () => {
 });
 
 describe("sanitizeImageSource", () => {
-	it("keeps https URLs, server paths and base64 image data URIs", () => {
+	it("keeps http and https URLs, absolute and relative paths, and base64 image data URIs", () => {
 		expect(sanitizeImageSource("https://x.test/a.png")).toBe(
 			"https://x.test/a.png",
 		);
+		expect(sanitizeImageSource("http://x.test/a.png")).toBe(
+			"http://x.test/a.png",
+		);
 		expect(sanitizeImageSource("/img/a.png")).toBe("/img/a.png");
+		expect(sanitizeImageSource("assets/a.png")).toBe("assets/a.png");
+		expect(sanitizeImageSource("../img/a.png?v=2")).toBe(
+			"../img/a.png?v=2",
+		);
 		const uri = "data:image/svg+xml;base64,PHN2Zz4=";
 		expect(sanitizeImageSource(uri)).toBe(uri);
 	});
@@ -28,6 +35,11 @@ describe("sanitizeImageSource", () => {
 	it("drops other schemes and anything that could end a url()", () => {
 		expect(sanitizeImageSource("javascript:alert(1)")).toBe("");
 		expect(sanitizeImageSource("//evil.test/a.png")).toBe("");
+		expect(sanitizeImageSource("ftp://x.test/a.png")).toBe("");
+		expect(sanitizeImageSource("data:text/html,hi")).toBe("");
+		expect(sanitizeImageSource('assets/a.png")}body{')).toBe("");
+		expect(sanitizeImageSource("assets/a b.png")).toBe("");
+		expect(sanitizeImageSource('http://x.test/a.png")}body{')).toBe("");
 		expect(sanitizeImageSource('https://x.test/a.png")}body{')).toBe("");
 		expect(sanitizeImageSource('data:image/png;base64,abc")}')).toBe("");
 		expect(sanitizeImageSource("")).toBe("");

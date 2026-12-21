@@ -26,7 +26,6 @@
 		"label": "テーマ名",
 		"placeholder": "名前を入力"
 	},
-	"reset": "このテーマは現在のテーマ形式より前に保存されたため、デフォルトが表示されています。新しい形式を維持するには保存してください。",
 	"delete": {
 		"title": "テーマを削除しますか?",
 		"description": "{{name}} を削除します。この操作は元に戻せません。"
@@ -269,7 +268,13 @@
 			"allowedUrlPrefixes": "許可する URL プレフィックス",
 			"allowedUrlPrefixesHint": "カンマ区切り。これらのいずれかで始まるリンクをチャットに追加できます。",
 			"gracefulErrors": "わかりやすいエラーメッセージ",
-			"gracefulErrorsHint": "一致するエラーを置き換える { \"pattern\", \"text\" } の JSON リスト。"
+			"gracefulErrorsHint": "一致するエラーを置き換える { \"pattern\", \"text\" } の JSON リスト。",
+			"globalSystemPrompt": "グローバルシステムプロンプト",
+			"globalSystemPromptHint": "サーバーがすべてのチャットのシステムプロンプトに追加します。",
+			"systemPromptVars": "システムプロンプト変数",
+			"systemPromptVarsHint": "サーバーが {{name}} プレースホルダーに入れる名前と値の JSON オブジェクト。",
+			"hideSystemMessages": "システムメッセージを非表示",
+			"hideSystemMessagesHint": "システムメッセージをチャットに表示しません。"
 		},
 		"bannerHint": "リンクは新しいタブで開きます。空の場合はバナーを表示しません。",
 		"help": {
@@ -324,7 +329,9 @@
 				"AUTO": "自動",
 				"TOOL_PRUNE": "ツール結果を削減",
 				"SUMMARY": "要約"
-			}
+			},
+			"preChatTool": "チャット前ツール",
+			"preChatToolHint": "サーバーが各チャットの前に実行する JSON オブジェクト { \"tool\", \"toolboxId\", \"args\", \"maxChars\" }。ツールボックスがない場合は既定のツールから探します。"
 		},
 		"knowledge": {
 			"defaultEmbedderId": "デフォルトの埋め込みモデル",
@@ -332,7 +339,28 @@
 		},
 		"email": {
 			"draftFolderName": "下書きフォルダー",
-			"draftFolderNameHint": "作成したメールの下書きを保存するメールボックスのフォルダー。"
+			"draftFolderNameHint": "作成したメールの下書きを保存するメールボックスのフォルダー。",
+			"header": "ヘッダー",
+			"headerHint": "ヘッダー帯に表示する語または名前。空の場合はアプリ名を使用します。",
+			"headerAccent": "ヘッダーアクセント",
+			"headerAccentHint": "アクセントカラーで描くヘッダーの1文字。",
+			"preparedBy": "作成者表記",
+			"preparedByHint": "フッターの冒頭の言葉。例: Prepared by Acme。",
+			"font": "フォント",
+			"fontHint": "CSS フォントスタック。空の場合は既定のままです。",
+			"colors": "メールの色",
+			"colorsHint": "CSS カラー。空の場合はニュートラルな既定値のままです。",
+			"color": {
+				"headerBackground": "ヘッダー背景",
+				"headerText": "ヘッダーテキスト",
+				"headerMuted": "ヘッダー補助",
+				"accent": "アクセント",
+				"text": "テキスト",
+				"muted": "補助",
+				"line": "線",
+				"fill": "塗り",
+				"link": "リンク"
+			}
 		}
 	},
 	"status": {
@@ -362,5 +390,8 @@
 	"breadcrumb": {
 		"settings": "設定",
 		"gallery": "管理者テーマ"
+	},
+	"json": {
+		"tab": "JSON"
 	}
 }

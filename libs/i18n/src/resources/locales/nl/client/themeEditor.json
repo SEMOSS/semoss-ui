@@ -26,7 +26,6 @@
 		"label": "Themanaam",
 		"placeholder": "Voer een naam in"
 	},
-	"reset": "Dit thema is opgeslagen vóór het huidige themaformaat en toont daarom de standaardwaarden. Sla het op om het nieuwe formaat te behouden.",
 	"delete": {
 		"title": "Thema verwijderen?",
 		"description": "{{name}} wordt verwijderd. Dit kan niet ongedaan worden gemaakt."
@@ -269,7 +268,13 @@
 			"allowedUrlPrefixes": "Toegestane URL-voorvoegsels",
 			"allowedUrlPrefixesHint": "Kommagescheiden. Links die met een van deze beginnen, kunnen aan een chat worden toegevoegd.",
 			"gracefulErrors": "Vriendelijke foutmeldingen",
-			"gracefulErrorsHint": "Een JSON-lijst van { \"pattern\", \"text\" } die overeenkomende fouten vervangt."
+			"gracefulErrorsHint": "Een JSON-lijst van { \"pattern\", \"text\" } die overeenkomende fouten vervangt.",
+			"globalSystemPrompt": "Globale Systeemprompt",
+			"globalSystemPromptHint": "Door de server toegevoegd aan de systeemprompt van elke chat.",
+			"systemPromptVars": "Systeempromptvariabelen",
+			"systemPromptVarsHint": "Een JSON-object met namen en waarden die de server invult in {{name}}-plaatsaanduidingen.",
+			"hideSystemMessages": "Systeemberichten Verbergen",
+			"hideSystemMessagesHint": "Houdt systeemberichten buiten de chat."
 		},
 		"bannerHint": "Links openen in een nieuw tabblad. Leeg toont geen banner.",
 		"help": {
@@ -324,7 +329,9 @@
 				"AUTO": "Automatisch",
 				"TOOL_PRUNE": "Toolresultaten inkorten",
 				"SUMMARY": "Samenvatten"
-			}
+			},
+			"preChatTool": "Tool Voor de Chat",
+			"preChatToolHint": "Een JSON-object { \"tool\", \"toolboxId\", \"args\", \"maxChars\" } dat de server vóór elke chat uitvoert. Zonder toolbox zoekt hij in de standaardtools."
 		},
 		"knowledge": {
 			"defaultEmbedderId": "Standaard-embeddingmodel",
@@ -332,7 +339,28 @@
 		},
 		"email": {
 			"draftFolderName": "Map voor concepten",
-			"draftFolderNameHint": "De mailboxmap waarin opgestelde e-mails worden opgeslagen."
+			"draftFolderNameHint": "De mailboxmap waarin opgestelde e-mails worden opgeslagen.",
+			"header": "Koptekst",
+			"headerHint": "Het woord of de naam op de kopband. Leeg gebruikt de app-naam.",
+			"headerAccent": "Kopaccent",
+			"headerAccentHint": "Eén teken van de koptekst in de accentkleur.",
+			"preparedBy": "Opgesteld Door",
+			"preparedByHint": "De openingswoorden van de voettekst, zoals Opgesteld door Acme.",
+			"font": "Lettertype",
+			"fontHint": "Een CSS-lettertypestapel. Leeg behoudt de standaard.",
+			"colors": "E-mailkleuren",
+			"colorsHint": "CSS-kleuren. Leeg behoudt de neutrale standaard.",
+			"color": {
+				"headerBackground": "Kopachtergrond",
+				"headerText": "Koptekstkleur",
+				"headerMuted": "Gedempte Kop",
+				"accent": "Accent",
+				"text": "Tekst",
+				"muted": "Gedempt",
+				"line": "Lijn",
+				"fill": "Vulling",
+				"link": "Link"
+			}
 		}
 	},
 	"status": {
@@ -362,5 +390,8 @@
 	"breadcrumb": {
 		"settings": "Instellingen",
 		"gallery": "Beheerthema"
+	},
+	"json": {
+		"tab": "JSON"
 	}
 }

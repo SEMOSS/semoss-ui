@@ -389,6 +389,7 @@ const readChat = (value: unknown): PlaygroundTheme["chat"] => {
 	const limit = chat.toolAutoExecutionLimit;
 	const strategy = chat.compactionStrategy;
 	const mode = defaults.mode;
+	const preChatTool = readRecord(chat.preChatTool);
 	return {
 		agentMode: AGENT_MODES.find((item) => item === chat.agentMode) ?? "off",
 		defaults: {
@@ -416,6 +417,17 @@ const readChat = (value: unknown): PlaygroundTheme["chat"] => {
 		allowedFileTypes: readTextList(chat.allowedFileTypes),
 		allowedUrlPrefixes: readTextList(chat.allowedUrlPrefixes),
 		gracefulErrors: readGracefulErrors(chat.gracefulErrors),
+		// read only by the server, which checks each value itself, so they are kept as written
+		globalSystemPrompt: readText(chat.globalSystemPrompt),
+		systemPromptVars: Object.fromEntries(
+			Object.entries(readRecord(chat.systemPromptVars)).filter(
+				([, text]) => typeof text === "string",
+			),
+		) as Record<string, string>,
+		hideSystemMessages: readBoolean(chat.hideSystemMessages, false),
+		preChatTool: readText(preChatTool.tool).trim()
+			? (preChatTool as PlaygroundTheme["chat"]["preChatTool"])
+			: null,
 	};
 };
 
@@ -666,6 +678,9 @@ const readCollaboration = (value: unknown): CollaborationTheme => {
 	const theme = readRecord(value);
 	const base = readBase(theme, "collaboration");
 	const accent = readText(readRecord(theme.brand).nameAccent).slice(0, 4);
+	const email = readRecord(theme.email);
+	const emailText = (key: string) => readText(email[key]).trim();
+	const emailColor = (key: string) => sanitizeCssColor(email[key]);
 	return {
 		...base,
 		brand: {
@@ -675,8 +690,20 @@ const readCollaboration = (value: unknown): CollaborationTheme => {
 		},
 		email: {
 			draftFolderName:
-				readText(readRecord(theme.email).draftFolderName).trim() ||
-				`${base.brand.name} drafts`,
+				emailText("draftFolderName") || `${base.brand.name} drafts`,
+			header: emailText("header"),
+			headerAccent: emailText("headerAccent"),
+			preparedBy: emailText("preparedBy"),
+			font: emailText("font"),
+			headerBackground: emailColor("headerBackground"),
+			headerText: emailColor("headerText"),
+			headerMuted: emailColor("headerMuted"),
+			accent: emailColor("accent"),
+			text: emailColor("text"),
+			muted: emailColor("muted"),
+			line: emailColor("line"),
+			fill: emailColor("fill"),
+			link: emailColor("link"),
 		},
 		digitalTwinMcpAppIds: [
 			...new Set(
@@ -709,12 +736,7 @@ export const parsePlatformAppTheme = <A extends PlatformThemeApp>(
 	value: unknown,
 ): PlatformThemeMap[A] => READERS[app](value) as PlatformThemeMap[A];
 
-/**
- * The version every saved theme is stamped with. A theme with any other version reads as the
- * defaults, so raise it when a design change makes saved themes look wrong (themes saved before
- * the glass redesign kept background images that no longer load). 2 was used by an earlier draft
- * of the current shape, so it is skipped.
- */
+/** The version every saved theme is stamped with; the server migrates older themes to it. */
 export const PLATFORM_THEME_VERSION = 3;
 
 /** Parsed themes, so one saved theme always reads as the same object. */
@@ -724,10 +746,9 @@ const parsed = new WeakMap<object, PlatformThemeMap>();
 const NO_THEME: Record<string, unknown> = {};
 
 /**
- * Read a saved theme. Anything not stamped {@link PLATFORM_THEME_VERSION} gives the defaults, which
- * is how themes from before the current design are reset. Every value is checked: a colour or image
- * that could carry anything but itself is dropped, HTML loses anything that could run script, and
- * unknown keys are left out.
+ * Read a saved theme. Anything not stamped {@link PLATFORM_THEME_VERSION} gives the defaults. Every
+ * value is checked: a colour or image that could carry anything but itself is dropped, HTML loses
+ * anything that could run script, and unknown keys are left out.
  *
  * @param value - The parsed `THEME_MAP`, or anything else.
  * @returns The theme, with defaults for each app; the same object for the same input.
@@ -750,7 +771,7 @@ export const parsePlatformTheme = (value: unknown): PlatformThemeMap => {
 };
 
 /**
- * Whether a saved theme is in the current shape. Older themes still load, as the defaults.
+ * Whether a value is a theme in the current shape, such as JSON an admin imports.
  *
  * @param value - The parsed `THEME_MAP`, or anything else.
  * @returns True for a theme stamped with the current version.

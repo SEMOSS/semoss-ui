@@ -103,6 +103,22 @@ vi.mock("@semoss/utility/browser", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/utility/browser")>()),
 	downloadBlob: mocks.downloadBlob,
 }));
+// Monaco needs a real browser; a textarea stands in for it
+vi.mock("@semoss/ui/code-editor", () => ({
+	CodeEditor: ({
+		code,
+		onChange,
+	}: {
+		code: string;
+		onChange: (value: string) => void;
+	}) => (
+		<textarea
+			aria-label="Theme JSON"
+			value={code}
+			onChange={(event) => onChange(event.target.value)}
+		/>
+	),
+}));
 vi.mock("@/api/theme", () => ({
 	createAdminTheme: mocks.createAdminTheme,
 	deactivateAdminTheme: mocks.deactivateAdminTheme,
@@ -131,7 +147,6 @@ beforeEach(async () => {
 			name: "Theme",
 			isActive: true,
 			theme: DEFAULT_PLATFORM_THEME,
-			isCurrentShape: true,
 		},
 	]);
 });
@@ -218,6 +233,50 @@ test("edits show on the mock alone, and saving applies the theme", async () => {
 	);
 });
 
+test("the JSON tab edits the whole theme and feeds a theme back into the form", async () => {
+	mocks.editAdminTheme.mockResolvedValue(true);
+	await renderPage();
+	fireEvent.click(screen.getByRole("tab", { name: "JSON" }));
+	const editor = screen.getByRole("textbox", { name: "Theme JSON" });
+	const theme = JSON.parse((editor as HTMLTextAreaElement).value);
+	expect(theme.version).toBe(3);
+
+	theme.playground.brand.name = "Acme Chat";
+	fireEvent.change(editor, { target: { value: JSON.stringify(theme) } });
+	// back on a form tab, Save sends the form, which now holds the edit
+	fireEvent.click(screen.getByRole("tab", { name: "Playground" }));
+	save();
+	await waitFor(() =>
+		expect(mocks.editAdminTheme).toHaveBeenCalledWith(
+			"theme-1",
+			"Theme",
+			expect.objectContaining({
+				playground: expect.objectContaining({
+					brand: expect.objectContaining({ name: "Acme Chat" }),
+				}),
+			}),
+			true,
+		),
+	);
+});
+
+test("the JSON tab saves its text exactly as written, checked or not", async () => {
+	mocks.editAdminTheme.mockResolvedValue(true);
+	await renderPage();
+	fireEvent.click(screen.getByRole("tab", { name: "JSON" }));
+	const editor = screen.getByRole("textbox", { name: "Theme JSON" });
+	fireEvent.change(editor, { target: { value: "{ nope" } });
+	save();
+	await waitFor(() =>
+		expect(mocks.editAdminTheme).toHaveBeenCalledWith(
+			"theme-1",
+			"Theme",
+			"{ nope",
+			true,
+		),
+	);
+});
+
 test("the top bar is icons: Activate, Delete, Save", async () => {
 	await renderPage();
 	const names = screen
@@ -249,7 +308,7 @@ test("help links save as a list", async () => {
 	save();
 	await waitFor(() => expect(mocks.editAdminTheme).toHaveBeenCalled());
 	expect(mocks.editAdminTheme.mock.calls[0][2].client.help.links).toEqual([
-		{ label: "Docs", url: "https://docs.test/", disabled: false },
+		{ label: "Docs", url: "https://docs.test", disabled: false },
 	]);
 });
 
@@ -361,7 +420,7 @@ test("the gallery shows Default, each theme, New and Import", async () => {
 	expect(screen.queryByLabelText("Theme Name")).toBeNull();
 });
 
-test("clicking Default turns the active theme off without rewriting it, once confirmed", async () => {
+test("clicking Default turns the active theme off, once confirmed", async () => {
 	renderGallery();
 	mocks.deactivateAdminTheme.mockResolvedValue(undefined);
 	fireEvent.click(await screen.findByRole("button", { name: "Default" }));
@@ -385,14 +444,12 @@ test("clicking a theme's tile activates it once confirmed, and the active tile d
 			name: "Theme",
 			isActive: true,
 			theme: DEFAULT_PLATFORM_THEME,
-			isCurrentShape: true,
 		},
 		{
 			id: "theme-2",
 			name: "Other",
 			isActive: false,
 			theme: DEFAULT_PLATFORM_THEME,
-			isCurrentShape: true,
 		},
 	]);
 	mocks.setActiveAdminTheme.mockResolvedValue(undefined);
@@ -451,14 +508,12 @@ test("Copy saves an inactive copy under a free name and opens it", async () => {
 			name: "Theme",
 			isActive: true,
 			theme: DEFAULT_PLATFORM_THEME,
-			isCurrentShape: true,
 		},
 		{
 			id: "theme-2",
 			name: "Theme Copy",
 			isActive: false,
 			theme: DEFAULT_PLATFORM_THEME,
-			isCurrentShape: true,
 		},
 	]);
 	await waitFor(() =>
@@ -547,64 +602,14 @@ test("Delete asks first", async () => {
 	);
 });
 
-test("themes from an older version are left out, and the defaults show as active", async () => {
+test("New Theme never reuses a saved theme's name", async () => {
 	const { DEFAULT_PLATFORM_THEME } = await import("@semoss/shared");
 	mocks.getAdminThemes.mockResolvedValue([
 		{
-			id: "old",
-			name: "Old",
-			isActive: true,
-			theme: DEFAULT_PLATFORM_THEME,
-			isCurrentShape: false,
-		},
-		{
-			id: "theme-2",
-			name: "Other",
-			isActive: false,
-			theme: DEFAULT_PLATFORM_THEME,
-			isCurrentShape: true,
-		},
-	]);
-	renderGallery();
-	expect(
-		await screen.findByRole("button", { name: "Other" }),
-	).toBeInTheDocument();
-	expect(screen.queryByRole("button", { name: "Old" })).toBeNull();
-	expect(screen.getByRole("button", { name: "Default" })).toHaveAttribute(
-		"aria-pressed",
-		"true",
-	);
-});
-
-test("an older theme's page goes to the gallery", async () => {
-	const { DEFAULT_PLATFORM_THEME } = await import("@semoss/shared");
-	mocks.getAdminThemes.mockResolvedValue([
-		{
-			id: "old",
-			name: "Old",
-			isActive: true,
-			theme: DEFAULT_PLATFORM_THEME,
-			isCurrentShape: false,
-		},
-	]);
-	renderAt("/settings/admin-theme/old");
-	expect(
-		await screen.findByRole("button", { name: "Default" }),
-	).toBeInTheDocument();
-	expect(screen.getByLabelText("Address")).toHaveTextContent(
-		/^\/settings\/admin-theme$/,
-	);
-});
-
-test("New Theme never reuses an older theme's name", async () => {
-	const { DEFAULT_PLATFORM_THEME } = await import("@semoss/shared");
-	mocks.getAdminThemes.mockResolvedValue([
-		{
-			id: "old",
+			id: "theme-0",
 			name: "Untitled Theme",
 			isActive: false,
 			theme: DEFAULT_PLATFORM_THEME,
-			isCurrentShape: false,
 		},
 	]);
 	mocks.createAdminTheme.mockResolvedValue(undefined);
@@ -633,7 +638,6 @@ const renderDigitalTwin = async (digitalTwinMcpAppIds: string[]) => {
 					digitalTwinMcpAppIds,
 				},
 			},
-			isCurrentShape: true,
 		},
 	]);
 	await renderPage();

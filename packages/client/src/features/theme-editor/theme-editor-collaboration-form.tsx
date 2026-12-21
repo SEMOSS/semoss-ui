@@ -29,6 +29,19 @@ const SECTIONS = [
 	"digitalTwin",
 ];
 
+/** The routine email's colours, in the order the email draws them. */
+const EMAIL_COLORS = [
+	"headerBackground",
+	"headerText",
+	"headerMuted",
+	"accent",
+	"text",
+	"muted",
+	"line",
+	"fill",
+	"link",
+] as const;
+
 /** Bring a section's card into view. */
 const scrollToSection = (section: string) =>
 	document
@@ -199,6 +212,42 @@ export const ThemeEditorCollaborationForm = () => {
 							label={t("fields.email.draftFolderName")}
 							description={t("fields.email.draftFolderNameHint")}
 						/>
+						<FormInput
+							name="collaboration.email.header"
+							label={t("fields.email.header")}
+							description={t("fields.email.headerHint")}
+						/>
+						<FormInput
+							name="collaboration.email.headerAccent"
+							label={t("fields.email.headerAccent")}
+							description={t("fields.email.headerAccentHint")}
+						/>
+						<FormInput
+							name="collaboration.email.preparedBy"
+							label={t("fields.email.preparedBy")}
+							description={t("fields.email.preparedByHint")}
+						/>
+						<FormInput
+							name="collaboration.email.font"
+							label={t("fields.email.font")}
+							description={t("fields.email.fontHint")}
+						/>
+						<Field>
+							<FieldTitle>{t("fields.email.colors")}</FieldTitle>
+							<FieldDescription>
+								{t("fields.email.colorsHint")}
+							</FieldDescription>
+							<div className="grid gap-4 sm:grid-cols-3">
+								{EMAIL_COLORS.map((key) => (
+									<FormInput
+										key={key}
+										name={`collaboration.email.${key}`}
+										label={t(`fields.email.color.${key}`)}
+										placeholder="#000000"
+									/>
+								))}
+							</div>
+						</Field>
 					</CardContent>
 				</Card>
 

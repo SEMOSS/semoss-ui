@@ -13,6 +13,7 @@ import {
 	type ThemeEditorFormValues,
 	toThemeEditorFormValues,
 } from "./theme-editor-form-values";
+import { ThemeEditorJson } from "./theme-editor-json";
 import { THEME_EDITOR_APPS } from "./theme-editor-model";
 import { ThemeEditorPlaygroundForm } from "./theme-editor-playground-form";
 import { ThemeEditorPreview } from "./theme-editor-preview";
@@ -27,7 +28,8 @@ export interface ThemeEditorFormProps {
 }
 
 /**
- * A saved theme as a form, one tab per app, beside a mock preview of the tab's app. Mount it with a
+ * A saved theme as a form, one tab per app plus one for the whole theme as JSON, beside a mock
+ * preview of the tab's app. Mount it with a
  * `key` per theme so it starts from that theme's values. Every edit shows on the mock alone; Save
  * persists it.
  */
@@ -35,6 +37,10 @@ export const ThemeEditorForm = ({ editor, theme }: ThemeEditorFormProps) => {
 	const { t } = useTranslation("themeEditor");
 	const [app, setApp] =
 		useState<(typeof THEME_EDITOR_APPS)[number]>("client");
+	// the JSON tab edits every app at once, so the preview keeps the app last shown
+	const [isJson, setIsJson] = useState(false);
+	// the JSON tab's text, saved as written; null until it is edited
+	const [json, setJson] = useState<string | null>(null);
 	const form = useForm<ThemeEditorFormValues>({
 		resolver: zodResolver(
 			buildThemeEditorSchema({
@@ -46,7 +52,8 @@ export const ThemeEditorForm = ({ editor, theme }: ThemeEditorFormProps) => {
 		),
 		defaultValues: toThemeEditorFormValues(theme.name, theme.theme),
 	});
-	const { isDirty, isSubmitting, errors } = form.formState;
+	const { isSubmitting, errors } = form.formState;
+	const isDirty = form.formState.isDirty || json !== null;
 	// every edit re-renders the form, so the mock follows each keystroke
 	const values = form.watch();
 
@@ -54,7 +61,8 @@ export const ThemeEditorForm = ({ editor, theme }: ThemeEditorFormProps) => {
 		const name = values.name.trim();
 		const theme = fromThemeEditorFormValues(values);
 		try {
-			await editor.save(name, theme);
+			// the JSON tab saves exactly what was typed, theme or not
+			await editor.save(name, json ?? theme);
 		} catch (error) {
 			form.setError("root.server", {
 				message: getErrorMessage(error, t("errors.save")),
@@ -62,6 +70,7 @@ export const ThemeEditorForm = ({ editor, theme }: ThemeEditorFormProps) => {
 			return;
 		}
 		form.reset(toThemeEditorFormValues(name, theme));
+		setJson(null);
 	};
 
 	return (
@@ -79,11 +88,6 @@ export const ThemeEditorForm = ({ editor, theme }: ThemeEditorFormProps) => {
 					</AlertDescription>
 				</Alert>
 			) : null}
-			{theme.isCurrentShape ? null : (
-				<Alert>
-					<AlertDescription>{t("reset")}</AlertDescription>
-				</Alert>
-			)}
 			<div className="grid gap-6 2xl:grid-cols-5">
 				<aside className="w-full max-w-2xl 2xl:sticky 2xl:top-4 2xl:order-last 2xl:col-span-2 2xl:max-w-none 2xl:self-start">
 					<ThemeEditorPreview
@@ -101,8 +105,13 @@ export const ThemeEditorForm = ({ editor, theme }: ThemeEditorFormProps) => {
 						placeholder={t("name.placeholder")}
 					/>
 					<Tabs
-						value={app}
-						onValueChange={(value) => setApp(value)}
+						value={isJson ? "json" : app}
+						onValueChange={(value) => {
+							setIsJson(value === "json");
+							// leaving the tab drops its text; it reopens from the form
+							setJson(null);
+							if (value !== "json") setApp(value);
+						}}
 						className="gap-4"
 					>
 						<TabsList>
@@ -111,6 +120,9 @@ export const ThemeEditorForm = ({ editor, theme }: ThemeEditorFormProps) => {
 									{t(`apps.${item}`)}
 								</TabsTrigger>
 							))}
+							<TabsTrigger value="json">
+								{t("json.tab")}
+							</TabsTrigger>
 						</TabsList>
 						<TabsContent value="client">
 							<ThemeEditorClientForm />
@@ -120,6 +132,11 @@ export const ThemeEditorForm = ({ editor, theme }: ThemeEditorFormProps) => {
 						</TabsContent>
 						<TabsContent value="collaboration">
 							<ThemeEditorCollaborationForm />
+						</TabsContent>
+						<TabsContent value="json">
+							{isJson ? (
+								<ThemeEditorJson onChange={setJson} />
+							) : null}
 						</TabsContent>
 					</Tabs>
 				</div>

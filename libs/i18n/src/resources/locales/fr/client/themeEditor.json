@@ -26,7 +26,6 @@
 		"label": "Nom du thème",
 		"placeholder": "Saisissez un nom"
 	},
-	"reset": "Ce thème a été enregistré avant le format de thème actuel ; il affiche donc les valeurs par défaut. Enregistrez-le pour conserver le nouveau format.",
 	"delete": {
 		"title": "Supprimer le thème ?",
 		"description": "{{name}} sera supprimé. Cette action est irréversible."
@@ -269,7 +268,13 @@
 			"allowedUrlPrefixes": "Préfixes d’URL autorisés",
 			"allowedUrlPrefixesHint": "Séparés par des virgules. Les liens qui commencent par l’un d’eux peuvent être ajoutés à une conversation.",
 			"gracefulErrors": "Messages d’erreur conviviaux",
-			"gracefulErrorsHint": "Une liste JSON de { \"pattern\", \"text\" } qui remplace les erreurs correspondantes."
+			"gracefulErrorsHint": "Une liste JSON de { \"pattern\", \"text\" } qui remplace les erreurs correspondantes.",
+			"globalSystemPrompt": "Prompt Système Global",
+			"globalSystemPromptHint": "Ajouté par le serveur au prompt système de chaque discussion.",
+			"systemPromptVars": "Variables du Prompt Système",
+			"systemPromptVarsHint": "Un objet JSON de noms et de valeurs que le serveur insère dans les espaces réservés {{name}}.",
+			"hideSystemMessages": "Masquer les Messages Système",
+			"hideSystemMessagesHint": "Garde les messages système hors de la discussion."
 		},
 		"bannerHint": "Les liens s’ouvrent dans un nouvel onglet. Si vide, aucune bannière n’est affichée.",
 		"help": {
@@ -324,7 +329,9 @@
 				"AUTO": "Automatique",
 				"TOOL_PRUNE": "Élaguer les résultats d’outils",
 				"SUMMARY": "Résumer"
-			}
+			},
+			"preChatTool": "Outil Avant la Discussion",
+			"preChatToolHint": "Un objet JSON { \"tool\", \"toolboxId\", \"args\", \"maxChars\" } que le serveur exécute avant chaque discussion. Sans boîte à outils, il cherche dans les outils par défaut."
 		},
 		"knowledge": {
 			"defaultEmbedderId": "Modèle d’embedding par défaut",
@@ -332,7 +339,28 @@
 		},
 		"email": {
 			"draftFolderName": "Dossier des brouillons",
-			"draftFolderNameHint": "Le dossier de la boîte aux lettres où les brouillons d’e-mails sont enregistrés."
+			"draftFolderNameHint": "Le dossier de la boîte aux lettres où les brouillons d’e-mails sont enregistrés.",
+			"header": "En-tête",
+			"headerHint": "Le mot ou le nom du bandeau d'en-tête. Vide utilise le nom de l'application.",
+			"headerAccent": "Accent de l'En-tête",
+			"headerAccentHint": "Un caractère de l'en-tête dessiné dans la couleur d'accent.",
+			"preparedBy": "Préparé Par",
+			"preparedByHint": "Les premiers mots du pied de page, comme Préparé par Acme.",
+			"font": "Police",
+			"fontHint": "Une pile de polices CSS. Vide conserve la valeur par défaut.",
+			"colors": "Couleurs de l'E-mail",
+			"colorsHint": "Couleurs CSS. Vide conserve la valeur neutre par défaut.",
+			"color": {
+				"headerBackground": "Fond de l'En-tête",
+				"headerText": "Texte de l'En-tête",
+				"headerMuted": "En-tête Atténué",
+				"accent": "Accent",
+				"text": "Texte",
+				"muted": "Atténué",
+				"line": "Ligne",
+				"fill": "Remplissage",
+				"link": "Lien"
+			}
 		}
 	},
 	"status": {
@@ -362,5 +390,8 @@
 	"breadcrumb": {
 		"settings": "Paramètres",
 		"gallery": "Thème administrateur"
+	},
+	"json": {
+		"tab": "JSON"
 	}
 }

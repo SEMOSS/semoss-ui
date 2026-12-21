@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PLATFORM_THEME } from "@semoss/shared";
+import {
+	DEFAULT_PLATFORM_THEME,
+	PLATFORM_THEME_VERSION,
+	parsePlatformTheme,
+} from "@semoss/shared";
 import {
 	buildThemeEditorSchema,
 	fromThemeEditorFormValues,
@@ -19,6 +23,33 @@ describe("theme editor form values", () => {
 		expect(fromThemeEditorFormValues(values)).toEqual(
 			DEFAULT_PLATFORM_THEME,
 		);
+	});
+
+	it("round-trips the server-only settings and email styling", () => {
+		const theme = parsePlatformTheme({
+			version: PLATFORM_THEME_VERSION,
+			playground: {
+				chat: {
+					globalSystemPrompt: "Be brief.",
+					systemPromptVars: { org: "Acme" },
+					hideSystemMessages: true,
+					preChatTool: {
+						tool: "lookup",
+						toolboxId: "box",
+						maxChars: 900,
+					},
+				},
+			},
+			collaboration: {
+				email: { header: "Acme", accent: "#0055ff", font: "Georgia" },
+			},
+		});
+		const values = toThemeEditorFormValues("A", theme);
+		expect(values.playground.chat.preChatTool).toContain('"lookup"');
+		expect(fromThemeEditorFormValues(values)).toEqual(theme);
+		expect(
+			toThemeEditorFormValues("A").playground.chat.systemPromptVars,
+		).toBe("");
 	});
 
 	it("turns the typed text into theme values", () => {
@@ -82,12 +113,13 @@ describe("theme editor form values", () => {
 						temperature: "2",
 					},
 					toolAutoExecutionLimit: "1.5",
+					preChatTool: '{ "tool": ',
 				},
 			},
 		});
 		expect(
 			result.error?.issues.map((issue) => issue.message).sort(),
-		).toEqual(["json", "limit", "name", "temperature"]);
+		).toEqual(["json", "json", "limit", "name", "temperature"]);
 		expect(schema.safeParse(toThemeEditorFormValues("A")).success).toBe(
 			true,
 		);

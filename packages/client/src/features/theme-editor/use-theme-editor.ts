@@ -27,10 +27,7 @@ export const THEME_EDITOR_NONE = "__none__";
 /** What the theme editor needs: the saved themes, the one open in the editor, and the actions. */
 export interface ThemeEditorState {
 	status: "LOADING" | "READY" | "ERROR";
-	/**
-	 * The themes saved with the current theme version. Older rows stay on the server but are left
-	 * out: they read as the defaults, so their tile and editor could not show what they hold.
-	 */
+	/** The saved themes, in the server's order. */
 	themes: AdminTheme[];
 	/**
 	 * The theme open in the editor, as its page's address names it; undefined on the gallery, or
@@ -47,10 +44,10 @@ export interface ThemeEditorState {
 	/** Open a saved theme on its own page, as a new history entry. */
 	open: (id: string) => void;
 	/**
-	 * Save the open theme. Rejects on failure, so the form can show the error and keep what was
-	 * typed.
+	 * Save the open theme: a checked theme from the form, or the JSON tab's text, unchecked.
+	 * Rejects on failure, so the form can show the error and keep what was typed.
 	 */
-	save: (name: string, theme: PlatformThemeMap) => Promise<void>;
+	save: (name: string, theme: PlatformThemeMap | string) => Promise<void>;
 	/** Save a copy of a theme, inactive, and open it. */
 	duplicate: (id: string) => Promise<void>;
 	/** Save a theme with every default, inactive, and open it. */
@@ -77,7 +74,7 @@ export const useThemeEditor = (openId?: string): ThemeEditorState => {
 	const { t } = useTranslation("themeEditor");
 	const [status, setStatus] = useState<ThemeEditorState["status"]>("LOADING");
 	// every row, older versions included, so a new theme never takes a hidden theme's name
-	const [rows, setRows] = useState<AdminTheme[]>([]);
+	const [themes, setThemes] = useState<AdminTheme[]>([]);
 	const navigate = useNavigate();
 	/** Go to a theme's page. */
 	const setOpenId = useCallback(
@@ -87,7 +84,6 @@ export const useThemeEditor = (openId?: string): ThemeEditorState => {
 	);
 	const [isBusy, setIsBusy] = useState(false);
 
-	const themes = rows.filter((theme) => theme.isCurrentShape);
 	const opened = themes.find((theme) => theme.id === openId);
 	const active = themes.find((theme) => theme.isActive);
 
@@ -95,7 +91,7 @@ export const useThemeEditor = (openId?: string): ThemeEditorState => {
 	const load = useCallback(async () => {
 		try {
 			const list = await getAdminThemes();
-			setRows(list);
+			setThemes(list);
 			setStatus("READY");
 			return list;
 		} catch (error) {
@@ -143,7 +139,7 @@ export const useThemeEditor = (openId?: string): ThemeEditorState => {
 	const create = async (base: string, theme: PlatformThemeMap) => {
 		const name = getUniqueThemeName(
 			base,
-			rows.map((item) => item.name),
+			themes.map((item) => item.name),
 		);
 		const list = await run(
 			() => createAdminTheme(name, theme),
@@ -186,7 +182,7 @@ export const useThemeEditor = (openId?: string): ThemeEditorState => {
 		importTheme: async (name, theme) => {
 			const unique = getUniqueThemeName(
 				name,
-				rows.map((item) => item.name),
+				themes.map((item) => item.name),
 			);
 			await createAdminTheme(unique, theme);
 			toast.add({ type: "success", title: t("toasts.imported") });

@@ -26,7 +26,6 @@
 		"label": "Theme Name",
 		"placeholder": "Enter a name"
 	},
-	"reset": "This theme was saved before the current theme format, so it shows the defaults. Save it to keep the new format.",
 	"delete": {
 		"title": "Delete Theme?",
 		"description": "{{name}} will be deleted. This cannot be undone."
@@ -269,7 +268,13 @@
 			"allowedUrlPrefixes": "Allowed URL Prefixes",
 			"allowedUrlPrefixesHint": "Comma-separated. Links that start with one of these can be added to a chat.",
 			"gracefulErrors": "Friendly Error Messages",
-			"gracefulErrorsHint": "A JSON list of { \"pattern\", \"text\" } that replaces matching errors."
+			"gracefulErrorsHint": "A JSON list of { \"pattern\", \"text\" } that replaces matching errors.",
+			"globalSystemPrompt": "Global System Prompt",
+			"globalSystemPromptHint": "Added by the server to every chat's system prompt.",
+			"systemPromptVars": "System Prompt Variables",
+			"systemPromptVarsHint": "A JSON object of names and values the server fills into {{name}} placeholders.",
+			"hideSystemMessages": "Hide System Messages",
+			"hideSystemMessagesHint": "Keeps system messages out of the chat."
 		},
 		"bannerHint": "Links open in a new tab. Empty shows no banner.",
 		"help": {
@@ -324,7 +329,9 @@
 				"AUTO": "Automatic",
 				"TOOL_PRUNE": "Prune Tool Results",
 				"SUMMARY": "Summarize"
-			}
+			},
+			"preChatTool": "Pre-Chat Tool",
+			"preChatToolHint": "A JSON object { \"tool\", \"toolboxId\", \"args\", \"maxChars\" } the server runs before each chat. Without a toolbox it looks in the default tools."
 		},
 		"knowledge": {
 			"defaultEmbedderId": "Default Embedding Model",
@@ -332,7 +339,28 @@
 		},
 		"email": {
 			"draftFolderName": "Drafts Folder",
-			"draftFolderNameHint": "The mailbox folder drafted emails are saved to."
+			"draftFolderNameHint": "The mailbox folder drafted emails are saved to.",
+			"header": "Header",
+			"headerHint": "The word or name on the header band. Empty uses the app name.",
+			"headerAccent": "Header Accent",
+			"headerAccentHint": "One character of the header drawn in the accent colour.",
+			"preparedBy": "Prepared By",
+			"preparedByHint": "The footer's opening words, such as Prepared by Acme.",
+			"font": "Font",
+			"fontHint": "A CSS font stack. Empty keeps the default.",
+			"colors": "Email Colours",
+			"colorsHint": "CSS colours. Empty keeps the neutral default.",
+			"color": {
+				"headerBackground": "Header Background",
+				"headerText": "Header Text",
+				"headerMuted": "Header Muted",
+				"accent": "Accent",
+				"text": "Text",
+				"muted": "Muted",
+				"line": "Line",
+				"fill": "Fill",
+				"link": "Link"
+			}
 		}
 	},
 	"status": {
@@ -362,5 +390,8 @@
 	"breadcrumb": {
 		"settings": "Settings",
 		"gallery": "Admin Theme"
+	},
+	"json": {
+		"tab": "JSON"
 	}
 }

@@ -8,11 +8,14 @@ import {
 } from "./platform-theme-schema";
 
 describe("parsePlatformTheme", () => {
-	it("resets anything that is not a current-version theme to the defaults", () => {
-		const old = {
-			playground: { name: "Old", featureFlags: { enableAgent: false } },
+	it("reads anything that is not a current-version theme as the defaults", () => {
+		const other = {
+			version: 2,
+			playground: { brand: { name: "Other" } },
 		};
-		expect(parsePlatformTheme(old)).toBe(DEFAULT_PLATFORM_THEME);
+		expect(parsePlatformTheme(other)).toBe(DEFAULT_PLATFORM_THEME);
+		expect(isPlatformTheme(other)).toBe(false);
+		expect(DEFAULT_PLATFORM_THEME.version).toBe(PLATFORM_THEME_VERSION);
 		expect(DEFAULT_PLATFORM_THEME.client.brand.name).toBe("SEMOSS");
 		expect(DEFAULT_PLATFORM_THEME.playground.featureFlags.enableAgent).toBe(
 			true,
@@ -21,22 +24,6 @@ describe("parsePlatformTheme", () => {
 			light: {},
 			dark: {},
 		});
-	});
-
-	it("resets a theme saved with an older version, background image included", () => {
-		for (const version of [1, 2]) {
-			const old = {
-				version,
-				client: {
-					brand: { name: "Acme" },
-					background: { image: "/assets/old-wallpaper.png" },
-				},
-			};
-			expect(parsePlatformTheme(old)).toBe(DEFAULT_PLATFORM_THEME);
-			expect(isPlatformTheme(old)).toBe(false);
-		}
-		expect(DEFAULT_PLATFORM_THEME.client.background.image).toBe("");
-		expect(DEFAULT_PLATFORM_THEME.version).toBe(PLATFORM_THEME_VERSION);
 	});
 
 	it("keeps each app's theme isolated", () => {
@@ -56,10 +43,10 @@ describe("parsePlatformTheme", () => {
 		expect(parsePlatformTheme(raw)).toBe(parsePlatformTheme(raw));
 	});
 
-	it("keeps base64 image data URIs and drops unsafe ones", () => {
+	it("keeps http and https images and base64 data URIs, and drops unsafe ones", () => {
 		const uri = "data:image/svg+xml;base64,PHN2Zz4=";
 		const theme = parsePlatformAppTheme("client", {
-			brand: { logo: uri },
+			brand: { logo: uri, logoDark: "http://cdn.acme.test/logo.png" },
 			background: {
 				image: uri,
 				imageDark: 'data:image/png;base64,abc")}body{',
@@ -68,6 +55,7 @@ describe("parsePlatformTheme", () => {
 		expect(theme.background.image).toBe(uri);
 		expect(theme.background.imageDark).toBe("");
 		expect(theme.brand.logo).toBe(uri);
+		expect(theme.brand.logoDark).toBe("http://cdn.acme.test/logo.png");
 	});
 
 	it("removes anything that could run script from every HTML value", () => {
@@ -153,7 +141,7 @@ describe("app groups", () => {
 		});
 		expect(theme.brand.navName).toBe("Acme Home");
 		expect(theme.help.links).toEqual([
-			{ label: "Docs", url: "https://docs.test/", disabled: true },
+			{ label: "Docs", url: "https://docs.test", disabled: true },
 			{ label: "Support", url: "/support", disabled: false },
 		]);
 		expect(theme.cookies.policies).toEqual([
@@ -219,7 +207,7 @@ describe("app groups", () => {
 				name: "Docs",
 				path: "docs",
 				icon: "/icons/docs.svg",
-				url: "https://docs.test/",
+				url: "https://docs.test",
 				embed: true,
 			},
 			{
@@ -298,5 +286,46 @@ describe("app groups", () => {
 		expect(kept.brand.nameAccent).toBe(".");
 		expect(kept.email.draftFolderName).toBe("Acme.Work drafts");
 		expect(dropped.brand.nameAccent).toBe("");
+	});
+
+	it("reads the playground's server-only chat settings", () => {
+		const theme = parsePlatformAppTheme("playground", {
+			chat: {
+				globalSystemPrompt: "Be brief.",
+				systemPromptVars: { org: "Acme", count: 3 },
+				hideSystemMessages: true,
+				preChatTool: { tool: "lookup", args: { q: 1 }, maxChars: 900 },
+			},
+		});
+		expect(theme.chat.globalSystemPrompt).toBe("Be brief.");
+		expect(theme.chat.systemPromptVars).toEqual({ org: "Acme" });
+		expect(theme.chat.hideSystemMessages).toBe(true);
+		expect(theme.chat.preChatTool).toEqual({
+			tool: "lookup",
+			args: { q: 1 },
+			maxChars: 900,
+		});
+		expect(DEFAULT_PLATFORM_THEME.playground.chat.preChatTool).toBeNull();
+		expect(
+			parsePlatformAppTheme("playground", {
+				chat: { preChatTool: { toolboxId: "box" } },
+			}).chat.preChatTool,
+		).toBeNull();
+	});
+
+	it("reads the collaboration email styling, dropping unsafe colours", () => {
+		const { email } = parsePlatformAppTheme("collaboration", {
+			email: {
+				header: " Acme ",
+				preparedBy: "Prepared by Acme",
+				accent: "#0055ff",
+				link: "url(javascript:alert(1))",
+			},
+		});
+		expect(email.header).toBe("Acme");
+		expect(email.preparedBy).toBe("Prepared by Acme");
+		expect(email.accent).toBe("#0055ff");
+		expect(email.link).toBe("");
+		expect(email.headerBackground).toBe("");
 	});
 });

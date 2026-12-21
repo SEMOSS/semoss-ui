@@ -26,7 +26,6 @@
 		"label": "Nombre del tema",
 		"placeholder": "Introduce un nombre"
 	},
-	"reset": "Este tema se guardó antes del formato de tema actual, por lo que muestra los valores predeterminados. Guárdalo para conservar el nuevo formato.",
 	"delete": {
 		"title": "¿Eliminar tema?",
 		"description": "Se eliminará {{name}}. Esta acción no se puede deshacer."
@@ -269,7 +268,13 @@
 			"allowedUrlPrefixes": "Prefijos de URL permitidos",
 			"allowedUrlPrefixesHint": "Separados por comas. Los enlaces que empiezan por uno de ellos se pueden añadir a un chat.",
 			"gracefulErrors": "Mensajes de error amigables",
-			"gracefulErrorsHint": "Una lista JSON de { \"pattern\", \"text\" } que reemplaza los errores coincidentes."
+			"gracefulErrorsHint": "Una lista JSON de { \"pattern\", \"text\" } que reemplaza los errores coincidentes.",
+			"globalSystemPrompt": "Prompt del Sistema Global",
+			"globalSystemPromptHint": "El servidor lo añade al prompt del sistema de cada chat.",
+			"systemPromptVars": "Variables del Prompt del Sistema",
+			"systemPromptVarsHint": "Un objeto JSON de nombres y valores que el servidor coloca en los marcadores {{name}}.",
+			"hideSystemMessages": "Ocultar Mensajes del Sistema",
+			"hideSystemMessagesHint": "Mantiene los mensajes del sistema fuera del chat."
 		},
 		"bannerHint": "Los enlaces se abren en una pestaña nueva. Si está vacío, no se muestra ningún banner.",
 		"help": {
@@ -324,7 +329,9 @@
 				"AUTO": "Automática",
 				"TOOL_PRUNE": "Recortar resultados de herramientas",
 				"SUMMARY": "Resumir"
-			}
+			},
+			"preChatTool": "Herramienta Previa al Chat",
+			"preChatToolHint": "Un objeto JSON { \"tool\", \"toolboxId\", \"args\", \"maxChars\" } que el servidor ejecuta antes de cada chat. Sin caja de herramientas, busca en las herramientas predeterminadas."
 		},
 		"knowledge": {
 			"defaultEmbedderId": "Modelo de embeddings predeterminado",
@@ -332,7 +339,28 @@
 		},
 		"email": {
 			"draftFolderName": "Carpeta de borradores",
-			"draftFolderNameHint": "La carpeta del buzón en la que se guardan los borradores de correo electrónico."
+			"draftFolderNameHint": "La carpeta del buzón en la que se guardan los borradores de correo electrónico.",
+			"header": "Encabezado",
+			"headerHint": "La palabra o el nombre de la franja del encabezado. Vacío usa el nombre de la aplicación.",
+			"headerAccent": "Acento del Encabezado",
+			"headerAccentHint": "Un carácter del encabezado dibujado en el color de acento.",
+			"preparedBy": "Preparado Por",
+			"preparedByHint": "Las palabras iniciales del pie, como Preparado por Acme.",
+			"font": "Fuente",
+			"fontHint": "Una pila de fuentes CSS. Vacío mantiene la predeterminada.",
+			"colors": "Colores del Correo",
+			"colorsHint": "Colores CSS. Vacío mantiene el valor neutro predeterminado.",
+			"color": {
+				"headerBackground": "Fondo del Encabezado",
+				"headerText": "Texto del Encabezado",
+				"headerMuted": "Encabezado Atenuado",
+				"accent": "Acento",
+				"text": "Texto",
+				"muted": "Atenuado",
+				"line": "Línea",
+				"fill": "Relleno",
+				"link": "Enlace"
+			}
 		}
 	},
 	"status": {
@@ -362,5 +390,8 @@
 	"breadcrumb": {
 		"settings": "Configuración",
 		"gallery": "Tema de administración"
+	},
+	"json": {
+		"tab": "JSON"
 	}
 }

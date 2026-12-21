@@ -81,7 +81,7 @@ export interface ClientTheme extends PlatformAppTheme {
 	help: {
 		links: {
 			label: string;
-			/** An https URL or a path on this server. */
+			/** An http or https URL, or a path on this server. */
 			url: string;
 			/** Shown greyed out. */
 			disabled: boolean;
@@ -241,6 +241,23 @@ export interface PlaygroundTheme extends PlatformAppTheme {
 			| { pattern: string; errorKey: string }
 			| { pattern: string; text: string }
 		)[];
+		/** The server adds this to every chat's system prompt; empty adds none. Read only by the server. */
+		globalSystemPrompt: string;
+		/** Values the server fills into `{{name}}` placeholders in system prompts. Read only by the server. */
+		systemPromptVars: Record<string, string>;
+		/** Whether the server keeps system messages out of the chat. Read only by the server. */
+		hideSystemMessages: boolean;
+		/**
+		 * A tool the server runs before each chat, putting its output in the context. Without
+		 * `toolboxId` the tool is looked up in `defaultTools`, in order. Read only by the server.
+		 */
+		preChatTool: {
+			tool: string;
+			toolboxId?: string;
+			args?: Record<string, unknown>;
+			/** The most characters of output kept; the server's default when left out. */
+			maxChars?: number;
+		} | null;
 	};
 	knowledge: {
 		/** Embedding engine used when `allowEmbeddingOptions` is off. */
@@ -263,9 +280,28 @@ export interface CollaborationTheme extends PlatformAppTheme {
 		/** One character of the name drawn in the primary colour, such as the "." in "Acme.Work". */
 		nameAccent: string;
 	};
+	/** Routine emails: their drafts folder and styling. The server reads the styling; empty keeps its neutral default. */
 	email: {
 		/** The Outlook folder routine drafts are saved in. Defaults to "<name> drafts". */
 		draftFolderName: string;
+		/** The word or name on the header band; empty uses the brand name. */
+		header: string;
+		/** One character of `header` drawn in `accent`. */
+		headerAccent: string;
+		/** The footer's opening words, such as "Prepared by Acme". */
+		preparedBy: string;
+		/** A CSS font stack. */
+		font: string;
+		/** Colours, each a CSS colour. */
+		headerBackground: string;
+		headerText: string;
+		headerMuted: string;
+		accent: string;
+		text: string;
+		muted: string;
+		line: string;
+		fill: string;
+		link: string;
 	};
 	/**
 	 * MCP app project ids the Digital Twin inherits in private chats, subject to each user's
@@ -283,6 +319,6 @@ export interface PlatformAppThemes {
 
 /** A saved platform theme (`THEME_MAP`): one isolated theme per app. */
 export interface PlatformThemeMap extends PlatformAppThemes {
-	/** Always `PLATFORM_THEME_VERSION`; a theme saved with another reads as the defaults. */
+	/** Always `PLATFORM_THEME_VERSION`; the server migrates older themes to it. */
 	version: 3;
 }

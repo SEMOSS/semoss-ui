@@ -510,6 +510,26 @@ export const ThemeEditorPlaygroundForm = () => {
 							description={t("fields.chat.gracefulErrorsHint")}
 							placeholder="[ ]"
 						/>
+						<FormTextarea
+							name="playground.chat.globalSystemPrompt"
+							label={t("fields.chat.globalSystemPrompt")}
+							description={t(
+								"fields.chat.globalSystemPromptHint",
+							)}
+						/>
+						<FormTextarea
+							name="playground.chat.systemPromptVars"
+							label={t("fields.chat.systemPromptVars")}
+							description={t("fields.chat.systemPromptVarsHint")}
+							placeholder="{ }"
+						/>
+						<FormSwitch
+							name="playground.chat.hideSystemMessages"
+							label={t("fields.chat.hideSystemMessages")}
+							description={t(
+								"fields.chat.hideSystemMessagesHint",
+							)}
+						/>
 					</CardContent>
 				</Card>
 
@@ -566,6 +586,12 @@ export const ThemeEditorPlaygroundForm = () => {
 							label={t("fields.agents.defaultTools")}
 							description={t("fields.agents.defaultToolsHint")}
 							placeholder="[ ]"
+						/>
+						<FormTextarea
+							name="playground.chat.preChatTool"
+							label={t("fields.agents.preChatTool")}
+							description={t("fields.agents.preChatToolHint")}
+							placeholder="{ }"
 						/>
 						<FormInput
 							name="playground.chat.toolAutoExecutionLimit"

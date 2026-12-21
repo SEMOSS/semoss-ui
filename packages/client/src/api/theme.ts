@@ -1,9 +1,5 @@
 import { Env, get, post } from "@semoss/sdk/react";
-import {
-	isPlatformTheme,
-	type PlatformThemeMap,
-	parsePlatformTheme,
-} from "@semoss/shared";
+import { type PlatformThemeMap, parsePlatformTheme } from "@semoss/shared";
 import { tryParseJson } from "@semoss/utility/json";
 
 /** A saved admin theme, mapped from the server's row. */
@@ -11,25 +7,9 @@ export interface AdminTheme {
 	id: string;
 	name: string;
 	isActive: boolean;
-	/** The theme, parsed; a `THEME_MAP` from an older version, or a broken one, reads as the defaults. */
+	/** The theme, parsed; a broken `THEME_MAP` reads as the defaults. The server migrates older ones. */
 	theme: PlatformThemeMap;
-	/** False when the saved `THEME_MAP` is not the current version and was reset. */
-	isCurrentShape: boolean;
-	/** The `THEME_MAP` exactly as saved, so turning the theme off never rewrites it. */
-	themeMap: string;
 }
-
-/**
- * Read a `THEME_MAP` string, which some servers encode twice.
- *
- * @param themeMap - The saved string.
- * @returns The parsed value, or null.
- */
-const readThemeMap = (themeMap: unknown): unknown => {
-	if (typeof themeMap !== "string") return null;
-	const value = tryParseJson(themeMap);
-	return typeof value === "string" ? tryParseJson(value) : value;
-};
 
 /**
  * List every admin theme.
@@ -51,17 +31,16 @@ export const getAdminThemes = async (): Promise<AdminTheme[]> => {
 		throw new Error("The server did not return a list of themes");
 	}
 
-	return response.data.map((row) => {
-		const raw = readThemeMap(row.THEME_MAP);
-		return {
-			id: String(row.ID),
-			name: String(row.THEME_NAME ?? ""),
-			isActive: row.IS_ACTIVE === true,
-			theme: parsePlatformTheme(raw),
-			isCurrentShape: isPlatformTheme(raw),
-			themeMap: typeof row.THEME_MAP === "string" ? row.THEME_MAP : "",
-		};
-	});
+	return response.data.map((row) => ({
+		id: String(row.ID),
+		name: String(row.THEME_NAME ?? ""),
+		isActive: row.IS_ACTIVE === true,
+		theme: parsePlatformTheme(
+			typeof row.THEME_MAP === "string"
+				? tryParseJson(row.THEME_MAP)
+				: null,
+		),
+	}));
 };
 
 /**
@@ -88,28 +67,27 @@ export const createAdminTheme = async (
  *
  * @param id - The theme's id.
  * @param name - The theme's name.
- * @param theme - The theme.
+ * @param theme - The theme, or text (from the editor's JSON tab), which is sent exactly as written.
  * @param isActive - Whether it stays the active theme.
  * @throws When the server refuses it.
  */
 export const editAdminTheme = async (
 	id: string,
 	name: string,
-	theme: PlatformThemeMap,
+	theme: PlatformThemeMap | string,
 	isActive: boolean,
 ): Promise<void> => {
 	const response = await post(`${Env.MODULE}/api/themes/editAdminTheme`, {
 		id,
 		name,
-		json: JSON.stringify(theme),
+		json: typeof theme === "string" ? theme : JSON.stringify(theme),
 		isActive,
 	});
 	if (!response.data) throw new Error("The server did not save the theme");
 };
 
 /**
- * Turn the active theme off, so every app shows its defaults. The theme is sent back exactly as
- * saved, so a theme from before the current shape keeps its data.
+ * Turn the active theme off, so every app shows its defaults.
  *
  * @param theme - The active theme.
  * @throws When the server refuses it.
@@ -120,7 +98,7 @@ export const deactivateAdminTheme = async (
 	const response = await post(`${Env.MODULE}/api/themes/editAdminTheme`, {
 		id: theme.id,
 		name: theme.name,
-		json: theme.themeMap,
+		json: JSON.stringify(theme.theme),
 		isActive: false,
 	});
 	if (!response.data)
