@@ -34,18 +34,19 @@ export async function saveCustomRoutine(
 	return saved;
 }
 
-/** Pause, resume, run now, or delete one of the owner's routines. */
+/** Pause, resume, run now, clone, or delete one of the owner's routines. */
 export async function manageCustomRoutine(
 	actions: InsightActions,
 	routineId: string,
-	action: "pause" | "resume" | "run" | "delete",
-): Promise<void> {
-	await callPixel(
+	action: "pause" | "resume" | "run" | "clone" | "delete",
+): Promise<CustomRoutine | void> {
+	const result = await callPixel(
 		actions,
 		pixel("WorkManageCustomRoutine", { routineId, action }),
-		z.unknown(),
+		action === "clone" ? customRoutineSchema : z.unknown(),
 	);
 	window.dispatchEvent(new Event(ROUTINE_RUNS_CHANGED));
+	return result;
 }
 
 /**
