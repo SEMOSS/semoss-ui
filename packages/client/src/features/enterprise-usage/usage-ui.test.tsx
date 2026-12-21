@@ -789,3 +789,40 @@ describe("chart tooltips and benchmarks", () => {
 		);
 	});
 });
+
+describe("Cost tab", () => {
+	it("opens the cost plugin and hides the shared usage filters while it is shown", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(
+				new Response(
+					JSON.stringify({
+						enabled: true,
+						url: "https://costs.example.test",
+					}),
+				),
+			),
+		);
+		render(<EnterpriseUsage />);
+		expect(screen.getByLabelText("Applied Filters")).toBeInTheDocument();
+		fireEvent.mouseDown(screen.getByRole("tab", { name: "Cost" }), {
+			button: 0,
+		});
+		fireEvent.click(screen.getByRole("tab", { name: "Cost" }));
+		expect(
+			await screen.findByTitle("Cost by application and user"),
+		).toHaveAttribute(
+			"src",
+			"https://costs.example.test/embed/applications",
+		);
+		expect(
+			screen.queryByLabelText("Applied Filters"),
+		).not.toBeInTheDocument();
+		fireEvent.mouseDown(screen.getByRole("tab", { name: "Overview" }), {
+			button: 0,
+		});
+		fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
+		expect(screen.getByLabelText("Applied Filters")).toBeInTheDocument();
+		vi.unstubAllGlobals();
+	});
+});

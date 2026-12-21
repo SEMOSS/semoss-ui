@@ -104,3 +104,23 @@ Backend tests in the SEMOSS repo: `EnterpriseUsageUtilsUnitTests`, `AdminGetEnte
 Before handoff, scan all feature-owned source/tests/docs and added lines in shared files for non-ASCII characters (`rg -n '[^\x00-\x7F]' <paths>` should find none). Export regressions verify Unicode CSV data, PDF text and per-page themed branding; run the backend tests with the configured `cp1252` source encoding and a non-UTF-8 JVM default as well as UTF-8.
 
 Browser verification uses synthetic log responses and the actual UI: populated/error/empty states, mobile and desktop layout, model-to-message drill-down, Escape dismissal, focus return, and light/dark theme tokens. It is not an authenticated production-data or screen-reader audit.
+
+## Cost tab
+
+The Cost tab (`usage-cost.tsx`), next to Overview, shows cost by application with each application's users beneath it. It is a view of the separate `semoss-cost` add-on, framed in the page, not a report of this feature's own reactors: the add-on reads SEMOSS usage metadata and keeps its own ledger, budgets and alerts. A system owner sees every application and every user. The page is already admin-only, so no one else reaches the tab.
+
+The tab is off until `public/cost-plugin.json` (served at `./cost-plugin.json` and read with `cache: "no-store"`, so it can change without a rebuild) turns it on:
+
+```json
+{ "enabled": true, "url": "https://costs.example.com" }
+```
+
+`url` must be an HTTPS origin, or `http://127.0.0.1` / `http://[::1]` for local development, with no credentials, path, query or fragment (`cost-plugin.ts`). Anything else shows a configuration problem and frames nothing. The frame opens `<url>/embed/applications`, with `referrerpolicy="no-referrer"` and a sandbox that allows scripts, forms, popups and the add-on's own origin, but not top-level navigation.
+
+The add-on has its own sign-in (a SEMOSS username and password, held in a cookie scoped to the add-on). The tab therefore asks for it once, inside the frame. Two things must be set on the add-on for the frame to load:
+
+- `SEMOSS_COST_FRAME_ANCESTORS` names this app's origin. Without it the add-on forbids all framing.
+- `SEMOSS_COST_COOKIE_SAMESITE` stays `strict` when the add-on and this app share a site (for example `app.example.com` and `costs.example.com`, the recommended layout). On different sites, browsers that block third-party cookies keep the sign-in from sticking; use `none` (HTTPS only) and expect that limit.
+
+The shared usage filters hide on this tab, since the framed page has its own dates.
+

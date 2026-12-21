@@ -15,6 +15,7 @@ import type {
 	UsageDimension,
 } from "./usage.types";
 import { UsageChanges } from "./usage-changes";
+import { UsageCost } from "./usage-cost";
 import { UsageFilters } from "./usage-filters";
 import { UsageLog } from "./usage-log";
 import { UsageMetricNotes } from "./usage-metric-notes";
@@ -52,74 +53,81 @@ export function EnterpriseUsage() {
 	};
 	return (
 		<div className="min-w-0 space-y-3 pb-4">
-			<UsageFilters filters={filters} onApply={handleApply} />
-			<section
-				aria-label="Applied Filters"
-				className="space-y-2 rounded-md border bg-muted/30 p-2"
-			>
-				<div className="flex flex-wrap items-center justify-between gap-2">
-					<output className="text-xs">
-						Applied To All Tabs: {applied.from} - {applied.to} |
-						Dates Use Log Database Time.
-					</output>
-					<Button
-						variant="outline"
-						size="sm"
-						onClick={() => setRevision((value) => value + 1)}
-					>
-						<RefreshCw aria-hidden="true" />
-						Refresh Data
-					</Button>
-				</div>
-				<div className="flex flex-wrap gap-2">
-					{selectedRange && (
+			{tab !== "cost" && (
+				<UsageFilters filters={filters} onApply={handleApply} />
+			)}
+			{tab !== "cost" && (
+				<section
+					aria-label="Applied Filters"
+					className="bg-muted/30 space-y-2 rounded-md border p-2"
+				>
+					<div className="flex flex-wrap items-center justify-between gap-2">
+						<output className="text-xs">
+							Applied To All Tabs: {applied.from} - {applied.to} |
+							Dates Use Log Database Time.
+						</output>
 						<Button
-							type="button"
 							variant="outline"
 							size="sm"
-							onClick={clearRange}
-							aria-label={`Clear Chart Date Filter: ${selectedRange.from} - ${selectedRange.to}`}
-							className="h-auto min-h-8 whitespace-normal"
+							onClick={() => setRevision((value) => value + 1)}
 						>
-							Chart Date Filter: {selectedRange.from} -{" "}
-							{selectedRange.to}
-							<X aria-hidden="true" />
+							<RefreshCw aria-hidden="true" />
+							Refresh Data
 						</Button>
-					)}
-					{(["user", "app", "engine"] as const).map((dimension) =>
-						filters[dimension] ? (
+					</div>
+					<div className="flex flex-wrap gap-2">
+						{selectedRange && (
 							<Button
-								key={dimension}
 								type="button"
 								variant="outline"
 								size="sm"
-								className="h-auto min-h-8 max-w-full whitespace-normal break-all"
-								aria-label={`Clear ${dimension === "user" ? "User" : dimension === "app" ? "App" : "Engine"} ID: ${filters[dimension].replace(/^=/, "")}`}
-								onClick={() =>
-									setFilters((current) => ({
-										...current,
-										[dimension]: "",
-									}))
-								}
+								onClick={clearRange}
+								aria-label={`Clear Chart Date Filter: ${selectedRange.from} - ${selectedRange.to}`}
+								className="h-auto min-h-8 whitespace-normal"
 							>
-								{dimension === "user"
-									? "User"
-									: dimension === "app"
-										? "App"
-										: "Engine"}{" "}
-								ID: {filters[dimension].replace(/^=/, "")}
+								Chart Date Filter: {selectedRange.from} -{" "}
+								{selectedRange.to}
 								<X aria-hidden="true" />
 							</Button>
-						) : null,
-					)}
-				</div>
-			</section>
+						)}
+						{(["user", "app", "engine"] as const).map(
+							(dimension) =>
+								filters[dimension] ? (
+									<Button
+										key={dimension}
+										type="button"
+										variant="outline"
+										size="sm"
+										className="h-auto min-h-8 max-w-full break-all whitespace-normal"
+										aria-label={`Clear ${dimension === "user" ? "User" : dimension === "app" ? "App" : "Engine"} ID: ${filters[dimension].replace(/^=/, "")}`}
+										onClick={() =>
+											setFilters((current) => ({
+												...current,
+												[dimension]: "",
+											}))
+										}
+									>
+										{dimension === "user"
+											? "User"
+											: dimension === "app"
+												? "App"
+												: "Engine"}{" "}
+										ID:{" "}
+										{filters[dimension].replace(/^=/, "")}
+										<X aria-hidden="true" />
+									</Button>
+								) : null,
+						)}
+					</div>
+				</section>
+			)}
 			<Tabs value={tab} onValueChange={setTab} className="min-w-0">
 				<TabsList
 					aria-label="Enterprise Usage Views"
 					className="h-auto flex-wrap justify-start"
 				>
 					<TabsTrigger value="overview">Overview</TabsTrigger>
+					<TabsTrigger value="cost">Cost</TabsTrigger>
 					<TabsTrigger value="tokens">Token Consumption</TabsTrigger>
 					<TabsTrigger value="consumers">
 						Users, Apps & Models
@@ -141,6 +149,9 @@ export function EnterpriseUsage() {
 						onRange={setSelectedRange}
 						onClearRange={clearRange}
 					/>
+				</TabsContent>
+				<TabsContent value="cost" className="min-w-0 pt-2">
+					<UsageCost />
 				</TabsContent>
 				<TabsContent value="tokens" className="min-w-0 pt-2">
 					<UsageOverview
