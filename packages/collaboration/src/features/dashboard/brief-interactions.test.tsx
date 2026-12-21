@@ -205,6 +205,8 @@ function BriefHarness({
 						setRoomClosed: vi.fn(),
 						renameRoom: vi.fn(),
 						closeError: "",
+						setRoomPinned: vi.fn(),
+						pinError: "",
 						isLoading: false,
 						error: "",
 						hasMore: false,
