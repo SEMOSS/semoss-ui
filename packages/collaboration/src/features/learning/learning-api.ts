@@ -9,8 +9,10 @@ const learnedChangeSchema = z.object({
 	action: z.enum(["create", "add", "replace"]),
 	/** Suggested waits for the owner; undone and dismissed are never learned again. */
 	status: z.enum(["applied", "suggested", "undone", "dismissed"]),
+	/** When a memory is needed again: in all work, or for one job or subject, which `name` names. */
+	scope: z.enum(["everything", "job", "subject"]).nullish(),
 	targetId: z.string().nullish(),
-	/** The skill's or note's name; memories have none. */
+	/** The skill's or note's name, or the job or subject a memory is about. */
 	name: z.string().nullish(),
 	text: z.string(),
 	oldText: z.string().nullish(),

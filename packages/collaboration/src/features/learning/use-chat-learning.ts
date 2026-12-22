@@ -5,7 +5,7 @@ import { type LearnedChange, listLearned } from "./learning-api";
 // a chat is read some minutes after it goes quiet, so an open one looks again now and then
 const LOOK_AGAIN_MS = 60_000;
 
-/** The skills and notes this chat changed, oldest first; what it only remembered is left to the history. */
+/** What this chat taught about how to work, oldest first; plain facts are left to the history. */
 export function useChatLearning(roomId: string) {
 	const { actions } = useInsight();
 	const [state, setState] = useState<{
@@ -28,7 +28,9 @@ export function useChatLearning(roomId: string) {
 					changes: learned.items
 						.filter(
 							(item) =>
-								item.kind !== "memory" &&
+								(item.kind !== "memory" ||
+									item.scope === "job" ||
+									item.scope === "everything") &&
 								(item.status === "applied" ||
 									item.status === "suggested"),
 						)

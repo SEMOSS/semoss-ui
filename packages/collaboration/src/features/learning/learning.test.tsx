@@ -56,7 +56,7 @@ function Chat() {
 }
 
 describe("what the assistant learned", () => {
-	it("says in the chat which skill changed, leaves memories out, and undoes it", async () => {
+	it("says in the chat which skill changed, leaves facts out, and undoes it", async () => {
 		const user = userEvent.setup();
 		api.listLearned.mockResolvedValue({
 			enabled: true,
@@ -85,6 +85,27 @@ describe("what the assistant learned", () => {
 			memories: [],
 			removedIds: ["m1"],
 		});
+	});
+
+	it("says in the chat that it remembered how to do a job", async () => {
+		api.listLearned.mockResolvedValue({
+			enabled: true,
+			items: [
+				{
+					...MEMORY,
+					scope: "job",
+					name: "Email",
+					text: "Sign as Rob.",
+				},
+				{ ...MEMORY, id: "l3", scope: "subject", name: "Acme" },
+			],
+			total: 2,
+		});
+		render(<Chat />, { wrapper: MemoryRouter });
+		expect(
+			await screen.findByText("Remembered: Sign as Rob."),
+		).toBeVisible();
+		expect(screen.queryByText(/Signs emails as Rob/)).toBeNull();
 	});
 
 	it("stays silent in the chat when the list cannot be read", async () => {
