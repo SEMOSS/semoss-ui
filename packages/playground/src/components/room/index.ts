@@ -6,6 +6,7 @@ export * from "./room-greeting";
 export * from "./room-inline-tool";
 export * from "./room-input";
 export * from "./room-input-menu-mcp";
+export * from "./room-input-menu-skill";
 export * from "./room-input-menu-upload";
 export * from "./room-workbench";
 export * from "./room-workspace-creation";

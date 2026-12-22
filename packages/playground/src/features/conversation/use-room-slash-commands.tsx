@@ -1,4 +1,5 @@
 import {
+	BlocksIcon,
 	BookOpenIcon,
 	BotIcon,
 	ChevronsDownUpIcon,
@@ -41,8 +42,12 @@ interface RoomSlashCommandsOptions {
 	workbenchRoom?: RoomStore;
 	/** A new chat's own actions, until its first message. */
 	newRoomPanels?: NewRoomWorkbenchPanels;
-	/** Opens the knowledge, toolbox, or agent picker. */
-	onOpenMcpOverlay: (tab: "AGENT" | "TOOLBOX" | "KNOWLEDGE") => void;
+	/** Opens the knowledge, toolbox, skill, or agent picker. */
+	onOpenMcpOverlay: (
+		tab: "AGENT" | "TOOLBOX" | "KNOWLEDGE" | "SKILL",
+	) => void;
+	/** Whether the Skills slash command is shown. */
+	skillsEnabled?: boolean;
 	/** Opens the file picker for the next message. */
 	onAttachFiles: () => void;
 	/** Compacts the conversation; leaves Compact out when absent. */
@@ -80,6 +85,7 @@ export const useRoomSlashCommands = ({
 	onSwitchToAgent,
 	onSwitchToChat,
 	canChooseAgent,
+	skillsEnabled = false,
 	prompts,
 	onRunPrompt,
 }: RoomSlashCommandsOptions): SlashCommand[] => {
@@ -115,6 +121,13 @@ export const useRoomSlashCommands = ({
 			onOpenMcpOverlay("TOOLBOX"),
 		),
 	];
+	if (skillsEnabled) {
+		commands.push(
+			command("skill", "chat", <BlocksIcon />, () =>
+				onOpenMcpOverlay("SKILL"),
+			),
+		);
+	}
 	if (canChooseAgent) {
 		commands.push(
 			command("agent", "chat", <BotIcon />, () =>

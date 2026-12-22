@@ -698,6 +698,12 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 								mcp,
 							})
 						}
+						onSkillsChange={(skills) =>
+							room.setOptions({
+								...room.options,
+								skills,
+							})
+						}
 						onPrompt={handlePrompt}
 						queue={
 							room.mode === "agent" ? room.agentQueue : undefined
