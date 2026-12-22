@@ -47,7 +47,11 @@ it("lets a live-mode user go straight to Today with BrainFinishSetup and zero ma
 		screen.getByRole("button", { name: "Go straight to Today" }),
 	);
 	await waitFor(() => expect(router.state.location.pathname).toBe("/"));
-	expect(run).toHaveBeenCalledExactlyOnceWith("BrainFinishSetup();");
+	// the first notes start in the background; nothing reads or imports mail
+	expect(vi.mocked(run).mock.calls).toEqual([
+		["WorkStartNotesSetup();"],
+		["BrainFinishSetup();"],
+	]);
 	expect(screen.getByText("Today screen")).toBeVisible();
 });
 
