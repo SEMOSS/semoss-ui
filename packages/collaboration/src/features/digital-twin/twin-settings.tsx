@@ -1,13 +1,14 @@
 import {
 	ArrowLeft,
 	BookOpenText,
+	CirclePause,
 	MessageCircle,
 	SlidersHorizontal,
-	Trash2,
 	Users,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useSearchParams } from "react-router";
+import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
 import {
 	Alert,
@@ -31,12 +32,20 @@ import {
 import { agentImageUrl } from "@/features/agents/api/agent-image";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
+import { useTwinUpdates } from "@/features/dashboard/dashboard.context";
 import { useSkillCatalog } from "@/features/routines/use-skill-catalog";
 import { givenFirst } from "@/lib/person-name";
 import type { InsightActions } from "@/lib/pixel";
 import { twinChatPath, twinContentsPath } from "@/lib/workspace-paths";
-import { deleteTwin, getMyTwinAgent, readTwinNote } from "./api/digital-twin";
+import {
+	getMyTwinAgent,
+	listMyTwins,
+	readTwinNote,
+	setPersonaActive,
+} from "./api/digital-twin";
+import { ARCHETYPE_NONE } from "./api/twin-archetype";
 import { getTwinPersona } from "./persona/api/persona";
+import { twinCreationMode } from "./twin-create-draft";
 import { TwinCreateWizard } from "./twin-create-wizard";
 import { TwinPageCover } from "./twin-page-cover";
 import { TwinPeople } from "./twin-people";
@@ -45,12 +54,16 @@ import { useTwinIndex } from "./use-twin-index";
 import { useTwinRead } from "./use-twin-read";
 
 /**
- * Create a Digital Twin with `?create=true`, or manage the one named by
+ * Create a persona with `?create=true`, or manage the one named by
  * `?twinId=...`. `tab=people` opens its sharing settings.
  */
 export function TwinSettings() {
-	const { actions } = useInsight();
+	const { t } = useTranslation("workspace");
+	const { actions, insightId } = useInsight();
 	const { state } = useCollaborationSession();
+	const { personaMaxActive } = state.settings;
+	const twinUpdates = useTwinUpdates();
+	const person = state.profile.email || state.profile.id;
 	const navigate = useNavigate();
 	const [params, setParams] = useSearchParams();
 	const requestedTwinId = params.get("twinId") ?? undefined;
@@ -58,19 +71,33 @@ export function TwinSettings() {
 		params.get("create") === "true" && requestedTwinId === undefined;
 	const readTwin = useCallback(
 		async (actions: InsightActions) => {
-			const [agent, persona] = await Promise.all([
+			const [agent, owned, persona] = await Promise.all([
 				isCreating ? null : getMyTwinAgent(actions, requestedTwinId),
+				// A bookmarked creation link has no gallery state to tell us how many are active.
+				isCreating ? listMyTwins(actions) : null,
 				// a persona that cannot be read is left as it is: null, and no switch for it is shown
 				getTwinPersona(actions).catch(() => null),
 			]);
-			if (!agent) return { agent: null, about: null, persona };
+			if (!agent)
+				return {
+					agent: null,
+					about: null,
+					persona,
+					// The wizard clears its draft while saving. Decide once, before it mounts.
+					creation: twinCreationMode(
+						person,
+						insightId,
+						owned?.mine ?? [],
+						personaMaxActive,
+					),
+				};
 			// a note that cannot be read is left as it is, not taken for none: null, and the form locks it
 			const about = await readTwinNote(actions, agent.workspace_id).catch(
 				() => null,
 			);
 			return { agent, about, persona };
 		},
-		[isCreating, requestedTwinId],
+		[insightId, isCreating, person, personaMaxActive, requestedTwinId],
 	);
 	const twin = useTwinRead(readTwin);
 	const catalog = useSkillCatalog();
@@ -83,9 +110,9 @@ export function TwinSettings() {
 	const requestIndex = useTwinIndex(agent?.workspace_id);
 	// the browser keeps the image it has for an address, so a new upload gets a new one
 	const [imageRevision, setImageRevision] = useState(0);
-	const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-	const [isDeleting, setIsDeleting] = useState(false);
-	const [deleteError, setDeleteError] = useState("");
+	const [isDeactivateOpen, setIsDeactivateOpen] = useState(false);
+	const [isDeactivating, setIsDeactivating] = useState(false);
+	const [deactivateError, setDeactivateError] = useState("");
 
 	const [savedName, setSavedName] = useState<string>();
 	const saveControl = useRef<TwinSaveControl>(null);
@@ -93,7 +120,7 @@ export function TwinSettings() {
 	const keepEditing = useRef<HTMLButtonElement>(null);
 	const previousFocus = useRef<HTMLElement>(null);
 	const blocker = useBlocker(({ currentLocation, nextLocation }) => {
-		if (isDeleting || !saveControl.current?.hasUnsavedChanges())
+		if (isDeactivating || !saveControl.current?.hasUnsavedChanges())
 			return false;
 		const current = new URLSearchParams(currentLocation.search);
 		const next = new URLSearchParams(nextLocation.search);
@@ -134,23 +161,24 @@ export function TwinSettings() {
 		if (noteChanged) requestIndex();
 		if (imageChanged) setImageRevision((revision) => revision + 1);
 	};
-	const handleDelete = async (twinId: string): Promise<void> => {
-		setIsDeleting(true);
-		setDeleteError("");
+	const handleDeactivate = async (twinId: string): Promise<void> => {
+		setIsDeactivating(true);
+		setDeactivateError("");
 		try {
-			// Finish outstanding writes before removing their target, even if some edits are invalid.
-			await saveControl.current?.flush().catch(() => undefined);
-			await deleteTwin(actions, twinId);
+			// Keep edits intact if saving fails before the persona becomes unavailable.
+			await saveControl.current?.flush();
+			await setPersonaActive(actions, twinId, false);
 		} catch (cause) {
-			setIsDeleting(false);
-			setDeleteError(
+			setIsDeactivating(false);
+			setDeactivateError(
 				cause instanceof Error
 					? cause.message
-					: "This persona could not be deleted.",
+					: t("personaStatus.deactivateError"),
 			);
 			return;
 		}
-		toast.success("Persona deleted");
+		twinUpdates.refresh();
+		toast.success(t("personaStatus.deactivated"));
 		void navigate("/twins", { replace: true });
 	};
 
@@ -202,6 +230,21 @@ export function TwinSettings() {
 	}
 
 	if (agent === null) {
+		if (twin.data?.creation === "full") {
+			return (
+				<CollaborationPage>
+					{back}
+					<Alert>
+						<AlertDescription>
+							{t("personaStatus.limit", {
+								count: personaMaxActive,
+								max: personaMaxActive,
+							})}
+						</AlertDescription>
+					</Alert>
+				</CollaborationPage>
+			);
+		}
 		return (
 			<CollaborationPage>
 				{back}
@@ -212,7 +255,8 @@ export function TwinSettings() {
 								state.profile.name.trim(),
 						) || "the person who made you"
 					}
-					person={state.profile.email || state.profile.id}
+					person={person}
+					canStartOver={twin.data?.creation !== "resume"}
 					skills={catalog.skills}
 					hasPersona={hasPersona}
 					// the new twin stays on its own scene until the owner moves on from it
@@ -322,6 +366,8 @@ export function TwinSettings() {
 									usePersona:
 										persona?.offTwins.includes(twinId) !==
 										true,
+									archetype:
+										agent.archetype ?? ARCHETYPE_NONE,
 								},
 							}}
 							skills={catalog.skills}
@@ -399,11 +445,11 @@ export function TwinSettings() {
 				)}
 				<div className="flex justify-end border-t pt-2">
 					<Dialog
-						open={isDeleteOpen}
+						open={isDeactivateOpen}
 						onOpenChange={(isOpen) => {
-							if (isDeleting) return;
-							setIsDeleteOpen(isOpen);
-							if (isOpen) setDeleteError("");
+							if (isDeactivating) return;
+							setIsDeactivateOpen(isOpen);
+							if (isOpen) setDeactivateError("");
 						}}
 					>
 						<DialogTrigger asChild>
@@ -411,37 +457,34 @@ export function TwinSettings() {
 								type="button"
 								variant="ghost"
 								size="sm"
-								className="text-muted-foreground hover:text-destructive pointer-coarse:min-h-11"
+								className="text-muted-foreground pointer-coarse:min-h-11"
 							>
-								<Trash2 aria-hidden="true" />
-								Delete Persona
+								<CirclePause aria-hidden="true" />
+								{t("personaStatus.deactivatePersona")}
 							</Button>
 						</DialogTrigger>
 						<DialogContent
-							aria-busy={isDeleting}
-							showCloseButton={!isDeleting}
+							aria-busy={isDeactivating}
+							showCloseButton={!isDeactivating}
 							onEscapeKeyDown={(event) => {
-								if (isDeleting) event.preventDefault();
+								if (isDeactivating) event.preventDefault();
 							}}
 							onInteractOutside={(event) => {
-								if (isDeleting) event.preventDefault();
+								if (isDeactivating) event.preventDefault();
 							}}
 						>
 							<DialogHeader>
 								<DialogTitle className="wrap-anywhere">
-									Delete {name}?
+									{t("personaStatus.confirm", { name })}
 								</DialogTitle>
 								<DialogDescription>
-									The copies of emails, Teams chats and files
-									it holds are deleted with it, and the people
-									you shared it with can no longer chat with
-									it. This cannot be undone.
+									{t("personaStatus.description")}
 								</DialogDescription>
 							</DialogHeader>
-							{deleteError && (
+							{deactivateError && (
 								<Alert variant="destructive">
 									<AlertDescription>
-										{deleteError}
+										{deactivateError}
 									</AlertDescription>
 								</Alert>
 							)}
@@ -449,18 +492,21 @@ export function TwinSettings() {
 								<Button
 									type="button"
 									variant="outline"
-									disabled={isDeleting}
-									onClick={() => setIsDeleteOpen(false)}
+									disabled={isDeactivating}
+									onClick={() => setIsDeactivateOpen(false)}
 								>
-									Cancel
+									{t("common:buttons.cancel")}
 								</Button>
 								<Button
 									type="button"
-									variant="destructive"
-									disabled={isDeleting}
-									onClick={() => void handleDelete(twinId)}
+									disabled={isDeactivating}
+									onClick={() =>
+										void handleDeactivate(twinId)
+									}
 								>
-									{isDeleting ? "Deleting…" : "Delete"}
+									{isDeactivating
+										? t("personaStatus.deactivating")
+										: t("personaStatus.deactivate")}
 								</Button>
 							</DialogFooter>
 						</DialogContent>

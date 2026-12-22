@@ -156,7 +156,6 @@ export function ConnectionsView() {
 	const brainEnabled = isBrainEnabled(state.settings);
 	const syncTitleId = useId();
 	const newTopicsTitleId = useId();
-	const acrossTitleId = useId();
 	const [connection, setConnection] = useState<Connection | null>(null);
 	const [busy, setBusy] = useState<string | null>(null);
 	const [error, setError] = useState("");
@@ -197,7 +196,7 @@ export function ConnectionsView() {
 	const hasBackgroundAccess =
 		background?.saved === true && background.renewable;
 	const syncEveryMinutes = state.settings.syncEveryMinutes;
-	const { newTopicsEveryHours, closeAcrossThreads } = state.settings;
+	const { newTopicsEveryHours } = state.settings;
 	const enabled = state.settings.sourcesJson;
 
 	async function lookNow() {
@@ -616,25 +615,6 @@ export function ConnectionsView() {
 									{lookResult}
 								</output>
 							)}
-							<Row
-								title="Close steps across conversations"
-								titleId={acrossTitleId}
-								detail="A message in one conversation of a topic may mark a step from another conversation done. Each closed step shows the message that closed it and can be reopened."
-								action={
-									<Switch
-										aria-labelledby={acrossTitleId}
-										checked={closeAcrossThreads}
-										onCheckedChange={(next) =>
-											dispatch({
-												type: "settings.save",
-												changes: {
-													closeAcrossThreads: next,
-												},
-											})
-										}
-									/>
-								}
-							/>
 						</>
 					)}
 				</div>

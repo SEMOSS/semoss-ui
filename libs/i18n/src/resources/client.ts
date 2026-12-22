@@ -34,6 +34,7 @@ export const clientResources: LazyResources = {
 		// how a chat reply's reasoning and tool calls read, in every chat
 		transcript: (l) => import(`./locales/${l}/shared/transcript.json`),
 		// client
+		adminTheme: (l) => import(`./locales/${l}/client/adminTheme.json`),
 		githubApp: (l) => import(`./locales/${l}/client/githubApp.json`),
 		// the database workbench's columns panel and CSV upload dialog
 		databaseWorkbench: (l) =>

@@ -1,4 +1,4 @@
-import { MoreHorizontal, Pencil, X } from "lucide-react";
+import { MoreHorizontal, Pencil, Pin, PinOff, X } from "lucide-react";
 import { useRef, useState } from "react";
 import {
 	Alert,
@@ -32,6 +32,10 @@ type RenameValues = z.infer<typeof schema>;
 interface ChatRoomMenuProps {
 	/** The chat's name as its row shows it; the rename field starts from it. */
 	title: string;
+	/** Whether the chat is pinned to the top of the list. */
+	isPinned?: boolean;
+	/** Pins the chat, or unpins it when it is pinned. */
+	onTogglePin?: () => void;
 	/** Saves the new name, rejecting with a message the dialog shows. */
 	onRename: (name: string) => Promise<void>;
 	/** Runs once the menu has closed. Closes the chat and moves focus off its row; false when it stayed in the list. */
@@ -40,9 +44,11 @@ interface ChatRoomMenuProps {
 	className?: string;
 }
 
-/** A chat's "..." menu in the chat list: rename it, or close it. */
+/** A chat's "..." menu in the chat list: pin it, rename it, or close it. */
 export function ChatRoomMenu({
 	title,
+	isPinned = false,
+	onTogglePin,
 	onRename,
 	onClose,
 	disabled,
@@ -85,7 +91,7 @@ export function ChatRoomMenu({
 						aria-label={`More actions for ${title}`}
 						disabled={disabled}
 						className={cn(
-							"pointer-coarse:size-11 shrink-0 text-muted-foreground",
+							"text-muted-foreground shrink-0 pointer-coarse:size-11",
 							className,
 						)}
 					>
@@ -101,6 +107,16 @@ export function ChatRoomMenu({
 						if (onClose()) event.preventDefault();
 					}}
 				>
+					{onTogglePin && (
+						<DropdownMenuItem onSelect={onTogglePin}>
+							{isPinned ? (
+								<PinOff aria-hidden="true" />
+							) : (
+								<Pin aria-hidden="true" />
+							)}
+							{isPinned ? "Unpin chat" : "Pin chat"}
+						</DropdownMenuItem>
+					)}
 					<DropdownMenuItem
 						onSelect={() => {
 							form.reset({ name: title });

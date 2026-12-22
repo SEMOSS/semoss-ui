@@ -17,6 +17,7 @@ import {
 	getDateBucket,
 	parseTimestampWithUtcDefault,
 } from "@semoss/utility/date";
+import type { RoomRow } from "@/features/rooms/api/room-schemas";
 import { lexicon } from "@/lib/lexicon";
 import { roomPath } from "@/lib/workspace-paths";
 import { ChatRoomMenu } from "./chat-room-menu";
@@ -69,25 +70,34 @@ export function ChatHistoryList({
 	const activeRooms = history.rooms.filter(
 		(room) => !history.closedRoomIds.includes(room.roomId),
 	);
+	// pinned chats are listed first whatever their age, and are not counted against the recent few
+	const pinnedRooms = activeRooms.filter((room) => room.pinned);
+	const unpinnedRooms = activeRooms.filter((room) => !room.pinned);
 	const visibleRooms = isShowingAll
-		? activeRooms
-		: activeRooms.filter(
+		? unpinnedRooms
+		: unpinnedRooms.filter(
 				(room, index) =>
 					index < RECENT_CHAT_LIMIT ||
 					pathname === roomPath(room.roomId) ||
 					openedRoomId === room.roomId,
 			);
-	const roomsByDate = DATE_BUCKET_ORDER.map((bucket) => ({
-		bucket,
-		rooms: visibleRooms.filter((room) => {
-			const date = room.dateUpdated || room.dateCreated;
-			return (
-				(date
-					? getDateBucket(parseTimestampWithUtcDefault(date))
-					: "older") === bucket
-			);
-		}),
-	})).filter((group) => group.rooms.length > 0);
+	const groups: { key: string; label: string; rooms: RoomRow[] }[] = [
+		...(pinnedRooms.length
+			? [{ key: "pinned", label: "Pinned", rooms: pinnedRooms }]
+			: []),
+		...DATE_BUCKET_ORDER.map((bucket) => ({
+			key: bucket,
+			label: dateLabels[bucket],
+			rooms: visibleRooms.filter((room) => {
+				const date = room.dateUpdated || room.dateCreated;
+				return (
+					(date
+						? getDateBucket(parseTimestampWithUtcDefault(date))
+						: "older") === bucket
+				);
+			}),
+		})),
+	].filter((group) => group.rooms.length > 0);
 	useEffect(() => {
 		if (pathname === "/" && shouldFocusContent.current) {
 			shouldFocusContent.current = false;
@@ -184,10 +194,10 @@ export function ChatHistoryList({
 							</Button>
 						)}
 						<nav aria-label={lexicon.chats} className="space-y-2">
-							{roomsByDate.map(({ bucket, rooms }) => (
-								<div key={bucket} className="space-y-0.5">
+							{groups.map(({ key, label, rooms }) => (
+								<div key={key} className="space-y-0.5">
 									<Small className="text-muted-foreground px-2 text-xs leading-4">
-										{dateLabels[bucket]}
+										{label}
 									</Small>
 									{rooms.map((room) => {
 										const isActive =
@@ -249,6 +259,13 @@ export function ChatHistoryList({
 												</Button>
 												<ChatRoomMenu
 													title={title}
+													isPinned={room.pinned}
+													onTogglePin={() => {
+														void history.setRoomPinned(
+															room.roomId,
+															!room.pinned,
+														);
+													}}
 													disabled={
 														openingRoom ===
 														room.roomId
@@ -291,6 +308,11 @@ export function ChatHistoryList({
 								<Skeleton className="h-4 w-3/4" />
 							</output>
 						)}
+						{history.pinError && (
+							<P role="alert" className="p-2 text-xs leading-4">
+								{history.pinError}
+							</P>
+						)}
 						{history.closeError && (
 							<P role="alert" className="p-2 text-xs leading-4">
 								{history.closeError}
@@ -322,7 +344,7 @@ export function ChatHistoryList({
 							)}
 						<div ref={sentinelRef} className="h-1" />
 						{!isShowingAll &&
-							(activeRooms.length > RECENT_CHAT_LIMIT ||
+							(unpinnedRooms.length > RECENT_CHAT_LIMIT ||
 								history.hasMore) && (
 								<Button
 									variant="ghost"

@@ -24,7 +24,7 @@ export function AgentRunForm({
 			<Field>
 				<FieldLabel>
 					Agent
-					<span className="ml-1 text-destructive" aria-hidden>
+					<span className="text-destructive ml-1" aria-hidden>
 						*
 					</span>
 				</FieldLabel>
@@ -45,7 +45,7 @@ export function AgentRunForm({
 						})
 					}
 				/>
-				<p className="mt-1 text-[11px] text-muted-foreground">
+				<p className="text-muted-foreground mt-1 text-[11px]">
 					Only SEMOSS agents you can access are shown.
 				</p>
 			</Field>
@@ -56,6 +56,7 @@ export function AgentRunForm({
 					value={config.engineId}
 					engineTypes={["MODEL"]}
 					excludedEngineSubtypes={["TYPESAFE"]}
+					excludedCapabilities={["RERANKING"]}
 					required
 					disabled={readOnly}
 					onChange={(engine) =>
@@ -68,7 +69,7 @@ export function AgentRunForm({
 						})
 					}
 				/>
-				<p className="mt-1 text-[11px] text-muted-foreground">
+				<p className="text-muted-foreground mt-1 text-[11px]">
 					The selected model runs this agent for every automation run.
 				</p>
 			</div>
