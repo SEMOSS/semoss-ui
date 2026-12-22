@@ -1,6 +1,5 @@
 import {
 	cleanup,
-	fireEvent,
 	render,
 	screen,
 	waitFor,
@@ -38,16 +37,19 @@ vi.mock("@semoss/utility/clipboard", () => ({
 vi.mock("@semoss/shared", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/shared")>()),
 	MembersTable: ({ source }: MembersTableProps) => (
-		<button
-			type="button"
-			onClick={() =>
-				void source?.people
-					.add(picked.people as never)
-					.catch(() => undefined)
-			}
-		>
-			Add the picked people
-		</button>
+		<>
+			{source?.people.renderOptions?.()}
+			<button
+				type="button"
+				onClick={() =>
+					void source?.people
+						.add(picked.people as never)
+						.catch(() => undefined)
+				}
+			>
+				Add the picked people
+			</button>
+		</>
 	),
 }));
 
@@ -84,38 +86,23 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-it("says the list is the owner's alone, and keeps the people added next until the day picked", async () => {
+it("says the list is the owner's alone, and ends the people just added on the day picked in the dialog", async () => {
 	const user = renderPeople([ANN, BO, CY]);
 	expect(screen.getByText(/Only you see this list/)).toBeVisible();
 	expect(screen.queryByRole("button", { name: "Tell them" })).toBeNull();
 
-	const duration = screen.getByRole("button", { name: "Set an end date" });
-	expect(duration).toHaveAttribute("aria-expanded", "false");
-	await user.click(duration);
-	const ends = screen.getByLabelText("Access ends");
-	expect(ends).toHaveAccessibleDescription(/until the end of this day/);
-	fireEvent.change(ends, { target: { value: "2001-01-01" } });
-	expect(ends).toBeInvalid();
-	expect(screen.getByRole("alert")).toHaveTextContent(
-		"This day has already passed",
-	);
-	// a day that is over gives nobody access
-	await user.click(
-		screen.getByRole("button", { name: "Add the picked people" }),
-	);
-	expect(sdk.addProjectUserPermissions).not.toHaveBeenCalled();
-	expect(screen.queryByRole("button", { name: "Tell them" })).toBeNull();
+	// the day is not set on the page; it is picked in the dialog, starting empty
+	const day = screen.getByRole("button", { name: /Access End date/ });
+	expect(day).toHaveTextContent("yyyy-mm-dd");
+	await user.click(day);
+	await user.click(screen.getByRole("button", { name: "Today" }));
+	expect(day).not.toHaveTextContent("yyyy-mm-dd");
 
-	fireEvent.change(ends, { target: { value: "2999-12-31" } });
-	expect(ends).toBeValid();
-	await user.click(duration);
-	expect(duration).toHaveAccessibleName(/New access ends/);
 	await user.click(
 		screen.getByRole("button", { name: "Add the picked people" }),
 	);
-	const until = new Date(2999, 11, 31).toLocaleDateString(undefined, {
-		dateStyle: "medium",
-	});
+	const now = new Date();
+	const until = now.toLocaleDateString(undefined, { dateStyle: "medium" });
 	expect(await screen.findByRole("status")).toHaveTextContent(
 		`Ann Lee and 2 others can chat with it now, until ${until}. Nothing has been sent to them.`,
 	);
@@ -123,7 +110,28 @@ it("says the list is the owner's alone, and keeps the people added next until th
 		"twin-1",
 		expect.any(Array),
 		false,
-		new Date(2999, 11, 31, 23, 59, 59).toISOString(),
+		new Date(
+			now.getFullYear(),
+			now.getMonth(),
+			now.getDate(),
+			23,
+			59,
+			59,
+		).toISOString(),
+	);
+});
+
+it("adds people with no end when no day is picked in the dialog", async () => {
+	const user = renderPeople([ANN]);
+	await user.click(
+		screen.getByRole("button", { name: "Add the picked people" }),
+	);
+	await waitFor(() =>
+		expect(sdk.addProjectUserPermissions).toHaveBeenCalledExactlyOnceWith(
+			"twin-1",
+			expect.any(Array),
+			false,
+		),
 	);
 });
 

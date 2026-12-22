@@ -1,4 +1,4 @@
-import { createElement, useEffect, useMemo, useRef } from "react";
+import { createElement, useCallback, useEffect, useMemo, useRef } from "react";
 import {
 	addProjectUserPermissions,
 	editProjectUserPermissions,
@@ -14,19 +14,17 @@ import type {
 } from "@semoss/shared";
 import { parseTimestampWithUtcDefault } from "@semoss/utility/date";
 import { AccessEndsEditor } from "./access-ends-editor";
+import { AddPeopleAccessEnd } from "./add-people-access-end";
 
 // the one level a twin is shared at: people chat with it and read what it knows, and change nothing
 const ACCESS = "READ_ONLY";
 
 interface TwinPeopleOptions {
 	/**
-	 * The day the people added from now on keep access until, as a date input
-	 * gives it (`2026-12-31`), counted to the end of that day where the owner
-	 * is. Empty for access with no end.
+	 * Told who was just given access and until when, as the day was picked
+	 * (`2026-12-31`, or "" for no end), so the page can offer to tell them.
 	 */
-	accessEnds?: string;
-	/** Told who was just given access, so the page can offer to tell them. */
-	onAdded?: (people: AddMembersCandidate[]) => void;
+	onAdded?: (people: AddMembersCandidate[], accessEnds: string) => void;
 }
 
 /**
@@ -99,18 +97,24 @@ async function saveAccessEnds(
  * never in the list and cannot be removed from it.
  *
  * @param twinId - The owner's twin.
- * @param options - When the access given from now on ends, and who to tell of an add.
+ * @param options - Who to tell of an add, and until when they were given access.
  * @returns The source, stable while the twin stays the same.
  */
 export function useTwinPeopleSource(
 	twinId: string,
-	{ accessEnds = "", onAdded }: TwinPeopleOptions = {},
+	{ onAdded }: TwinPeopleOptions = {},
 ): MembersSource {
-	// read when people are added: a new end day must not reload the list
-	const latest = useRef({ accessEnds, onAdded });
+	// read when people are added: a new callback must not reload the list
+	const latest = useRef({ onAdded });
 	useEffect(() => {
-		latest.current = { accessEnds, onAdded };
-	}, [accessEnds, onAdded]);
+		latest.current = { onAdded };
+	}, [onAdded]);
+	// the end day the Add People dialog picked; read when people are added
+	const accessEndsRef = useRef("");
+	// stable, so the dialog's picker sets its day once on each open
+	const setAccessEnds = useCallback((day: string) => {
+		accessEndsRef.current = day;
+	}, []);
 	return useMemo<MembersSource>(
 		() => ({
 			memberLabel: "Person",
@@ -172,6 +176,11 @@ export function useTwinPeopleSource(
 				description:
 					"They can chat with this persona, open the copies it holds and read its instructions.",
 				successMessage: "People added",
+				compact: true,
+				renderOptions: () =>
+					createElement(AddPeopleAccessEnd, {
+						onChange: setAccessEnds,
+					}),
 				load: async (searchTerm, limit, offset, msGraphLookup) =>
 					(
 						await getProjectUsersNoCredentials(
@@ -195,7 +204,8 @@ export function useTwinPeopleSource(
 								: null,
 					})),
 				add: async (people) => {
-					const endDate = accessEndOf(latest.current.accessEnds);
+					const accessEnds = accessEndsRef.current;
+					const endDate = accessEndOf(accessEnds);
 					const users = people.map(
 						(person): PostUser => ({
 							userid: person.id,
@@ -216,10 +226,10 @@ export function useTwinPeopleSource(
 						: await addProjectUserPermissions(twinId, users, false);
 					if (!isAdded)
 						throw new Error("Could not add these people.");
-					latest.current.onAdded?.(people);
+					latest.current.onAdded?.(people, accessEnds);
 				},
 			},
 		}),
-		[twinId],
+		[twinId, setAccessEnds],
 	);
 }

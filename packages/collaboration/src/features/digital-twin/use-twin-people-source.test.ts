@@ -1,4 +1,4 @@
-import { cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
@@ -146,16 +146,17 @@ it("stays the same source while the twin does, so the table does not reload on e
 	expect(result.current).not.toBe(first);
 });
 
-it("ends the access of the people added from now on at the end of the day the owner picked", async () => {
+it("ends the access of the people added at the end of the day picked in the dialog", async () => {
 	sdk.addProjectUserPermissions.mockResolvedValue(true);
 	const onAdded = vi.fn();
-	const { result, rerender } = renderHook(
-		({ accessEnds }) =>
-			useTwinPeopleSource("twin-1", { accessEnds, onAdded }),
-		{ initialProps: { accessEnds: "" } },
+	const { result } = renderHook(() =>
+		useTwinPeopleSource("twin-1", { onAdded }),
 	);
 	const first = result.current;
-	rerender({ accessEnds: "2999-12-31" });
+	const picker = result.current.people.renderOptions?.() as ReactElement<{
+		onChange: (day: string) => void;
+	}>;
+	act(() => picker.props.onChange("2999-12-31"));
 	// a new end day is not a new source, which would read the list again
 	expect(result.current).toBe(first);
 	await result.current.people.add([ANN]);
@@ -166,7 +167,22 @@ it("ends the access of the people added from now on at the end of the day the ow
 		// the last second of that day where the owner is, as the server reads it
 		new Date(2999, 11, 31, 23, 59, 59).toISOString(),
 	);
-	expect(onAdded).toHaveBeenCalledExactlyOnceWith([ANN]);
+	expect(onAdded).toHaveBeenCalledExactlyOnceWith([ANN], "2999-12-31");
+});
+
+it("adds people with no end when the dialog's day is empty", async () => {
+	sdk.addProjectUserPermissions.mockResolvedValue(true);
+	const onAdded = vi.fn();
+	const { result } = renderHook(() =>
+		useTwinPeopleSource("twin-1", { onAdded }),
+	);
+	await result.current.people.add([ANN]);
+	expect(sdk.addProjectUserPermissions).toHaveBeenCalledExactlyOnceWith(
+		"twin-1",
+		[expect.objectContaining({ userid: "ann", permission: "READ_ONLY" })],
+		false,
+	);
+	expect(onAdded).toHaveBeenCalledExactlyOnceWith([ANN], "");
 });
 
 it("changes a person's due date by the day picked, or removes it when the day is empty", async () => {
@@ -225,8 +241,12 @@ it("says when the server did not change a person's due date", async () => {
 it("gives no access at all when the end the owner asked for cannot be kept", async () => {
 	const onAdded = vi.fn();
 	const { result } = renderHook(() =>
-		useTwinPeopleSource("twin-1", { accessEnds: "2001-01-01", onAdded }),
+		useTwinPeopleSource("twin-1", { onAdded }),
 	);
+	const picker = result.current.people.renderOptions?.() as ReactElement<{
+		onChange: (day: string) => void;
+	}>;
+	act(() => picker.props.onChange("2001-01-01"));
 	await expect(result.current.people.add([ANN])).rejects.toThrow(
 		"The day access ends has already passed.",
 	);
