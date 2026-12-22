@@ -2,6 +2,7 @@ import { Check, ChevronDown, X } from "lucide-react";
 import {
 	type ChangeEvent,
 	type KeyboardEvent,
+	type ReactNode,
 	useCallback,
 	useEffect,
 	useRef,
@@ -93,6 +94,13 @@ export interface AddMembersPeopleSource {
 	description?: string;
 	/** The message shown after the people are added */
 	successMessage?: string;
+	/**
+	 * Fields shown under the people, such as an access end date. Rendered again
+	 * on each open, so they start empty.
+	 */
+	renderOptions?: () => ReactNode;
+	/** Shows fewer people at once so the options fit without scrolling */
+	compact?: boolean;
 }
 
 interface UserSelected extends AddMembersCandidate {
@@ -182,6 +190,8 @@ export const AddMembersOverlay = ({
 	// the limit every person added to a model gets; a new key starts the editor again
 	const [usageLimit, setUsageLimit] = useState<ModelUsageLimit | null>(null);
 	const [limitKey, setLimitKey] = useState(0);
+	// a new key starts the host's options again
+	const [optionsKey, setOptionsKey] = useState(0);
 	// the limit's problems show from the first add they stop
 	const [shouldShowLimitProblems, setShouldShowLimitProblems] =
 		useState(false);
@@ -380,6 +390,7 @@ export const AddMembersOverlay = ({
 		usersIterator.reset();
 		setUsageLimit(null);
 		setLimitKey((key) => key + 1);
+		setOptionsKey((key) => key + 1);
 		setShouldShowLimitProblems(false);
 		setUserPermission("");
 		setSource("existing");
@@ -453,7 +464,7 @@ export const AddMembersOverlay = ({
 				)}
 			>
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						{people?.title ?? t("dialog.title")}
 					</DialogTitle>
 					<DialogDescription>
@@ -490,12 +501,18 @@ export const AddMembersOverlay = ({
 					    dialog never resizes: results fill it entirely until the
 					    first person is selected, then the selected-users list
 					    claims a fixed slice at the bottom. */}
-					<div className="flex h-[28rem] shrink-0 flex-col gap-4">
+					<div
+						className={cn(
+							"flex shrink-0 flex-col gap-4",
+							!people?.compact && "h-[28rem]",
+						)}
+					>
 						{/* Search results */}
 						<ScrollArea
 							viewportRef={setResultsScroll}
 							className={cn(
-								"min-h-0 w-full flex-1 rounded-md border bg-background transition-opacity",
+								"bg-background min-h-0 w-full rounded-md border transition-opacity",
+								people?.compact ? "h-40 shrink-0" : "flex-1",
 								isLoadingResults && "opacity-60",
 							)}
 						>
@@ -518,7 +535,7 @@ export const AddMembersOverlay = ({
 												}
 												className={cn(
 													MEMBER_ROW_CLASS,
-													"w-full text-start hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-muted/40",
+													"hover:bg-accent disabled:hover:bg-muted/40 w-full text-start disabled:cursor-not-allowed disabled:opacity-60",
 												)}
 												onClick={() =>
 													toggleUserSelected(item)
@@ -535,12 +552,12 @@ export const AddMembersOverlay = ({
 													)}
 												/>
 												{unavailableReason ? (
-													<span className="shrink-0 text-muted-foreground text-xs">
+													<span className="text-muted-foreground shrink-0 text-xs">
 														{unavailableReason}
 													</span>
 												) : null}
 												{isAdded && (
-													<span className="flex shrink-0 items-center gap-1 font-medium text-primary text-xs">
+													<span className="text-primary flex shrink-0 items-center gap-1 text-xs font-medium">
 														{t("search.added")}
 														<Check
 															className="size-3"
@@ -552,7 +569,7 @@ export const AddMembersOverlay = ({
 										);
 									})
 								) : (
-									<div className="px-3 py-4 text-center text-muted-foreground text-sm">
+									<div className="text-muted-foreground px-3 py-4 text-center text-sm">
 										{!hasLoadedOnce && isLoadingResults
 											? t("search.searching")
 											: msGraphLookup
@@ -565,13 +582,18 @@ export const AddMembersOverlay = ({
 
 						{/* Selected users: always shown at a fixed height so adding
 					    the first person never resizes the dialog either */}
-						<div className="flex h-48 shrink-0 flex-col gap-2">
-							<span className="font-medium text-muted-foreground text-sm">
+						<div
+							className={cn(
+								"flex shrink-0 flex-col gap-2",
+								people?.compact ? "h-40" : "h-48",
+							)}
+						>
+							<span className="text-muted-foreground text-sm font-medium">
 								{t("selected.count", {
 									count: selectedUsers.length,
 								})}
 							</span>
-							<ScrollArea className="min-h-0 w-full flex-1 rounded-md border bg-background">
+							<ScrollArea className="bg-background min-h-0 w-full flex-1 rounded-md border">
 								{selectedUsers.length > 0 ? (
 									<div className="flex flex-col gap-1.5 p-2">
 										{selectedUsers.map((u, i) => (
@@ -731,7 +753,7 @@ export const AddMembersOverlay = ({
 										))}
 									</div>
 								) : (
-									<div className="px-3 py-4 text-center text-muted-foreground text-sm">
+									<div className="text-muted-foreground px-3 py-4 text-center text-sm">
 										{t("selected.empty")}
 									</div>
 								)}
@@ -739,9 +761,13 @@ export const AddMembersOverlay = ({
 						</div>
 					</div>
 
+					{people?.renderOptions ? (
+						<div key={optionsKey}>{people.renderOptions()}</div>
+					) : null}
+
 					{/* a model's usage limit, for everyone added */}
 					{isModel ? (
-						<div className="flex flex-col gap-2 rounded-md border border-border p-3">
+						<div className="border-border flex flex-col gap-2 rounded-md border p-3">
 							<ModelUsageLimitEditor
 								key={limitKey}
 								ref={limitEditorRef}
@@ -776,7 +802,7 @@ export const AddMembersOverlay = ({
 					{shouldShowLimitProblems &&
 					limitProblem &&
 					selectedUsers.length > 0 ? (
-						<span className="me-3 text-destructive text-xs">
+						<span className="text-destructive me-3 text-xs">
 							{limitProblem}
 						</span>
 					) : null}

@@ -1,21 +1,7 @@
-import { CalendarDays, ChevronDown } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useConfig } from "@semoss/sdk/react";
 import { type AddMembersCandidate, MembersTable } from "@semoss/shared";
-import {
-	Button,
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-	Field,
-	FieldDescription,
-	FieldError,
-	FieldLabel,
-	H2,
-	Input,
-	P,
-} from "@semoss/ui/next";
-import { formatLocalDateKey, parseLocalWallClock } from "@semoss/utility/date";
+import { Button, H2, P } from "@semoss/ui/next";
 import { TwinInviteDialog } from "./twin-invite-dialog";
 import { useTwinPeopleSource } from "./use-twin-people-source";
 
@@ -38,29 +24,27 @@ interface AddedPeople {
  * next keep their access, and a note to the ones just added.
  */
 export function TwinPeople({ twin }: TwinPeopleProps) {
-	const endsId = useId();
 	const isDirectoryAvailable = useConfig(
 		(config) => config.config?.msGraphLookup === true,
 	);
-	const [endDay, setEndDay] = useState("");
 	const [added, setAdded] = useState<AddedPeople | null>(null);
 	const [isInviteOpen, setIsInviteOpen] = useState(false);
 	const tellRef = useRef<HTMLButtonElement>(null);
+
 	const people = useTwinPeopleSource(twin.id, {
-		accessEnds: endDay,
-		onAdded: (list) =>
+		onAdded: (list, accessEnds) =>
 			setAdded({
 				people: list,
-				endsOn:
-					parseLocalWallClock(endDay)?.toLocaleDateString(undefined, {
-						dateStyle: "medium",
-					}) ?? "",
+				endsOn: accessEnds
+					? new Date(`${accessEnds}T00:00:00`).toLocaleDateString(
+							undefined,
+							{ dateStyle: "medium" },
+						)
+					: "",
 				isTold: false,
 			}),
 	});
-	const today = formatLocalDateKey(new Date());
-	// day keys sort as dates
-	const isPast = endDay !== "" && endDay < today;
+
 	const names =
 		added?.people.map(
 			(person) => person.name || person.email || person.id,
@@ -68,63 +52,16 @@ export function TwinPeople({ twin }: TwinPeopleProps) {
 
 	return (
 		<>
-			<div className="flex min-w-0 flex-col items-start justify-between gap-3 @3xl/twins:flex-row">
+			<div className="flex min-w-0 flex-col items-start justify-between gap-3">
 				<div className="min-w-0 space-y-1">
 					<H2 className="text-xl font-semibold tracking-tight">
 						People with access
 					</H2>
-					<P className="text-muted-foreground max-w-prose text-sm">
+					<P className="text-muted-foreground text-sm">
 						These people can chat with this persona and read its
 						shared files and instructions. Only you see this list.
 					</P>
 				</div>
-				<Collapsible className="w-full @3xl/twins:w-auto @3xl/twins:max-w-72">
-					<CollapsibleTrigger asChild>
-						<Button
-							type="button"
-							size="sm"
-							variant="outline"
-							className="group pointer-coarse:min-h-11"
-						>
-							<CalendarDays aria-hidden="true" />
-							{endDay
-								? `New access ends ${parseLocalWallClock(endDay)?.toLocaleDateString(undefined, { dateStyle: "medium" }) ?? endDay}`
-								: "Set an end date"}
-							<ChevronDown
-								aria-hidden="true"
-								className="group-data-[state=open]:rotate-180"
-							/>
-						</Button>
-					</CollapsibleTrigger>
-					<CollapsibleContent className="pt-3">
-						<Field data-invalid={isPast} className="max-w-md">
-							<FieldLabel htmlFor={endsId}>
-								Access ends
-							</FieldLabel>
-							<Input
-								id={endsId}
-								type="date"
-								min={today}
-								value={endDay}
-								aria-invalid={isPast}
-								aria-describedby={`${endsId}-hint${isPast ? ` ${endsId}-error` : ""}`}
-								onChange={(event) =>
-									setEndDay(event.target.value)
-								}
-							/>
-							<FieldDescription id={`${endsId}-hint`}>
-								New people keep access until the end of this
-								day. Leave blank for ongoing access.
-							</FieldDescription>
-							{isPast && (
-								<FieldError id={`${endsId}-error`}>
-									This day has already passed. Choose today or
-									a later day.
-								</FieldError>
-							)}
-						</Field>
-					</CollapsibleContent>
-				</Collapsible>
 			</div>
 			{added && (
 				<div className="bg-card flex flex-col items-start gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
