@@ -336,69 +336,6 @@ it("still adds a finished run's files, and says when their email is gone", async
 	expect(view.result.current).toContain("no longer open");
 });
 
-it("adds a paused send's files to its email before the owner approves it", async () => {
-	const { base, composer } = setup();
-	const open = composer.requestEmailDraft({
-		id: "open-email",
-		mode: "new",
-		to: "recipient@example.com",
-		body: "Mine",
-	});
-	const loadAttachment = vi.fn(async () => new File(["note"], "note.txt"));
-	const messages: ConversationMessage[] = [
-		{
-			id: "ask",
-			role: "user",
-			parts: [{ type: "text", text: "Attach and send" }],
-		},
-		{
-			id: "answer",
-			role: "assistant",
-			runStatus: "INPUT_REQUIRED",
-			parts: [
-				composeEmailPart(
-					{ openEmailId: "open-email", attachments: [noteFile.name] },
-					"attach",
-					"COMPLETED",
-					{ shown: true, attachments: [noteFile] },
-				),
-				{
-					type: "tool",
-					tool: {
-						id: "send",
-						parentMessageId: "answer",
-						name: "SendEmail",
-						title: "Send email",
-						status: "INPUT_REQUIRED",
-						arguments: { openEmailId: "open-email" },
-						metadata: { SMSS_MCP_UI: { component: "email-send" } },
-					},
-				},
-			],
-		},
-	];
-	const turn = {
-		...base.snapshot.turn,
-		phase: "awaiting_approval" as const,
-		isRunning: true,
-		messages,
-		pendingApprovals: [
-			{
-				toolId: "send",
-				parentMessageId: "answer",
-				toolName: "SendEmail",
-				arguments: { openEmailId: "open-email" },
-			},
-		],
-	};
-	renderHook(useRoomEmailProposals, {
-		initialProps: { ...base, loadAttachment, snapshot: { turn } },
-	});
-	await vi.waitFor(() =>
-		expect(open.getSnapshot().values.files).toHaveLength(1),
-	);
-});
-
 it("retains a completed proposal without activating it and preserves edits through reconciliation", () => {
 	const { base, completed, composer } = setup();
 	const view = renderHook(useRoomEmailProposals, { initialProps: base });
@@ -1203,60 +1140,45 @@ it("does not turn a revision for a missing editor into a new email", () => {
 	expect(composer.getSnapshot().emailDrafts).toHaveLength(0);
 });
 
-it("reviews a completed revision before a paused send, without hydrating unrelated output", () => {
+it("waits for a run that is paused for an approval to finish before it applies a revision", () => {
 	const { completed, composer } = setup();
 	const thread = { ...completed.thread, source: undefined };
-	const draftId = composeDraftId("first-call");
 	const messages = revisionTurn({
-		id: draftId,
+		id: composeDraftId("first-call"),
 		to: "ryan@example.com",
 		cc: "",
 		subject: "Test",
 		body: "Hi Ryan",
 		bodyRevision: 0,
 	});
-	const last = messages[2];
-	last.runStatus = "INPUT_REQUIRED";
-	last.parts.push(
-		composeEmailPart(
-			{ to: "other@example.com", message: "Unrelated" },
-			"unrelated",
-		),
-	);
-	last.parts.push({
-		type: "tool",
-		tool: {
-			id: "send",
-			parentMessageId: last.id,
-			name: "SendEmail",
-			title: "Send email",
-			status: "INPUT_REQUIRED",
-			arguments: { openEmailId: draftId },
-			metadata: { SMSS_MCP_UI: { component: "email-send" } },
-		},
-	});
-	const turn = {
+	const paused = {
 		...completed.snapshot.turn,
 		phase: "awaiting_approval" as const,
 		isRunning: true,
 		messages,
 		pendingApprovals: [
 			{
-				toolId: "send",
-				parentMessageId: last.id,
-				toolName: "SendEmail",
-				arguments: { openEmailId: draftId },
+				toolId: "book",
+				parentMessageId: messages[2].id,
+				toolName: "BookRoom",
+				arguments: {},
 			},
 		],
 	};
-	renderHook(useRoomEmailProposals, {
-		initialProps: { ...completed, thread, snapshot: { turn } },
+	const body = () =>
+		composer.getSnapshot().emailDrafts[0].getSnapshot().values.body;
+	const view = renderHook(useRoomEmailProposals, {
+		initialProps: { ...completed, thread, snapshot: { turn: paused } },
 	});
 	expect(composer.getSnapshot().emailDrafts).toHaveLength(1);
-	expect(
-		composer.getSnapshot().emailDrafts[0].getSnapshot().values.body,
-	).toContain("hope you are well");
-	expect(composer.openEmailContext()).toBeUndefined();
+	expect(body()).not.toContain("hope you are well");
+	view.rerender({
+		...completed,
+		thread,
+		snapshot: { turn: { ...completed.snapshot.turn, messages } },
+	});
+	expect(composer.getSnapshot().emailDrafts).toHaveLength(1);
+	expect(body()).toContain("hope you are well");
 });
 
 it("changes only the recipients of an open reply, and keeps them over the native defaults", () => {

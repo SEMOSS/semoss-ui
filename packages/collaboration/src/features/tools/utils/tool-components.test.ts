@@ -17,11 +17,11 @@ it("reads the component the tool declares", () => {
 	expect(
 		getToolComponent(
 			tool({
-				name: "SendMail",
-				metadata: { SMSS_MCP_UI: { component: "email-send" } },
+				name: "WriteMail",
+				metadata: { SMSS_MCP_UI: { component: "email-compose" } },
 			}),
 		),
-	).toBe("email-send");
+	).toBe("email-compose");
 	expect(
 		getToolComponent(
 			tool({
@@ -34,6 +34,15 @@ it("reads the component the tool declares", () => {
 	expect(
 		getToolComponent(
 			tool({ metadata: { SMSS_MCP_UI: { component: "sql-query" } } }),
+		),
+	).toBeUndefined();
+	// the assistant no longer sends email, so a send kept in history gets it too
+	expect(
+		getToolComponent(
+			tool({
+				name: "SendEmail",
+				metadata: { SMSS_MCP_UI: { component: "email-send" } },
+			}),
 		),
 	).toBeUndefined();
 });
@@ -72,15 +81,22 @@ it("lets a tool's own MCP UI win over its component", () => {
 	expect(
 		getToolComponent(
 			tool({
-				name: "SendEmail",
+				name: "SaveDraft",
 				metadata: {
 					SMSS_MCP_UI: {
-						component: "email-send",
-						resourceURI: "https://example.com/send-ui",
+						component: "email-draft",
+						resourceURI: "https://example.com/draft-ui",
 					},
 				},
 			}),
 		),
 	).toBeUndefined();
-	expect(getToolComponent(tool({ name: "SendEmail" }))).toBe("email-send");
+	expect(
+		getToolComponent(
+			tool({
+				name: "SaveDraft",
+				metadata: { SMSS_MCP_UI: { component: "email-draft" } },
+			}),
+		),
+	).toBe("email-draft");
 });
