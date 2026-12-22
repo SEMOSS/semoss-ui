@@ -563,6 +563,34 @@ const parseMessageTime = (value?: string): number => {
 };
 
 /**
+ * Read a file from a room's folder as a base64 string, such as a screenshot
+ * a tool saved there.
+ *
+ * @name getRoomAssetBase64
+ * @param insightId - Insight the pixel executes against.
+ * @param roomId - Room whose folder holds the file.
+ * @param filePath - Path of the file, relative to the room's folder.
+ * @return The file's contents, base64 encoded.
+ */
+export const getRoomAssetBase64 = async (
+	insightId: string,
+	roomId: string,
+	filePath: string,
+): Promise<string> => {
+	const response = await runPixel<[string]>(
+		`GetRoomAssetsBase64(roomId=${JSON.stringify([roomId])}, filePath=${JSON.stringify([filePath])});`,
+		insightId,
+	);
+	assertPixelSuccess(response.errors);
+
+	const output = response.pixelReturn[0]?.output;
+	if (typeof output !== "string" || output === "") {
+		throw new Error("The file could not be read");
+	}
+	return output;
+};
+
+/**
  * Load the durable message history for a room, oldest first. The backend
  * does not accept a sort argument, so ordering is applied client-side
  * (stable, so equal/unparseable timestamps keep their returned order).

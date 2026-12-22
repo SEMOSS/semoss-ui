@@ -18,6 +18,7 @@ import {
 import type { BuildTool } from "@/stores/assistant";
 import { formatMs, formatToolArgs } from "./assistant-format";
 import { AssistantMarkdown } from "./assistant-markdown";
+import { readToolOutput } from "./assistant-screenshot-files";
 import type { ToolFamily } from "./assistant-tools";
 import {
 	displayToolName,
@@ -50,19 +51,19 @@ interface StatusDotProps {
 const StatusDot = ({ status, active }: StatusDotProps) => {
 	if (active) {
 		return (
-			<Loader2Icon className="size-3.5 animate-spin text-muted-foreground" />
+			<Loader2Icon className="text-muted-foreground size-3.5 animate-spin" />
 		);
 	}
 	if (isCompleteStatus(status)) {
-		return <CheckCircle2Icon className="size-3.5 text-success" />;
+		return <CheckCircle2Icon className="text-success size-3.5" />;
 	}
 	if (["FAILED", "CANCELLED"].includes(status.toUpperCase())) {
-		return <OctagonXIcon className="size-3.5 text-destructive" />;
+		return <OctagonXIcon className="text-destructive size-3.5" />;
 	}
 	if (status.toUpperCase() === "INPUT_REQUIRED") {
-		return <CircleAlertIcon className="size-3.5 text-primary" />;
+		return <CircleAlertIcon className="text-primary size-3.5" />;
 	}
-	return <span className="size-2 rounded-full bg-muted-foreground" />;
+	return <span className="bg-muted-foreground size-2 rounded-full" />;
 };
 
 interface ToolRowProps {
@@ -107,18 +108,18 @@ const ToolRow = ({ tool }: ToolRowProps) => {
 				<span className="shrink-0 font-medium">
 					{displayToolName(tool)}
 				</span>
-				<span className="min-w-0 flex-1 truncate text-muted-foreground">
+				<span className="text-muted-foreground min-w-0 flex-1 truncate">
 					{argsSummary}
 				</span>
 				{tool.durationMs != null && tool.durationMs >= 1000 ? (
-					<span className="shrink-0 text-muted-foreground">
+					<span className="text-muted-foreground shrink-0">
 						{formatMs(tool.durationMs)}
 					</span>
 				) : null}
 				{hasDetails ? (
 					<ChevronRightIcon
 						className={cn(
-							"size-3.5 shrink-0 text-muted-foreground transition-transform",
+							"text-muted-foreground size-3.5 shrink-0 transition-transform",
 							open && "rotate-90",
 						)}
 					/>
@@ -129,10 +130,10 @@ const ToolRow = ({ tool }: ToolRowProps) => {
 					<div className="flex flex-col gap-2 py-1 pl-6">
 						{tool.arguments ? (
 							<div>
-								<p className="mb-1 font-medium text-muted-foreground text-xs">
+								<p className="text-muted-foreground mb-1 text-xs font-medium">
 									Input
 								</p>
-								<CodeContainer className="max-h-64 overflow-x-auto overflow-y-auto rounded-md bg-muted p-2 font-mono">
+								<CodeContainer className="bg-muted max-h-64 overflow-x-auto overflow-y-auto rounded-md p-2 font-mono">
 									<Code
 										code={JSON.stringify(
 											tool.arguments,
@@ -147,12 +148,12 @@ const ToolRow = ({ tool }: ToolRowProps) => {
 						) : null}
 						{tool.output ? (
 							<div>
-								<p className="mb-1 font-medium text-muted-foreground text-xs">
+								<p className="text-muted-foreground mb-1 text-xs font-medium">
 									Output
 								</p>
 								<div className="max-h-[360px] overflow-y-auto text-xs">
 									<AssistantMarkdown>
-										{tool.output}
+										{readToolOutput(tool.output).text}
 									</AssistantMarkdown>
 								</div>
 							</div>
@@ -273,7 +274,7 @@ const ToolRollup = ({ group }: ToolRollupProps) => {
 				userToggledRef.current = true;
 				setOpen(next);
 			}}
-			className="rounded-lg bg-muted/50"
+			className="bg-muted/50 rounded-lg"
 		>
 			<CollapsibleTrigger className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-xs">
 				<StatusDot status={status} active={active} />
@@ -282,7 +283,7 @@ const ToolRollup = ({ group }: ToolRollupProps) => {
 				</span>
 				<ChevronDownIcon
 					className={cn(
-						"size-3.5 shrink-0 text-muted-foreground transition-transform",
+						"text-muted-foreground size-3.5 shrink-0 transition-transform",
 						open && "rotate-180",
 					)}
 				/>
@@ -343,28 +344,28 @@ export const AssistantToolPhase = ({ tools }: AssistantToolPhaseProps) => {
 				userToggledRef.current = true;
 				setOpen(next);
 			}}
-			className="rounded-xl border border-border bg-card shadow-xs"
+			className="border-border bg-card rounded-xl border shadow-xs"
 		>
 			<CollapsibleTrigger className="flex w-full cursor-pointer items-center gap-2 px-3 py-2.5 text-left text-sm">
 				<StatusDot status={status} active={active} />
 				<span className="min-w-0 truncate font-semibold">
 					{phaseTitle(tools)}
 				</span>
-				<span className="shrink-0 text-muted-foreground text-xs">
+				<span className="text-muted-foreground shrink-0 text-xs">
 					{tools.length} {tools.length === 1 ? "action" : "actions"}
 				</span>
 				<ChevronDownIcon
 					className={cn(
-						"ml-auto size-4 shrink-0 text-muted-foreground transition-transform",
+						"text-muted-foreground ml-auto size-4 shrink-0 transition-transform",
 						open && "rotate-180",
 					)}
 				/>
 			</CollapsibleTrigger>
 			<CollapsibleContent>
-				<div className="flex flex-col gap-1.5 border-border border-t p-2">
-					{groupByFamily(tools).map((group, index) => (
+				<div className="border-border flex flex-col gap-1.5 border-t p-2">
+					{groupByFamily(tools).map((group) => (
 						<ToolRollup
-							key={`${group.family}-${group.tools[0].id}-${index}`}
+							key={`${group.family}-${group.tools[0].id}`}
 							group={group}
 						/>
 					))}

@@ -40,6 +40,7 @@ import { isTerminalAgentRunStatus } from "@/stores/assistant/assistant.runs";
 import { formatLongMs, formatTime, parseTime } from "./assistant-format";
 import { AssistantMarkdown } from "./assistant-markdown";
 import { AssistantPendingActions } from "./assistant-pending-actions";
+import { AssistantScreenshots } from "./assistant-screenshots";
 import { AssistantSubagent } from "./assistant-subagent";
 import { AssistantToolPhase } from "./assistant-tool-phase";
 import { isPendingUserInputTool } from "./assistant-tools";
@@ -86,9 +87,9 @@ const AttachmentChips = ({ attachments }: AttachmentChipsProps) => {
 
 	return (
 		<div className="mb-2 flex flex-wrap justify-end gap-1">
-			{attachments.map((attachment, index) => (
+			{attachments.map((attachment) => (
 				<span
-					key={`${attachment.fileLocation ?? attachment.fileName}-${index}`}
+					key={attachment.fileLocation ?? attachment.fileName}
 					className="border-border bg-background/70 inline-flex max-w-full items-center gap-1 rounded-sm border px-2 py-1 text-xs"
 					title={attachment.fileName}
 				>
@@ -349,7 +350,13 @@ const FeedItems = ({ run, nested = false }: FeedItemsProps) => {
 		) : activity.kind === "tool" ? (
 			<AssistantToolActivity run={run} tool={activity.tool} />
 		) : activity.kind === "phase" ? (
-			<AssistantToolPhase tools={activity.tools} />
+			<>
+				<AssistantToolPhase tools={activity.tools} />
+				<AssistantScreenshots
+					tools={activity.tools}
+					roomId={run.roomId}
+				/>
+			</>
 		) : (
 			<AssistantSubagent
 				childRunId={activity.childRunId}
