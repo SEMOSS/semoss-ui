@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({ status: "INITIALIZING" as Status }));
 
 // the page reads only the session's status
 vi.mock("@semoss/sdk/react", () => ({
+	useConfig: (select: (state: object) => unknown) => select({}),
 	useSession: <T,>(selector: (state: { status: Status }) => T): T =>
 		selector({ status: mocks.status }),
 }));

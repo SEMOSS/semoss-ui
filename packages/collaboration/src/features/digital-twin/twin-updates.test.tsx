@@ -26,7 +26,10 @@ const insight = vi.hoisted(() => ({
 	actions: { run: vi.fn() },
 	insightId: "insight-1",
 }));
-vi.mock("@semoss/sdk/react", () => ({ useInsight: () => insight }));
+vi.mock("@semoss/sdk/react", () => ({
+	useConfig: (select: (state: object) => unknown) => select({}),
+	useInsight: () => insight,
+}));
 // saving an item again reads the owner's Microsoft 365, which is the library's own to do
 const saveItem = vi.hoisted(() => vi.fn());
 vi.mock("@semoss/connectors", () => ({ saveMicrosoftItem: saveItem }));
