@@ -125,6 +125,10 @@ function mockAssistant(
 	);
 }
 
+/** A user whose pauses run on the test's clock. */
+const setupUser = () =>
+	userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+
 /** Exercise the actual shared form controls without issuing scheduler writes. */
 function renderForm(record: InboxRoutine = routine) {
 	const onSave = vi.fn(async (settings: InboxRoutineSettings) => ({
@@ -143,7 +147,7 @@ function renderForm(record: InboxRoutine = routine) {
 		</MemoryRouter>,
 	);
 	return {
-		user: userEvent.setup(),
+		user: setupUser(),
 		onSave,
 		onRunNow,
 	};
@@ -204,14 +208,19 @@ describe("Run now for the inbox brief", () => {
 	});
 });
 
-/** Settle the debounce while preserving the real timers used by user-event. */
+/** Let the autosave wait pass, and the save after it settle. */
 async function autosave(milliseconds = 800): Promise<void> {
-	await act(
-		async () => new Promise((resolve) => setTimeout(resolve, milliseconds)),
-	);
+	await act(() => vi.advanceTimersByTimeAsync(milliseconds));
 }
 
 beforeEach(() => {
+	// autosave waits on a timer: on the test's own clock a slow machine cannot
+	// save part way through a change
+	vi.useFakeTimers();
+	// Testing Library moves the clock while it waits only when it finds jest
+	vi.stubGlobal("jest", {
+		advanceTimersByTime: vi.advanceTimersByTime.bind(vi),
+	});
 	vi.clearAllMocks();
 	service.shared = [];
 	service.result.status = "SUCCESS";
@@ -224,7 +233,11 @@ beforeEach(() => {
 		configured: true,
 	}));
 });
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	vi.useRealTimers();
+	vi.unstubAllGlobals();
+});
 
 describe("InboxRoutineForm", () => {
 	it("starts off without saving and autosaves after enabling the brief", async () => {
@@ -583,7 +596,7 @@ describe("RoutinesWorkspace", () => {
 				{ output: { roomId: "brief-chat" }, operationType: [] },
 			],
 		});
-		const user = userEvent.setup();
+		const user = setupUser();
 		render(
 			<MemoryRouter>
 				<RoutinesWorkspace />
@@ -647,7 +660,7 @@ describe("RoutinesWorkspace", () => {
 	it.each(["error", "malformed"])(
 		"requires a valid response after a %s read",
 		async (problem) => {
-			const user = userEvent.setup();
+			const user = setupUser();
 			service.result.status = problem === "error" ? "ERROR" : "SUCCESS";
 			service.result.data = { enabled: false };
 			service.result.error =
@@ -670,7 +683,7 @@ describe("RoutinesWorkspace", () => {
 	);
 
 	it("updates the loaded record only after the scheduler save succeeds", async () => {
-		const user = userEvent.setup();
+		const user = setupUser();
 		service.save.mockRejectedValueOnce(new Error("Schedule save failed"));
 		render(
 			<MemoryRouter>
@@ -735,7 +748,7 @@ describe("RoutinesWorkspace", () => {
 	});
 
 	it("keeps a pending inbox autosave when picking another routine", async () => {
-		const user = userEvent.setup();
+		const user = setupUser();
 		render(
 			<MemoryRouter>
 				<RoutinesWorkspace />
@@ -817,7 +830,7 @@ describe("RoutinesWorkspace", () => {
 	});
 
 	it("saves only the assistant's schedule and explicit opt-in", async () => {
-		const user = userEvent.setup();
+		const user = setupUser();
 		const settings = {
 			enabled: true,
 			time: "09:15",
@@ -861,7 +874,7 @@ describe("RoutinesWorkspace", () => {
 	});
 
 	it("keeps the assistant off if the owner's mailbox is unavailable", async () => {
-		const user = userEvent.setup();
+		const user = setupUser();
 		mockAssistant({ ...assistant, mailboxAvailable: false });
 		render(
 			<MemoryRouter
@@ -885,7 +898,7 @@ describe("RoutinesWorkspace", () => {
 	});
 
 	it("explains a disabled scheduler and still saves the assistant's paused schedule", async () => {
-		const user = userEvent.setup();
+		const user = setupUser();
 		const offline = {
 			...assistant,
 			schedulerAvailable: false,
@@ -946,7 +959,7 @@ describe("RoutinesWorkspace", () => {
 	});
 
 	it("allows a saved assistant to be paused if scheduling becomes unavailable", async () => {
-		const user = userEvent.setup();
+		const user = setupUser();
 		const enabled = {
 			...assistant,
 			enabled: true,
@@ -978,7 +991,7 @@ describe("RoutinesWorkspace", () => {
 	});
 
 	it("starts an enabled assistant and refreshes its report", async () => {
-		const user = userEvent.setup();
+		const user = setupUser();
 		const active = { ...assistant, enabled: true, configured: true };
 		mockAssistant(active);
 		const lastRun = {
@@ -1102,7 +1115,7 @@ describe("RoutinesWorkspace", () => {
 					? { ...service.result, data: [] }
 					: service.result,
 		);
-		const user = userEvent.setup();
+		const user = setupUser();
 		render(
 			<MemoryRouter initialEntries={["/routines"]}>
 				<RoutinesWorkspace />
@@ -1196,7 +1209,7 @@ describe("RoutinesWorkspace", () => {
 					: service.result,
 		);
 		const success = vi.spyOn(toast, "success").mockReturnValue(1);
-		const user = userEvent.setup();
+		const user = setupUser();
 		render(
 			<MemoryRouter initialEntries={["/routines"]}>
 				<RoutinesWorkspace />
@@ -1288,7 +1301,7 @@ describe("RoutinesWorkspace", () => {
 				...outcome,
 			});
 			const success = vi.spyOn(toast, "success").mockReturnValue(1);
-			const user = userEvent.setup();
+			const user = setupUser();
 			render(
 				<MemoryRouter initialEntries={["/routines"]}>
 					<RoutinesWorkspace />
@@ -1328,7 +1341,7 @@ describe("RoutinesWorkspace", () => {
 					? { ...service.result, data: [] }
 					: service.result,
 		);
-		const user = userEvent.setup();
+		const user = setupUser();
 		render(
 			<MemoryRouter initialEntries={["/routines"]}>
 				<RoutinesWorkspace />

@@ -1,4 +1,10 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+	cleanup,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
@@ -29,7 +35,7 @@ afterEach(() => {
 	dashboard.microsoftSignedIn = true;
 });
 
-it("reads top 6 Focused Inbox threads via BrainSearchThreads and runs What needs me? on demand with Track and Dismiss", async () => {
+it("reads top 6 Focused Inbox threads via BrainSearchThreads and runs What needs me? on demand with Add task", async () => {
 	insight.actions.run.mockImplementation(async (statement: string) => {
 		if (statement.startsWith("BrainSearchThreads")) {
 			return {
@@ -76,6 +82,7 @@ it("reads top 6 Focused Inbox threads via BrainSearchThreads and runs What needs
 								},
 							],
 							scannedCount: 12,
+							mailCount: 12,
 							days: 2,
 						},
 						operationType: ["OPERATION"],
@@ -86,7 +93,9 @@ it("reads top 6 Focused Inbox threads via BrainSearchThreads and runs What needs
 		return {
 			pixelReturn: [
 				{
-					output: { threadId: "th-1" },
+					output: {
+						task: { id: "task-1", title: "Approve Q4 Budget" },
+					},
 					operationType: ["OPERATION"],
 				},
 			],
@@ -118,10 +127,10 @@ it("reads top 6 Focused Inbox threads via BrainSearchThreads and runs What needs
 	});
 
 	await user.click(screen.getByRole("button", { name: "What needs me?" }));
-	await user.click(screen.getByRole("button", { name: "Scan inbox" }));
+	await user.click(screen.getByRole("button", { name: "Check inbox" }));
 	expect(await screen.findByText("Approve Q4 Budget")).toBeVisible();
 
-	await user.click(screen.getByRole("button", { name: "Track" }));
+	await user.click(screen.getByRole("button", { name: "Add task" }));
 	await waitFor(() =>
 		expect(insight.actions.run).toHaveBeenCalledWith(
 			expect.stringContaining(
@@ -129,7 +138,18 @@ it("reads top 6 Focused Inbox threads via BrainSearchThreads and runs What needs
 			),
 		),
 	);
-	expect(await screen.findByText("Tracked")).toBeVisible();
+	// the ask moves under the ones already in Tasks, which are folded
+	await user.click(
+		await screen.findByRole("button", { name: /1 already in Tasks/ }),
+	);
+	expect(
+		within(
+			screen.getByRole("list", { name: "Asks already in Tasks" }),
+		).getByRole("link", { name: "Approve Q4 Budget" }),
+	).toHaveAttribute("href", "/work/item/task-1");
+	expect(
+		screen.queryByRole("button", { name: "Add task" }),
+	).not.toBeInTheDocument();
 });
 
 it("shows loading skeleton while connection state is unresolved and avoids duplicate Connect buttons when signed out", () => {

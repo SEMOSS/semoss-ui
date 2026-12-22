@@ -563,7 +563,7 @@ LoadPyFromFile(alias="${alias}", filePath="temp.py");
 		const { insightId, errors, pixelReturn } = await runPixel<
 			[
 				{
-					dependencies: Record<string, string>;
+					dependencies: Record<string, unknown>;
 				},
 			]
 		>(pixel, this._store.insightId);
@@ -582,7 +582,16 @@ LoadPyFromFile(alias="${alias}", filePath="temp.py");
 		if (appId && appId === Env.APP) {
 			const dependencies = pixelReturn?.[0]?.output?.dependencies;
 			if (dependencies) {
-				Env.update({ DEPENDENCIES: dependencies });
+				// a name with no id to go with it is left out, so an app never reads
+				// one it cannot use
+				Env.update({
+					DEPENDENCIES: Object.fromEntries(
+						Object.entries(dependencies).filter(
+							(entry): entry is [string, string] =>
+								typeof entry[1] === "string" && entry[1] !== "",
+						),
+					),
+				});
 			}
 		}
 

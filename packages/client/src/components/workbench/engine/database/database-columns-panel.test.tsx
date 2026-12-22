@@ -93,7 +93,9 @@ describe("database table interactions", () => {
 		);
 
 		fireEvent.contextMenu(customers);
-		expect(screen.getByRole("menuitem", { name: "Upload" })).toBeVisible();
+		expect(
+			screen.getByRole("menuitem", { name: "columns.upload" }),
+		).toBeVisible();
 		expect(screen.getByRole("menuitem", { name: "Query" })).toBeVisible();
 		expect(screen.getByRole("menuitem", { name: "Modify" })).toBeVisible();
 		expect(screen.getByText("CUSTOMER_ID")).toBeVisible();
@@ -108,7 +110,9 @@ describe("database table interactions", () => {
 			fireEvent.contextMenu(
 				screen.getByTestId("database-columns--table-header-ORDERS"),
 			);
-			fireEvent.click(screen.getByRole("menuitem", { name: "Upload" }));
+			fireEvent.click(
+				screen.getByRole("menuitem", { name: "columns.upload" }),
+			);
 
 			expect(uploadFile).toHaveBeenLastCalledWith(
 				expect.objectContaining({
@@ -154,7 +158,9 @@ describe("database table interactions", () => {
 		);
 
 		expect(screen.getByRole("menuitem", { name: "Query" })).toBeVisible();
-		expect(screen.queryByRole("menuitem", { name: "Upload" })).toBeNull();
+		expect(
+			screen.queryByRole("menuitem", { name: "columns.upload" }),
+		).toBeNull();
 		expect(screen.queryByRole("menuitem", { name: "Modify" })).toBeNull();
 	});
 
@@ -164,7 +170,9 @@ describe("database table interactions", () => {
 		fireEvent.contextMenu(
 			screen.getByTestId("database-columns--table-header-CUSTOMERS"),
 		);
-		expect(screen.queryByRole("menuitem", { name: "Upload" })).toBeNull();
+		expect(
+			screen.queryByRole("menuitem", { name: "columns.upload" }),
+		).toBeNull();
 		fireEvent.keyDown(screen.getByRole("menuitem", { name: "Query" }), {
 			key: "ArrowRight",
 		});

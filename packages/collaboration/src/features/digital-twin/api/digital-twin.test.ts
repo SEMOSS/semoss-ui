@@ -36,12 +36,12 @@ vi.mock("@semoss/sdk", async (importOriginal) => ({
 }));
 
 const MINE =
-	'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[true], effectivePermissions=[1], createdByMe=[true]);';
+	'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[false], metaKeys=["persona_archetype"], effectivePermissions=[1], createdByMe=[true]);';
 const ALL =
-	'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[true]);';
+	'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[false], metaKeys=["persona_archetype"]);';
 // one twin's row in that list, the only read that names who a twin is of
 const OWNER =
-	'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[true], project=["twin-1"], limit=[1]);';
+	'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[false], metaKeys=["persona_archetype"], project=["twin-1"], limit=[1]);';
 
 // an agent as GetWorkspace answers, with everything the twin form does not show set
 const WORKSPACE = {
@@ -327,7 +327,7 @@ describe("finding twins", () => {
 			// after the twin and its owner's name, which are read together
 			expect(ran()).toHaveLength(3);
 			expect(ran()[2]).toBe(
-				'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[true], project=["twin-1"], createdByMe=[true], effectivePermissions=[1,2], limit=[1]);',
+				'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[false], metaKeys=["persona_archetype"], project=["twin-1"], createdByMe=[true], effectivePermissions=[1,2], limit=[1]);',
 			);
 		},
 	);

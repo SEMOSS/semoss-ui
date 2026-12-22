@@ -1271,7 +1271,16 @@ describe("DependencyMap", () => {
 		renderMap();
 		fireEvent.click(screen.getByRole("button", { name: "Sync" }));
 		const dialog = await screen.findByRole("dialog");
+		// only the chosen items are read, so nothing runs until one is chosen
 		fireEvent.click(within(dialog).getByRole("button", { name: "Sync" }));
+		expect(
+			within(dialog).getByText("Choose at least one item to sync."),
+		).toBeInTheDocument();
+		expect(mocks.runPixel).not.toHaveBeenCalled();
+		fireEvent.click(
+			within(dialog).getByRole("checkbox", { name: /^GPT Model/ }),
+		);
+		fireEvent.click(within(dialog).getByRole("button", { name: "Sync 1" }));
 		expect(
 			await within(dialog).findByText(
 				"Synced. The map shows the new links.",

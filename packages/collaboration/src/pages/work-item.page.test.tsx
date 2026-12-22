@@ -6,55 +6,42 @@ import { createInitialCollaborationState } from "@/features/collaboration/state/
 import { CollaborationSessionProvider } from "@/features/collaboration/state/collaboration-session.context";
 import { WorkItemPage } from "./work-item.page";
 
-vi.mock("@/features/daily-chat/landing-chat-composer", () => ({
-	LandingChatComposer: () => <div data-testid="landing-chat-composer" />,
-}));
-
-const workItems = [
-	{
-		id: "task-1",
+const tasks: Record<string, Record<string, unknown>> = {
+	"task-1": {
 		title: "Planning session",
-		state: "active",
-		mine: true,
-		openSteps: [],
-		// roomId set so reinstating the old redirect would fire
+		description: "Agree the agenda first.",
+		status: "active",
+		priority: "normal",
+		// a room of its own must not take the owner away from the task
 		roomId: "new-room",
-		rooms: [
-			{
-				id: "new-room",
-				title: "Latest chat",
-				lastActivity: "2026-11-11T08:00:00Z",
-			},
-			{
-				id: "old-room",
-				title: "Earlier chat",
-				lastActivity: "2026-11-10T08:00:00Z",
-			},
+		steps: [
+			{ id: "s1", text: "Book the room", status: "open" },
+			{ id: "s2", text: "Send the invite", status: "done" },
 		],
 	},
-	{
-		id: "task-legacy",
-		title: "Legacy item",
-		state: "active",
-		mine: true,
-		openSteps: [],
-		roomId: "legacy-room",
-		rooms: [],
-	},
-];
+};
 
 const insight = vi.hoisted(() => ({
 	actions: {
-		run: vi.fn(async (statement: string) => ({
-			pixelReturn: [
-				{
-					output: statement.startsWith("WorkListMyWork")
-						? { selfId: "me", workItems }
-						: {},
-					operationType: ["OPERATION"],
-				},
-			],
-		})),
+		run: vi.fn(async (statement: string) => {
+			const taskId = /taskId=\["([^"]+)"\]/.exec(statement)?.[1] ?? "";
+			const task = tasks[taskId];
+			return {
+				pixelReturn: [
+					task
+						? {
+								output: statement.startsWith("WorkGetWork")
+									? task
+									: {},
+								operationType: ["OPERATION"],
+							}
+						: {
+								output: "That task is not in your list.",
+								operationType: ["ERROR"],
+							},
+				],
+			};
+		}),
 	},
 }));
 
@@ -99,35 +86,38 @@ function renderPage(taskId = "task-1") {
 	return user;
 }
 
-it("shows the composer and RoomSelector instead of redirecting when the item has rooms", async () => {
+it("shows the task with its steps instead of redirecting to its room", async () => {
 	renderPage();
 
-	// RoomSelector trigger appears (2 rooms → "View earlier chats")
-	await screen.findByRole("button", { name: /view earlier chats/i });
-	// Composer renders — confirms we are on the work-item page, not redirected
-	expect(screen.getByTestId("landing-chat-composer")).toBeInTheDocument();
-	// LocationProbe at * is NOT rendered — no redirect happened
+	expect(
+		await screen.findByRole("heading", { name: "Planning session" }),
+	).toBeVisible();
+	expect(screen.getByText("Book the room")).toBeVisible();
+	expect(screen.getByText("1 of 2 done")).toBeVisible();
+	expect(screen.getByRole("link", { name: "Tasks" })).toHaveAttribute(
+		"href",
+		"/work",
+	);
+	// LocationProbe at * is NOT rendered: no redirect happened
 	expect(screen.queryByTestId("current-location")).not.toBeInTheDocument();
 });
 
-it("navigates to the selected room when a chat is picked from RoomSelector", async () => {
+it("goes back to Tasks once the task is deleted", async () => {
 	const user = renderPage();
-	await user.click(
-		await screen.findByRole("button", { name: /view earlier chats/i }),
+	await user.click(await screen.findByRole("button", { name: "Delete" }));
+	expect(await screen.findByTestId("current-location")).toHaveTextContent(
+		/^\/work$/,
 	);
-	await user.click(
-		await screen.findByRole("menuitem", { name: /earlier chat/i }),
-	);
-	expect(screen.getByTestId("current-location")).toHaveTextContent(
-		"/thread/room%3Aold-room",
+	expect(insight.actions.run).toHaveBeenCalledWith(
+		'WorkSaveWork(taskId=["task-1"], status=["dropped"]);',
 	);
 });
 
-it("shows RoomSelector for a legacy item that has only roomId and no rooms array", async () => {
-	renderPage("task-legacy");
+it("says why a task could not be read, with the way back to Tasks", async () => {
+	renderPage("task-gone");
 
-	// Legacy item has roomId but rooms: [] — roomsOf() falls back to roomId
-	await screen.findByRole("button", { name: /view earlier chat/i });
-	expect(screen.getByTestId("landing-chat-composer")).toBeInTheDocument();
-	expect(screen.queryByTestId("current-location")).not.toBeInTheDocument();
+	expect(
+		await screen.findByText("That task is not in your list."),
+	).toBeVisible();
+	expect(screen.getByRole("link", { name: "Tasks" })).toBeVisible();
 });

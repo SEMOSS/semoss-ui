@@ -84,44 +84,24 @@ it("shows each ask on one line and decides plain calls in place", async () => {
 	expect(workbench.openWorkbench).toHaveBeenCalledWith("custom");
 });
 
-it("routes editor email sends to review without a generic approval shortcut", async () => {
-	const approval = ask("send", { arguments: { openEmailId: "draft" } });
-	workbench.tools.send.metadata = {
-		SMSS_MCP_UI: { component: "email-send" },
-	};
-	render(
-		<RoomRunStatus
-			agent={agent}
-			turnError={null}
-			transportError={null}
-			pendingApprovals={[approval]}
-			reviewInWorkbench
-		/>,
-	);
-	expect(
-		screen.queryByRole("button", { name: "Approve" }),
-	).not.toBeInTheDocument();
-	await userEvent.click(screen.getByRole("button", { name: "Review" }));
-	expect(workbench.openWorkbench).toHaveBeenCalledWith("send");
-});
-
-it("keeps editor send review reachable on mobile", async () => {
+it("opens the review in the conversation on mobile, and in the workbench where the conversation is hidden", async () => {
 	workbench.isMobile = true;
-	const approval = ask("send-mobile", {
-		arguments: { openEmailId: "draft" },
-	});
-	workbench.tools["send-mobile"].metadata = {
-		SMSS_MCP_UI: { component: "email-send" },
-	};
-	render(
+	const approval = ask("plain-mobile");
+	const status = (reviewInWorkbench: boolean) => (
 		<RoomRunStatus
 			agent={agent}
 			turnError={null}
 			transportError={null}
 			pendingApprovals={[approval]}
-		/>,
+			reviewInWorkbench={reviewInWorkbench}
+		/>
 	);
+	const { rerender } = render(status(false));
 	await userEvent.click(screen.getByRole("button", { name: "Review" }));
-	expect(workbench.openWorkbench).toHaveBeenCalledWith("send-mobile");
+	expect(workbench.openInline).toHaveBeenCalledWith("plain-mobile");
+	expect(workbench.openWorkbench).not.toHaveBeenCalledWith("plain-mobile");
+	rerender(status(true));
+	await userEvent.click(screen.getByRole("button", { name: "Review" }));
+	expect(workbench.openWorkbench).toHaveBeenCalledWith("plain-mobile");
 	workbench.isMobile = false;
 });

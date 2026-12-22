@@ -606,9 +606,10 @@ it("opens landing Settings in one workbench panel and keeps draft and unsaved se
 	const panels = JSON.parse(
 		screen.getByLabelText("Workbench panels").textContent ?? "{}",
 	);
-	expect(Object.keys(panels)).toHaveLength(3);
+	expect(Object.keys(panels)).toHaveLength(4);
 	expect(panels).toHaveProperty("collaboration-emails");
 	expect(panels).toHaveProperty("collaboration-calendar");
+	expect(panels).toHaveProperty("collaboration-notes");
 	await user.click(screen.getByRole("button", { name: "Save settings" }));
 	await waitFor(() =>
 		expect(sessions[0].getSnapshot().settings.instructions).toBe(
@@ -638,6 +639,7 @@ it("allocates only for explicit chat files and reuses that room on the first sen
 	expect(Object.keys(browsers)).toEqual([
 		"collaboration-emails",
 		"collaboration-calendar",
+		"collaboration-notes",
 	]);
 	await user.click(
 		screen.getByRole("button", { name: "Open composer actions" }),

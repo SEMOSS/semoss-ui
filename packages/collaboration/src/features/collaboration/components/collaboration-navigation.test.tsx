@@ -87,8 +87,13 @@ const insight = vi.hoisted(() => ({
 		})),
 	},
 }));
+// the server's theme, which names the app; without one it is Collaboration
+const config = vi.hoisted(() => ({
+	theme: undefined as Record<string, unknown> | undefined,
+}));
 vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk/react")>()),
+	useConfig: (select: (state: object) => unknown) => select(config),
 	useInsight: () => insight,
 }));
 
@@ -146,6 +151,7 @@ afterEach(() => {
 	twins.updates = [];
 	twins.shares = [];
 	routineShares.list = [];
+	config.theme = undefined;
 });
 
 describe("CollaborationNavigation", () => {
@@ -160,7 +166,7 @@ describe("CollaborationNavigation", () => {
 				control.getAttribute("aria-label") ?? control.textContent,
 		);
 
-	it("leads home from the app's name, then Digital Twin and Personas, then Productivity with Work, Topics and Routines", () => {
+	it("leads home from the app's name, then Digital Twin and Personas, then Productivity with Tasks, Topics and Routines", () => {
 		const state = createInitialCollaborationState();
 		state.items = [];
 		state.reviews = [];
@@ -169,11 +175,9 @@ describe("CollaborationNavigation", () => {
 		renderNavigation("/", state);
 
 		const home = screen.getByRole("link", { name: "Collaboration" });
-		expect(home).toHaveTextContent(/^D\.Work$/);
-		expect(within(home).getByText(".")).toBeVisible();
+		expect(home).toHaveTextContent(/^Collaboration$/);
 		expect(home).toHaveAttribute("href", "/");
 		expect(screen.queryByRole("link", { name: "Today" })).toBeNull();
-		expect(screen.queryByText("Collaboration")).toBeNull();
 		expect(
 			screen.queryByRole("button", {
 				name: /(?:Collapse|Expand) navigation/,
@@ -182,8 +186,9 @@ describe("CollaborationNavigation", () => {
 		expect(mainControls()).toEqual([
 			"Digital Twin",
 			"Personas",
+			"Acumen", // ACUMEN-DEMO
 			"Productivity",
-			"Work",
+			"Tasks",
 			"Topics",
 			"Routines",
 			"Recent routines",
@@ -211,6 +216,16 @@ describe("CollaborationNavigation", () => {
 			screen.queryByRole("button", { name: "New topic" }),
 		).not.toBeInTheDocument();
 		expect(screen.getByRole("region", { name: "Chats" })).toBeVisible();
+	});
+
+	it("leads home from the name the server's theme gives the app, with its accent character on its own", () => {
+		config.theme = { collaboration: { name: "D.Work", nameAccent: "." } };
+		renderNavigation("/");
+
+		const home = screen.getByRole("link", { name: "D.Work" });
+		expect(home).toHaveTextContent(/^D\.Work$/);
+		expect(within(home).getByText(".")).toBeVisible();
+		expect(screen.queryByText("Collaboration")).toBeNull();
 	});
 
 	it("counts on Personas the copies that wait for the owner and the personas newly shared with them, and says nothing when none do", () => {
@@ -282,8 +297,8 @@ describe("CollaborationNavigation", () => {
 
 	it.each([
 		["/", "Collaboration"],
-		["/work", "Work"],
-		["/work/review", "Work"],
+		["/work", "Tasks"],
+		["/work/review", "Tasks"],
 		["/work/topics", "Topics"],
 		["/topics/alpha", "Topics"],
 		["/routines", "Routines"],
@@ -298,7 +313,7 @@ describe("CollaborationNavigation", () => {
 		renderNavigation(path);
 		for (const name of [
 			"Collaboration",
-			"Work",
+			"Tasks",
 			"Topics",
 			"Routines",
 			"Personas",
@@ -433,7 +448,7 @@ describe("CollaborationNavigation", () => {
 		await user.click(group);
 		expect(group).toHaveAttribute("aria-expanded", "false");
 		expect(group).toHaveAttribute("aria-current", "true");
-		for (const name of ["Work", "Topics", "Routines"])
+		for (const name of ["Tasks", "Topics", "Routines"])
 			expect(screen.queryByRole("link", { name })).toBeNull();
 		// folded away, not unmounted: the chats read once are still there
 		expect(screen.getByText("Pricing conversation")).toBeInTheDocument();
@@ -441,8 +456,9 @@ describe("CollaborationNavigation", () => {
 		expect(mainControls()).toEqual([
 			"Digital Twin",
 			"Personas",
+			"Acumen", // ACUMEN-DEMO
 			"Productivity",
-			"Work",
+			"Tasks",
 			"Topics",
 			"Routines",
 			"Recent routines",
@@ -456,7 +472,7 @@ describe("CollaborationNavigation", () => {
 
 		await user.click(group);
 		expect(group).toHaveAttribute("aria-expanded", "true");
-		expect(screen.getByRole("link", { name: "Work" })).toBeVisible();
+		expect(screen.getByRole("link", { name: "Tasks" })).toBeVisible();
 		expect(chats.closest(".hidden")).toBeNull();
 	});
 
@@ -472,7 +488,8 @@ describe("CollaborationNavigation", () => {
 		expect(mainControls()).toEqual([
 			"Digital Twin",
 			"Personas",
-			"Work",
+			"Acumen", // ACUMEN-DEMO
+			"Tasks",
 			"Topics",
 			"Routines",
 		]);
@@ -582,7 +599,7 @@ describe("CollaborationNavigation", () => {
 		expect(onNavigate).toHaveBeenCalledTimes(2);
 	});
 
-	it("hides only Topics in live mode (brainEnabled=false): Digital Twin, Personas, Work and Routines stay", () => {
+	it("hides only Topics in live mode (brainEnabled=false): Digital Twin, Personas, Tasks and Routines stay", () => {
 		const state = createInitialCollaborationState();
 		state.settings.brainEnabled = false;
 		twins.updates = [{ id: "copy-1" }];
@@ -591,8 +608,9 @@ describe("CollaborationNavigation", () => {
 		expect(mainControls()).toEqual([
 			"Digital Twin",
 			"Personas",
+			"Acumen", // ACUMEN-DEMO
 			"Productivity",
-			"Work",
+			"Tasks",
 			"Routines",
 			"Recent routines",
 		]);

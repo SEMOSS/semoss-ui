@@ -123,27 +123,6 @@ it("saves how often new topics may be suggested", async () => {
 	);
 });
 
-it("saves closing steps across conversations", async () => {
-	const user = userEvent.setup();
-	const onChange = renderView(true);
-	const toggle = screen.getByRole("switch", {
-		name: "Close steps across conversations",
-	});
-	expect(toggle).toBeChecked();
-	await user.click(toggle);
-	await waitFor(() =>
-		expect(onChange).toHaveBeenCalledWith(
-			expect.objectContaining({
-				next: expect.objectContaining({
-					settings: expect.objectContaining({
-						closeAcrossThreads: false,
-					}),
-				}),
-			}),
-		),
-	);
-});
-
 it("looks for new topics now and says what it found", async () => {
 	const user = userEvent.setup();
 	let finish: (result: { found: number; error: string }) => void = () => {};

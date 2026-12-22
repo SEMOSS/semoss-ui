@@ -617,9 +617,8 @@ export const DependencyMapDrawer = ({
 												</ItemMedia>
 												<ItemContent>
 													<ItemTitle>
-														{label}
+														{label}{" "}
 														<span className="sr-only">
-															{" "}
 															(opens in a new tab)
 														</span>
 													</ItemTitle>

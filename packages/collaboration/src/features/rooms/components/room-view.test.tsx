@@ -162,9 +162,12 @@ it("shows a topic the assistant made once its approval settles, and nothing for 
 	expect(refreshTopic).toHaveBeenCalledTimes(1);
 });
 
-it("keeps the workbench closed when entering a room with restored tools and approvals", async () => {
-	const { rerender } = render(<RoomView {...props} />);
-	// the room's task read settles first
+it("keeps the workbench closed when entering a room with restored tools and an approval that can be decided in the conversation", async () => {
+	const plain = { ...tool, name: "BookRoom", title: "Book room" };
+	const thread: RoomViewProps["thread"] = [
+		{ ...props.thread[0], parts: [{ type: "tool", tool: plain }] },
+	];
+	const { rerender } = render(<RoomView {...props} thread={thread} />);
 	await act(async () => undefined);
 	expect(screen.getByLabelText("Dock visibility")).toHaveTextContent(
 		"closed",
@@ -173,12 +176,13 @@ it("keeps the workbench closed when entering a room with restored tools and appr
 	rerender(
 		<RoomView
 			{...props}
+			thread={thread}
 			pendingApprovals={[
 				{
-					toolId: tool.id,
-					parentMessageId: tool.parentMessageId,
-					toolName: "SendEmail",
-					arguments: { emailDraftId: "draft-one" },
+					toolId: plain.id,
+					parentMessageId: plain.parentMessageId,
+					toolName: plain.name,
+					arguments: {},
 				},
 			]}
 		/>,
@@ -190,5 +194,27 @@ it("keeps the workbench closed when entering a room with restored tools and appr
 		panelCount ?? "",
 	);
 	fireEvent.click(screen.getByRole("button", { name: "Review tool" }));
+	expect(screen.getByLabelText("Dock visibility")).toHaveTextContent("open");
+});
+
+it("opens the review panel of a built-in tool when its call waits for approval", async () => {
+	const { rerender } = render(<RoomView {...props} />);
+	await act(async () => undefined);
+	expect(screen.getByLabelText("Dock visibility")).toHaveTextContent(
+		"closed",
+	);
+	rerender(
+		<RoomView
+			{...props}
+			pendingApprovals={[
+				{
+					toolId: tool.id,
+					parentMessageId: tool.parentMessageId,
+					toolName: tool.name,
+					arguments: {},
+				},
+			]}
+		/>,
+	);
 	expect(screen.getByLabelText("Dock visibility")).toHaveTextContent("open");
 });

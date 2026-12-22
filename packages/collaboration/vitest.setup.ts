@@ -1,4 +1,8 @@
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
+
+// every package's tests can run at once, so give a wait more than a second
+configure({ asyncUtilTimeout: 5_000 });
 
 class TestResizeObserver implements ResizeObserver {
 	disconnect() {}

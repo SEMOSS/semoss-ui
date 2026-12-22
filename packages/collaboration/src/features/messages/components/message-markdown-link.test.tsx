@@ -90,7 +90,11 @@ it.each(["docx", "xlsx", "pdf", "txt", "pptx"])(
 it("uses the rebound room insight for restored links", async () => {
 	const text = "[summary.docx](room://summary.docx)";
 	const { rerender } = render(view(text));
-	await userEvent.click(screen.getByRole("button", { name: /summary.docx/ }));
+	await userEvent.click(
+		screen.getByRole("button", {
+			name: /summary\.docx.*\(open room file\)/,
+		}),
+	);
 	rerender(view(text, "insight-2"));
 	await waitFor(() =>
 		expect(selectedPanel()?.config?.mode).toEqual({
@@ -98,7 +102,11 @@ it("uses the rebound room insight for restored links", async () => {
 			insightId: "insight-2",
 		}),
 	);
-	await userEvent.click(screen.getByRole("button", { name: /summary.docx/ }));
+	await userEvent.click(
+		screen.getByRole("button", {
+			name: /summary\.docx.*\(open room file\)/,
+		}),
+	);
 	const panels = Object.values(
 		captured.workbench?.store.getState().layout.panels ?? {},
 	).filter((panel) => panel.config?.path === "/summary.docx");
@@ -194,7 +202,9 @@ it("supports keyboard activation and returns focus after closing the file dock",
 	const user = userEvent.setup();
 	render(view("[summary.docx](room://summary.docx)"));
 	await user.tab();
-	const file = screen.getByRole("button", { name: /summary.docx/ });
+	const file = screen.getByRole("button", {
+		name: /summary\.docx.*\(open room file\)/,
+	});
 	expect(file).toHaveFocus();
 	await user.keyboard("{Enter}");
 	expect(selectedPanel()?.config?.path).toBe("/summary.docx");

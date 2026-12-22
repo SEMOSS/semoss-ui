@@ -647,7 +647,10 @@ describe("CatalogDependenciesView", () => {
 			nodes: [...NODES, JUDGE],
 			links: [
 				...LINKS,
-				link("model-1", "judge-1", { role: "ROUTE_MODEL" }),
+				link("model-1", "judge-1", {
+					role: "ROUTE_MODEL",
+					access: "GAP",
+				}),
 			],
 		});
 		const sheet = openNode("GPT");
