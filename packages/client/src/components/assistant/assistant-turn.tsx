@@ -348,7 +348,13 @@ const FeedItems = ({ run, nested = false }: FeedItemsProps) => {
 				</div>
 			)
 		) : activity.kind === "tool" ? (
-			<AssistantToolActivity run={run} tool={activity.tool} />
+			<>
+				<AssistantToolActivity run={run} tool={activity.tool} />
+				<AssistantScreenshots
+					tools={[activity.tool]}
+					roomId={run.roomId}
+				/>
+			</>
 		) : activity.kind === "phase" ? (
 			<>
 				<AssistantToolPhase tools={activity.tools} />

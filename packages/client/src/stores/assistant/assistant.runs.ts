@@ -494,7 +494,7 @@ const upsertTool = (
 		arguments: item.arguments ?? existing?.arguments,
 		metadata: item.metadata ?? existing?.metadata,
 		status: item.status ?? existing?.status ?? "QUEUED",
-		output: item.output ?? existing?.output,
+		output: stringifyOutput(item.output) ?? existing?.output,
 		error: item.error ?? existing?.error,
 		durationMs: item.durationMs ?? existing?.durationMs,
 		timestamp: existing?.timestamp || timestamp || nowIso(),
@@ -559,7 +559,7 @@ const applyToolPatch = (
 ): void => {
 	if (typeof patch.name === "string") tool.name = patch.name;
 	if (typeof patch.status === "string") tool.status = patch.status;
-	if (typeof patch.output === "string") tool.output = patch.output;
+	if (patch.output != null) tool.output = stringifyOutput(patch.output);
 	if (typeof patch.error === "string") tool.error = patch.error;
 	if (typeof patch.durationMs === "number")
 		tool.durationMs = patch.durationMs;
@@ -780,6 +780,9 @@ const toolStatusRank = (status: string): number => {
 		case "INPUT_REQUIRED":
 			return 2;
 		case "COMPLETED":
+		case "SUCCESS":
+		case "SUCCEEDED":
+		case "ERROR":
 		case "FAILED":
 		case "CANCELLED":
 			return 3;
@@ -874,6 +877,14 @@ export const addSteers = (
 	return { ...store, runs: draft.next };
 };
 
+// Room can save a second copy for the model with large results replaced by a note.
+const mergeToolOutput = (current?: string, loaded?: string) =>
+	current &&
+	(!loaded ||
+		loaded.startsWith("[tool result too large for the model context:"))
+		? current
+		: loaded;
+
 /**
  * Merge durably loaded tools into the current feed by id, letting a loaded
  * entry overwrite only when its status is at least as advanced.
@@ -900,6 +911,7 @@ const mergeLoadedTools = (
 		if (toolStatusRank(tool.status) >= toolStatusRank(existing.status)) {
 			Object.assign(existing, {
 				...tool,
+				output: mergeToolOutput(existing.output, tool.output),
 				messageId: existing.messageId,
 				metadata: existing.metadata,
 			});
@@ -999,8 +1011,10 @@ export const createBuildRunFromRecord = (
  */
 const upsertDurableTool = (tools: BuildTool[], next: BuildTool): void => {
 	const existing = tools.find((tool) => tool.id === next.id);
-	if (existing) Object.assign(existing, next);
-	else tools.push(next);
+	if (existing) {
+		const output = mergeToolOutput(existing.output, next.output);
+		Object.assign(existing, next, { output });
+	} else tools.push(next);
 };
 
 /**

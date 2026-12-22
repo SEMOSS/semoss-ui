@@ -1,4 +1,5 @@
 import type { BuildTool } from "@/stores/assistant";
+import { isToolFailure, stripMcpToolAlias } from "./assistant-tools";
 
 /** One screenshot a tool saved in the room's folder. */
 export interface ToolScreenshot {
@@ -43,16 +44,13 @@ export const readToolOutput = (output: string): ToolOutputParts => {
 						typeof part.text === "string"
 					) {
 						text.push(part.text);
-					} else if (
-						part?.type === "image" &&
-						Array.isArray(part.image)
-					) {
-						images.push(
-							...part.image.filter(
-								(path: unknown): path is string =>
-									typeof path === "string",
-							),
-						);
+					} else if (part?.type === "image") {
+						const paths = Array.isArray(part.image)
+							? part.image
+							: [part.image];
+						for (const path of paths) {
+							if (typeof path === "string") images.push(path);
+						}
 					}
 				}
 				return { text: text.join("\n\n"), images };
@@ -79,16 +77,25 @@ const isScreenshotPath = (path: string): boolean =>
 export const findToolScreenshots = (tools: BuildTool[]): ToolScreenshot[] => {
 	const found: ToolScreenshot[] = [];
 	for (const tool of tools) {
-		if (!tool.output || !tool.name.endsWith("ScreenshotApp")) continue;
+		if (!tool.output || isToolFailure(tool)) continue;
+		const name = stripMcpToolAlias(tool.name, tool.metadata);
+		if (name !== "ScreenshotApp" && !name.endsWith("_ScreenshotApp"))
+			continue;
 		const { text, images } = readToolOutput(tool.output);
-		if (!text.includes("ScreenshotApp OK")) continue;
 		const path =
-			images.find(isScreenshotPath) ?? SAVED_PATH.exec(text)?.[1];
+			images.find(isScreenshotPath) ??
+			(text.startsWith("ScreenshotApp OK")
+				? SAVED_PATH.exec(text)?.[1]
+				: undefined);
 		if (!path || !isScreenshotPath(path)) continue;
 		found.push({
 			toolId: tool.id,
 			path,
-			label: VIEWPORT_LABEL.exec(text)?.[1] ?? "",
+			label:
+				VIEWPORT_LABEL.exec(text)?.[1] ??
+				(typeof tool.arguments?.viewport === "string"
+					? tool.arguments.viewport
+					: ""),
 		});
 	}
 	return found;
