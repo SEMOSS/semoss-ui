@@ -164,9 +164,12 @@ describe("personas shared with the person", () => {
 	it("tells of a new share once, with who shared it and a way to open it, and counts it until it is opened here", async () => {
 		const first = renderShares([DANA]);
 		expect(await screen.findByText("O&S COS")).toBeVisible();
-		expect(mocks.said).toHaveBeenCalledExactlyOnceWith(
-			"Dana Lee shared a persona with you: O&S COS",
-			{ action: { label: "Open", onClick: expect.any(Function) } },
+		// said after the list is painted
+		await waitFor(() =>
+			expect(mocks.said).toHaveBeenCalledExactlyOnceWith(
+				"Dana Lee shared a persona with you: O&S COS",
+				{ action: { label: "Open", onClick: expect.any(Function) } },
+			),
 		);
 		mocks.said.mock.calls[0]?.[1].action.onClick();
 		await waitFor(() =>
@@ -198,14 +201,16 @@ describe("personas shared with the person", () => {
 		expect(
 			await screen.findByText("O&S COS, Velocity Program"),
 		).toBeVisible();
-		expect(mocks.said).toHaveBeenCalledExactlyOnceWith(
-			"2 personas were shared with you",
-			{
-				action: {
-					label: "Open Personas",
-					onClick: expect.any(Function),
+		await waitFor(() =>
+			expect(mocks.said).toHaveBeenCalledExactlyOnceWith(
+				"2 personas were shared with you",
+				{
+					action: {
+						label: "Open Personas",
+						onClick: expect.any(Function),
+					},
 				},
-			},
+			),
 		);
 		mocks.said.mock.calls[0]?.[1].action.onClick();
 		await waitFor(() =>
