@@ -2838,6 +2838,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 			isGoalAutomationRunning);
 	const savingRecording =
 		isReturningToPlayground || isSaving || isSavingRecording;
+	const capturingSteps = isRecording && connectionState === "connected";
 	const sidebar = panel && (
 		<ReplaySidebar
 			panel={panel}
@@ -2963,6 +2964,23 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 											onSelect={() => setPanel("steps")}
 										>
 											Recording steps
+											{host && (
+												<span className="ml-auto flex items-center">
+													<span
+														aria-hidden="true"
+														className={
+															capturingSteps
+																? "bg-destructive size-2 rounded-full"
+																: "border-muted-foreground size-2 rounded-full border"
+														}
+													/>
+													<span className="sr-only">
+														{capturingSteps
+															? "Capturing steps"
+															: "Step capture inactive"}
+													</span>
+												</span>
+											)}
 										</DropdownMenuItem>
 										<DropdownMenuItem
 											disabled={isGoalAutomationRunning}

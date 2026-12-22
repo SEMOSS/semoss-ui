@@ -148,33 +148,7 @@ export const BrowserToolbar: React.FC<BrowserToolbarProps> = ({
 				</ToolbarTip>
 			</div>
 
-			{backgroundCapture ? (
-				<ToolbarTip
-					label={
-						isRecording
-							? "Temporarily capturing steps. Save or pause in Browser options."
-							: "Step capture paused"
-					}
-				>
-					<span
-						role="status"
-						aria-label={
-							isRecording
-								? "Capturing steps"
-								: "Step capture paused"
-						}
-						className="flex size-6 items-center justify-center"
-					>
-						<Circle
-							className={
-								isRecording
-									? "text-destructive size-2 fill-current"
-									: "text-muted-foreground size-2"
-							}
-						/>
-					</span>
-				</ToolbarTip>
-			) : (
+			{!backgroundCapture && (
 				<div className="flex shrink-0 items-center gap-1 pl-1 max-sm:mr-auto max-sm:pl-0">
 					<ToolbarTip
 						label={
