@@ -26,6 +26,17 @@ describe("messageActivityLabel", () => {
 					],
 				}),
 			),
+		).toBe("Understanding your request…");
+		// once some of the answer is written, it is thinking again
+		expect(
+			messageActivityLabel(
+				liveMessage({
+					parts: [
+						{ type: "text", text: "First part", state: "complete" },
+						{ type: "thinking", text: "Plan", state: "active" },
+					],
+				}),
+			),
 		).toBe("Thinking…");
 		expect(
 			messageActivityLabel(

@@ -271,9 +271,12 @@ it("closes the current chat from its menu by keyboard and returns to Today", asy
 	);
 	await user.keyboard("{Enter}");
 	await waitFor(() =>
-		expect(screen.getByRole("menuitem", { name: "Rename…" })).toHaveFocus(),
+		expect(
+			screen.getByRole("menuitem", { name: "Pin chat" }),
+		).toHaveFocus(),
 	);
-	await user.keyboard("{ArrowDown}{Enter}");
+	// past Rename to Close chat
+	await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
 	await waitFor(() =>
 		expect(dashboard.history.setRoomClosed).toHaveBeenCalledWith(
 			"room-one",
