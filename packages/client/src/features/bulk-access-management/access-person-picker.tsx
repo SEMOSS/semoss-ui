@@ -239,6 +239,8 @@ export const AccessPersonPicker = ({
 					type="button"
 					variant="outline"
 					role="combobox"
+					// a combobox is not named by the text inside it
+					aria-label="Find people to add by name or email"
 					aria-expanded={isOpen}
 					aria-controls={listId}
 					aria-invalid={invalid || undefined}
