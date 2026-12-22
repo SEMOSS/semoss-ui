@@ -92,6 +92,11 @@ vi.mock("@/features/tools/components/tool-workbench", () => ({
 }));
 
 // the header and the thread show what the room hands them about its agent
+// what the chat taught the assistant is read on its own, and tested in features/learning
+vi.mock("@/features/learning/use-chat-learning", () => ({
+	useChatLearning: () => ({ changes: [], update: vi.fn() }),
+}));
+
 vi.mock("./room-header", () => ({
 	RoomHeader: ({
 		onToggleToolWorkbench,
