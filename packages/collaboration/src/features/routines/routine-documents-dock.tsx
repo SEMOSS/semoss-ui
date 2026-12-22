@@ -17,6 +17,10 @@ import {
 	WorkbenchProvider,
 } from "@semoss/workbench";
 import {
+	type TwinStorage,
+	twinStorageRefusal,
+} from "@/features/digital-twin/api/digital-twin";
+import {
 	DOCUMENT_LIBRARY,
 	DOCUMENT_LIBRARY_PANEL,
 	DocumentOverviewContext,
@@ -44,6 +48,8 @@ interface RoutineDocumentsDockProps {
 	renderOverview?: RenderDocumentOverview;
 	/** Refresh the library's listing when the explorer reloads its files. */
 	onRefresh?: () => void;
+	/** What the folder holds against its cap; uploads that would not fit are refused before they are sent. */
+	storage?: TwinStorage;
 }
 
 // below this width the dock uses the phone shell, as the room's tool dock does
@@ -128,6 +134,7 @@ export function RoutineDocumentsDock({
 	components,
 	renderOverview,
 	onRefresh,
+	storage,
 }: RoutineDocumentsDockProps) {
 	// one store per folder; the shell loads the snapshot itself
 	const [{ store, snapshot }] = useState(() => ({
@@ -146,7 +153,22 @@ export function RoutineDocumentsDock({
 		}),
 		snapshot: createLayout(config, Boolean(renderOverview)),
 	}));
-	const explorerHost = useMemo(() => ({ onRefresh }), [onRefresh]);
+	// read through a ref so the host keeps one identity while the usage changes
+	const storageRef = useRef(storage);
+	storageRef.current = storage;
+	const explorerHost = useMemo(
+		() => ({
+			onRefresh,
+			beforeUpload: (files: File[]) => {
+				const refusal = twinStorageRefusal(
+					files.reduce((sum, file) => sum + file.size, 0),
+					storageRef.current,
+				);
+				if (refusal) throw new Error(refusal);
+			},
+		}),
+		[onRefresh],
+	);
 	const [isMaximized, setIsMaximized] = useState(false);
 	const frame = useRef<HTMLDivElement | null>(null);
 	// the dock's own width decides the layout, not the viewport's: a narrow card column gets the phone shell
@@ -175,7 +197,7 @@ export function RoutineDocumentsDock({
 			<div
 				ref={frame}
 				className={cn(
-					"relative flex-1 overflow-hidden rounded-lg border bg-secondary-background",
+					"bg-secondary-background relative flex-1 overflow-hidden rounded-lg border",
 					renderOverview ? "min-h-0" : "min-h-128",
 					isMaximized && "fixed inset-4 z-50 min-h-0",
 				)}

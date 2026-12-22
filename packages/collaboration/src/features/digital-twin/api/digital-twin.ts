@@ -8,6 +8,7 @@ import {
 	toAgentFormValues,
 } from "@semoss/shared";
 import { z } from "@semoss/ui/next";
+import { formatByteSize } from "@semoss/utility";
 import { isSameArray } from "@semoss/utility/array";
 import { decodeBase64ToBytes } from "@semoss/utility/encoding";
 import { sanitizeFileNameStem } from "@semoss/utility/file";
@@ -746,6 +747,23 @@ export interface TwinStorage {
 	used: number;
 	/** The most they may hold, or null for unlimited storage. */
 	max: number | null;
+}
+
+/**
+ * Why adding this many bytes would break the persona's cap, worded as the server words it;
+ * undefined when it fits or the persona has no cap.
+ */
+export function twinStorageRefusal(
+	adding: number,
+	storage: TwinStorage | undefined,
+): string | undefined {
+	if (!storage || storage.max === null) return undefined;
+	const left = Math.max(0, storage.max - storage.used);
+	if (adding <= left) return undefined;
+	const cap = `A persona can hold up to ${formatByteSize(storage.max)} of files, and `;
+	return adding > storage.max
+		? `${cap}this is larger than that.`
+		: `${cap}this one has ${formatByteSize(left)} left. Remove files from it to make room.`;
 }
 
 /** A document in a twin. */

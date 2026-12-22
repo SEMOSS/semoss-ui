@@ -523,6 +523,7 @@ export function TwinContents() {
 					components={FILE_PANEL_COMPONENTS}
 					renderOverview={renderLibrary}
 					onRefresh={handleFilesChanged}
+					storage={storage}
 				/>
 			</div>
 		);

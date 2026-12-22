@@ -1,5 +1,5 @@
 import { FolderTreeIcon, HammerIcon, PencilIcon } from "lucide-react";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { useInsight } from "@semoss/sdk/react";
 import {
 	type FileExplorerApi,
@@ -74,16 +74,24 @@ const FileExplorerPanel = ({ id }: WorkbenchPanelProps) => {
 	// Kept to a folder, the explorer's paths are relative to it. Open panels,
 	// events and drags all speak paths in the source, so every path that
 	// leaves the explorer goes through `toSourcePath` first.
-	const adapter = useMemo(
-		() =>
-			rootPath
-				? scopeFileExplorerAdapter(
-						getFileExplorerAdapter(mode),
-						rootPath,
-					)
-				: undefined,
-		[mode, rootPath],
-	);
+	// read through a ref so a host that changes its check does not rebuild the adapter
+	const hostRef = useRef(host);
+	hostRef.current = host;
+	const adapter = useMemo(() => {
+		const source = getFileExplorerAdapter(mode);
+		const scoped = rootPath
+			? scopeFileExplorerAdapter(source, rootPath)
+			: source;
+		return {
+			...scoped,
+			upload: async (
+				...args: Parameters<typeof scoped.upload>
+			): ReturnType<typeof scoped.upload> => {
+				await hostRef.current?.beforeUpload?.(args[2]);
+				return scoped.upload(...args);
+			},
+		};
+	}, [mode, rootPath]);
 	const toSourcePath = useCallback(
 		(path: string): string =>
 			rootPath ? resolveScopedFilePath(rootPath, path) : path,

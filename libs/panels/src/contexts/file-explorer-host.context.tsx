@@ -7,6 +7,14 @@ export interface FileExplorerHost {
 	/** Re-read a companion listing after file changes or a manual refresh. */
 	onRefresh?: () => void;
 	/**
+	 * Called before any upload leaves the browser, from the upload dialog and
+	 * from drag and drop. Throw to refuse it; the message is shown to the user
+	 * and nothing is sent.
+	 *
+	 * @param files - The files about to be uploaded.
+	 */
+	beforeUpload?: (files: File[]) => void | Promise<void>;
+	/**
 	 * Extra right-click entries for one item, such as the playground's Add to
 	 * Context. Called once per rendered row.
 	 *
