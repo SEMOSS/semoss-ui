@@ -11,6 +11,7 @@ your task; the root [AGENTS.md](../AGENTS.md#task-routing) routes here.
 | [build-form](./build-form.skill.md) | Creating or changing a form or dialog form |
 | [add-store](./add-store.skill.md) | Adding shared state, or migrating a MobX or Zustand store |
 | [call-backend](./call-backend.skill.md) | Reading or writing backend data, adding an `api/` module or SDK API |
+| [use-cli](./use-cli.skill.md) | Using `smss` for authentication, resource discovery, app setup, or deployment |
 | [add-translations](./add-translations.skill.md) | Adding, changing, moving, or removing translation keys |
 | [add-workbench-panel](./add-workbench-panel.skill.md) | Adding a dock panel, file view, or domain workbench |
 | [make-responsive](./make-responsive.skill.md) | Responsive layout, touch interaction, viewport, mobile navigation |

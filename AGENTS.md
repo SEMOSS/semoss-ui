@@ -70,6 +70,7 @@ the lefthook `commit-msg` hook).
 | Create or change a form | [build-form](./skills/build-form.skill.md) |
 | Add shared state or migrate a store | [add-store](./skills/add-store.skill.md) |
 | Read or write backend data, or add an SDK API | [call-backend](./skills/call-backend.skill.md) |
+| Use the SEMOSS CLI to find resources, link, scaffold, or deploy apps | [use-cli](./skills/use-cli.skill.md) |
 | Work on rooms, chat, agent runs, or session | [libs/sdk/AGENTS.md](./libs/sdk/AGENTS.md) |
 | Add, change, or remove UI text keys | [add-translations](./skills/add-translations.skill.md) |
 | Add a dock panel, file view, or domain workbench | [add-workbench-panel](./skills/add-workbench-panel.skill.md) |
