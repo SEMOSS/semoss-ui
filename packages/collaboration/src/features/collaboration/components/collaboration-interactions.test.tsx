@@ -606,47 +606,6 @@ describe("collaboration Work and Brain integration", () => {
 		expect(filter).toHaveValue("ava");
 	});
 
-	it("lists the work waiting on a person, with the step they owe, on their page", async () => {
-		insight.workItems = [
-			{
-				id: "review",
-				title: "Architecture review",
-				state: "active",
-				mine: true,
-				openSteps: [
-					{
-						id: "s1",
-						text: "Send the pre-read",
-						status: "open",
-						assigneeId: "p-ava",
-					},
-				],
-			},
-			{
-				id: "booking",
-				title: "Room booking",
-				state: "active",
-				mine: true,
-				openSteps: [
-					{
-						id: "s2",
-						text: "Book the room",
-						status: "open",
-						assigneeId: "me",
-					},
-				],
-			},
-		];
-		renderSession("/brain/people/p-ava");
-		expect(
-			await screen.findByRole("link", { name: "Architecture review" }),
-		).toHaveAttribute("href", "/work/item/review");
-		expect(screen.getByText("Send the pre-read")).toBeInTheDocument();
-		expect(
-			screen.queryByRole("link", { name: "Room booking" }),
-		).not.toBeInTheDocument();
-	});
-
 	it("marks a topic's people with the settings that hold everywhere", () => {
 		const state = createInitialCollaborationState();
 		const ava = state.people.find((person) => person.id === "p-ava");

@@ -1,11 +1,4 @@
-import {
-	act,
-	cleanup,
-	render,
-	screen,
-	waitFor,
-	within,
-} from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -18,7 +11,6 @@ import type {
 	WorkItem,
 } from "@/features/collaboration/state/collaboration.types";
 import { CollaborationSessionProvider } from "@/features/collaboration/state/collaboration-session.context";
-import { pixel } from "@/lib/pixel";
 import { TopicPage } from "./topic.page";
 import { WorkPage } from "./work.page";
 
@@ -37,52 +29,27 @@ vi.mock("@/features/dashboard/topic-sessions", () => ({
 		return <p>Sessions for {topicId}</p>;
 	},
 }));
-// the Work list and its build menu read the server; one actions object, since their loads rerun when it changes
+// the Tasks list reads the server; one actions object, since its load reruns when it changes
 const insight = vi.hoisted(() => ({
 	workItems: [] as Record<string, unknown>[],
 	actions: {
-		run: vi.fn(async (statement: string) => {
-			const topicId = /topicId=\["([^"]+)"\]/.exec(statement)?.[1];
-			const workItems = topicId
-				? insight.workItems.filter((item) =>
-						(item.topics as { id: string }[] | undefined)?.some(
-							(topic) => topic.id === topicId,
-						),
-					)
-				: insight.workItems;
-			return {
-				pixelReturn: statement
-					.split(");")
-					.filter((part) => part.trim())
-					.map((part) => ({
-						output: part.trim().startsWith("WorkListMyWork")
-							? { selfId: "me", workItems }
-							: {},
-						operationType: ["OPERATION"],
-					})),
-			};
-		}),
+		run: vi.fn(async (statement: string) => ({
+			pixelReturn: statement
+				.split(");")
+				.filter((part) => part.trim())
+				.map((part) => ({
+					output: part.trim().startsWith("WorkListMyWork")
+						? { workItems: insight.workItems }
+						: {},
+					operationType: ["OPERATION"],
+				})),
+		})),
 	},
 }));
 vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk/react")>()),
 	useInsight: () => insight,
 }));
-
-/** A kept work item the server lists for the owner, under one topic. */
-const serverItem = (
-	id: string,
-	topicId: string,
-	extra: Record<string, unknown> = {},
-) => ({
-	id,
-	title: `Work ${id}`,
-	state: "active",
-	mine: true,
-	topics: [{ id: topicId, name: topicId, primary: true }],
-	openSteps: [],
-	...extra,
-});
 
 beforeEach(() => {
 	insight.workItems = [
@@ -307,7 +274,7 @@ function renderWork(path: string, initialState = workState()) {
 }
 
 it.each(["/work", "/work/all", "/work/waiting", "/work/done"])(
-	"opens %s as the work items list with topics one link away",
+	"opens %s as the Tasks list",
 	async (path) => {
 		const { router } = renderWork(path);
 		expect(
@@ -316,35 +283,12 @@ it.each(["/work", "/work/all", "/work/waiting", "/work/done"])(
 			}),
 		).toHaveAttribute("href", "/work/item/launch");
 		expect(router.state.location.pathname).toBe("/work");
-		expect(
-			screen.getByRole("heading", { name: "Your work, in focus." }),
-		).toBeVisible();
-		expect(
-			screen.getByRole("region", { name: "Your priorities" }),
-		).toBeVisible();
-		expect(screen.getByRole("link", { name: "Topics" })).toHaveAttribute(
-			"href",
-			"/work/topics",
-		);
+		expect(screen.getByRole("heading", { name: "Tasks" })).toBeVisible();
+		expect(screen.getByRole("region", { name: "Open" })).toBeVisible();
 	},
 );
 
-it("opens the Work topic index with counts of each topic's kept work items and the existing new-topic dialog", async () => {
-	insight.workItems = [
-		serverItem("alpha-1", "alpha"),
-		serverItem("alpha-2", "alpha"),
-		serverItem("alpha-3", "alpha", {
-			openSteps: [
-				{
-					id: "s1",
-					text: "Send the deck",
-					status: "open",
-					assigneeId: "someone-else",
-				},
-			],
-		}),
-		serverItem("alpha-new", "alpha", { state: "proposed" }),
-	];
+it("opens the topic index with the existing new-topic dialog", async () => {
 	const { user } = renderWork("/work/topics");
 	expect(screen.getByRole("heading", { name: "Your topics." })).toBeVisible();
 	expect(screen.getByRole("region", { name: "All topics" })).toBeVisible();
@@ -352,8 +296,6 @@ it("opens the Work topic index with counts of each topic's kept work items and t
 	const alpha = within(index).getByRole("link", { name: /Alpha launch/ });
 	expect(alpha).toHaveAttribute("href", "/topics/alpha");
 	expect(alpha).toHaveTextContent("Ship the launch with the customer.");
-	await waitFor(() => expect(alpha).toHaveTextContent("3 open"));
-	expect(alpha).toHaveTextContent("1 waiting");
 	expect(alpha).not.toHaveTextContent("999");
 	expect(screen.queryByText("Archived topic")).not.toBeInTheDocument();
 	expect(screen.queryByRole("article")).not.toBeInTheDocument();
@@ -368,11 +310,7 @@ it("opens the Work topic index with counts of each topic's kept work items and t
 	expect(create).toHaveFocus();
 });
 
-it("combines scoped work with people and notes in one topic", async () => {
-	insight.workItems = [
-		serverItem("alpha-kickoff", "alpha", { title: "Alpha kickoff" }),
-		serverItem("beta-interviews", "beta", { title: "Beta interviews" }),
-	];
+it("combines threads with people and notes in one topic", () => {
 	renderWork("/topics/alpha");
 	expect(screen.getByRole("heading", { name: "Alpha launch" })).toBeVisible();
 	expect(
@@ -397,26 +335,29 @@ it("combines scoped work with people and notes in one topic", async () => {
 	expect(
 		screen.queryByRole("heading", { name: "Brain wants to check" }),
 	).not.toBeInTheDocument();
-	expect(screen.getByRole("tab", { name: "Work items" })).toHaveAttribute(
+	// tasks live in Microsoft To Do and have no topic, so a topic leads with its threads
+	expect(
+		screen.queryByRole("tab", { name: "Work items" }),
+	).not.toBeInTheDocument();
+	expect(screen.getByRole("tab", { name: "Threads" })).toHaveAttribute(
 		"aria-selected",
 		"true",
 	);
-	expect(
-		await screen.findByRole("link", { name: "Alpha kickoff" }),
-	).toBeVisible();
-	expect(insight.actions.run).toHaveBeenCalledWith(
-		pixel("WorkListMyWork", { includeSuggested: true, topicId: "alpha" }),
-	);
-	expect(
-		screen.queryByRole("link", { name: "Beta interviews" }),
-	).not.toBeInTheDocument();
 	expect(sessions.mounted).not.toHaveBeenCalled();
 });
 
 it("opens on the tab a link back from the add-or-remove page asks for, and links to that page", async () => {
 	const { router } = renderWork("/topics/beta");
 	await act(() =>
-		router.navigate("/topics/alpha", { state: { tab: "threads" } }),
+		router.navigate("/topics/alpha", { state: { tab: "sessions" } }),
+	);
+	expect(screen.getByRole("tab", { name: "Chats" })).toHaveAttribute(
+		"aria-selected",
+		"true",
+	);
+	// a tab the page does not have falls back to Threads
+	await act(() =>
+		router.navigate("/topics/beta", { state: { tab: "anything" } }),
 	);
 	expect(screen.getByRole("tab", { name: "Threads" })).toHaveAttribute(
 		"aria-selected",
@@ -424,15 +365,7 @@ it("opens on the tab a link back from the add-or-remove page asks for, and links
 	);
 	expect(screen.getByRole("link", { name: "Add or remove" })).toHaveAttribute(
 		"href",
-		"/topics/alpha/contents",
-	);
-	// a tab the page does not have falls back to Work items
-	await act(() =>
-		router.navigate("/topics/beta", { state: { tab: "anything" } }),
-	);
-	expect(screen.getByRole("tab", { name: "Work items" })).toHaveAttribute(
-		"aria-selected",
-		"true",
+		"/topics/beta/contents",
 	);
 });
 
@@ -506,21 +439,16 @@ it("opens source threads by their canonical import route and reads sessions only
 	).toBeVisible();
 	await user.click(screen.getByRole("tab", { name: "Chats" }));
 	expect(sessions.mounted).toHaveBeenCalledWith("alpha");
-	await user.click(screen.getByRole("tab", { name: "Work items" }));
+	await user.click(screen.getByRole("tab", { name: "Threads" }));
 	expect(screen.queryByText("Sessions for alpha")).not.toBeInTheDocument();
 	await act(() => router.navigate("/topics/beta"));
-	expect(screen.getByRole("tab", { name: "Work items" })).toHaveAttribute(
+	expect(screen.getByRole("tab", { name: "Threads" })).toHaveAttribute(
 		"aria-selected",
 		"true",
 	);
-	await waitFor(() =>
-		expect(insight.actions.run).toHaveBeenCalledWith(
-			pixel("WorkListMyWork", {
-				includeSuggested: true,
-				topicId: "beta",
-			}),
-		),
-	);
+	expect(
+		screen.getByRole("link", { name: "Source beta-open" }),
+	).toBeVisible();
 });
 
 it("never falls back to global work for an unknown topic", () => {
@@ -536,16 +464,13 @@ it("never falls back to global work for an unknown topic", () => {
 	expect(screen.queryByRole("tab")).not.toBeInTheDocument();
 });
 
-it("shows an empty topic's context beside its work, with nothing to open first", async () => {
-	insight.workItems = [
-		serverItem("beta-open", "beta", { title: "Action beta-open" }),
-	];
+it("shows an empty topic's context beside its threads, with nothing to open first", () => {
 	renderWork("/topics/beta");
 	expect(
 		screen.queryByRole("button", { name: "Context" }),
 	).not.toBeInTheDocument();
 	expect(
-		await screen.findByRole("link", { name: "Action beta-open" }),
+		screen.getByRole("link", { name: "Source beta-open" }),
 	).toBeVisible();
 	const context = screen.getByRole("complementary", {
 		name: "Topic context",

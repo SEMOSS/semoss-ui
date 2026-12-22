@@ -326,7 +326,7 @@ describe("CollaborationFrame", () => {
 		expect(column).toHaveClass("overflow-y-auto");
 		expect(column.scrollTop).toBe(0);
 		// one column scrolls every hero page, so the next one would inherit this page's offset
-		for (const path of ["/work", "/work/review", "/work/topics"]) {
+		for (const path of ["/work", "/work/topics"]) {
 			column.scrollTop = 200;
 			await act(() => router.navigate(path));
 			expect(column).toHaveClass("overflow-y-auto");
