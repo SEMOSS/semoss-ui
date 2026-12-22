@@ -258,7 +258,9 @@ it("flushes pending edits to their own twin and opens the next twin with its own
 		await router.navigate("/twins/mine?twinId=twin-2");
 	});
 	await user.click(
-		await screen.findByRole("button", { name: "Name and portrait" }),
+		await screen.findByRole("button", {
+			name: "Name, portrait and archetype",
+		}),
 	);
 	expect(await screen.findByLabelText("Name (required)")).toHaveValue(
 		"Research Twin",
@@ -392,7 +394,7 @@ it("shows the owner's twin with its profile, its people and the ways on from it"
 		"/twins/chat?agentId=twin-1",
 	);
 	for (const name of [
-		"Name and portrait",
+		"Name, portrait and archetype",
 		"Instructions and greeting",
 		"About you",
 		"Skills and toolboxes",
@@ -403,12 +405,14 @@ it("shows the owner's twin with its profile, its people and the ways on from it"
 		);
 	}
 	expect(
-		screen.getByRole("button", { name: "Name and portrait" }),
+		screen.getByRole("button", { name: "Name, portrait and archetype" }),
 	).toHaveAccessibleDescription("Robin Twin");
 	expect(
 		screen.getByRole("button", { name: "Instructions and greeting" }),
 	).toHaveAccessibleDescription("Answer briefly.");
-	await user.click(screen.getByRole("button", { name: "Name and portrait" }));
+	await user.click(
+		screen.getByRole("button", { name: "Name, portrait and archetype" }),
+	);
 	expect(screen.getByLabelText("Name (required)")).toHaveValue("Robin Twin");
 	await user.click(
 		screen.getByRole("button", { name: "Instructions and greeting" }),
@@ -567,7 +571,9 @@ it("opens the twin with its note locked when the twin's files cannot be read", a
 	expect(about).toHaveValue("");
 	expect(about).toHaveAccessibleDescription(/could not be read just now/);
 	// the rest of the page is there to use
-	await user.click(screen.getByRole("button", { name: "Name and portrait" }));
+	await user.click(
+		screen.getByRole("button", { name: "Name, portrait and archetype" }),
+	);
 	expect(screen.getByLabelText("Name (required)")).toHaveValue("Robin Twin");
 	expect(screen.getByRole("tab", { name: "People" })).toBeVisible();
 });
