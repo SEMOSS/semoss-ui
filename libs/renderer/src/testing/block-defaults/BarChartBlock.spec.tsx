@@ -547,6 +547,56 @@ describe("BarChart Block Component", () => {
 		unmount();
 	});
 
+	it("does not let a queued frame write replace a newer nested option edit", async () => {
+		vi.spyOn(useFrameHook, "useFrame").mockReturnValue({
+			isLoading: false,
+			data: {
+				headers: ["Item", "Sales"],
+				values: [
+					["A", 1],
+					["B", 2],
+				],
+			},
+			count: 2,
+			error: undefined,
+			filter: vi.fn().mockResolvedValue(true),
+			unfilter: vi.fn().mockResolvedValue(true),
+		});
+
+		const blocks = {
+			barChart: {
+				...mockBarChartBlocks.barChart,
+				data: {
+					...mockBarChartBlocks.barChart.data,
+					option: {
+						...mockBarChartBlocks.barChart.data.option,
+					},
+				},
+			},
+		};
+
+		const { result, unmount } = renderHook(() => useBlocks().state, {
+			blocks,
+			renderEngineId: blockIds.barChart,
+		});
+
+		await result.current.dispatch({
+			message: ActionMessages.SET_BLOCK_DATA,
+			payload: {
+				id: blockIds.barChart,
+				path: "option.legend.show",
+				value: false,
+			},
+		});
+
+		await vi.advanceTimersByTimeAsync(400);
+
+		const storedOption = result.current.getBlock(blockIds.barChart)?.data
+			.option as { legend?: { show?: boolean } } | undefined;
+		expect(storedOption?.legend?.show).toBe(false);
+		unmount();
+	});
+
 	it("should handle string option parsing correctly", () => {
 		const stringOption = mockBarChartBlocks.barChartString.data.option;
 		const parsedOption = JSON.parse(stringOption as string);

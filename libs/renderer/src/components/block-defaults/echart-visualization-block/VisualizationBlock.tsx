@@ -64,14 +64,22 @@ export interface EchartVisualizationBlockDef {
 	slots: never;
 }
 
-function sameStoredOption(current: unknown, scheduled: unknown) {
-	if (current === scheduled) {
-		return true;
+function snapshotStoredOption(option: unknown) {
+	if (option === null || typeof option !== "object") {
+		return option;
 	}
+	try {
+		return JSON.parse(JSON.stringify(option));
+	} catch {
+		return option;
+	}
+}
+
+function sameStoredOption(current: unknown, scheduled: unknown) {
 	if (typeof current !== typeof scheduled) {
 		return false;
 	}
-	if (typeof current === "string") {
+	if (current === null || scheduled === null || typeof current !== "object") {
 		return current === scheduled;
 	}
 	try {
@@ -111,7 +119,9 @@ export const VisualizationBlock: BlockComponent = observer(
 		function updateChartJson(data: any, path: any) {
 			const parsedData =
 				typeof data === "string" ? JSON.parse(data) : data;
-			const scheduledFrom = state.getBlock(id)?.data.option;
+			const scheduledFrom = snapshotStoredOption(
+				state.getBlock(id)?.data.option,
+			);
 			if (timeoutRef.current) {
 				clearTimeout(timeoutRef.current);
 				timeoutRef.current = null;
