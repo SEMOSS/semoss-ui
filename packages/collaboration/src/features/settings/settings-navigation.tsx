@@ -82,7 +82,7 @@ function SettingsNavigation({
 	return (
 		<nav
 			aria-label="Settings"
-			className="flex max-w-full gap-0.5 overflow-x-auto md:w-48 md:flex-col md:overflow-visible"
+			className="flex max-w-full gap-0.5 overflow-x-auto @3xl/settings:w-44 @3xl/settings:flex-col @3xl/settings:overflow-visible"
 		>
 			{destinations.map(({ to, label, count, startsGroup }) => {
 				const total = count?.(state) ?? 0;
@@ -96,7 +96,7 @@ function SettingsNavigation({
 						{showDivider && (
 							<span
 								aria-hidden="true"
-								className="bg-border mx-1 my-1 w-px self-stretch md:mx-3 md:my-1.5 md:h-px md:w-auto md:self-auto"
+								className="bg-border mx-1 my-1 w-px shrink-0 self-stretch @3xl/settings:mx-3 @3xl/settings:my-1.5 @3xl/settings:h-px @3xl/settings:w-auto @3xl/settings:self-auto"
 							/>
 						)}
 						<NavLink
@@ -132,12 +132,14 @@ function SettingsNavigation({
  */
 export function SettingsLayout({ children }: { children: ReactNode }) {
 	return (
-		<div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-2 px-4 pt-2 sm:px-6 md:flex-row md:gap-6 lg:px-10">
-			<div className="shrink-0">
-				<SettingsNavigation />
-			</div>
-			<div className="flex min-h-0 min-w-0 flex-1 flex-col">
-				{children}
+		<div className="@container/settings mx-auto flex min-h-0 w-full max-w-screen-2xl flex-1 flex-col px-4 pt-2 sm:px-6">
+			<div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 @3xl/settings:flex-row @3xl/settings:gap-4">
+				<div className="min-w-0 shrink-0">
+					<SettingsNavigation />
+				</div>
+				<div className="flex min-h-0 min-w-0 flex-1 flex-col">
+					{children}
+				</div>
 			</div>
 		</div>
 	);

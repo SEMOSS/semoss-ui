@@ -78,7 +78,7 @@ export function CollaborationSurface({
 						ref={sidebar.desktopRef}
 						tabIndex={-1}
 						aria-label={asideTitle}
-						className="focus-visible:outline-ring relative hidden w-80 shrink-0 space-y-4 rounded-xl focus-visible:outline-2 xl:block 2xl:w-96"
+						className="focus-visible:outline-ring relative hidden w-1/3 max-w-80 shrink-0 space-y-4 rounded-xl focus-visible:outline-2 xl:block 2xl:max-w-96"
 					>
 						{aside}
 					</aside>

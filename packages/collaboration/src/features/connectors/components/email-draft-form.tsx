@@ -196,7 +196,7 @@ export function EmailDraftForm({
 					contentStyle={bodyStyle}
 				/>
 				{afterBody}
-				<div className="shrink-0 px-4 pb-2">
+				<div className="shrink-0 px-4 pt-3 pb-2">
 					<DraftAttachmentField disabled={fieldsDisabled} />
 				</div>
 				{feedbackContent}

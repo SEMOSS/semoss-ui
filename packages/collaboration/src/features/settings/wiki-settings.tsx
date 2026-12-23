@@ -234,7 +234,7 @@ export function WikiSettings() {
 	const isReadOnly = Boolean(pageDetail?.readonly);
 
 	return (
-		<section className="min-w-0" aria-labelledby={titleId}>
+		<section className="@container/notes min-w-0" aria-labelledby={titleId}>
 			<Card className="px-(--card-spacing)">
 				<header className="flex flex-wrap items-start justify-between gap-3 border-b pb-4">
 					<div className="min-w-0 space-y-1">
@@ -315,7 +315,7 @@ export function WikiSettings() {
 						</Link>
 					</div>
 				) : (
-					<div className="grid min-w-0 gap-5 md:grid-cols-[260px_minmax(0,1fr)]">
+					<div className="grid min-w-0 gap-5 @3xl/notes:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
 						<div className="min-w-0 space-y-4">
 							<div className="relative">
 								<Search
@@ -333,7 +333,7 @@ export function WikiSettings() {
 								/>
 							</div>
 
-							<div className="max-h-[calc(100vh-22rem)] min-h-96 space-y-3 overflow-y-auto pr-1">
+							<div className="max-h-56 space-y-3 overflow-y-auto pr-1 @3xl/notes:max-h-128">
 								{groupedPages.length === 0 ? (
 									<P className="text-muted-foreground text-sm">
 										No matching wiki pages.
@@ -460,7 +460,9 @@ export function WikiSettings() {
 													pageDetail.path}
 											</H3>
 											<div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
-												<span>{pageDetail.path}</span>
+												<span className="wrap-anywhere">
+													{pageDetail.path}
+												</span>
 												{pageDetail.updated && (
 													<span>
 														Updated{" "}
