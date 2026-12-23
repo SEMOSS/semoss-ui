@@ -1,10 +1,11 @@
 import { screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	type EchartVisualizationBlockDef,
 	VisualizationBlock,
 } from "../../components/block-defaults/echart-visualization-block";
 import { useBlock } from "../../hooks";
+import * as useFrameHook from "../../hooks/useFrame";
 import { render, renderHook } from "../utils";
 
 const mockBarChartBlocks = {
@@ -161,6 +162,10 @@ const blockIds = {
 };
 
 describe("BarChart Block Component", () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
 	beforeEach(() => {
 		Object.defineProperties(HTMLElement.prototype, {
 			clientWidth: {
@@ -372,6 +377,51 @@ describe("BarChart Block Component", () => {
 			`[data-block='${blockIds.barChartInvalidJson}']`,
 		);
 		expect(barChart).toBeInTheDocument();
+	});
+
+	it("keeps the parse error after a nonempty frame would rewrite the option", async () => {
+		vi.spyOn(useFrameHook, "useFrame").mockReturnValue({
+			isLoading: false,
+			data: {
+				headers: ["Item", "Sales"],
+				values: [
+					["A", 1],
+					["B", 2],
+				],
+			},
+			count: 2,
+			error: undefined,
+			filter: vi.fn().mockResolvedValue(true),
+			unfilter: vi.fn().mockResolvedValue(true),
+		});
+
+		const blocks = {
+			...mockBarChartBlocks,
+			barChartInvalidJson: {
+				...mockBarChartBlocks.barChartInvalidJson,
+				data: {
+					...mockBarChartBlocks.barChartInvalidJson.data,
+					option: "{invalid json}",
+				},
+			},
+		};
+
+		render(<VisualizationBlock id={blockIds.barChartInvalidJson} />, {
+			blocks,
+		});
+
+		expect(
+			screen.getByText("There was an issue parsing your JSON."),
+		).toBeInTheDocument();
+
+		await vi.advanceTimersByTimeAsync(400);
+
+		await waitFor(() => {
+			expect(
+				screen.getByText("There was an issue parsing your JSON."),
+			).toBeInTheDocument();
+		});
+		expect(blocks.barChartInvalidJson.data.option).toBe("{invalid json}");
 	});
 
 	it("should handle string option parsing correctly", () => {

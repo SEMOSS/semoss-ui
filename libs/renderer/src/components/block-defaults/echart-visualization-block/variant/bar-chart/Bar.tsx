@@ -86,20 +86,31 @@ export const Bar = observer(({ id, updateJson }: BarProps) => {
 		});
 	}, [data, "option"]).get();
 
-	const parsedOption = useMemo(() => {
+	const { parsedOption, optionParseFailed } = useMemo(() => {
 		if (typeof computedValue !== "string") {
-			return computedValue;
+			return {
+				parsedOption: computedValue,
+				optionParseFailed: false,
+			};
 		}
 		try {
-			return JSON.parse(computedValue);
+			return {
+				parsedOption: JSON.parse(computedValue),
+				optionParseFailed: false,
+			};
 		} catch {
-			// The string-option branch below shows the parse error.
-			return {};
+			return {
+				parsedOption: {},
+				optionParseFailed: true,
+			};
 		}
 	}, [computedValue]);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: intentional dependency on frameData.data.values only
 	useEffect(() => {
+		if (optionParseFailed) {
+			return;
+		}
 		const toolsUpdated =
 			Object.hasOwn(parsedOption, "customSettings") &&
 			Object.hasOwn(parsedOption.customSettings, "toolsUpdated")
