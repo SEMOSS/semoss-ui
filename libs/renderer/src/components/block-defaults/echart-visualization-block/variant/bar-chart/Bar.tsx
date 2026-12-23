@@ -301,10 +301,10 @@ export const Bar = observer(({ id, updateJson }: BarProps) => {
 				const firstBatch = batch[0];
 				const selectedData = firstBatch.selected;
 				const firstSelectedData = selectedData[0] || [];
-				chartOperationData.current.brushSelected =
-					firstSelectedData.dataIndex.map((index: number) =>
-						categoryValue(index),
-					);
+				const indexes = firstSelectedData.dataIndex ?? [];
+				chartOperationData.current.brushSelected = indexes.map(
+					(index: number) => categoryValue(index),
+				);
 			}
 		},
 	};

@@ -1050,6 +1050,60 @@ describe("BarChart Block Component", () => {
 		unmount();
 	});
 
+	it("clears a brush selection when no series is selected", async () => {
+		const filter = vi.fn().mockResolvedValue(true);
+		vi.spyOn(useFrameHook, "useFrame").mockReturnValue({
+			isLoading: false,
+			data: {
+				headers: ["Item", "Sales"],
+				values: [[10, 1]],
+			},
+			count: 1,
+			error: undefined,
+			filter,
+			unfilter: vi.fn().mockResolvedValue(true),
+		});
+
+		const option = {
+			...mockBarChartBlocks.barChart.data.option,
+			customSettings: { toolsUpdated: true },
+			xAxis: {
+				type: "category",
+				name: "Item",
+				pixelvalue: ["Item"],
+				data: [10],
+			},
+			yAxis: { type: "value", name: ["Sales"] },
+			series: [{ name: "Sales", type: "bar", data: [1] }],
+		};
+		const blocks = {
+			barChart: {
+				...mockBarChartBlocks.barChart,
+				data: {
+					...mockBarChartBlocks.barChart.data,
+					option,
+				},
+			},
+		};
+
+		const { unmount } = renderHook(() => useBlocks().state, {
+			blocks,
+			renderEngineId: blockIds.barChart,
+		});
+
+		chartEvents.current?.brushselected?.({
+			batch: [{ selected: [{ dataIndex: [0] }] }],
+		});
+		expect(() =>
+			chartEvents.current?.brushselected?.({
+				batch: [{ selected: [] }],
+			}),
+		).not.toThrow();
+		chartEvents.current?.brushend?.({ batch: [] });
+		expect(filter).toHaveBeenCalledWith("SetFrameFilter(Item==[])");
+		unmount();
+	});
+
 	it("should handle string option parsing correctly", () => {
 		const stringOption = mockBarChartBlocks.barChartString.data.option;
 		const parsedOption = JSON.parse(stringOption as string);
