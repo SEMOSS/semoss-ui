@@ -406,9 +406,16 @@ describe("BarChart Block Component", () => {
 			},
 		};
 
-		render(<VisualizationBlock id={blockIds.barChartInvalidJson} />, {
-			blocks,
-		});
+		const { result } = renderHook(
+			() =>
+				useBlock<EchartVisualizationBlockDef>(
+					blockIds.barChartInvalidJson,
+				),
+			{
+				blocks,
+				renderEngineId: blockIds.barChartInvalidJson,
+			},
+		);
 
 		expect(
 			screen.getByText("There was an issue parsing your JSON."),
@@ -421,7 +428,7 @@ describe("BarChart Block Component", () => {
 				screen.getByText("There was an issue parsing your JSON."),
 			).toBeInTheDocument();
 		});
-		expect(blocks.barChartInvalidJson.data.option).toBe("{invalid json}");
+		expect(result.current.data.option).toBe("{invalid json}");
 	});
 
 	it("should handle string option parsing correctly", () => {
