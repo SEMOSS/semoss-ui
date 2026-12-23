@@ -4,7 +4,7 @@ import { computed } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBlock, useFrame } from "../../../../../hooks";
-import { getValueByPath } from "../../../../../utility";
+import { copy, getValueByPath } from "../../../../../utility";
 import type { EchartVisualizationBlockDef } from "../../VisualizationBlock";
 import { ChartContextMenu } from "./ChartContextMenu";
 
@@ -331,7 +331,7 @@ export const Bar = observer(({ id, updateJson }: BarProps) => {
 			data.frame.name &&
 			frameData.data.values.length > 0 &&
 			frameData.isLoading === false
-				? receiveValueswithCorrections(parsedOption)
+				? receiveValueswithCorrections(copy(parsedOption))
 				: parsedOption;
 		return (
 			<div id={id} className="h-full w-full">

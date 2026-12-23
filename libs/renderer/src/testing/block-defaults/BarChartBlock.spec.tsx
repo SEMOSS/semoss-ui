@@ -17,16 +17,23 @@ const chartEvents: {
 	} | null;
 } = { current: null };
 
+const chartOption: {
+	current: { xAxis?: { data?: unknown[] } } | null;
+} = { current: null };
+
 vi.mock("echarts-for-react", () => ({
 	default: ({
+		option,
 		onEvents,
 	}: {
+		option?: { xAxis?: { data?: unknown[] } };
 		onEvents?: {
 			brushselected?: (params: unknown) => void;
 			brushend?: (params: unknown) => void;
 			contextmenu?: (params: unknown) => void;
 		};
 	}) => {
+		chartOption.current = option ?? null;
 		chartEvents.current = onEvents ?? null;
 		return <div data-testid="echarts-mock" />;
 	},
@@ -961,20 +968,22 @@ describe("BarChart Block Component", () => {
 
 	it("filters from the displayed stored category while a frame reload is pending", async () => {
 		const filter = vi.fn().mockResolvedValue(true);
-		vi.spyOn(useFrameHook, "useFrame").mockReturnValue({
-			isLoading: true,
+		const frame = {
+			isLoading: false,
 			data: {
 				headers: ["Item", "Sales"],
-				values: [[20, 2]],
+				values: [[20, 2]] as unknown[][],
 			},
 			count: 1,
 			error: undefined,
 			filter,
 			unfilter: vi.fn().mockResolvedValue(true),
-		});
+		};
+		vi.spyOn(useFrameHook, "useFrame").mockImplementation(() => frame);
 
 		const option = {
 			...mockBarChartBlocks.barChart.data.option,
+			customSettings: { toolsUpdated: true },
 			xAxis: {
 				type: "category",
 				name: "Item",
@@ -994,10 +1003,24 @@ describe("BarChart Block Component", () => {
 			},
 		};
 
-		const { unmount } = renderHook(() => useBlocks().state, {
+		const { result, unmount } = renderHook(() => useBlocks().state, {
 			blocks,
 			renderEngineId: blockIds.barChart,
 		});
+
+		expect(chartOption.current?.xAxis?.data?.[0]).toBe(20);
+
+		frame.isLoading = true;
+		await result.current.dispatch({
+			message: ActionMessages.SET_BLOCK_DATA,
+			payload: {
+				id: blockIds.barChart,
+				path: "style.width",
+				value: "401px",
+			},
+		});
+
+		expect(chartOption.current?.xAxis?.data?.[0]).toBe(10);
 
 		chartEvents.current?.brushselected?.({
 			batch: [{ selected: [{ dataIndex: [0] }] }],
