@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useBlock, useBlocks } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 import type { PathValue } from "../../../types";
+import { copy } from "../../../utility";
 import { Bar } from "./variant/bar-chart/Bar";
 import { Dendrogram } from "./variant/dendrogram/Dendrogram";
 import { Gantt } from "./variant/Gantt/Gantt";
@@ -82,10 +83,12 @@ function resolveStoredOption(
 	id: string,
 	option: unknown,
 ) {
-	if (typeof option !== "string") {
-		return option;
-	}
-	return state.parseVariable(option, id);
+	return copy(option, (instance) => {
+		if (typeof instance === "string") {
+			return state.parseVariable(instance, id);
+		}
+		return instance;
+	});
 }
 
 function sameStoredOption(current: unknown, scheduled: unknown) {
