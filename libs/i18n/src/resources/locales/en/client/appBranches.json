@@ -1,0 +1,15 @@
+{
+	"label": "App branch",
+	"defaultBadge": "Default",
+	"createDescription": "Starts from {{branch}}. The app does not change.",
+	"publishDisabled": "Only the default branch can be published. {{branch}} is saved separately.",
+	"previewNotice": "This preview shows the published app, not your changes on {{branch}}.",
+	"setDefault": {
+		"action": "Set as Default",
+		"title": "Make {{branch}} the default branch?",
+		"description": "Viewers get the app from the default branch. Its Python code is used right away. Publish afterwards to update the app's pages.",
+		"cancel": "Cancel",
+		"success": "{{branch}} is now the default branch. Publish to update the app's pages.",
+		"failed": "Could not change the default branch"
+	}
+}

@@ -1,0 +1,15 @@
+{
+	"label": "App-branch",
+	"defaultBadge": "Standaard",
+	"createDescription": "Begint bij {{branch}}. De app verandert niet.",
+	"publishDisabled": "Alleen de standaardbranch kan worden gepubliceerd. {{branch}} wordt apart opgeslagen.",
+	"previewNotice": "Dit voorbeeld toont de gepubliceerde app, niet je wijzigingen op {{branch}}.",
+	"setDefault": {
+		"action": "Als standaard instellen",
+		"title": "{{branch}} de standaardbranch maken?",
+		"description": "Kijkers krijgen de app van de standaardbranch. De Python-code wordt meteen gebruikt. Publiceer daarna om de pagina's van de app bij te werken.",
+		"cancel": "Annuleren",
+		"success": "{{branch}} is nu de standaardbranch. Publiceer om de pagina's van de app bij te werken.",
+		"failed": "Kan de standaardbranch niet wijzigen"
+	}
+}

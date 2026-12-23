@@ -15,6 +15,7 @@ import {
 import { useFileBuffer } from "../../hooks/use-file-buffer";
 import { useFilePanel } from "../../hooks/use-file-panel";
 import { useFileViewControls } from "../../hooks/use-file-view-controls";
+import { getFilePanelTitle } from "../../types/file-panel.types";
 import type { FileViewProps } from "../../types/file-view.types";
 import {
 	getCodeEditorLanguage,
@@ -71,7 +72,7 @@ export const FileNotebookView = ({
 
 	const buffer = useFileBuffer({
 		panel,
-		name: config.name,
+		name: getFilePanelTitle(config.mode, config.name),
 		rename,
 		getContent,
 		skipEmptySave: true,
@@ -150,8 +151,8 @@ export const FileNotebookView = ({
 				}}
 			/>
 		) : (
-			<div className="flex size-full flex-col overflow-hidden bg-background">
-				<div className="flex shrink-0 items-center justify-end gap-2 border-border border-b px-2 py-1">
+			<div className="bg-background flex size-full flex-col overflow-hidden">
+				<div className="border-border flex shrink-0 items-center justify-end gap-2 border-b px-2 py-1">
 					{notebookState.isRunning ? (
 						<Tooltip>
 							<TooltipTrigger asChild>

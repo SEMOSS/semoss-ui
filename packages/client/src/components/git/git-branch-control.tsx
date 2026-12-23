@@ -3,9 +3,12 @@ import {
 	GitBranchIcon,
 	GitBranchPlusIcon,
 	RefreshCwIcon,
+	StarIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useTranslation } from "@semoss/i18n";
 import {
+	Badge,
 	Button,
 	Command,
 	CommandGroup,
@@ -35,6 +38,15 @@ interface GitBranchControlProps {
 	branches?: GitBranches;
 	/** Current state of the branches request. */
 	branchesStatus: GitDataStatus;
+	/**
+	 * The branch being worked on, for a resource that can work on one without
+	 * checking it out. The checked-out branch is then marked as the default.
+	 */
+	openBranch?: string;
+	/** Make the open branch the default one. Leave out when it cannot be. */
+	onSetDefault?: () => void;
+	/** Where a new branch starts from, when it is not checked out. */
+	createDescription?: string;
 	/** Whether repository status is currently refreshing. */
 	isRefreshing: boolean;
 	/** Whether branch mutations are disabled for this resource. */
@@ -62,6 +74,9 @@ export const GitBranchControl = ({
 	status,
 	branches,
 	branchesStatus,
+	openBranch,
+	onSetDefault,
+	createDescription,
 	isRefreshing,
 	readOnly = false,
 	label,
@@ -73,19 +88,22 @@ export const GitBranchControl = ({
 	refreshClassName,
 	refreshIconClassName,
 }: GitBranchControlProps) => {
+	const { t } = useTranslation("appBranches");
 	const [isOpen, setIsOpen] = useState(false);
 	const [isCreateOpen, setIsCreateOpen] = useState(false);
 	const [isSwitching, setIsSwitching] = useState(false);
 	const [search, setSearch] = useState("");
 	const availableBranches =
-		branches?.branches.filter((branch) => !branch.current) ?? [];
+		branches?.branches.filter((branch) =>
+			openBranch ? branch.name !== openBranch : !branch.current,
+		) ?? [];
 	const normalizedSearch = search.trim().toLocaleLowerCase();
 	const filteredBranches = availableBranches.filter((branch) =>
 		branch.name.toLocaleLowerCase().includes(normalizedSearch),
 	);
-	const branchLabel = status?.detached
-		? "Detached HEAD"
-		: status?.branch || "";
+	const branchLabel =
+		openBranch ??
+		(status?.detached ? "Detached HEAD" : status?.branch || "");
 
 	/** Check out a branch and refresh repository consumers after success. */
 	const switchBranch = async (branch: string) => {
@@ -137,6 +155,12 @@ export const GitBranchControl = ({
 		setIsCreateOpen(true);
 	};
 
+	/** Hand over from the menu to the host's confirmation. */
+	const openSetDefault = () => {
+		handleOpenChange(false);
+		onSetDefault?.();
+	};
+
 	const refreshLabel = `Refresh ${label.toLocaleLowerCase()}`;
 
 	return (
@@ -148,7 +172,7 @@ export const GitBranchControl = ({
 						size="sm"
 						disabled={readOnly || isSwitching || isRefreshing}
 						className={cn(
-							"min-w-0 max-w-56 justify-between rounded-md border border-input",
+							"border-input max-w-56 min-w-0 justify-between rounded-md border",
 							triggerClassName,
 						)}
 						aria-label={`${label}: ${branchLabel}`}
@@ -204,6 +228,14 @@ export const GitBranchControl = ({
 								>
 									{branch.name}
 									{branch.remote ? " (remote)" : ""}
+									{openBranch && branch.current ? (
+										<Badge
+											variant="secondary"
+											className="ms-auto"
+										>
+											{t("defaultBadge")}
+										</Badge>
+									) : null}
 								</CommandItem>
 							))}
 							<CommandSeparator />
@@ -212,6 +244,12 @@ export const GitBranchControl = ({
 									<GitBranchPlusIcon aria-hidden />
 									New branch...
 								</CommandItem>
+								{onSetDefault ? (
+									<CommandItem onSelect={openSetDefault}>
+										<StarIcon aria-hidden />
+										{t("setDefault.action")}
+									</CommandItem>
+								) : null}
 							</CommandGroup>
 						</CommandList>
 					</Command>
@@ -230,7 +268,7 @@ export const GitBranchControl = ({
 							disabled={isRefreshing}
 							aria-label={refreshLabel}
 							className={cn(
-								"flex-none text-muted-foreground",
+								"text-muted-foreground flex-none",
 								refreshClassName,
 							)}
 						>
@@ -255,6 +293,7 @@ export const GitBranchControl = ({
 			{readOnly ? null : (
 				<GitCreateBranchDialog
 					open={isCreateOpen}
+					description={createDescription}
 					onCreate={onCreate}
 					onSubmit={handleCreateSubmit}
 				/>

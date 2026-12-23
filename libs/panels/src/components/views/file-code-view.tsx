@@ -2,6 +2,7 @@ import { CodeEditor } from "@semoss/ui/next";
 import { useFileBuffer } from "../../hooks/use-file-buffer";
 import { useFilePanel } from "../../hooks/use-file-panel";
 import { useFileViewControls } from "../../hooks/use-file-view-controls";
+import { getFilePanelTitle } from "../../types/file-panel.types";
 import type { FileViewProps } from "../../types/file-view.types";
 import {
 	getCodeEditorLanguage,
@@ -11,7 +12,11 @@ import {
 /** Edit a file in a project, engine, or insight resource. */
 export const FileCodeView = ({ config, rename, onControls }: FileViewProps) => {
 	const panel = useFilePanel(config);
-	const buffer = useFileBuffer({ panel, name: config.name, rename });
+	const buffer = useFileBuffer({
+		panel,
+		name: getFilePanelTitle(config.mode, config.name),
+		rename,
+	});
 
 	useFileViewControls(onControls, {
 		canDownload: panel.access.status === "ready",

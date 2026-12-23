@@ -1,5 +1,6 @@
 import { CloudUploadIcon } from "lucide-react";
 import { useCallback, useState } from "react";
+import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
 import {
 	Button,
@@ -18,6 +19,11 @@ import {
 import { useProject } from "@/hooks";
 import { WORKBENCH_EVENTS } from "@/stores/workbench";
 
+interface ProjectPublishButtonProps {
+	/** The open branch, when it is not the default one and so cannot publish. */
+	branch?: string;
+}
+
 /**
  * Compiles and publishes the project, and registers the matching commands so
  * they are reachable from the command palette. Publish releases both the
@@ -28,7 +34,10 @@ import { WORKBENCH_EVENTS } from "@/stores/workbench";
  * visible there, which is why a successful publish announces itself on the
  * event bus.
  */
-export const ProjectPublishButton: React.FC = () => {
+export const ProjectPublishButton: React.FC<ProjectPublishButtonProps> = ({
+	branch,
+}) => {
+	const { t } = useTranslation("appBranches");
 	const { project, permission } = useProject();
 	const insight = useInsight();
 	const emit = useWorkbench((s) => s.events.actions.emit);
@@ -95,7 +104,7 @@ export const ProjectPublishButton: React.FC = () => {
 			category: "",
 			label: "Compile",
 			description: "Compile the project",
-			visible: !readOnly,
+			visible: !readOnly && !branch,
 			handler: () => {
 				void compile();
 			},
@@ -105,7 +114,7 @@ export const ProjectPublishButton: React.FC = () => {
 			category: "",
 			label: "Publish",
 			description: "Publish a new release",
-			visible: !readOnly,
+			visible: !readOnly && !branch,
 			handler: () => {
 				void publish();
 			},
@@ -121,7 +130,7 @@ export const ProjectPublishButton: React.FC = () => {
 			<TooltipTrigger asChild>
 				<span
 					className="inline-flex"
-					tabIndex={isLoading ? 0 : undefined}
+					tabIndex={isLoading || branch ? 0 : undefined}
 				>
 					<Button
 						variant="ghost"
@@ -129,10 +138,10 @@ export const ProjectPublishButton: React.FC = () => {
 						aria-label="Compile and publish the app"
 						data-testid="workbench-project-publish-button"
 						className={cn(
-							"border border-transparent text-muted-foreground",
+							"text-muted-foreground border border-transparent",
 							WORKBENCH_STYLES.chromeButton,
 						)}
-						disabled={isLoading}
+						disabled={isLoading || Boolean(branch)}
 						onClick={() => {
 							void publish();
 						}}
@@ -148,9 +157,11 @@ export const ProjectPublishButton: React.FC = () => {
 				</span>
 			</TooltipTrigger>
 			<TooltipContent side="right">
-				{isLoading
-					? "Compiling and publishing the app…"
-					: "Compile and publish the app"}
+				{branch
+					? t("publishDisabled", { branch })
+					: isLoading
+						? "Compiling and publishing the app…"
+						: "Compile and publish the app"}
 			</TooltipContent>
 		</Tooltip>
 	);

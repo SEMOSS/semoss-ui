@@ -1,4 +1,5 @@
 import { PanelsTopLeftIcon } from "lucide-react";
+import { useTranslation } from "@semoss/i18n";
 import type {
 	WorkbenchComponent,
 	WorkbenchPanelConfig,
@@ -12,6 +13,7 @@ import { CodeRenderer } from "@/components/project";
 import { useProject } from "@/hooks";
 import { WORKBENCH_EVENTS } from "@/stores/workbench";
 import { CodeAppRendererRefreshControl } from "./code-app-renderer-refresh-control";
+import { useCodeBranch } from "./use-code-branch";
 
 /** The config an app-preview instance is opened with. */
 type CodeAppRendererConfig = Record<string, never>;
@@ -25,7 +27,9 @@ const CodeAppRendererPanelContent: WorkbenchComponent = ({ id }) => {
 		number
 	>(id);
 
+	const { t } = useTranslation("appBranches");
 	const { project } = useProject();
+	const { branch } = useCodeBranch();
 
 	useWorkbenchControl(id, CodeAppRendererRefreshControl);
 	// A publish replaces what this iframe is showing, whoever did it. Before
@@ -36,11 +40,21 @@ const CodeAppRendererPanelContent: WorkbenchComponent = ({ id }) => {
 	});
 
 	return (
-		<div className="h-full w-full overflow-hidden bg-background text-foreground">
-			<CodeRenderer
-				appId={project.project_id}
-				key={`project.project_id--${value ?? 0}`}
-			/>
+		<div className="bg-background text-foreground flex h-full w-full flex-col overflow-hidden">
+			{branch ? (
+				<p
+					role="status"
+					className="border-border bg-muted text-muted-foreground border-b px-3 py-2 text-xs"
+				>
+					{t("previewNotice", { branch })}
+				</p>
+			) : null}
+			<div className="min-h-0 flex-1">
+				<CodeRenderer
+					appId={project.project_id}
+					key={`project.project_id--${value ?? 0}`}
+				/>
+			</div>
 		</div>
 	);
 };

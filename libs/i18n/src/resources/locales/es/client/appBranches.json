@@ -1,0 +1,15 @@
+{
+	"label": "Rama de la app",
+	"defaultBadge": "Predeterminada",
+	"createDescription": "Parte de {{branch}}. La app no cambia.",
+	"publishDisabled": "Solo se puede publicar la rama predeterminada. {{branch}} se guarda por separado.",
+	"previewNotice": "Esta vista previa muestra la app publicada, no tus cambios en {{branch}}.",
+	"setDefault": {
+		"action": "Establecer como predeterminada",
+		"title": "¿Convertir {{branch}} en la rama predeterminada?",
+		"description": "Los usuarios ven la app desde la rama predeterminada. Su código Python se usa de inmediato. Publica después para actualizar las páginas de la app.",
+		"cancel": "Cancelar",
+		"success": "{{branch}} es ahora la rama predeterminada. Publica para actualizar las páginas de la app.",
+		"failed": "No se pudo cambiar la rama predeterminada"
+	}
+}

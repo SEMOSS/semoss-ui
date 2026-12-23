@@ -23,7 +23,11 @@ import type {
 } from "@/components/git";
 import { GitDiffControl, GitDiffEditor } from "@/components/git";
 import { WORKBENCH_EVENTS } from "@/stores/workbench";
-import { type GitPanelScopeParams, gitFileScope } from "./git-panel.types";
+import {
+	type GitPanelScopeParams,
+	gitFileScope,
+	gitResourceArgument,
+} from "./git-panel.types";
 
 interface GitDiffParams extends GitPanelScopeParams {
 	name: string;
@@ -45,10 +49,7 @@ const GitDiffPanel = ({ id }: WorkbenchPanelProps) => {
 	const [renderSideBySide, setRenderSideBySide] = useState(true);
 	const historical = config.side === "COMMIT";
 	const prefix = config.type === "ENGINE" ? "Engine" : "Project";
-	const resource =
-		config.type === "ENGINE"
-			? `engine=[${JSON.stringify(config.id)}]`
-			: `project=[${JSON.stringify(config.id)}]`;
+	const resource = gitResourceArgument(config);
 	const diff = usePixel<GitDiff | GitCommitFile[]>(
 		access.status !== "ready"
 			? ""
@@ -146,6 +147,7 @@ export const GIT_DIFF_PANEL: WorkbenchPanelConfig<
 	matches: (a, b) =>
 		a.type === b.type &&
 		a.id === b.id &&
+		a.branch === b.branch &&
 		a.path === b.path &&
 		a.side === b.side &&
 		a.commitId === b.commitId,

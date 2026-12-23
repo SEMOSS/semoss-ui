@@ -1,0 +1,15 @@
+{
+	"label": "Branche de l'app",
+	"defaultBadge": "Par défaut",
+	"createDescription": "Part de {{branch}}. L'app ne change pas.",
+	"publishDisabled": "Seule la branche par défaut peut être publiée. {{branch}} est enregistrée séparément.",
+	"previewNotice": "Cet aperçu montre l'app publiée, pas vos modifications sur {{branch}}.",
+	"setDefault": {
+		"action": "Définir par défaut",
+		"title": "Faire de {{branch}} la branche par défaut ?",
+		"description": "Les utilisateurs voient l'app depuis la branche par défaut. Son code Python est utilisé immédiatement. Publiez ensuite pour mettre à jour les pages de l'app.",
+		"cancel": "Annuler",
+		"success": "{{branch}} est maintenant la branche par défaut. Publiez pour mettre à jour les pages de l'app.",
+		"failed": "Impossible de changer la branche par défaut"
+	}
+}

@@ -33,3 +33,48 @@ export const restoreGitCommit = async (
 	}
 	return {};
 };
+
+/**
+ * Create a project branch. It is not opened, and what the app's viewers get
+ * does not change.
+ *
+ * @param insightId - The insight to run in.
+ * @param projectId - The project's id.
+ * @param branch - The new branch's name.
+ * @param startPoint - The branch to start from; the default one when empty.
+ */
+export const createProjectBranch = async (
+	insightId: string,
+	projectId: string,
+	branch: string,
+	startPoint = "HEAD",
+): Promise<void> => {
+	const { errors } = await runPixel(
+		`ProjectGitCreateBranch(project=[${JSON.stringify(projectId)}], branch=[${JSON.stringify(branch)}], startPoint=[${JSON.stringify(startPoint)}]);`,
+		insightId,
+	);
+	if (errors.length) {
+		throw new Error(errors.join("\n"));
+	}
+};
+
+/**
+ * Make a branch the one the app's viewers get. Only an author can.
+ *
+ * @param insightId - The insight to run in.
+ * @param projectId - The project's id.
+ * @param branch - The branch to make the default.
+ */
+export const setDefaultProjectBranch = async (
+	insightId: string,
+	projectId: string,
+	branch: string,
+): Promise<void> => {
+	const { errors } = await runPixel(
+		`ProjectGitCheckout(project=[${JSON.stringify(projectId)}], branch=[${JSON.stringify(branch)}]);`,
+		insightId,
+	);
+	if (errors.length) {
+		throw new Error(errors.join("\n"));
+	}
+};
