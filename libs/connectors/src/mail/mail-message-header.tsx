@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Muted } from "@semoss/ui/next";
+import { Muted } from "@semoss/ui/typography";
 import { ConnectorAuthorAvatar } from "../components/connector-author-avatar";
 import { formatFullDate } from "../core/connector.format";
 import type { MailMessage } from "./mail.types";
@@ -27,11 +27,11 @@ export const MailMessageHeader = ({
 	const date = message.receivedDate ?? message.sentDate;
 
 	return (
-		<header className="flex min-w-0 items-start gap-2 border-border border-b pb-3">
+		<header className="border-border flex min-w-0 items-start gap-2 border-b pb-3">
 			<ConnectorAuthorAvatar name={sender} />
 			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 				<div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3">
-					<span className="min-w-0 truncate font-medium text-foreground text-sm">
+					<span className="text-foreground min-w-0 truncate text-sm font-medium">
 						{sender}
 					</span>
 					<span className="flex shrink-0 items-center gap-1">
@@ -47,17 +47,17 @@ export const MailMessageHeader = ({
 					</span>
 				</div>
 				{message.fromName && message.from ? (
-					<Muted className="wrap-anywhere text-xs">
+					<Muted className="text-xs wrap-anywhere">
 						{message.from}
 					</Muted>
 				) : null}
 				{message.to.length > 0 ? (
-					<Muted className="wrap-anywhere text-xs">
+					<Muted className="text-xs wrap-anywhere">
 						{t("mail.toLine", { to: message.to.join(", ") })}
 					</Muted>
 				) : null}
 				{message.cc.length > 0 ? (
-					<Muted className="wrap-anywhere text-xs">
+					<Muted className="text-xs wrap-anywhere">
 						{t("mail.ccLine", { cc: message.cc.join(", ") })}
 					</Muted>
 				) : null}

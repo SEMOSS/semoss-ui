@@ -8,7 +8,6 @@ import type { DependencyFlowEdge } from "./dependency-edge";
 import type { HiddenNeighbors, TraverseWay } from "./dependency-exploration";
 import {
 	DependencyFlowCanvas,
-	edgeMarker,
 	type GraphMenuTarget,
 } from "./dependency-flow-canvas";
 import {
@@ -56,14 +55,6 @@ const GROUP_CAPTION = "Grouped";
  */
 const SLIDE_CLASS =
 	"transition-transform duration-300 ease-in-out motion-reduce:transition-none";
-
-const EDGE_MARKER_COLORS = {
-	normal: "var(--color-muted-foreground)",
-	dimmed: "var(--color-muted-foreground)",
-	highlight: "var(--color-primary)",
-	gap: "var(--color-destructive)",
-	delegated: "var(--color-success)",
-} as const;
 
 /**
  * The badge a node shows for the picked user's access in User Access.
@@ -275,7 +266,6 @@ export const DependencyMapCanvas = ({
 						edgeEmphasis === "normal" || edgeEmphasis === "dimmed"
 							? 0
 							: 1,
-					markerEnd: edgeMarker(EDGE_MARKER_COLORS[edgeEmphasis]),
 					data: {
 						edge,
 						emphasis: edgeEmphasis,

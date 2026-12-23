@@ -277,7 +277,8 @@ it("keeps drafts until a confirmed deletion succeeds, with an inline retry after
 	expect(confirmation.getByRole("button", { name: "Cancel" })).toBeDisabled();
 	expect(remove).toBeDisabled();
 	const personaTab = screen.getByRole("tab", { name: "Style" });
-	expect(personaTab).toBeDisabled();
+	// Base UI marks a disabled tab with aria-disabled and keeps it focusable
+	expect(personaTab).toHaveAttribute("aria-disabled", "true");
 	await user.click(await assistantSwitch());
 	expect(ran()).toEqual([
 		"WorkGetTwinPersona();",

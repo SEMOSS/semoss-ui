@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import {
-	cn,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogTitle,
-	Muted,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 
 // design-lint-disable-next-line arbitrary-size -- the expanded graph fills the whole window
 const EXPANDED_CANVAS_CLASS =
@@ -54,20 +54,21 @@ export const ExpandedCanvasDialog = ({
 		</div>
 		<Dialog
 			open={true}
-			onOpenChange={(open) => {
-				if (!open) {
-					onCollapse();
+			onOpenChange={(open, details) => {
+				if (open) {
+					return;
 				}
+				// Escape goes to the page first; collapse only when it has nothing to close
+				if (details.reason === "escape-key" && onEscape()) {
+					details.cancel();
+					return;
+				}
+				onCollapse();
 			}}
 		>
 			<DialogContent
 				showCloseButton={false}
 				className={EXPANDED_CANVAS_CLASS}
-				onEscapeKeyDown={(event) => {
-					if (onEscape()) {
-						event.preventDefault();
-					}
-				}}
 			>
 				<DialogTitle className="sr-only">{title}</DialogTitle>
 				<DialogDescription className="sr-only">

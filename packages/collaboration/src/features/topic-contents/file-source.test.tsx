@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { OneDriveViewerProps } from "@semoss/connectors";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import {
 	WorkUpdatesContext,
 	type WorkUpdatesStatus,
@@ -235,7 +235,7 @@ it("narrows the topic's files by name", async () => {
 });
 
 it("says when a file could not be linked, with the server's reason, and leaves it out of the topic", async () => {
-	const error = vi.spyOn(toast, "error");
+	const error = vi.spyOn(toast, "add");
 	link.mockRejectedValue(new Error("That is a folder. Choose a file"));
 	const user = setup("onedrive");
 
@@ -244,7 +244,9 @@ it("says when a file could not be linked, with the server's reason, and leaves i
 	);
 
 	await waitFor(() =>
-		expect(error).toHaveBeenCalledWith('Could not add "Plan.docx".', {
+		expect(error).toHaveBeenCalledWith({
+			type: "error",
+			title: 'Could not add "Plan.docx".',
 			description: "That is a folder. Choose a file",
 		}),
 	);

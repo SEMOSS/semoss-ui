@@ -13,17 +13,13 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { usePixel, useSessionInsight } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
+import { Dialog, DialogContent, DialogTitle } from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { Progress } from "@semoss/ui/progress";
+import { Spinner } from "@semoss/ui/spinner";
 import {
-	Button,
-	Checkbox,
-	Dialog,
-	DialogContent,
-	DialogTitle,
-	H4,
-	Input,
-	P,
-	Progress,
-	Spinner,
 	Table,
 	TableBody,
 	TableCell,
@@ -31,8 +27,9 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { toast } from "@semoss/ui/toast";
+import { H4, P } from "@semoss/ui/typography";
 import { isRecord } from "@semoss/utility/object";
 
 interface FileTableProps {
@@ -355,15 +352,20 @@ export const FileTable = (props: FileTableProps) => {
 		const failCount = results.length - successCount;
 
 		if (failCount === 0) {
-			toast.success(`Successfully embedded ${successCount} document(s)`);
+			toast.add({
+				type: "success",
+				title: `Successfully embedded ${successCount} document(s)`,
+			});
 		} else if (successCount === 0) {
-			toast.error(
-				`All ${failCount} document(s) failed to embed — see details below`,
-			);
+			toast.add({
+				type: "error",
+				title: `All ${failCount} document(s) failed to embed — see details below`,
+			});
 		} else {
-			toast.warning(
-				`${successCount} embedded successfully, ${failCount} failed — see details below`,
-			);
+			toast.add({
+				type: "warning",
+				title: `${successCount} embedded successfully, ${failCount} failed — see details below`,
+			});
 		}
 	};
 
@@ -388,9 +390,9 @@ export const FileTable = (props: FileTableProps) => {
 
 		const { output, operationType } = pixelReturn;
 		if (operationType?.indexOf("ERROR") === -1) {
-			toast.success(fallbackSuccessMessage);
+			toast.add({ type: "success", title: fallbackSuccessMessage });
 		} else {
-			toast.error(String(output));
+			toast.add({ type: "error", title: String(output) });
 		}
 	};
 
@@ -431,7 +433,7 @@ export const FileTable = (props: FileTableProps) => {
 			setIsLoading(false);
 			refreshFilesSafely();
 		} catch (e) {
-			toast.error(String(e));
+			toast.add({ type: "error", title: String(e) });
 			setIsLoading(false);
 		}
 	});
@@ -451,12 +453,15 @@ export const FileTable = (props: FileTableProps) => {
 			const { output, operationType } = response.pixelReturn[0];
 
 			if (operationType.indexOf("ERROR") === -1) {
-				toast.success("Successfully removed document");
+				toast.add({
+					type: "success",
+					title: "Successfully removed document",
+				});
 			} else {
-				toast.error(String(output));
+				toast.add({ type: "error", title: String(output) });
 			}
 		} catch (e) {
-			toast.warning(String(e));
+			toast.add({ type: "warning", title: String(e) });
 		} finally {
 			getFileDetails.refresh();
 			setIsLoading(false);
@@ -480,12 +485,15 @@ export const FileTable = (props: FileTableProps) => {
 			const { output, operationType } = response.pixelReturn[0];
 
 			if (operationType.indexOf("ERROR") === -1) {
-				toast.success("Successfully removed document");
+				toast.add({
+					type: "success",
+					title: "Successfully removed document",
+				});
 			} else {
-				toast.error(String(output));
+				toast.add({ type: "error", title: String(output) });
 			}
 		} catch (e) {
-			toast.warning(String(e));
+			toast.add({ type: "warning", title: String(e) });
 		} finally {
 			getFileDetails.refresh();
 			setIsLoading(false);
@@ -549,7 +557,7 @@ export const FileTable = (props: FileTableProps) => {
 	const renderLoadingRows = () => {
 		return (
 			<TableRow>
-				<TableCell colSpan={5} className="h-[200px]">
+				<TableCell colSpan={5} className="h-50">
 					<div className="flex flex-col items-center justify-center gap-2">
 						<Spinner className="text-muted-foreground size-8" />
 						<P className="text-muted-foreground text-sm">
@@ -568,7 +576,7 @@ export const FileTable = (props: FileTableProps) => {
 		const isFiltered = searchFilter.length > 0;
 		return (
 			<TableRow>
-				<TableCell colSpan={5} className="h-[200px]">
+				<TableCell colSpan={5} className="h-50">
 					<div className="flex flex-col items-center justify-center gap-2 text-center">
 						<Upload className="text-muted-foreground h-12 w-12" />
 						<P className="text-foreground font-medium">
@@ -606,10 +614,10 @@ export const FileTable = (props: FileTableProps) => {
 		<div className="flex w-full shrink-0 flex-col items-start justify-between gap-6">
 			{showEmbeddingResults && embeddingResults.length > 0 && (
 				<div
-					className="border-border bg-background w-full rounded-xl border shadow-[0px_5px_22px_0px_rgba(0,0,0,0.06)]"
+					className="bg-card border-edge w-full rounded-3xl border shadow-xs"
 					data-testid="embedding-results-panel"
 				>
-					<div className="border-border flex items-center justify-between border-b px-4 py-3">
+					<div className="border-edge flex items-center justify-between border-b px-4 py-3">
 						<div className="flex min-w-0 flex-1 items-center gap-3">
 							<Button
 								variant="ghost"
@@ -632,7 +640,7 @@ export const FileTable = (props: FileTableProps) => {
 
 							{successResults.length > 0 && (
 								<span
-									className="border-border bg-secondary text-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium"
+									className="border-edge bg-secondary text-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium"
 									data-testid="embedding-results-success-badge"
 								>
 									<CheckCircle2 className="text-success size-3" />
@@ -642,7 +650,7 @@ export const FileTable = (props: FileTableProps) => {
 
 							{failedResults.length > 0 && (
 								<span
-									className="border-border bg-secondary text-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium"
+									className="border-edge bg-secondary text-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium"
 									data-testid="embedding-results-failed-badge"
 								>
 									<AlertCircle className="text-destructive size-3" />
@@ -741,7 +749,7 @@ export const FileTable = (props: FileTableProps) => {
 											isExpanded &&
 											result.error && (
 												<div
-													className="border-border bg-secondary mt-2.5 ml-[26px] rounded-md border p-3"
+													className="border-edge bg-secondary mt-2.5 ml-[26px] rounded-md border p-3"
 													data-testid={`embedding-result-error-${result.fileName}`}
 												>
 													<P className="text-destructive mb-1.5 text-xs font-semibold">
@@ -766,8 +774,8 @@ export const FileTable = (props: FileTableProps) => {
 				</div>
 			)}
 
-			<div className="bg-background w-full rounded-xl shadow-[0px_5px_22px_0px_rgba(0,0,0,0.06)]">
-				<div className="bg-background flex flex-wrap items-center justify-between gap-y-2 self-stretch shadow-[0px_-1px_0px_0px_rgba(0,0,0,0.12)_inset]">
+			<div className="bg-card border-edge w-full rounded-3xl border shadow-xs">
+				<div className="border-edge flex flex-wrap items-center justify-between gap-y-2 self-stretch border-b">
 					<div className="flex items-center gap-2.5 px-4 py-3">
 						<H4>Files</H4>
 					</div>
@@ -831,7 +839,7 @@ export const FileTable = (props: FileTableProps) => {
 				</div>
 
 				<div className="overflow-x-auto">
-					<Table className="bg-background">
+					<Table>
 						<TableHeader>
 							<TableRow>
 								<TableHead className="w-12">
@@ -859,9 +867,8 @@ export const FileTable = (props: FileTableProps) => {
 									<TableHead key={cell.id}>
 										<Button
 											variant="ghost"
-											size="sm"
+											size="xs"
 											onClick={createSortHandler(cell.id)}
-											className="h-8 gap-1"
 											data-testid={`sort-${cell.id}`}
 										>
 											{cell.label}
@@ -902,7 +909,8 @@ export const FileTable = (props: FileTableProps) => {
 
 												return (
 													<TableRow
-														key={file.fileName}
+														// biome-ignore lint/suspicious/noArrayIndexKey: file rows can share a name, so the position is part of the key
+														key={`${file.fileName}-${i}`}
 													>
 														<TableCell>
 															<Checkbox
@@ -1079,7 +1087,7 @@ export const FileTable = (props: FileTableProps) => {
 			>
 				<DialogContent
 					aria-describedby={undefined}
-					className="border-border bg-background sm:max-w-xl"
+					className="border-edge bg-background sm:max-w-xl"
 					data-testid="file-upload-modal"
 				>
 					<div className="flex h-full w-full flex-col gap-4">
@@ -1190,7 +1198,7 @@ export const FileTable = (props: FileTableProps) => {
 			<Dialog open={deleteFileModal} onOpenChange={setDeleteFileModal}>
 				<DialogContent
 					aria-describedby={undefined}
-					className="border-border bg-background max-w-md"
+					className="border-edge bg-background max-w-md"
 				>
 					<div className="flex flex-col gap-4">
 						<DialogTitle className="text-base leading-6 font-medium">
@@ -1233,7 +1241,7 @@ export const FileTable = (props: FileTableProps) => {
 			<Dialog open={deleteFilesModal} onOpenChange={setDeleteFilesModal}>
 				<DialogContent
 					aria-describedby={undefined}
-					className="border-border bg-background max-w-md"
+					className="border-edge bg-background max-w-md"
 				>
 					<div className="flex flex-col gap-4">
 						<DialogTitle className="text-base leading-6 font-medium">

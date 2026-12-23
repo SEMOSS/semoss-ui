@@ -1,23 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import type { Role } from "@semoss/sdk";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Card,
 	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
+} from "@semoss/ui/card";
+import {
 	Field,
 	FieldDescription,
 	FieldGroup,
 	FieldLabel,
-	Input,
-	Markdown,
-	Spinner,
-	Textarea,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { Markdown } from "@semoss/ui/markdown";
+import { Spinner } from "@semoss/ui/spinner";
+import { Textarea } from "@semoss/ui/textarea";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { MarkdownEditor } from "@/components/common";
 import { EmptyValue, SettingsEntry } from "../engine/engine-metadata-display";
@@ -142,10 +144,16 @@ export const CatalogDescriptionSettings = ({
 				await onSave(form);
 				setInitialForm(form);
 			}
-			toast.success("Successfully updated description");
+			toast.add({
+				type: "success",
+				title: "Successfully updated description",
+			});
 			onUpdated?.();
 		} catch (error) {
-			toast.error(getErrorMessage(error, "Error updating description"));
+			toast.add({
+				type: "error",
+				title: getErrorMessage(error, "Error updating description"),
+			});
 		} finally {
 			setIsSaving(false);
 		}

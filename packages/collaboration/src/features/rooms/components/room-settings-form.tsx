@@ -1,30 +1,22 @@
 import { ArrowLeft, BookOpen, Wrench } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { EngineSelect, type MCPConfig, splitMcpByType } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	cn,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Field,
-	FieldError,
-	FieldLabel,
-	Form,
-	FormField,
-	H3,
-	Input,
-	Muted,
-	Spinner,
-	Textarea,
-	toast,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Field, FieldError, FieldLabel } from "@semoss/ui/field";
+import { Form, FormField, useForm, z, zodResolver } from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
+import { Spinner } from "@semoss/ui/spinner";
+import { Textarea } from "@semoss/ui/textarea";
+import { toast } from "@semoss/ui/toast";
+import { H3, Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { toError } from "@semoss/utility/error";
 import { mcpConfigSchema } from "@/features/agents/api/agent-schemas";
 import { CapabilityPicker } from "@/features/agents/components/capability-picker";
@@ -59,6 +51,7 @@ const roomSettingsSchema = z.object({
 type RoomSettingsFormValues = z.infer<typeof roomSettingsSchema>;
 type RoomSettingsView = "settings" | "knowledge" | "toolboxes";
 
+/** Props of the room settings form. */
 export interface RoomSettingsFormProps {
 	/** Room-local values; inherited agent resources remain read-only. */
 	agentName: string;
@@ -207,7 +200,7 @@ export function RoomSettingsForm({
 		form.reset(values);
 		setActiveView("settings");
 		if (onSaved) onSaved();
-		else toast.success("Room settings saved");
+		else toast.add({ type: "success", title: "Room settings saved" });
 	}
 
 	function handlePickerDone(): void {
@@ -297,7 +290,7 @@ export function RoomSettingsForm({
 								aria-label="Agent configuration"
 							>
 								<div className="flex flex-wrap items-center justify-between gap-2">
-									<span className="font-medium text-sm">
+									<span className="text-sm font-medium">
 										Agent: {agentName}
 									</span>
 								</div>
@@ -340,7 +333,7 @@ export function RoomSettingsForm({
 								name="modelId"
 								render={({ field }) => (
 									<fieldset className="space-y-2">
-										<legend className="font-medium text-sm">
+										<legend className="text-sm font-medium">
 											Model
 										</legend>
 										<EngineSelect

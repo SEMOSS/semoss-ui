@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { runPixel, useInsight } from "@semoss/sdk/react";
-import { Spinner, toast } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { WorkspaceContext } from "@/contexts";
 import { useNavigate } from "@/hooks/useNavigate";
 
@@ -47,7 +48,10 @@ export const Workspace: React.FC = () => {
 				setWorkspace(w);
 			})
 			.catch((_e) => {
-				toast.error("Failed to load app, returning to home page.");
+				toast.add({
+					type: "error",
+					title: "Failed to load app, returning to home page.",
+				});
 				navigate("/");
 			});
 	}, [project.project_id, insight.isReady, insight.insightId, navigate]);

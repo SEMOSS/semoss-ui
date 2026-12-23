@@ -1,6 +1,7 @@
 import { GraduationCap } from "lucide-react";
 import { Link } from "react-router";
-import { Button, Small } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Small } from "@semoss/ui/typography";
 import { LEARNED_PATH, learnedLabel } from "./learned-label";
 import type { LearnedChange } from "./learning-api";
 import { useLearnedActions } from "./use-learned-actions";
@@ -37,8 +38,13 @@ export function LearnedLine({
 				</Small>
 				{!isGone && (
 					<>
-						<Button asChild variant="link" className={ACTION}>
-							<Link to={LEARNED_PATH}>View</Link>
+						<Button
+							variant="link"
+							className={ACTION}
+							nativeButton={false}
+							render={<Link to={LEARNED_PATH} />}
+						>
+							View
 						</Button>
 						{isSuggestion && (
 							<Button

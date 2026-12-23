@@ -1,4 +1,4 @@
-import type { ThemeMap } from "@semoss/shared";
+import type { PlaygroundTheme } from "@semoss/shared";
 
 /**
  * What a new chat starts with. The model, the mode, and the agent each follow
@@ -7,7 +7,7 @@ import type { ThemeMap } from "@semoss/shared";
  * 1. what this login session last used (kept in memory while the page is
  *    open),
  * 2. the user's default (their metadata on the server, set in Settings),
- * 3. the deployment's default (the theme's `defaultRoomSettings`, then env),
+ * 3. the deployment's default (the theme's `chat.defaults`, then env),
  * 4. the first available: the first model, chat mode, and Default Agent.
  */
 
@@ -74,15 +74,15 @@ export const readNewChatPreferences = (
 
 /**
  * Read the deployment's defaults: the playground theme's
- * `defaultRoomSettings`, then the build's env.
+ * `chat.defaults`, then the build's env.
  *
  * @param theme - The playground theme.
  * @returns Each default, null when neither names one or it is not valid.
  */
 export const readDeploymentNewChatDefaults = (
-	theme: ThemeMap["playground"],
+	theme: PlaygroundTheme,
 ): NewChatPreferences => {
-	const settings = theme.defaultRoomSettings;
+	const settings = theme.chat.defaults;
 	const mode = settings?.mode || import.meta.env.VITE_DEFAULT_CHAT_MODE;
 	return {
 		modelId:

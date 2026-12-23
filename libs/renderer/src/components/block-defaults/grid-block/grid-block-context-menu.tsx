@@ -4,7 +4,7 @@ import {
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
 import { useBlock, type useFrame } from "../../../hooks";
 import type { GridBlockDef } from "./grid-block";
 import type { GridBlockColumn } from "./grid-block.types";
@@ -43,17 +43,20 @@ export const GridBlockContextMenu: React.FC<GridBlockContextMenuProps> =
 					open={contextMenu !== null}
 					onOpenChange={(open) => !open && onClose()}
 				>
-					<DropdownMenuTrigger asChild>
-						<span
-							style={{
-								position: "fixed",
-								top: contextMenu?.mouseY ?? 0,
-								left: contextMenu?.mouseX ?? 0,
-								width: 0,
-								height: 0,
-							}}
-						/>
-					</DropdownMenuTrigger>
+					<DropdownMenuTrigger
+						render={
+							<span
+								style={{
+									position: "fixed",
+									top: contextMenu?.mouseY ?? 0,
+									left: contextMenu?.mouseX ?? 0,
+									width: 0,
+									height: 0,
+								}}
+							/>
+						}
+						nativeButton={false}
+					></DropdownMenuTrigger>
 					<DropdownMenuContent>
 						{contextMenu && !data.contextMenu?.hideUnfilter ? (
 							<DropdownMenuItem

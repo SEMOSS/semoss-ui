@@ -1,6 +1,7 @@
 import { Camera, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
-import { cn } from "@semoss/ui/next";
+import { Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { Mood } from "./twin-studio-model";
 
 interface StageProps {
@@ -28,10 +29,10 @@ export function TwinStudioStage({
 			className={cn(
 				"relative flex min-w-0 flex-col items-center justify-center gap-3 overflow-hidden px-4 py-3 transition-colors motion-reduce:transition-none @3xl/studio:p-7",
 				{
-					"bg-chart-4/15": mood === "warm",
-					"bg-chart-2/10": mood === "calm",
+					"bg-chart-4/15 dark:bg-chart-4/20": mood === "warm",
+					"bg-chart-2/15 dark:bg-chart-2/20": mood === "calm",
 					"bg-primary/10": mood === "bold",
-					"bg-assistant/10": mood === "playful",
+					"bg-chart-6/15 dark:bg-chart-6/20": mood === "playful",
 				},
 			)}
 		>
@@ -44,12 +45,12 @@ export function TwinStudioStage({
 				{image ? (
 					<img
 						key={label}
-						className="twin-studio-print h-auto max-h-full w-auto max-w-full rounded-xl object-contain"
+						className="animate-in fade-in-0 zoom-in-95 h-auto max-h-full w-auto max-w-full rounded-xl object-contain duration-300 motion-reduce:animate-none"
 						src={image}
 						alt={label}
 					/>
 				) : (
-					<div className="border-foreground/15 bg-card/70 relative grid aspect-square h-4/5 max-w-full place-items-center rounded-full border p-2 @3xl/studio:p-3">
+					<div className="border-foreground/15 bg-card relative grid aspect-square h-4/5 max-w-full place-items-center rounded-full border p-2 @3xl/studio:p-3">
 						<div
 							aria-hidden
 							className={cn(
@@ -76,14 +77,14 @@ export function TwinStudioStage({
 						) : (
 							<Sparkles
 								aria-hidden
-								className="text-assistant size-10"
+								className="text-chart-6 size-10"
 							/>
 						)}
 					</div>
 				)}
 			</div>
-			<figcaption className="text-foreground relative text-center text-sm font-medium">
-				{children ?? label}
+			<figcaption className="relative">
+				<Small className="text-center">{children ?? label}</Small>
 			</figcaption>
 		</figure>
 	);

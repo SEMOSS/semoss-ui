@@ -1,5 +1,7 @@
 import { useTranslation } from "@semoss/i18n";
 import type { AgentRunSteer } from "@semoss/sdk";
+import { Bubble, BubbleContent } from "@semoss/ui/bubble";
+import { Message, MessageContent, MessageFooter } from "@semoss/ui/message";
 
 interface AgentQueueSteerMessageProps {
 	/** The message, as the room keeps it with the tool results it was read with. */
@@ -24,18 +26,17 @@ export const AgentQueueSteerMessage = ({
 		: steer.text;
 
 	return (
-		<div className="ms-auto flex max-w-full flex-col items-end gap-1">
-			<div className="bg-accent self-stretch rounded-lg px-4 py-3 leading-normal">
-				<span
-					dir="auto"
-					className="text-foreground text-base whitespace-pre-wrap"
-				>
-					{text}
-				</span>
-			</div>
-			<span className="text-muted-foreground text-xs">
-				{t("queue.readCaption", { agent: t("queue.agent") })}
-			</span>
-		</div>
+		<Message align="end" className="flex-col items-end">
+			<MessageContent className="items-end">
+				<Bubble align="end" variant="tinted">
+					<BubbleContent dir="auto" className="whitespace-pre-wrap">
+						{text}
+					</BubbleContent>
+				</Bubble>
+				<MessageFooter>
+					{t("queue.readCaption", { agent: t("queue.agent") })}
+				</MessageFooter>
+			</MessageContent>
+		</Message>
 	);
 };

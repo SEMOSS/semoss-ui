@@ -1,23 +1,29 @@
 import { Sparkles, Wrench } from "lucide-react";
+import { FieldGroup } from "@semoss/ui/field";
 import {
-	FieldGroup,
 	FormField,
 	FormInput,
 	FormSelect,
 	FormSwitch,
-	FormTextarea,
-	P,
-	SelectItem,
 	useFormContext,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { SelectItem } from "@semoss/ui/select";
+import { P } from "@semoss/ui/typography";
 import { CapabilityPicker } from "@/features/agents/components/capability-picker";
 import { CapabilitySection } from "@/features/agents/components/capability-section";
 import type { CatalogSkill } from "@/features/routines/custom-routine-schema";
 import type { TwinProfile } from "./api/digital-twin";
 import { ARCHETYPE_NONE, TWIN_ARCHETYPES } from "./api/twin-archetype";
 import { TwinImageField } from "./twin-image-field";
+import { TwinProfileTextarea } from "./twin-profile-textarea";
 import { TwinSkillCreate } from "./twin-skill-create";
 import { TwinSkillView } from "./twin-skill-view";
+
+// Base UI's SelectValue shows the raw id unless it is given the labels
+const ARCHETYPE_ITEMS = [
+	{ value: ARCHETYPE_NONE, label: "None" },
+	...TWIN_ARCHETYPES.map(({ id, label }) => ({ value: id, label })),
+];
 
 /** Profile field groups used by the create flow and the saved profile editor. */
 export type TwinFieldGroup =
@@ -88,6 +94,7 @@ export function TwinProfileFields({
 								label="Archetype"
 								disabled={isSubmitting}
 								description="The kind of role this persona holds. It is only a tag for now."
+								items={ARCHETYPE_ITEMS}
 							>
 								<SelectItem value={ARCHETYPE_NONE}>
 									None
@@ -120,7 +127,7 @@ export function TwinProfileFields({
 						))}
 					{(shows("voice") || group === "conversation") && (
 						<>
-							<FormTextarea
+							<TwinProfileTextarea
 								name="instructions"
 								label="Instructions"
 								disabled={isSubmitting}
@@ -135,7 +142,7 @@ export function TwinProfileFields({
 											} It always says it is an AI, answers only from what you gave it and names its sources, whatever is written here. The people you share it with can read these.`
 								}
 							/>
-							<FormTextarea
+							<TwinProfileTextarea
 								name="greeting"
 								label="Greeting"
 								disabled={isSubmitting}
@@ -145,7 +152,7 @@ export function TwinProfileFields({
 						</>
 					)}
 					{(shows("voice") || group === "about") && (
-						<FormTextarea
+						<TwinProfileTextarea
 							name="about"
 							label="About you"
 							disabled={isSubmitting || isNoteUnread}

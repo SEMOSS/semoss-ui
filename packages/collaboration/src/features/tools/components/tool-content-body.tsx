@@ -1,18 +1,13 @@
+import { Wrench } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useToolView } from "@semoss/shared";
-import {
-	Badge,
-	H4,
-	Muted,
-	P,
-	ScrollArea,
-	Spinner,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	Textarea,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { ScrollArea } from "@semoss/ui/scroll-area";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { Textarea } from "@semoss/ui/textarea";
+import { H4, Muted, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { formatMessageTime } from "@/features/messages/utils/message-metadata";
 import { pendingActionToolId } from "@/features/messages/utils/thread-items";
 import { useToolUiUrl } from "../api/use-tool-ui-url";
@@ -40,9 +35,13 @@ function formatValue(value: unknown): string {
 	}
 }
 
-function badgeVariant(status: string): "outline" | "destructive" | "secondary" {
+function badgeVariant(
+	status: string,
+): "outline" | "destructive" | "secondary" | "warning" {
 	if (status === "FAILED" || status === "REJECTED") return "destructive";
 	if (status === "COMPLETED") return "secondary";
+	// a call paused for the owner is the one thing here that is waiting on them
+	if (status === "INPUT_REQUIRED") return "warning";
 	return "outline";
 }
 
@@ -94,9 +93,20 @@ export function ToolContentBody({ toolId }: { toolId: string }) {
 
 	return (
 		<div className="bg-background flex size-full min-h-0 flex-col overflow-hidden">
-			<header className="flex flex-wrap items-start justify-between gap-2 border-b p-3">
-				<div className="min-w-0">
-					<H4 className="text-sm break-words">{tool.title}</H4>
+			<header className="flex flex-wrap items-start justify-between gap-3.5 border-b p-4">
+				{/* a 36px tile in a chart tint, tinted by status once the call needs the owner */}
+				<span
+					aria-hidden="true"
+					className={cn(
+						"bg-chart-2/15 text-chart-2 grid size-9 shrink-0 place-items-center rounded-xl",
+						tool.status === "INPUT_REQUIRED" &&
+							"bg-warning/10 text-warning",
+					)}
+				>
+					<Wrench className="size-4" />
+				</span>
+				<div className="min-w-0 flex-1">
+					<H4 className="text-base break-words">{tool.title}</H4>
 					{timestamp && (
 						<time
 							dateTime={createdAt}
@@ -112,7 +122,9 @@ export function ToolContentBody({ toolId }: { toolId: string }) {
 					)}
 				</div>
 				<Badge variant={badgeVariant(tool.status)} className="text-xs">
-					{tool.status.replaceAll("_", " ").toLowerCase()}
+					{tool.status === "INPUT_REQUIRED"
+						? "Ready to send"
+						: tool.status.replaceAll("_", " ").toLowerCase()}
 				</Badge>
 			</header>
 
@@ -149,18 +161,14 @@ export function ToolContentBody({ toolId }: { toolId: string }) {
 					className="min-h-0 flex-1 gap-0"
 				>
 					<div className="border-b px-3 py-2">
-						<TabsList>
+						<TabsList size="sm">
 							{(view || tool.uiUrl) && (
-								<TabsTrigger value="tool" className="text-xs">
+								<TabsTrigger value="tool">
 									{view ? "Overview" : "Tool UI"}
 								</TabsTrigger>
 							)}
-							<TabsTrigger value="inputs" className="text-xs">
-								Inputs
-							</TabsTrigger>
-							<TabsTrigger value="output" className="text-xs">
-								Output
-							</TabsTrigger>
+							<TabsTrigger value="inputs">Inputs</TabsTrigger>
+							<TabsTrigger value="output">Output</TabsTrigger>
 						</TabsList>
 					</div>
 					{(view || tool.uiUrl) && (

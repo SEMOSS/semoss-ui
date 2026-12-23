@@ -10,20 +10,18 @@ import type {
 	Paths,
 	PathValue,
 } from "@semoss/renderer";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Button,
-	Checkbox,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
-	Input,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/command";
+import { Input } from "@semoss/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { ColorPickerSettingsNew } from "../../../shared/ColorPickerSettingsNew";
 
@@ -178,20 +176,20 @@ export const HeaderStyling = observer(
 						open={columnPopoverOpen}
 						onOpenChange={setColumnPopoverOpen}
 					>
-						<PopoverTrigger asChild>
-							<Button
-								variant="outline"
-								role="combobox"
-								aria-expanded={columnPopoverOpen}
-								className="w-full justify-between font-normal"
-							>
-								<span className="truncate">
-									{selectedLabel}
-								</span>
-								<ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
-							</Button>
+						<PopoverTrigger
+							render={
+								<Button
+									variant="outline"
+									role="combobox"
+									aria-expanded={columnPopoverOpen}
+									className="w-full justify-between font-normal"
+								/>
+							}
+						>
+							<span className="truncate">{selectedLabel}</span>
+							<ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
 						</PopoverTrigger>
-						<PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+						<PopoverContent className="w-(--anchor-width) p-0">
 							<Command>
 								<CommandInput placeholder="Search columns..." />
 								<CommandList>

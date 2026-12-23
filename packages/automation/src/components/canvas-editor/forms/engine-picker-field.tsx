@@ -1,15 +1,8 @@
+import type { ReactNode } from "react";
 import { usePixel } from "@semoss/sdk/react";
 import type { Engine } from "@semoss/shared";
 import { EngineSelect } from "@semoss/shared";
-import {
-	Field,
-	FieldLabel,
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@semoss/ui/next";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
 
 interface EnginePickerFieldProps {
 	/** Field label shown above the engine picker */
@@ -32,6 +25,8 @@ interface EnginePickerFieldProps {
 	excludedEngineSubtypes?: string[];
 	/** Optional model capabilities that this node cannot use, such as RERANKING. */
 	excludedCapabilities?: string[];
+	/** Optional hint shown under the picker, inside its field. */
+	description?: ReactNode;
 }
 
 export function EnginePickerField({
@@ -45,6 +40,7 @@ export function EnginePickerField({
 	allowedEngineSubtypes,
 	excludedEngineSubtypes,
 	excludedCapabilities,
+	description,
 }: EnginePickerFieldProps) {
 	// Workflow JSON persists the stable engine ID, not a display label that can
 	// become stale. Resolve the label from the current user's accessible catalog
@@ -95,43 +91,16 @@ export function EnginePickerField({
 					</span>
 				)}
 			</FieldLabel>
-			{isRestricted ? (
-				<Select
-					value={value}
-					onValueChange={(engineId) => {
-						const engine = selectableEngines.find(
-							(candidate) => candidate.engine_id === engineId,
-						);
-						if (engine) onChange(engine);
-					}}
-					disabled={disabled}
-				>
-					<SelectTrigger>
-						<SelectValue
-							placeholder={name || resolvedName || "Select"}
-						/>
-					</SelectTrigger>
-					<SelectContent>
-						{selectableEngines.map((engine) => (
-							<SelectItem
-								key={engine.engine_id}
-								value={engine.engine_id}
-							>
-								{engine.engine_display_name ||
-									engine.engine_name}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-			) : (
-				<EngineSelect
-					name={name || resolvedName || value}
-					value={value}
-					engineTypes={engineTypes}
-					onChange={onChange}
-					disabled={disabled}
-				/>
-			)}
+			{/* a restricted node lists only the engines it can run, still searchable */}
+			<EngineSelect
+				name={name || resolvedName || value}
+				value={value}
+				engineTypes={engineTypes}
+				engines={isRestricted ? selectableEngines : undefined}
+				onChange={onChange}
+				disabled={disabled}
+			/>
+			{description && <FieldDescription>{description}</FieldDescription>}
 		</Field>
 	);
 }

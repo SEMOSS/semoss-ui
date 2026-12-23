@@ -1,10 +1,8 @@
-import { CircleX, Maximize2, Unplug } from "lucide-react";
-import { type ReactElement, type ReactNode, useMemo } from "react";
+import { CircleX, Unplug } from "lucide-react";
+import type { ReactElement, ReactNode } from "react";
 import type { ScheduledJobRun } from "@semoss/sdk";
 import { PersonIdentity } from "@semoss/shared";
-import { Button } from "@semoss/ui/next";
 import { formatLocalDateTime } from "@semoss/utility/date";
-import { CopyableTextBlock } from "@/components/ui/copyable-text-block/copyable-text-block";
 import {
 	describeRunDelay,
 	describeRunSteps,
@@ -17,7 +15,7 @@ import {
 	JOB_RUN_SKIP_REASONS,
 	JOB_RUN_TRIGGER_LABELS,
 } from "./job-run-metrics";
-import { formatRunOutput } from "./job-run-output";
+import { JobRunOutputBlock } from "./job-run-output-block";
 
 /** How a row's times are written, to the second, in the viewer's local time. */
 const RUN_TIME_FORMAT = "MMM D, YYYY h:mm:ss A";
@@ -57,8 +55,6 @@ export const JobRunDetails = ({
 	usualMs,
 	onViewOutput,
 }: JobRunDetailsProps): ReactElement => {
-	const output = useMemo(() => formatRunOutput(run.output), [run.output]);
-
 	/**
 	 * A titled group of the facts the row has a value for, each a line with
 	 * its name beside its value, or nothing when the row has none of them.
@@ -230,22 +226,9 @@ export const JobRunDetails = ({
 				])}
 			</div>
 
-			<CopyableTextBlock
-				title="Output"
-				text={output}
-				emptyText="This run returned nothing."
-				copiedMessage="Output copied."
-				actions={
-					<Button
-						type="button"
-						variant="ghost"
-						size="sm"
-						onClick={() => onViewOutput(run)}
-					>
-						<Maximize2 className="size-4" aria-hidden />
-						Expand
-					</Button>
-				}
+			<JobRunOutputBlock
+				output={run.output}
+				onPopout={() => onViewOutput(run)}
 			/>
 		</div>
 	);

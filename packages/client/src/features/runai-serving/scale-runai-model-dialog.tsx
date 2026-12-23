@@ -1,27 +1,30 @@
 import { type FormEvent, type ReactElement, useState } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	Field,
 	FieldDescription,
 	FieldGroup,
 	FieldLabel,
-	Input,
+} from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import {
 	Select,
 	SelectContent,
 	SelectGroup,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	type RunaiModel,
@@ -29,6 +32,7 @@ import {
 	scaleRunaiModel,
 } from "@/api/runai-serving";
 
+/** Props for {@link ScaleRunaiModelDialog}. */
 export interface ScaleRunaiModelDialogProps {
 	open: boolean;
 	model: RunaiModel | null;
@@ -37,6 +41,7 @@ export interface ScaleRunaiModelDialogProps {
 	onScaled: (model: RunaiModel) => void;
 }
 
+/** The scale Run:ai model dialog. */
 export function ScaleRunaiModelDialog({
 	open,
 	model,
@@ -224,6 +229,20 @@ export function ScaleRunaiModelDialog({
 									<Select
 										value={metric}
 										onValueChange={setMetric}
+										items={[
+											{
+												value: "concurrency",
+												label: "Concurrency",
+											},
+											{
+												value: "throughput",
+												label: "Throughput",
+											},
+											{
+												value: "latency",
+												label: "Latency",
+											},
+										]}
 									>
 										<SelectTrigger id="runai-scale-metric">
 											<SelectValue />

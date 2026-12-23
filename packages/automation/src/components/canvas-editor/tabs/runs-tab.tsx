@@ -6,15 +6,20 @@ import {
 	Play,
 	RefreshCw,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CellOutputBlock } from "@semoss/shared";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	toast,
-} from "@semoss/ui/next";
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
+import { useTranslation } from "@semoss/i18n";
+import { CellOutputBlock } from "@semoss/shared";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { toast } from "@semoss/ui/toast";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
 import { formatDurationMs } from "@semoss/utility/date";
 import { getAutomationRun, listAutomationRuns } from "../../../api";
 import type {
@@ -253,11 +258,13 @@ export function RunsTab({
 				onViewRun?.(detail);
 			} catch (error) {
 				if (requestId !== detailRequestRef.current) return;
-				toast.error(
-					error instanceof Error
-						? normalizeAutomationErrorMessage(error.message)
-						: "Unable to load run details.",
-				);
+				toast.add({
+					type: "error",
+					title:
+						error instanceof Error
+							? normalizeAutomationErrorMessage(error.message)
+							: "Unable to load run details.",
+				});
 				setView("history");
 			} finally {
 				if (requestId === detailRequestRef.current) {
@@ -323,7 +330,7 @@ export function RunsTab({
 						onHistoryClick={goBack}
 					/>
 					<div className="flex flex-1 items-center justify-center">
-						<Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+						<Loader2 className="text-muted-foreground h-5 w-5 animate-spin" />
 					</div>
 				</div>
 			);
@@ -350,9 +357,9 @@ export function RunsTab({
 			<div className="flex items-center justify-between">
 				<div>
 					<div className="flex items-center gap-2">
-						<p className="font-semibold text-sm">Run History</p>
+						<p className="text-sm font-semibold">Run History</p>
 						{activeRuns.length > 0 && (
-							<span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary text-xs">
+							<span className="bg-info/10 text-info rounded-full px-2 py-0.5 text-xs font-medium">
 								{activeRuns.length} active
 							</span>
 						)}
@@ -395,14 +402,14 @@ export function RunsTab({
 				</Alert>
 			)}
 
-			<div className="mt-3 min-h-0 flex-1 overflow-y-auto rounded-lg border bg-card">
+			<div className="bg-card border-edge mt-3 min-h-0 flex-1 overflow-y-auto rounded-2xl border">
 				{loading ? (
 					<div className="flex h-40 items-center justify-center">
-						<Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+						<Loader2 className="text-muted-foreground h-5 w-5 animate-spin" />
 					</div>
 				) : runs.length === 0 ? (
 					<div className="flex h-40 flex-col items-center justify-center gap-2 px-4 text-center">
-						<p className="font-medium text-sm">
+						<p className="text-sm font-medium">
 							{loadError
 								? "Run history unavailable"
 								: "No runs yet"}
@@ -420,17 +427,17 @@ export function RunsTab({
 								key={run.RUN_ID}
 								type="button"
 								onClick={() => void openRun(run.RUN_ID)}
-								className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted/40"
+								className="hover:bg-secondary flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors"
 							>
 								<StatusBadge status={run.STATUS} />
 								{run.RUN_ID === followedRunId && (
-									<span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary text-xs">
+									<span className="bg-info/10 text-info rounded-full px-2 py-0.5 text-xs font-medium">
 										Following
 									</span>
 								)}
 								{run.TRIGGER_TYPE === "SCHEDULED" && (
 									<span
-										className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-muted-foreground text-xs"
+										className="bg-muted text-muted-foreground inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs"
 										role="img"
 										aria-label="Scheduled run"
 									>
@@ -454,7 +461,7 @@ export function RunsTab({
 									)}
 								</div>
 								<Play
-									className="h-3 w-3 text-muted-foreground"
+									className="text-muted-foreground h-3 w-3"
 									aria-hidden
 								/>
 							</button>
@@ -485,18 +492,80 @@ function RunHistoryBreadcrumb({
 			<button
 				type="button"
 				onClick={onHistoryClick}
-				className="shrink-0 font-semibold text-sm transition-colors hover:text-muted-foreground"
+				className="hover:text-muted-foreground shrink-0 text-sm font-semibold transition-colors"
 			>
 				Run History
 			</button>
 			<ChevronRight
-				className="size-4 shrink-0 text-muted-foreground"
+				className="text-muted-foreground size-4 shrink-0"
 				aria-hidden="true"
 			/>
-			<span className="truncate font-semibold text-muted-foreground text-sm">
+			<span className="text-muted-foreground truncate text-sm font-semibold">
 				{current}
 			</span>
 		</nav>
+	);
+}
+
+/**
+ * The run panel's header: the run's status Badge and a summary line (time, duration), the Run
+ * Details / Run History switch on a `muted` track, then the error line of a failed run.
+ */
+function RunPanelHeader({
+	status,
+	summary,
+	error,
+	onHistoryClick,
+	trailing,
+}: {
+	status: string;
+	summary: string;
+	error?: string | null;
+	onHistoryClick: () => void;
+	trailing?: ReactNode;
+}) {
+	const { t } = useTranslation("agent", { keyPrefix: "automation" });
+	return (
+		<header className="flex flex-col gap-2">
+			<div className="flex items-center justify-between gap-2">
+				<div className="flex min-w-0 items-center gap-2 text-xs">
+					<StatusBadge status={status} />
+					<span className="text-muted-foreground truncate">
+						{summary}
+					</span>
+				</div>
+				<div className="flex shrink-0 items-center gap-2">
+					{trailing}
+					<ToggleGroup
+						spacing={0}
+						size="sm"
+						value={["details"]}
+						onValueChange={(next) => {
+							if (next.includes("history")) onHistoryClick();
+						}}
+						aria-label={t("runPanel.views", {
+							defaultValue: "Run panel views",
+						})}
+					>
+						<ToggleGroupItem value="details">
+							{t("runPanel.details", {
+								defaultValue: "Run Details",
+							})}
+						</ToggleGroupItem>
+						<ToggleGroupItem value="history">
+							{t("runPanel.history", {
+								defaultValue: "Run History",
+							})}
+						</ToggleGroupItem>
+					</ToggleGroup>
+				</div>
+			</div>
+			{error ? (
+				<p className="text-destructive truncate text-xs" title={error}>
+					{error}
+				</p>
+			) : null}
+		</header>
 	);
 }
 
@@ -534,6 +603,7 @@ function LiveRunView({
 	focusToken?: number;
 	onViewAgentRun?: (trace: AutomationNodeTrace) => void;
 }) {
+	const { t } = useTranslation("agent", { keyPrefix: "automation" });
 	const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 	const previousRunningNodeIdRef = useRef<string | null>(null);
 	// `onDismiss` only notifies the host — nothing upstream tracks whether this run's banner
@@ -589,8 +659,24 @@ function LiveRunView({
 	return (
 		<div className="flex h-full min-h-0 flex-col">
 			<div className="border-b px-3 py-2">
-				<RunHistoryBreadcrumb
-					current={running ? "Live run" : "Latest run"}
+				<RunPanelHeader
+					status={
+						running ? "RUNNING" : (latestRunStatus ?? "PENDING")
+					}
+					summary={
+						running
+							? t("runPanel.live", { defaultValue: "Live run" })
+							: t("runPanel.latest", {
+									defaultValue: "Latest run",
+								})
+					}
+					error={
+						latestRunStatus === "FAILED"
+							? (results.find(
+									(result) => result.STATUS === "FAILED",
+								)?.ERROR_MESSAGE ?? null)
+							: null
+					}
 					onHistoryClick={onBack}
 				/>
 			</div>
@@ -647,6 +733,7 @@ function HistoryRunView({
 	onViewRun?: (run: AutomationRunDetail) => void;
 	onViewAgentRun?: (trace: AutomationNodeTrace) => void;
 }) {
+	const { t } = useTranslation("agent", { keyPrefix: "automation" });
 	const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 	const executedSteps = useMemo(() => getExecutedSteps(run), [run]);
 	const stepMap = useMemo(
@@ -668,38 +755,37 @@ function HistoryRunView({
 
 	return (
 		<div className="flex h-full min-h-0 flex-col p-3">
-			<div className="flex items-center justify-between gap-2">
-				<div className="min-w-0 flex-1">
-					<RunHistoryBreadcrumb
-						current={`${formatTimestamp(run.STARTED_AT)}${
-							run.COMPLETED_AT
-								? ` · ${formatRunDuration(run.STARTED_AT, run.COMPLETED_AT)}`
-								: ""
-						}`}
-						onHistoryClick={onBack}
-					/>
-					{run.RESULT_SUMMARY && (
-						<p className="mt-1 truncate text-muted-foreground text-xs">
-							{run.RESULT_SUMMARY}
-						</p>
-					)}
-				</div>
-				<div className="flex shrink-0 items-center gap-2">
-					{onViewRun && (
+			<RunPanelHeader
+				status={run.STATUS}
+				summary={`${formatTimestamp(run.STARTED_AT)}${
+					run.COMPLETED_AT
+						? ` · ${formatRunDuration(run.STARTED_AT, run.COMPLETED_AT)}`
+						: ""
+				}`}
+				error={run.STATUS === "FAILED" ? run.ERROR_MESSAGE : null}
+				onHistoryClick={onBack}
+				trailing={
+					onViewRun ? (
 						<Button
 							size="sm"
 							variant="outline"
-							className="h-6 rounded-full px-2.5 py-1 text-xs"
+							className="rounded-full"
 							onClick={() => onViewRun(run)}
 						>
-							View on canvas
+							{t("runPanel.viewOnCanvas", {
+								defaultValue: "View on Canvas",
+							})}
 						</Button>
-					)}
-					<StatusBadge status={run.STATUS} />
-				</div>
-			</div>
+					) : null
+				}
+			/>
+			{run.RESULT_SUMMARY && (
+				<p className="text-muted-foreground mt-1 truncate text-xs">
+					{run.RESULT_SUMMARY}
+				</p>
+			)}
 
-			<div className="mt-3 flex min-h-0 flex-1 overflow-hidden rounded-lg border bg-card">
+			<div className="bg-card border-edge mt-3 flex min-h-0 flex-1 overflow-hidden rounded-2xl border">
 				<ResultsPanel
 					key={run.RUN_ID}
 					appId={appId}
@@ -718,6 +804,13 @@ function HistoryRunView({
 		</div>
 	);
 }
+
+/**
+ * One step row of the run panel: number, icon, name, status Badge, time on the board's
+ * `20 24 1fr auto 56` grid, 32px tall.
+ */
+const RUN_STEP_ROW_CLASS =
+	"hover:bg-accent grid h-8 min-w-0 flex-1 grid-cols-[20px_24px_minmax(0,1fr)_auto_56px] items-center gap-2.5 rounded-lg px-2 text-left";
 
 /** Shared results panel: left nav + right output. */
 function ResultsPanel({
@@ -745,6 +838,7 @@ function ResultsPanel({
 	onSelectNode: (id: string) => void;
 	onViewAgentRun?: (trace: AutomationNodeTrace) => void;
 }) {
+	const { t } = useTranslation("agent", { keyPrefix: "automation" });
 	const outputPanelRef = useRef<HTMLElement>(null);
 	const previousOutputSelectionRef = useRef<string | null>(null);
 	const [expandedLoopIds, setExpandedLoopIds] = useState<Set<string>>(
@@ -877,8 +971,11 @@ function ResultsPanel({
 				aria-label={RUN_NODE_VIEW_LABELS.navigation}
 			>
 				{results.length === 0 ? (
-					<p className="px-2 py-3 text-muted-foreground text-xs">
-						No actions have reported results yet.
+					<p className="text-muted-foreground px-2 py-3 text-xs">
+						{t("runPanel.empty", {
+							defaultValue:
+								"No actions have reported results yet.",
+						})}
 					</p>
 				) : (
 					<div className="space-y-1">
@@ -916,42 +1013,48 @@ function ResultsPanel({
 											onClick={() =>
 												handleSelectNode(result.NODE_ID)
 											}
-											className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-2 text-left hover:bg-muted"
+											className={RUN_STEP_ROW_CLASS}
 										>
+											<span className="text-muted-foreground text-xs tabular-nums">
+												{index + 1}
+											</span>
 											<span
-												className={`flex size-6 shrink-0 items-center justify-center rounded bg-muted ${iconColor}`}
+												className={`bg-muted flex size-6 shrink-0 items-center justify-center rounded-md ${iconColor}`}
 											>
 												<Icon
 													className="size-3.5"
 													aria-hidden="true"
 												/>
 											</span>
-											<span className="min-w-0 flex-1">
-												<span className="block truncate text-xs">
-													{index + 1}.{" "}
-													{result.NODE_LABEL ||
-														step?.label ||
-														meta.label}
-												</span>
-												<span className="mt-0.5 flex items-center gap-1 text-muted-foreground text-xs [&>span]:px-1.5 [&>span]:py-0.5 [&>span]:text-xs">
-													<StatusBadge
-														status={displayStatus}
-													/>{" "}
-													{formatDurationMs(
-														result.DURATION_MS,
-													)}
-													{hasIterations && (
-														<>
-															{" · "}
+											<span className="min-w-0 truncate text-xs font-medium">
+												{result.NODE_LABEL ||
+													step?.label ||
+													meta.label}
+												{hasIterations && (
+													<span className="text-muted-foreground font-normal">
+														{" · "}
+														{t(
+															"runPanel.iterations",
 															{
-																result
-																	.iterations
-																	?.length
-															}{" "}
-															iterations
-														</>
-													)}
-												</span>
+																count:
+																	result
+																		.iterations
+																		?.length ??
+																	0,
+																defaultValue:
+																	"{{count}} iterations",
+															},
+														)}
+													</span>
+												)}
+											</span>
+											<StatusBadge
+												status={displayStatus}
+											/>
+											<span className="text-muted-foreground text-end text-xs tabular-nums">
+												{formatDurationMs(
+													result.DURATION_MS,
+												)}
 											</span>
 										</button>
 										{hasIterations && (
@@ -979,7 +1082,7 @@ function ResultsPanel({
 														},
 													)
 												}
-												className="mr-1 flex size-6 shrink-0 items-center justify-center rounded hover:bg-muted"
+												className="hover:bg-muted mr-1 flex size-6 shrink-0 items-center justify-center rounded"
 												aria-expanded={isExpanded}
 												aria-label={
 													isExpanded
@@ -995,7 +1098,7 @@ function ResultsPanel({
 										)}
 									</div>
 									{hasIterations && isExpanded && (
-										<div className="mt-0.5 ml-2 space-y-0.5 border-border/50 border-l pl-2">
+										<div className="border-edge mt-0.5 ml-2 space-y-0.5 border-l pl-2">
 											{result.iterations?.map((iter) => {
 												const iterationKey = `${executionInsightId ?? "run"}:${result.NODE_ID}:${iter.index}`;
 												const isIterationExpanded =
@@ -1006,7 +1109,7 @@ function ResultsPanel({
 													<div key={iter.index}>
 														<button
 															type="button"
-															className="flex w-full items-center gap-1 rounded px-2 py-1 text-left font-medium text-muted-foreground text-xs uppercase tracking-wide hover:bg-muted"
+															className="text-muted-foreground hover:bg-muted flex w-full items-center gap-1 rounded px-2 py-1 text-left text-xs font-medium tracking-wide uppercase"
 															aria-expanded={
 																isIterationExpanded
 															}
@@ -1118,7 +1221,7 @@ function ResultsPanel({
 																				className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left ${bodyActive ? "bg-accent text-accent-foreground" : "hover:bg-muted"}`}
 																			>
 																				<span
-																					className={`flex size-5 shrink-0 items-center justify-center rounded bg-muted ${bodyIconColor}`}
+																					className={`bg-muted flex size-5 shrink-0 items-center justify-center rounded ${bodyIconColor}`}
 																				>
 																					<BodyIcon className="size-3" />
 																				</span>
@@ -1128,7 +1231,7 @@ function ResultsPanel({
 																							bodyStep?.label ||
 																							bodyMeta.label}
 																					</span>
-																					<span className="mt-0.5 flex items-center gap-1 text-muted-foreground text-xs [&>span]:px-1.5 [&>span]:py-0.5 [&>span]:text-xs">
+																					<span className="text-muted-foreground mt-0.5 flex items-center gap-1 text-xs [&>span]:px-1.5 [&>span]:py-0.5 [&>span]:text-xs">
 																						<StatusBadge
 																							status={
 																								bodyResult.STATUS
@@ -1164,8 +1267,8 @@ function ResultsPanel({
 				{displayResult ? (
 					displayResult.STATUS === "RUNNING" &&
 					!displayResult.OUTPUT_PREVIEW?.trim() ? (
-						<div className="flex h-full flex-col items-center justify-center gap-3 text-muted-foreground text-xs">
-							<Loader2 className="size-5 animate-spin text-primary" />
+						<div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-3 text-xs">
+							<Loader2 className="text-ring size-5 animate-spin" />
 							<span>
 								Executing step{" "}
 								{displayResult.NODE_LABEL || "..."}...
@@ -1173,8 +1276,8 @@ function ResultsPanel({
 						</div>
 					) : displayResult.STATUS === "WAITING_FOR_INPUT" &&
 						!displayResult.OUTPUT_PREVIEW?.trim() ? (
-						<div className="flex h-full flex-col items-center justify-center gap-3 text-muted-foreground text-xs">
-							<Clock3 className="size-5 text-warning" />
+						<div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-3 text-xs">
+							<Clock3 className="text-warning size-5" />
 							<span>
 								{displayResult.NODE_LABEL || "Agent"} is waiting
 								for input.
@@ -1204,37 +1307,27 @@ function ResultsPanel({
 								</p>
 							)}
 							{runId && devMode && (
-								<fieldset className="flex w-fit max-w-full flex-wrap rounded-md border bg-muted/40 p-0.5">
-									<legend className="sr-only">
-										{RUN_NODE_VIEW_LABELS.detailView}
-									</legend>
-									<Button
-										type="button"
-										size="sm"
-										variant={
-											contentView === "output"
-												? "secondary"
-												: "ghost"
+								<ToggleGroup
+									spacing={0}
+									size="sm"
+									value={[contentView]}
+									onValueChange={(next) => {
+										const [view] = next;
+										if (view) {
+											setContentView(
+												view as RunNodeContentView,
+											);
 										}
-										aria-pressed={contentView === "output"}
-										onClick={() => setContentView("output")}
-									>
+									}}
+									aria-label={RUN_NODE_VIEW_LABELS.detailView}
+								>
+									<ToggleGroupItem value="output">
 										{RUN_NODE_VIEW_LABELS.output}
-									</Button>
-									<Button
-										type="button"
-										size="sm"
-										variant={
-											contentView === "source"
-												? "secondary"
-												: "ghost"
-										}
-										aria-pressed={contentView === "source"}
-										onClick={() => setContentView("source")}
-									>
+									</ToggleGroupItem>
+									<ToggleGroupItem value="source">
 										{RUN_NODE_VIEW_LABELS.source}
-									</Button>
-								</fieldset>
+									</ToggleGroupItem>
+								</ToggleGroup>
 							)}
 							{visibleContentView === "source" && runId ? (
 								<RunNodeSourceViewer
@@ -1324,7 +1417,7 @@ function ResultsPanel({
 						</div>
 					)
 				) : (
-					<div className="flex h-full items-center justify-center text-muted-foreground text-xs">
+					<div className="text-muted-foreground flex h-full items-center justify-center text-xs">
 						Select an action to inspect its output.
 					</div>
 				)}

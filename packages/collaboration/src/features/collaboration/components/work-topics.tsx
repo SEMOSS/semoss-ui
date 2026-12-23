@@ -1,7 +1,11 @@
 import { ArrowRight, Inbox, Layers, Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
-import { Badge, Button, cn, P, Separator, Small } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import { Separator } from "@semoss/ui/separator";
+import { P, Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { BriefPanel } from "@/features/dashboard/brief-panel";
 import { MailCheckStatus } from "@/features/dashboard/mail-check-status";
 import { topicPath } from "@/lib/workspace-paths";
@@ -107,20 +111,19 @@ export function WorkTopics() {
 					orientation="vertical"
 					className="data-[orientation=vertical]:h-4"
 				/>
-				<Button
-					asChild
-					variant="ghost"
-					size="sm"
-					className="text-foreground pointer-coarse:min-h-11"
+				<Link
+					to="/work"
+					className={cn(
+						buttonVariants({ variant: "ghost", size: "sm" }),
+						"text-foreground pointer-coarse:min-h-11",
+					)}
 				>
-					<Link to="/work">
-						<Layers aria-hidden="true" />
-						All work
-					</Link>
-				</Button>
+					<Layers aria-hidden="true" />
+					All work
+				</Link>
 			</CollaborationHeroHeader>
 			{openReviews > 0 && (
-				<div className="border-primary/15 bg-primary/5 mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border px-5 py-4">
+				<div className="border-info/15 bg-info/5 mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border px-5 py-4">
 					<div className="flex min-w-0 items-center gap-3.5">
 						<span
 							aria-hidden="true"
@@ -142,12 +145,16 @@ export function WorkTopics() {
 							</P>
 						</div>
 					</div>
-					<Button asChild variant="outline" size="sm">
-						<Link to="/brain">
-							Review filing
-							<ArrowRight aria-hidden="true" className="size-4" />
-						</Link>
-					</Button>
+					<Link
+						to="/brain"
+						className={buttonVariants({
+							variant: "outline",
+							size: "sm",
+						})}
+					>
+						Review filing
+						<ArrowRight aria-hidden="true" className="size-4" />
+					</Link>
 				</div>
 			)}
 			<BriefPanel

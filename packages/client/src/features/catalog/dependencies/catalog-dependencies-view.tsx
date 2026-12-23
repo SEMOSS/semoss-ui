@@ -8,22 +8,15 @@ import {
 	useRef,
 	useState,
 } from "react";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	ButtonGroup,
-	cn,
-	H4,
-	P,
-	Skeleton,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-	useIsMobile,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { ButtonGroup } from "@semoss/ui/button-group";
+import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H4, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	type ItemDependencyGraph,
@@ -39,6 +32,7 @@ import { ExpandedCanvasDialog } from "@/features/dependency-map/expanded-canvas-
 import { focusCanvasItem } from "@/features/dependency-map/focus-canvas-item";
 import { MapTooltip } from "@/features/dependency-map/map-tooltip";
 import { useExpandableCanvas } from "@/features/dependency-map/use-expandable-canvas";
+import { CatalogDependenciesPlaceholder } from "./catalog-dependencies-placeholder";
 import { getDependencyTypeConfig } from "./catalog-dependency";
 import { CatalogDependencyCanvas } from "./catalog-dependency-canvas";
 import {
@@ -77,6 +71,8 @@ interface CatalogDependenciesViewProps {
 	catalogId: string;
 	/** The owner's name */
 	catalogName: string;
+	/** The owner's engine or project type, such as `VECTOR`, which the copy names */
+	catalogType: string;
 	/** Whether the user can edit the owner's dependencies here */
 	canEdit: boolean;
 	/**
@@ -106,9 +102,8 @@ const DEFAULT_EDIT_HINT = "Add or remove dependencies using the edit button";
  * An engine's or a project's Ontology tab, laid out as the admin Ontology is:
  * a toolbar with the search and Expand, then the graph with its drawer beside
  * it (on a phone, in its place). It reads the graph around the owner itself,
- * in one read, and shows a placeholder while the first read runs. The owner's
- * own node in that read says what kind of item it is, which the copy names.
- * It opens
+ * in one read, and shows an empty canvas under its heading while the first
+ * read runs. It opens
  * showing everything that read holds: every level of what the owner uses and
  * of what uses it. The graph has the owner in the middle, what
  * uses it on the left and what it uses on the right, each
@@ -134,6 +129,7 @@ const DEFAULT_EDIT_HINT = "Add or remove dependencies using the edit button";
 export const CatalogDependenciesView = ({
 	catalogId,
 	catalogName,
+	catalogType,
 	canEdit,
 	canSync = canEdit,
 	editHint,
@@ -196,9 +192,7 @@ export const CatalogDependenciesView = ({
 	// leaving the page with changes asks first: the browser for a close or
 	// reload, the discard dialog for a move within the app
 	const leaveBlocker = useUnsavedChangesGuard(draft.changeCount > 0);
-	const ownerType =
-		read.nodes.find((node) => node.id === read.root)?.type ?? "";
-	const ownerLabel = getDependencyTypeConfig(ownerType).label.toLowerCase();
+	const ownerLabel = getDependencyTypeConfig(catalogType).label.toLowerCase();
 	const hint = editHint ?? (canEdit ? DEFAULT_EDIT_HINT : undefined);
 
 	// while editing, the owner's manual links are the draft's
@@ -310,11 +304,13 @@ export const CatalogDependenciesView = ({
 	const handleSave = async (): Promise<void> => {
 		const changeCount = draft.changeCount;
 		if (await draft.save()) {
-			toast.success(
-				changeCount === 1
-					? "1 dependency change saved"
-					: `${changeCount} dependency changes saved`,
-			);
+			toast.add({
+				type: "success",
+				title:
+					changeCount === 1
+						? "1 dependency change saved"
+						: `${changeCount} dependency changes saved`,
+			});
 		}
 	};
 
@@ -326,15 +322,18 @@ export const CatalogDependenciesView = ({
 		setIsSyncing(true);
 		try {
 			const count = await syncCatalogDependencies(catalogId);
-			toast.success(
-				count === 1
-					? "Synced: 1 automatic dependency from the configuration"
-					: `Synced: ${count} automatic dependencies from the configuration`,
-			);
+			toast.add({
+				type: "success",
+				title:
+					count === 1
+						? "Synced: 1 automatic dependency from the configuration"
+						: `Synced: ${count} automatic dependencies from the configuration`,
+			});
 		} catch (error: unknown) {
-			toast.error(
-				getErrorMessage(error, "Couldn't sync the dependencies"),
-			);
+			toast.add({
+				type: "error",
+				title: getErrorMessage(error, "Couldn't sync the dependencies"),
+			});
 			return;
 		} finally {
 			setIsSyncing(false);
@@ -420,7 +419,7 @@ export const CatalogDependenciesView = ({
 	};
 
 	// Expanded, the dialog's own Escape runs first, wherever focus is, and
-	// routes it here (see `onEscapeKeyDown`). React bubbles keys out of
+	// routes it here (see the dialog's Escape handling). React bubbles keys out of
 	// portals, so a menu open over the graph closes on its own Escape instead
 	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
 		const isFromGraph =
@@ -532,7 +531,7 @@ export const CatalogDependenciesView = ({
 					</AlertDescription>
 				</Alert>
 			) : null}
-			<div className="flex min-h-0 flex-1 overflow-hidden rounded-lg border">
+			<div className="flex min-h-0 flex-1 overflow-hidden">
 				{isCanvasShown ? (
 					<div className="relative min-w-0 flex-1">
 						<CatalogDependencyCanvas
@@ -579,10 +578,9 @@ export const CatalogDependenciesView = ({
 											<Button
 												type="button"
 												size="icon"
-												variant="outline"
+												variant="secondary"
 												aria-label="Add Dependency"
 												disabled={draft.isSaving}
-												className="bg-background rounded-full shadow-sm"
 												onClick={handleAdd}
 											>
 												<Plus aria-hidden="true" />
@@ -662,50 +660,27 @@ export const CatalogDependenciesView = ({
 		</div>
 	);
 
-	if (!graphRead.read) {
-		return graphRead.error ? (
-			<Alert variant="destructive">
-				<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-					{`Failed to load dependencies: ${graphRead.error}`}
-					<Button
-						variant="outline"
-						size="sm"
-						onClick={graphRead.refresh}
-					>
-						Retry
-					</Button>
-				</AlertDescription>
-			</Alert>
-		) : (
-			<output
-				aria-label="Loading dependencies"
-				className="flex w-full flex-col gap-4"
-			>
-				<Skeleton className="h-14 w-full max-w-prose" />
-				<Skeleton className="h-120 w-full md:h-160" />
-			</output>
-		);
-	}
-
 	return (
 		<>
 			<div className="flex w-full flex-col gap-4">
 				<div className="flex flex-col gap-1">
 					<div className="flex items-center gap-1">
-						<H4 className="font-medium">Ontology</H4>
+						<H4>Ontology</H4>
 						{hint ? (
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<button
-										type="button"
-										aria-label={hint}
-										className="text-muted-foreground focus-visible:ring-ring inline-flex size-6 items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:outline-none"
-									>
-										<Info
-											className="size-3.5"
-											aria-hidden="true"
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<button
+											type="button"
+											aria-label={hint}
+											className="text-muted-foreground focus-visible:ring-ring inline-flex size-6 items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:outline-none"
 										/>
-									</button>
+									}
+								>
+									<Info
+										className="size-3.5"
+										aria-hidden="true"
+									/>
 								</TooltipTrigger>
 								<TooltipContent>{hint}</TooltipContent>
 							</Tooltip>
@@ -717,7 +692,24 @@ export const CatalogDependenciesView = ({
 					</P>
 				</div>
 
-				{isEmpty ? (
+				{!graphRead.read ? (
+					graphRead.error ? (
+						<Alert variant="destructive">
+							<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+								{`Failed to load dependencies: ${graphRead.error}`}
+								<Button
+									variant="outline"
+									size="sm"
+									onClick={graphRead.refresh}
+								>
+									Retry
+								</Button>
+							</AlertDescription>
+						</Alert>
+					) : (
+						<CatalogDependenciesPlaceholder />
+					)
+				) : isEmpty ? (
 					<div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-4 py-12 text-center">
 						<Network
 							className="text-muted-foreground size-8"

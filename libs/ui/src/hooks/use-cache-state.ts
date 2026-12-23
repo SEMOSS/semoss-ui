@@ -30,8 +30,7 @@ export const readCacheState = <T>(name: string): T | null => {
 		// The stored shape is taken on trust: `T` says what was written, not
 		// what came back. Storage can hand back a truncated entry, or one an
 		// older build wrote, so anything a renderer walks belongs behind a
-		// check where it is consumed — the workbench validates an arrangement
-		// in `loadSnapshot`, not here.
+		// check where it is consumed, not here.
 		return state as T;
 	} catch (e) {
 		console.error(e);
@@ -86,14 +85,11 @@ export const useCacheState = <T>(initialState: T, name: string) => {
 		setState(readCacheState<T>(name) ?? fresh);
 	}, [name]);
 
-	/**
-	 * Handle changing of the data
-	 */
 	const onChange = useCallback(
 		(data: T) => {
-			// Write first. A caller may be tearing down when it calls this —
-			// the workbench persists its layout from an unmount cleanup — and
-			// the `setState` below is a no-op by then.
+			// Write first. A caller may be tearing down when it calls this (a
+			// layout saved from an unmount cleanup, say), and the `setState`
+			// below is a no-op by then.
 			writeCacheState(name, data);
 			setState(data);
 		},

@@ -1,27 +1,20 @@
 import { type ReactElement, useId } from "react";
 import { Link as RouterLink } from "react-router";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button, buttonVariants } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Form,
-	FormRadioGroup,
-	InlineCode,
-	Label,
-	Muted,
-	P,
-	RadioGroupItem,
-	Spinner,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Form, FormRadioGroup, useForm, z, zodResolver } from "@semoss/ui/form";
+import { Label } from "@semoss/ui/label";
+import { RadioGroupItem } from "@semoss/ui/radio-group";
+import { Spinner } from "@semoss/ui/spinner";
+import { InlineCode, Muted, P } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import type { ServedModel, ServedModelEngineLink } from "@/api/model-serving";
 import type { ServedModelEngineGroup } from "./use-served-model-engines";
@@ -32,6 +25,7 @@ const schema = z.object({
 
 type LinkValues = z.infer<typeof schema>;
 
+/** Props for {@link LinkServedModelEngineDialog}. */
 export interface LinkServedModelEngineDialogProps {
 	open: boolean;
 	/** The served model; it stays while the dialog closes */
@@ -105,12 +99,6 @@ export function LinkServedModelEngineDialog({
 			<DialogContent
 				className="sm:max-w-lg"
 				showCloseButton={!isSubmitting}
-				onEscapeKeyDown={(event) => {
-					if (isSubmitting) event.preventDefault();
-				}}
-				onInteractOutside={(event) => {
-					if (isSubmitting) event.preventDefault();
-				}}
 			>
 				<DialogHeader>
 					<DialogTitle className="break-words">
@@ -152,7 +140,7 @@ export function LinkServedModelEngineDialog({
 										<Label
 											key={engine.engineId}
 											htmlFor={optionId}
-											className="has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5 flex cursor-pointer items-start gap-3 rounded-md border p-3"
+											className="has-data-checked:border-ring has-data-checked:bg-accent flex cursor-pointer items-start gap-3 rounded-md border p-3"
 										>
 											<RadioGroupItem
 												id={optionId}
@@ -224,15 +212,15 @@ export function LinkServedModelEngineDialog({
 								. Set them in the engine's settings (its SMSS),
 								then link it here.
 							</P>
-							<Button
-								asChild
-								variant="link"
-								className="h-auto self-start p-0"
+							<RouterLink
+								to="/settings/model"
+								className={buttonVariants({
+									variant: "link",
+									className: "h-auto self-start p-0",
+								})}
 							>
-								<RouterLink to="/settings/model">
-									Open Model Settings
-								</RouterLink>
-							</Button>
+								Open Model Settings
+							</RouterLink>
 						</div>
 						<DialogFooter>
 							<Button

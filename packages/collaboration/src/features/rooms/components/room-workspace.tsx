@@ -11,15 +11,15 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
+import { Button } from "@semoss/ui/button";
+import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
 import {
-	Button,
-	cn,
 	ResizableHandle,
 	ResizablePanel,
 	ResizablePanelGroup,
-	toast,
-	useIsMobile,
-} from "@semoss/ui/next";
+} from "@semoss/ui/resizable";
+import { toast } from "@semoss/ui/toast";
+import { cn } from "@semoss/ui/utils";
 import { OutlookIcon, TeamsIcon } from "@/components/common/app-icons";
 import { agentImageUrl } from "@/features/agents/api/agent-image";
 import { CollaborationHeaderLayoutContext } from "@/features/collaboration/components/collaboration-header.context";
@@ -366,7 +366,11 @@ export function RoomWorkspace({
 					isSample: roomSnapshot?.source?.kind === "sample",
 				},
 			});
-			toast.success("Saved to memory", { description: remembered });
+			toast.add({
+				type: "success",
+				title: "Saved to memory",
+				description: remembered,
+			});
 			return Promise.resolve();
 		}
 		setResumeSignal((value) => value + 1);
@@ -416,13 +420,6 @@ export function RoomWorkspace({
 							<RoomAgentLine
 								name={agent.name}
 								about={aboutAgent}
-							/>
-						}
-						headerAgentDetails={
-							<RoomAgentLine
-								name={agent.name}
-								about={aboutAgent}
-								part="details"
 							/>
 						}
 						thread={thread}
@@ -677,15 +674,7 @@ export function RoomWorkspace({
 									!isToolWorkbenchOpen && "hidden",
 								)}
 							>
-								<aside
-									hidden={!isToolWorkbenchOpen}
-									aria-label="Tool workbench"
-									className="bg-background relative size-full min-h-0"
-								>
-									<ToolWorkbench
-										isSidebarOnly={isSidebarOnly}
-									/>
-								</aside>
+								<ToolWorkbench isSidebarOnly={isSidebarOnly} />
 							</ResizablePanel>
 						</>
 					)}

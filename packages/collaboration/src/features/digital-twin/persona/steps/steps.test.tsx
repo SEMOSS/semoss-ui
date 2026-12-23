@@ -396,7 +396,7 @@ describe("the twin answering as the owner", () => {
 		// marks without a verdict are not an answer yet
 		expect(last(onChange)).toEqual({ rounds: {} });
 
-		await user.click(screen.getByRole("radio", { name: "Close" }));
+		await user.click(screen.getByRole("button", { name: "Close" }));
 		await user.type(
 			screen.getByLabelText("What is off? (optional)"),
 			"Too chatty",
@@ -726,7 +726,10 @@ describe("a step the owner comes back to", () => {
 				onRewrite={vi.fn()}
 			/>,
 		);
-		expect(screen.getByRole("radio", { name: "Not me" })).toBeChecked();
+		expect(screen.getByRole("button", { name: "Not me" })).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
 		const chatty = screen.getByTestId("mirror-step-sentence-1");
 		expect(chatty).toHaveAttribute("aria-pressed", "true");
 		expect(chatty).toHaveAccessibleName(

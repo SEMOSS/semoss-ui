@@ -1,16 +1,9 @@
 import { Plus } from "lucide-react";
 import { type ReactElement, useState } from "react";
 import type { ScheduledJob, SchedulerStatsWindow } from "@semoss/sdk";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { JobDetailsSheet } from "@/features/job-details/job-details-sheet";
 import {
 	type JobFilters,
@@ -185,12 +178,8 @@ export const Jobs = (): ReactElement => {
 			>
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					<TabsList>
-						<TabsTrigger value="jobs" className="px-4">
-							Jobs
-						</TabsTrigger>
-						<TabsTrigger value="runs" className="px-4">
-							Runs
-						</TabsTrigger>
+						<TabsTrigger value="jobs">Jobs</TabsTrigger>
+						<TabsTrigger value="runs">Runs</TabsTrigger>
 					</TabsList>
 					<Button
 						type="button"
@@ -201,7 +190,7 @@ export const Jobs = (): ReactElement => {
 					</Button>
 				</div>
 				{/* both lists stay mounted, so each keeps its page, order and checks */}
-				<TabsContent value="jobs" forceMount hidden={view !== "jobs"}>
+				<TabsContent value="jobs" keepMounted hidden={view !== "jobs"}>
 					<JobList
 						projects={projects}
 						filters={filters}
@@ -219,7 +208,7 @@ export const Jobs = (): ReactElement => {
 						onAddJob={() => navigate(ADD_JOB_PATH)}
 					/>
 				</TabsContent>
-				<TabsContent value="runs" forceMount hidden={view !== "runs"}>
+				<TabsContent value="runs" keepMounted hidden={view !== "runs"}>
 					<JobRuns
 						projects={projects}
 						filters={filters}

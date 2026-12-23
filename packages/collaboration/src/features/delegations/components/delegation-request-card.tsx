@@ -10,11 +10,11 @@ export function DelegationRequestCard({
 	request: DelegationRequest;
 }) {
 	return (
-		<div className="overflow-hidden rounded-lg border border-primary/30 bg-card">
-			<header className="flex items-center gap-2.5 border-b bg-sidebar px-3 py-2">
+		<div className="border-primary/30 bg-card overflow-hidden rounded-lg border">
+			<header className="bg-sidebar flex items-center gap-2.5 border-b px-3 py-2">
 				<Inbox
 					aria-hidden="true"
-					className="size-4 shrink-0 text-primary"
+					className="text-primary size-4 shrink-0"
 				/>
 				<p className="min-w-0 flex-1 truncate text-sm">
 					<span className="font-semibold">{request.requester}</span>{" "}
@@ -23,18 +23,18 @@ export function DelegationRequestCard({
 					</span>
 				</p>
 				{request.dueAt && (
-					<span className="shrink-0 rounded-sm bg-warning/10 px-2 py-0.5 font-medium text-warning text-xs">
+					<span className="bg-warning/10 text-warning shrink-0 rounded-sm px-2 py-0.5 text-xs font-medium">
 						Due {request.dueAt}
 					</span>
 				)}
 			</header>
 			<div className="flex flex-col gap-3 px-3 py-3 text-sm">
-				<p className="wrap-break-word whitespace-pre-wrap font-semibold leading-6">
+				<p className="leading-6 font-semibold wrap-break-word whitespace-pre-wrap">
 					{request.question}
 				</p>
 				{request.context && (
 					<div>
-						<p className="font-medium text-muted-foreground text-xs">
+						<p className="text-muted-foreground text-xs font-medium">
 							Context
 						</p>
 						<MessageMarkdown
@@ -45,10 +45,10 @@ export function DelegationRequestCard({
 				)}
 				{request.responseFormat && (
 					<div>
-						<p className="font-medium text-muted-foreground text-xs">
+						<p className="text-muted-foreground text-xs font-medium">
 							What they want back
 						</p>
-						<p className="wrap-break-word whitespace-pre-wrap leading-6">
+						<p className="leading-6 wrap-break-word whitespace-pre-wrap">
 							{request.responseFormat}
 						</p>
 					</div>
@@ -56,7 +56,7 @@ export function DelegationRequestCard({
 			</div>
 			{request.files && request.files.length > 0 && (
 				<div className="border-t px-3 py-2">
-					<p className="mb-1.5 text-muted-foreground text-xs">
+					<p className="text-muted-foreground mb-1.5 text-xs">
 						Files (your own copies)
 					</p>
 					<ul
@@ -73,7 +73,7 @@ export function DelegationRequestCard({
 			)}
 			{request.links && request.links.length > 0 && (
 				<div className="border-t px-3 py-2">
-					<p className="mb-1.5 text-muted-foreground text-xs">
+					<p className="text-muted-foreground mb-1.5 text-xs">
 						Links (open at the source; access is controlled there)
 					</p>
 					<ul
@@ -87,7 +87,7 @@ export function DelegationRequestCard({
 									target="_blank"
 									rel="noreferrer"
 									title={link.url}
-									className="inline-flex max-w-64 items-center gap-1.5 rounded-md border bg-background px-2 py-1 text-primary text-xs hover:bg-accent"
+									className="bg-background text-primary hover:bg-accent inline-flex max-w-64 items-center gap-1.5 rounded-md border px-2 py-1 text-xs"
 								>
 									<Link2
 										aria-hidden="true"
@@ -102,7 +102,7 @@ export function DelegationRequestCard({
 					</ul>
 				</div>
 			)}
-			<p className="border-t bg-sidebar px-3 py-2 text-muted-foreground text-xs">
+			<p className="bg-sidebar text-muted-foreground border-t px-3 py-2 text-xs">
 				Work on it here with your agent. When you're ready, ask it to
 				send your answer back to {request.requester}; you'll confirm
 				exactly what goes.

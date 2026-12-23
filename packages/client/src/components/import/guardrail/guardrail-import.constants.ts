@@ -57,11 +57,6 @@ export const GUARDRAIL_CONNECTION = {
 					category: "General",
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom_rules: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 				},
 				{
@@ -122,11 +117,6 @@ export const GUARDRAIL_CONNECTION = {
 					category: "General",
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom_rules: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 				},
 				{
@@ -167,11 +157,6 @@ export const GUARDRAIL_CONNECTION = {
 					category: "General",
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom_rules: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 				},
 				{
@@ -252,11 +237,6 @@ export const GUARDRAIL_CONNECTION = {
 					category: "General",
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom_rules: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 				},
 				{
@@ -337,11 +317,6 @@ export const GUARDRAIL_CONNECTION = {
 					category: "General",
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom_rules: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 				},
 				{
@@ -433,11 +408,6 @@ export const GUARDRAIL_CONNECTION = {
 					category: "General",
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom_rules: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 				},
 				{
@@ -522,11 +492,6 @@ export const GUARDRAIL_CONNECTION = {
 					category: "General",
 					rules: {
 						pattern: CATALOG_NAME_PATTERN_RULE,
-						custom_rules: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
 					},
 				},
 				{

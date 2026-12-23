@@ -1,13 +1,12 @@
 // ACUMEN-DEMO
 import { Link } from "react-router";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	H2,
-	P,
-	Skeleton,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Card, CardContent } from "@semoss/ui/card";
+import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@semoss/ui/empty";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { H2 } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import { agentImageUrl } from "@/features/agents/api/agent-image";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
@@ -79,26 +78,35 @@ export function AcumenPage() {
 			<CollaborationPageHeader
 				title="Acumen"
 				description="What the personas you can reach add up to. Each one feeds the archetype it is tagged with, and the archetypes feed the Acumen."
-				titleClassName="font-display font-medium text-4xl leading-none tracking-tight md:text-5xl 2xl:text-5xl"
 			/>
 			{twins.isLoading && !twins.data ? (
-				<Skeleton className="mx-auto aspect-[16/10] w-full max-w-5xl rounded-xl" />
+				<Skeleton className="mx-auto aspect-16/10 w-full max-w-5xl rounded-3xl" />
 			) : twins.error ? (
 				<Alert variant="destructive">
 					<AlertTitle>Could not load your personas</AlertTitle>
 					<AlertDescription>{twins.error}</AlertDescription>
 				</Alert>
 			) : people.length === 0 ? (
-				<P className="text-muted-foreground">
-					You do not have any personas yet.{" "}
-					<Link className="underline" to="/twins">
-						Go to Personas
-					</Link>
-				</P>
+				<Empty>
+					<EmptyHeader>
+						<EmptyTitle>
+							You do not have any personas yet
+						</EmptyTitle>
+					</EmptyHeader>
+					<EmptyContent>
+						<Button
+							size="sm"
+							nativeButton={false}
+							render={<Link to="/twins" />}
+						>
+							Go to Personas
+						</Button>
+					</EmptyContent>
+				</Empty>
 			) : (
 				<>
 					{/* wide: a ring of archetypes round the hub, with lines that run into it */}
-					<div className="relative mx-auto hidden aspect-[16/10] w-full max-w-5xl md:block">
+					<div className="relative mx-auto hidden aspect-16/10 w-full max-w-5xl md:block">
 						<svg
 							aria-hidden="true"
 							viewBox="0 0 100 100"
@@ -129,8 +137,8 @@ export function AcumenPage() {
 								);
 							})}
 						</svg>
-						<div className="bg-primary text-primary-foreground absolute top-1/2 left-1/2 flex size-36 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full text-center shadow-lg">
-							<span className="font-display text-2xl">
+						<div className="bg-primary text-primary-foreground absolute top-1/2 left-1/2 flex size-36 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full text-center shadow-sm">
+							<span className="text-2xl font-semibold">
 								Acumen
 							</span>
 							<span className="text-xs opacity-80">
@@ -145,12 +153,22 @@ export function AcumenPage() {
 									key={group.id}
 									aria-label={group.label}
 									style={{ left: `${x}%`, top: `${y}%` }}
-									className={`bg-card absolute flex w-44 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2 rounded-xl border p-3 shadow-sm ${group.id === "none" ? "opacity-60" : ""}`}
+									className={cn(
+										"absolute w-44 -translate-x-1/2 -translate-y-1/2",
+										group.id === "none" && "opacity-60",
+									)}
 								>
-									<H2 className="text-sm leading-tight font-semibold">
-										{group.label}
-									</H2>
-									<Members twins={group.twins} max={6} />
+									<Card size="sm">
+										<CardContent className="flex flex-col items-center gap-2 text-center">
+											<H2 className="text-sm leading-tight font-semibold">
+												{group.label}
+											</H2>
+											<Members
+												twins={group.twins}
+												max={6}
+											/>
+										</CardContent>
+									</Card>
 								</section>
 							);
 						})}
@@ -158,14 +176,15 @@ export function AcumenPage() {
 					{/* narrow: the same groups as a list */}
 					<div className="flex flex-col gap-4 md:hidden">
 						{groups.map((group) => (
-							<section
-								key={group.id}
-								className="bg-card flex flex-col gap-2 rounded-xl border p-3"
-							>
-								<H2 className="text-sm font-semibold">
-									{group.label}
-								</H2>
-								<Members twins={group.twins} max={12} />
+							<section key={group.id} aria-label={group.label}>
+								<Card size="sm">
+									<CardContent className="flex flex-col gap-2">
+										<H2 className="text-sm font-semibold">
+											{group.label}
+										</H2>
+										<Members twins={group.twins} max={12} />
+									</CardContent>
+								</Card>
 							</section>
 						))}
 					</div>

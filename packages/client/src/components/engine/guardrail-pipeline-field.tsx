@@ -1,18 +1,12 @@
 import { FoldVertical, Plus, UnfoldVertical } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import {
-	Accordion,
-	Badge,
-	Button,
-	Muted,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	useFieldArray,
-	useFormContext,
-} from "@semoss/ui/next";
+import { Accordion } from "@semoss/ui/accordion";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { useFieldArray, useFormContext } from "@semoss/ui/form";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { Muted } from "@semoss/ui/typography";
 import {
 	createGuardrailReactor,
 	type GuardrailConfigFormValue,
@@ -368,12 +362,12 @@ export const GuardrailPipelineField = ({
 								</div>
 
 								{entries.length === 0 ? (
-									<p className="rounded-md border border-dashed px-3 py-4 text-center text-muted-foreground text-xs">
+									<p className="text-muted-foreground rounded-md border border-dashed px-3 py-4 text-center text-xs">
 										{emptyMessage}
 									</p>
 								) : (
 									<Accordion
-										type="multiple"
+										multiple
 										value={expandedEntries[phase]}
 										onValueChange={(next) =>
 											setExpandedEntries((current) => ({

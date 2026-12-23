@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
-import { Small } from "@semoss/ui/next";
+import { H2, H3, Small } from "@semoss/ui/typography";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
 import {
 	TaskContextView,
@@ -27,16 +27,16 @@ export function WorkItemPage() {
 					<Small className="text-muted-foreground">Loading...</Small>
 				) : context.task ? (
 					<>
-						<h1 className="mb-6 text-2xl font-semibold">
+						<H2 className="mb-6 text-2xl font-semibold">
 							{context.task.title}
-						</h1>
+						</H2>
 						<section
 							aria-label="Where it stands"
 							className="space-y-3"
 						>
-							<h2 className="font-display text-base font-semibold">
+							<H3 className="text-base font-semibold">
 								Where it stands
-							</h2>
+							</H3>
 							<div className="bg-card overflow-hidden rounded-xl border">
 								<TaskContextView
 									task={context.task}

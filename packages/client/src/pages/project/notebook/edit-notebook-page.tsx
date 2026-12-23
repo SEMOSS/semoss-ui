@@ -8,11 +8,9 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-	Button,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/breadcrumb";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { ProjectShareButton } from "@/components/project";
 import { NavbarHeader, NavbarLeft, NavbarRight } from "@/components/shared";
 import {
@@ -48,10 +46,10 @@ export const EditNotebookPage = () => {
 					<Breadcrumb>
 						<BreadcrumbList>
 							<BreadcrumbItem>
-								<BreadcrumbLink asChild>
-									<Link to={catalog.path}>
-										{catalog.name} Catalog
-									</Link>
+								<BreadcrumbLink
+									render={<Link to={catalog.path} />}
+								>
+									{catalog.name} Catalog
 								</BreadcrumbLink>
 							</BreadcrumbItem>
 							<BreadcrumbSeparator>
@@ -73,19 +71,20 @@ export const EditNotebookPage = () => {
 				</NavbarLeft>
 				<NavbarRight>
 					<ProjectShareButton />
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								aria-label={"View"}
-								variant="ghost"
-								size="icon"
-								data-testid="editNotebookPage-view-btn"
-								asChild
-							>
-								<Link to="../view">
-									<EyeIcon className="size-4" />
-								</Link>
-							</Button>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									aria-label={"View"}
+									variant="ghost"
+									size="icon"
+									data-testid="editNotebookPage-view-btn"
+									render={<Link to="../view" />}
+									nativeButton={false}
+								/>
+							}
+						>
+							<EyeIcon className="size-4" />
 						</TooltipTrigger>
 						<TooltipContent>View</TooltipContent>
 					</Tooltip>

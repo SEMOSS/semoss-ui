@@ -11,7 +11,9 @@ import {
 	type Paths,
 	type PathValue,
 } from "@semoss/renderer";
-import { Button, Input, Muted } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { Muted } from "@semoss/ui/typography";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 interface ColorPalatteSettingProps<D extends BlockDef = BlockDef> {
@@ -40,7 +42,7 @@ const ColorPalette = ({
 		// biome-ignore lint/a11y/noStaticElementInteractions: visual item
 		// biome-ignore lint/a11y/useKeyWithClickEvents: visual item
 		<div
-			className="m-[5px] inline-block h-[60px] w-[120px] cursor-pointer rounded-[10px] border border-border bg-background text-center shadow"
+			className="border-border bg-background m-[5px] inline-block h-[60px] w-[120px] cursor-pointer rounded-[10px] border text-center shadow"
 			onClick={() => onClick(label, colors)}
 		>
 			{/* Color palette row */}
@@ -55,7 +57,7 @@ const ColorPalette = ({
 				))}
 			</div>
 			{/* Label below the palette */}
-			<div className="font-normal text-sm">
+			<div className="text-sm font-normal">
 				{label}{" "}
 				{isCustom && (
 					<button
@@ -557,7 +559,7 @@ export const ColorPalatteSettings = observer(
 						<div className="mb-2 flex items-center justify-between">
 							<button
 								type="button"
-								className="rounded p-1 font-bold text-muted-foreground text-xs hover:bg-accent"
+								className="text-muted-foreground hover:bg-accent rounded p-1 text-xs font-medium"
 								onClick={() => {
 									setToggleAddEdit("");
 									setShowCustomPopover(null);
@@ -600,7 +602,7 @@ export const ColorPalatteSettings = observer(
 							type="button"
 							aria-label="select colour"
 							onClick={handleColorPicker}
-							className="rounded p-1 hover:bg-accent"
+							className="hover:bg-accent rounded p-1"
 						>
 							<PaintBucket className="block h-[33px] w-[33px] rounded-[20%]" />
 						</button>
@@ -608,7 +610,7 @@ export const ColorPalatteSettings = observer(
 				</div>
 				{/* show color palette when color palate button is pressed */}
 				{colorPalatteFlag && (
-					<div className="mx-5 inline-block rounded-[10px] border border-border pr-[10px] shadow">
+					<div className="border-border mx-5 inline-block rounded-[10px] border pr-[10px] shadow">
 						<Input
 							className="h-8 w-full p-0.5"
 							type="color"
@@ -622,7 +624,7 @@ export const ColorPalatteSettings = observer(
 						<div className="flex justify-end px-4 py-2">
 							<button
 								type="button"
-								className="mr-[5px] cursor-pointer border-none bg-transparent text-muted-foreground text-sm"
+								className="text-muted-foreground mr-[5px] cursor-pointer border-none bg-transparent text-sm"
 								onClick={() => {
 									setColorPalatteFlag(false);
 								}}
@@ -659,7 +661,7 @@ export const ColorPalatteSettings = observer(
 								<button
 									type="button"
 									aria-label="select colour"
-									className="mr-0 ml-auto rounded p-1 hover:bg-accent"
+									className="hover:bg-accent mr-0 ml-auto rounded p-1"
 									onClick={() => {
 										handleEdit(index);
 										setEditColor(color);
@@ -670,7 +672,7 @@ export const ColorPalatteSettings = observer(
 								<button
 									type="button"
 									aria-label="select colour"
-									className="rounded p-1 hover:bg-accent"
+									className="hover:bg-accent rounded p-1"
 									onClick={() => {
 										setColors(
 											colors.filter(
@@ -683,7 +685,7 @@ export const ColorPalatteSettings = observer(
 								</button>
 							</div>
 							{index === editIndex && (
-								<div className="mx-5 inline-block rounded-[10px] border border-border pr-[10px] shadow">
+								<div className="border-border mx-5 inline-block rounded-[10px] border pr-[10px] shadow">
 									<Input
 										className="h-8 w-full p-0.5"
 										type="color"
@@ -702,7 +704,7 @@ export const ColorPalatteSettings = observer(
 									>
 										<button
 											type="button"
-											className="mr-[5px] cursor-pointer border-none bg-transparent text-muted-foreground text-sm"
+											className="text-muted-foreground mr-[5px] cursor-pointer border-none bg-transparent text-sm"
 											onClick={() => {
 												setColorPalatteFlag(false);
 												setEditIndex(-1);
@@ -731,7 +733,7 @@ export const ColorPalatteSettings = observer(
 						<>
 							<button
 								type="button"
-								className="mr-[5px] cursor-pointer border-none bg-transparent text-muted-foreground text-sm"
+								className="text-muted-foreground mr-[5px] cursor-pointer border-none bg-transparent text-sm"
 								onClick={handleDelete}
 							>
 								Delete
@@ -745,7 +747,7 @@ export const ColorPalatteSettings = observer(
 						<>
 							<button
 								type="button"
-								className="mr-[5px] cursor-pointer border-none bg-transparent text-muted-foreground text-sm"
+								className="text-muted-foreground mr-[5px] cursor-pointer border-none bg-transparent text-sm"
 								onClick={handleClose}
 							>
 								Close

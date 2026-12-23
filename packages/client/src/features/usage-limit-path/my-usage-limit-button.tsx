@@ -1,6 +1,6 @@
 import { Gauge } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import { UsageLimitPathSheet } from "./usage-limit-path-sheet";
 
 interface MyUsageLimitButtonProps {

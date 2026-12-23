@@ -1,4 +1,6 @@
 import { ChevronRight } from "lucide-react";
+import { Badge } from "@semoss/ui/badge";
+import { H4 } from "@semoss/ui/typography";
 import { dateLabel } from "@/features/collaboration/date-label";
 import type { WorkspaceMessage } from "@/features/collaboration/state/collaboration.types";
 import { hasDisplayContent } from "@/features/email/email-html";
@@ -39,13 +41,13 @@ export function ReplyThread({
 			aria-label={isForward ? "Forwarded email" : "Email thread"}
 			className="border-border mx-4 mt-3 mb-2 shrink-0 border-t pt-2"
 		>
-			<h4 className="text-muted-foreground pb-1 text-sm font-medium">
+			<H4 className="pb-1">
 				{isForward
 					? "Forwarded email"
 					: shown.length > 1
 						? `Thread: ${shown.length} emails`
 						: "Email you are replying to"}
-			</h4>
+			</H4>
 			<ul className="divide-border/60 divide-y">
 				{shown.map((item) => (
 					<li key={item.id}>
@@ -56,7 +58,7 @@ export function ReplyThread({
 							<summary className="flex min-h-8 cursor-pointer list-none items-baseline gap-2 text-sm [&::-webkit-details-marker]:hidden">
 								<ChevronRight
 									aria-hidden="true"
-									className="text-muted-foreground size-3.5 shrink-0 translate-y-0.5 transition-transform group-open:rotate-90"
+									className="text-muted-foreground size-4 shrink-0 translate-y-0.5 transition-transform group-open:rotate-90"
 								/>
 								<span className="shrink-0 font-medium">
 									{item.fromName ||
@@ -69,9 +71,9 @@ export function ReplyThread({
 									</span>
 								)}
 								{item.id === answeredId && !isForward && (
-									<span className="bg-muted text-muted-foreground shrink-0 rounded px-1.5 text-xs">
+									<Badge variant="secondary">
 										Replying to this
-									</span>
+									</Badge>
 								)}
 								<span className="text-muted-foreground min-w-0 truncate group-open:hidden">
 									{snippet(item.text)}

@@ -49,7 +49,7 @@ export function EmailEditor({
 	contentStyle,
 }: EmailEditorProps) {
 	return (
-		<div className="flex min-h-48 min-w-0 flex-1 flex-col bg-background">
+		<div className="bg-background flex min-h-48 min-w-0 flex-1 flex-col">
 			<LexicalComposer
 				initialConfig={{
 					namespace: "EmailDraft",
@@ -74,7 +74,7 @@ export function EmailEditor({
 							onBlur={onBlur}
 							aria-multiline="true"
 							style={contentStyle}
-							className="min-h-48 min-w-0 flex-1 break-words px-4 py-3 text-base leading-relaxed outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
+							className="focus-visible:ring-ring min-h-48 min-w-0 flex-1 px-4 py-3 text-base leading-relaxed break-words outline-none focus-visible:ring-2 focus-visible:ring-inset"
 						/>
 					}
 					ErrorBoundary={LexicalErrorBoundary}

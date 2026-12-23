@@ -1,13 +1,13 @@
 import { RefreshCw } from "lucide-react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Card,
 	CardAction,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/card";
+import { Spinner } from "@semoss/ui/spinner";
 import { useAppPythonReload } from "./use-app-python-reload";
 
 interface AppPythonReloadCardProps {

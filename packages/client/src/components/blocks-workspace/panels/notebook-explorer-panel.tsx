@@ -3,15 +3,10 @@ import { observer } from "mobx-react-lite";
 import type React from "react";
 import { useMemo, useState } from "react";
 import { ActionMessages, useBlocks } from "@semoss/renderer";
-import {
-	Button,
-	Dialog,
-	DialogContent,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Dialog, DialogContent } from "@semoss/ui/dialog";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { useWorkbench, writeSpawnDragSpec } from "@semoss/workbench";
 import { NewNotebookDialog } from "@/components/notebook";
 import { Panel } from "@/components/workspace";
@@ -94,7 +89,10 @@ export const NotebookExplorerPanel: React.FC = observer(() => {
 		try {
 			const nb = state.getNotebook(id);
 			if (!nb) {
-				toast.error(`Cannot find notebook ${id}`);
+				toast.add({
+					title: `Cannot find notebook ${id}`,
+					type: "error",
+				});
 				return;
 			}
 
@@ -120,7 +118,7 @@ export const NotebookExplorerPanel: React.FC = observer(() => {
 			selectPanel(finalId);
 		} catch (e) {
 			console.error(e);
-			toast.error(e.message);
+			toast.add({ title: e.message, type: "error" });
 		}
 	};
 
@@ -142,7 +140,7 @@ export const NotebookExplorerPanel: React.FC = observer(() => {
 				name: id.split("/").pop() ?? id,
 			});
 		} catch (e) {
-			toast.error(e.message ?? e);
+			toast.add({ title: e.message ?? e, type: "error" });
 		}
 	};
 
@@ -161,7 +159,7 @@ export const NotebookExplorerPanel: React.FC = observer(() => {
 				{ name: id },
 			);
 		} catch (e) {
-			toast.error(e.message ?? e);
+			toast.add({ title: e.message ?? e, type: "error" });
 			return false;
 		}
 
@@ -194,7 +192,7 @@ export const NotebookExplorerPanel: React.FC = observer(() => {
 				{ name: id },
 			);
 		} catch (e) {
-			toast.error(e.message ?? e);
+			toast.add({ title: e.message ?? e, type: "error" });
 			return false;
 		}
 
@@ -217,7 +215,7 @@ export const NotebookExplorerPanel: React.FC = observer(() => {
 				layoutActions.closePanel(record.id);
 			}
 		} catch (e) {
-			toast.error(e.message ?? e);
+			toast.add({ title: e.message ?? e, type: "error" });
 			return false;
 		}
 
@@ -229,19 +227,21 @@ export const NotebookExplorerPanel: React.FC = observer(() => {
 			actions={
 				<div className="flex w-full items-center gap-1 px-2 py-2">
 					<PanelSearch value={filterWord} onChange={setFilterWord} />
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								variant="ghost"
-								size="icon-sm"
-								aria-label="Create new notebook"
-								onClick={(e) => {
-									e.stopPropagation();
-									handleOpenCreateNotebook();
-								}}
-							>
-								<Plus className="size-4" />
-							</Button>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									aria-label="Create new notebook"
+									onClick={(e) => {
+										e.stopPropagation();
+										handleOpenCreateNotebook();
+									}}
+								/>
+							}
+						>
+							<Plus className="size-4" />
 						</TooltipTrigger>
 						<TooltipContent>Create new notebook</TooltipContent>
 					</Tooltip>
@@ -250,7 +250,7 @@ export const NotebookExplorerPanel: React.FC = observer(() => {
 		>
 			<div
 				key={counter}
-				className="flex h-full flex-col overflow-auto bg-background"
+				className="bg-background flex h-full flex-col overflow-auto"
 			>
 				{filteredNotebooks.length === 0 ? (
 					<PanelEmptyState

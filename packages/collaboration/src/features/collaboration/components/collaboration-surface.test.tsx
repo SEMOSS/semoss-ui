@@ -81,7 +81,12 @@ it.each(["Brain overview", "Person context", "Topic context"])(
 		const trigger = screen.getByRole("button", { name: `Open ${title}` });
 		await user.click(trigger);
 		const dialog = await screen.findByRole("dialog", { name: title });
-		expect(dialog).toContainElement(document.activeElement as HTMLElement);
+		// Base UI moves focus into the popup after it mounts
+		await waitFor(() =>
+			expect(dialog).toContainElement(
+				document.activeElement as HTMLElement,
+			),
+		);
 		expect(router.state.location.pathname).toBe("/brain");
 		await user.keyboard("{Escape}");
 		await waitFor(() => expect(trigger).toHaveFocus());
@@ -99,7 +104,9 @@ it("focuses the visible desktop sidebar without opening a sheet", async () => {
 			screen.getByRole("complementary", { name: "Brain overview" }),
 		).toHaveFocus(),
 	);
-	expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+	await waitFor(() =>
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+	);
 });
 
 it("closes the sheet when switching to desktop and does not reopen on shrinking", async () => {
@@ -122,7 +129,9 @@ it("closes the sheet when switching to desktop and does not reopen on shrinking"
 		isWide = false;
 		for (const listener of listeners) listener();
 	});
-	expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+	await waitFor(() =>
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+	);
 });
 
 it("clears registration and pending sheet state across navigation and Back", async () => {
@@ -132,7 +141,9 @@ it("clears registration and pending sheet state across navigation and Back", asy
 	);
 	await screen.findByRole("dialog");
 	await act(() => router.navigate("/brain/people"));
-	expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+	await waitFor(() =>
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+	);
 	expect(
 		screen.getByRole("button", { name: "Open Person context" }),
 	).toBeVisible();
@@ -141,5 +152,7 @@ it("clears registration and pending sheet state across navigation and Back", asy
 		screen.queryByRole("button", { name: /^Open / }),
 	).not.toBeInTheDocument();
 	await act(() => router.navigate(-2));
-	expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+	await waitFor(() =>
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+	);
 });

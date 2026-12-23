@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Link, matchPath, Navigate, Outlet, useLocation } from "react-router";
 import type { Role } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { EngineSubtypeIcon, EntityHeader } from "@semoss/shared";
+import { EngineSubtypeIcon, LayoutEntityHeader } from "@semoss/shared";
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -11,11 +11,9 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-	Button,
-	Tabs,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/breadcrumb";
+import { Button } from "@semoss/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { setEngineDisplayName } from "@/api/engines";
 import { EngineAccessButton } from "@/components/engine/engine-access-button";
 import { NavbarHeader } from "@/components/shared/navbar-header";
@@ -124,10 +122,8 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 				<Breadcrumb>
 					<BreadcrumbList>
 						<BreadcrumbItem>
-							<BreadcrumbLink asChild>
-								<Link to={catalog.path}>
-									{catalog.name} Catalog
-								</Link>
+							<BreadcrumbLink render={<Link to={catalog.path} />}>
+								{catalog.name} Catalog
 							</BreadcrumbLink>
 						</BreadcrumbItem>
 						<BreadcrumbSeparator>
@@ -147,9 +143,9 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 					</BreadcrumbList>
 				</Breadcrumb>
 			</NavbarLeft>
-			<div className="flex flex-col gap-4">
-				<div className="flex w-full flex-col items-start gap-4 p-0">
-					<EntityHeader
+			<div className="flex flex-col gap-5">
+				<div className="flex w-full flex-col items-start gap-4">
+					<LayoutEntityHeader
 						icon={
 							<EngineSubtypeIcon
 								engineType={type}
@@ -196,12 +192,15 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 									<Button
 										variant="default"
 										data-testid="engine-tabs-layout--open-btn"
-										asChild
+										render={
+											<Link
+												to={`${enginePath}/workbench`}
+											/>
+										}
+										nativeButton={false}
 									>
-										<Link to={`${enginePath}/workbench`}>
-											<SquareArrowOutUpRightIcon className="size-4" />
-											Workbench
-										</Link>
+										<SquareArrowOutUpRightIcon className="size-4" />
+										Workbench
 									</Button>
 								)}
 							</>
@@ -216,44 +215,37 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 						onWithdraw={accessRequest.withdraw}
 					/>
 				) : null}
-				<div className="bg-muted flex flex-col rounded-lg">
-					{visibleTabs.length > 0 && (
-						<div>
-							<Tabs
-								value={
-									activeTabIdx !== -1
-										? visibleTabs[activeTabIdx].path
-										: undefined
-								}
-								className="gap-0 bg-transparent"
-							>
-								<div className="w-full overflow-x-auto">
-									<TabsList className="w-max flex-nowrap gap-2">
-										{visibleTabs.map((t) => (
-											<TabsTrigger
-												key={t.path}
-												value={t.path}
-												onClick={() =>
-													navigate(
-														t.path
-															? `${enginePath}/${t.path}`
-															: enginePath,
-													)
-												}
-												data-testid={`engineLayout-${t.name}-tab`}
-											>
-												{t.name}
-											</TabsTrigger>
-										))}
-									</TabsList>
-								</div>
-							</Tabs>
+				{visibleTabs.length > 0 && (
+					<Tabs
+						value={
+							activeTabIdx !== -1
+								? visibleTabs[activeTabIdx].path
+								: undefined
+						}
+					>
+						<div className="w-full overflow-x-auto">
+							<TabsList>
+								{visibleTabs.map((t) => (
+									<TabsTrigger
+										key={t.path}
+										value={t.path}
+										onClick={() =>
+											navigate(
+												t.path
+													? `${enginePath}/${t.path}`
+													: enginePath,
+											)
+										}
+										data-testid={`engineLayout-${t.name}-tab`}
+									>
+										{t.name}
+									</TabsTrigger>
+								))}
+							</TabsList>
 						</div>
-					)}
-					<div className="bg-card w-full p-4">
-						<Outlet />
-					</div>
-				</div>
+					</Tabs>
+				)}
+				<Outlet />
 			</div>
 		</>
 	);

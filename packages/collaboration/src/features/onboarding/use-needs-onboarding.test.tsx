@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import type { InsightActions } from "@/lib/pixel";
 import { WorkStep } from "./onboarding-steps";
 import { useNeedsOnboarding } from "./use-needs-onboarding";
@@ -108,7 +108,7 @@ describe("sending the owner back to setup", () => {
 	});
 
 	it("leaves setup on Skip when the server cannot save it, and does not ask again this session", async () => {
-		const failed = vi.spyOn(toast, "error").mockReturnValue("failed");
+		const failed = vi.spyOn(toast, "add").mockReturnValue("failed");
 		insight.finishError = "Server unavailable";
 		const user = userEvent.setup();
 		render(
@@ -124,7 +124,10 @@ describe("sending the owner back to setup", () => {
 		await waitFor(() => expect(window.location.hash).toBe("#/work"));
 		expect(insight.actions.run).toHaveBeenCalledWith("BrainFinishSetup();");
 		expect(failed).toHaveBeenCalledWith(
-			expect.stringContaining("Server unavailable"),
+			expect.objectContaining({
+				type: "error",
+				title: expect.stringContaining("Server unavailable"),
+			}),
 		);
 		cleanup();
 		insight.actions.run.mockClear();

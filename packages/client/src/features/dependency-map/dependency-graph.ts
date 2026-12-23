@@ -1,3 +1,4 @@
+import type { FlowTone } from "@semoss/ui/flow";
 import type {
 	DependencyDirection,
 	DependencyGraph,
@@ -38,8 +39,8 @@ interface FamilyConfig {
 	readonly label: string;
 	/** Background class for the legend and filter swatches */
 	readonly swatchClass: string;
-	/** A light wash of the colour, for a node's icon tile */
-	readonly tintClass: string;
+	/** The chart slot a node's icon tile takes its colour from */
+	readonly tone: FlowTone;
 	/** Text class for the type's icon */
 	readonly textClass: string;
 }
@@ -57,79 +58,79 @@ export const DEPENDENCY_FAMILIES = {
 	CODE: {
 		label: "Code Apps",
 		swatchClass: "bg-chart-6",
-		tintClass: "bg-chart-6/10",
+		tone: "chart-6",
 		textClass: "text-chart-6",
 	},
 	WORKSPACE: {
 		label: "Agents",
 		swatchClass: "bg-chart-7",
-		tintClass: "bg-chart-7/10",
+		tone: "chart-7",
 		textClass: "text-chart-7",
 	},
 	SKILL: {
 		label: "Skills",
 		swatchClass: "bg-chart-8",
-		tintClass: "bg-chart-8/10",
+		tone: "chart-8",
 		textClass: "text-chart-8",
 	},
 	DATABASE: {
 		label: "Databases",
 		swatchClass: "bg-chart-2",
-		tintClass: "bg-chart-2/10",
+		tone: "chart-2",
 		textClass: "text-chart-2",
 	},
 	MODEL: {
 		label: "Models",
 		swatchClass: "bg-chart-10",
-		tintClass: "bg-chart-10/10",
+		tone: "chart-10",
 		textClass: "text-chart-10",
 	},
 	VECTOR: {
 		label: "Vector Databases",
 		swatchClass: "bg-chart-3",
-		tintClass: "bg-chart-3/10",
+		tone: "chart-3",
 		textClass: "text-chart-3",
 	},
 	STORAGE: {
 		label: "Storage",
 		swatchClass: "bg-chart-9",
-		tintClass: "bg-chart-9/10",
+		tone: "chart-9",
 		textClass: "text-chart-9",
 	},
 	FUNCTION: {
 		label: "Functions",
 		swatchClass: "bg-chart-4",
-		tintClass: "bg-chart-4/10",
+		tone: "chart-4",
 		textClass: "text-chart-4",
 	},
 	GUARDRAIL: {
 		label: "Guardrails",
 		swatchClass: "bg-chart-5",
-		tintClass: "bg-chart-5/10",
+		tone: "chart-5",
 		textClass: "text-chart-5",
 	},
 	BLOCKS: {
 		label: "Blocks Apps",
 		swatchClass: "bg-chart-11",
-		tintClass: "bg-chart-11/10",
+		tone: "chart-11",
 		textClass: "text-chart-11",
 	},
 	NOTEBOOK: {
 		label: "Notebooks",
 		swatchClass: "bg-chart-12",
-		tintClass: "bg-chart-12/10",
+		tone: "chart-12",
 		textClass: "text-chart-12",
 	},
 	AUTOMATION: {
 		label: "Automations",
 		swatchClass: "bg-chart-13",
-		tintClass: "bg-chart-13/10",
+		tone: "chart-13",
 		textClass: "text-chart-13",
 	},
 	INSIGHTS: {
 		label: "Insights",
 		swatchClass: "bg-chart-1",
-		tintClass: "bg-chart-1/10",
+		tone: "chart-1",
 		textClass: "text-chart-1",
 	},
 } as const satisfies Record<DependencyFamily, FamilyConfig>;

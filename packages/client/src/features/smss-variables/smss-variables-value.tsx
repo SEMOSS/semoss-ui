@@ -1,8 +1,10 @@
-import { cn, Muted } from "@semoss/ui/next";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 
 /** Stands in for a secret's value, which the server never sends */
 const HIDDEN_VALUE = "********";
 
+/** Props for {@link SmssVariablesValue}. */
 export interface SmssVariablesValueProps {
 	/** Whether the value is a secret, which is never shown */
 	isSecret: boolean;

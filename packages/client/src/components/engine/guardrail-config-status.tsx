@@ -1,12 +1,12 @@
 import { AlertTriangle, ChevronsUpDown, Copy, ShieldOff } from "lucide-react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/collapsible";
+import { toast } from "@semoss/ui/toast";
+import { cn } from "@semoss/ui/utils";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import type { GuardrailFileStatus } from "./engine-guardrail-settings.constants";
 
@@ -128,19 +128,21 @@ export const GuardrailConfigStatus = ({
 					{status.rawContent !== null && (
 						<Collapsible className="mt-2">
 							<div className="flex flex-wrap items-center gap-2">
-								<CollapsibleTrigger asChild>
-									<Button
-										type="button"
-										variant="outline"
-										size="sm"
-										data-testid="engine-guardrail-settings--raw-content-toggle"
-									>
-										<ChevronsUpDown
-											className="size-4"
-											aria-hidden
+								<CollapsibleTrigger
+									render={
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											data-testid="engine-guardrail-settings--raw-content-toggle"
 										/>
-										View the stored file
-									</Button>
+									}
+								>
+									<ChevronsUpDown
+										className="size-4"
+										aria-hidden
+									/>
+									View the stored file
 								</CollapsibleTrigger>
 								<Button
 									type="button"
@@ -151,13 +153,15 @@ export const GuardrailConfigStatus = ({
 											status.rawContent ?? "",
 											{
 												onSuccess: () =>
-													toast.success(
-														"Copied the stored configuration",
-													),
+													toast.add({
+														type: "success",
+														title: "Copied the stored configuration",
+													}),
 												onError: () =>
-													toast.error(
-														"Unable to copy the stored configuration",
-													),
+													toast.add({
+														type: "error",
+														title: "Unable to copy the stored configuration",
+													}),
 											},
 										)
 									}
@@ -168,7 +172,7 @@ export const GuardrailConfigStatus = ({
 							</div>
 							<CollapsibleContent>
 								<pre
-									className="mt-2 max-h-64 select-text overflow-auto rounded-md bg-muted p-3 font-mono text-foreground text-xs"
+									className="bg-muted text-foreground mt-2 max-h-64 overflow-auto rounded-md p-3 font-mono text-xs select-text"
 									data-testid="engine-guardrail-settings--raw-content"
 								>
 									{status.rawContent}

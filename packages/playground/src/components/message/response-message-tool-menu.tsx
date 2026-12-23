@@ -1,14 +1,14 @@
 import { MoreHorizontalIcon, XCircleIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { toast } from "@semoss/ui/toast";
 import { decideAgentToolAction } from "@/stores/message/agent-harness";
 import type { ResponseMessageStore } from "@/stores/message/response-message.store";
 import type { ToolStore } from "@/stores/tool/tool.store";
@@ -34,47 +34,50 @@ export const ResponseMessageToolMenu = ({
 
 	return (
 		<DropdownMenu>
-			<DropdownMenuTrigger asChild>
-				{!isFullButton ? (
-					<Button
-						type="button"
-						aria-label={t("activity.actions")}
-						size={label ? "sm" : "icon-sm"}
-						variant="ghost"
-						className="shrink-0 gap-1.5"
-						onClick={(e) => e.stopPropagation()}
-					>
-						{label && (
-							<span className="pe-1 font-normal text-muted-foreground text-sm">
-								{label}
-							</span>
-						)}
-						<MoreHorizontalIcon
-							aria-hidden="true"
-							className="size-4"
+			{!isFullButton ? (
+				<DropdownMenuTrigger
+					render={
+						<Button
+							type="button"
+							aria-label={t("activity.actions")}
+							size={label ? "sm" : "icon-sm"}
+							variant="ghost"
+							className="shrink-0 gap-1.5"
+							onClick={(e) => e.stopPropagation()}
 						/>
-					</Button>
-				) : (
-					<Button
-						type="button"
-						variant="ghost"
-						size="sm"
-						aria-label={t("activity.actions")}
-						className="h-auto min-h-8 shrink-0 gap-2 self-stretch rounded-s-none rounded-e-lg px-2"
-						onClick={(e) => e.stopPropagation()}
-					>
-						{label && (
-							<span className="text-muted-foreground text-sm">
-								{label}
-							</span>
-						)}
-						<MoreHorizontalIcon
-							aria-hidden="true"
-							className="size-4 text-muted-foreground"
+					}
+				>
+					{label && (
+						<span className="text-muted-foreground pe-1 text-sm font-normal">
+							{label}
+						</span>
+					)}
+					<MoreHorizontalIcon aria-hidden="true" className="size-4" />
+				</DropdownMenuTrigger>
+			) : (
+				<DropdownMenuTrigger
+					render={
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							aria-label={t("activity.actions")}
+							className="h-auto min-h-8 shrink-0 gap-2 self-stretch rounded-s-none rounded-e-lg px-2"
+							onClick={(e) => e.stopPropagation()}
 						/>
-					</Button>
-				)}
-			</DropdownMenuTrigger>
+					}
+				>
+					{label && (
+						<span className="text-muted-foreground text-sm">
+							{label}
+						</span>
+					)}
+					<MoreHorizontalIcon
+						aria-hidden="true"
+						className="text-muted-foreground size-4"
+					/>
+				</DropdownMenuTrigger>
+			)}
 			<DropdownMenuContent align="end">
 				{showCancelInMenu && (
 					<DropdownMenuItem
@@ -96,11 +99,13 @@ export const ResponseMessageToolMenu = ({
 									);
 								tool.closeTool();
 							} catch (error) {
-								toast.error(
-									error instanceof Error
-										? error.message
-										: t("activity.cancelError"),
-								);
+								toast.add({
+									type: "error",
+									title:
+										error instanceof Error
+											? error.message
+											: t("activity.cancelError"),
+								});
 							} finally {
 								cancellingRef.current = false;
 								setIsCancelling(false);

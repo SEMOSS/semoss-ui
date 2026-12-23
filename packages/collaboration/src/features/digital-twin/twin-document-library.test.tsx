@@ -72,7 +72,7 @@ it("keeps deletion separate from preview and prevents resubmitting or dismissing
 	await user.click(
 		screen.getByRole("button", { name: "More Actions for Notes.md" }),
 	);
-	await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+	await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
 	expect(onOpen).not.toHaveBeenCalled();
 	const dialog = screen.getByRole("dialog");
 	const cancel = within(dialog).getByRole("button", { name: "Cancel" });

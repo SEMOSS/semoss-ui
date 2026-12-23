@@ -1,20 +1,22 @@
 import { useCallback, useId, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
 import { MembersTable } from "@semoss/shared";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Checkbox,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	Field,
 	FieldContent,
 	FieldDescription,
 	FieldLabel,
-	P,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/field";
+import { toast } from "@semoss/ui/toast";
+import { P } from "@semoss/ui/typography";
 import { type RoutineShares, shareRoutine } from "./api/routine-shares";
 import { useRoutineShareSource } from "./use-routine-share-source";
 
@@ -66,11 +68,13 @@ export function RoutineShareDialog({
 			);
 		} catch (cause) {
 			setIsIncluded(!checked);
-			toast.error(
-				cause instanceof Error
-					? cause.message
-					: "Could not change this. Try again.",
-			);
+			toast.add({
+				type: "error",
+				title:
+					cause instanceof Error
+						? cause.message
+						: "Could not change this. Try again.",
+			});
 		} finally {
 			setIsSaving(false);
 		}

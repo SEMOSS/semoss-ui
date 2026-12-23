@@ -21,7 +21,7 @@ vi.mock("@semoss/shared", () => ({
 	EngineSubtypeIcon: ({ alt }: { alt?: string }) => (
 		<span data-testid="engine-icon">{alt ?? ""}</span>
 	),
-	EntityHeader: ({
+	LayoutEntityHeader: ({
 		name,
 		id,
 		actions,

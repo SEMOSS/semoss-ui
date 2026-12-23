@@ -11,27 +11,25 @@ import {
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
 import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
-	Card,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	H2,
-	H3,
-	Input,
-	P,
-	Skeleton,
-	Spinner,
-	Textarea,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Spinner } from "@semoss/ui/spinner";
+import { Textarea } from "@semoss/ui/textarea";
+import { toast } from "@semoss/ui/toast";
+import { H2, H3, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { AppName } from "@/components/common/brand";
 import { NotePageView } from "@/features/notes/note-page-view";
 import { NotesSetup } from "@/features/notes/notes-setup";
@@ -193,12 +191,14 @@ export function WikiSettings() {
 		setIsSaving(true);
 		try {
 			await saveWikiPage(actions, pageDetail.path, draftContent);
-			toast.success(`Saved ${pageDetail.path}`);
+			toast.add({ type: "success", title: `Saved ${pageDetail.path}` });
 			setIsEditing(false);
 			await loadBundle(pageDetail.path);
 			await loadDetail(pageDetail.path);
 		} catch (cause) {
-			toast.error("Could not save the note.", {
+			toast.add({
+				type: "error",
+				title: "Could not save the note.",
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 		} finally {
@@ -211,12 +211,14 @@ export function WikiSettings() {
 		setIsDeleting(true);
 		try {
 			await deleteWikiPage(actions, pageDetail.path);
-			toast.success(`Deleted ${pageDetail.path}`);
+			toast.add({ type: "success", title: `Deleted ${pageDetail.path}` });
 			setConfirmDelete(false);
 			setPageDetail(null);
 			await loadBundle();
 		} catch (cause) {
-			toast.error("Could not delete the note.", {
+			toast.add({
+				type: "error",
+				title: "Could not delete the note.",
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 		} finally {
@@ -232,8 +234,8 @@ export function WikiSettings() {
 	const isReadOnly = Boolean(pageDetail?.readonly);
 
 	return (
-		<section className="min-w-0" aria-labelledby={titleId}>
-			<Card className="gap-5 p-5 shadow-none">
+		<section className="@container/notes min-w-0" aria-labelledby={titleId}>
+			<Card className="px-(--card-spacing)">
 				<header className="flex flex-wrap items-start justify-between gap-3 border-b pb-4">
 					<div className="min-w-0 space-y-1">
 						<H2 id={titleId} className="text-xl font-medium">
@@ -292,7 +294,7 @@ export function WikiSettings() {
 					<div className="bg-muted/30 flex flex-col items-start gap-3 rounded-lg border p-5">
 						<BookOpen
 							aria-hidden="true"
-							className="text-primary size-6"
+							className="text-muted-foreground size-6"
 						/>
 						<div className="space-y-1">
 							<H3 className="text-base font-medium">
@@ -305,12 +307,15 @@ export function WikiSettings() {
 								may offer when a result looks worth keeping.
 							</P>
 						</div>
-						<Button asChild size="sm">
-							<Link to="/">Start a chat</Link>
-						</Button>
+						<Link
+							to="/"
+							className={cn(buttonVariants({ size: "sm" }))}
+						>
+							Start a chat
+						</Link>
 					</div>
 				) : (
-					<div className="grid min-w-0 gap-5 md:grid-cols-[260px_minmax(0,1fr)]">
+					<div className="grid min-w-0 gap-5 @3xl/notes:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
 						<div className="min-w-0 space-y-4">
 							<div className="relative">
 								<Search
@@ -328,7 +333,7 @@ export function WikiSettings() {
 								/>
 							</div>
 
-							<div className="max-h-[calc(100vh-22rem)] min-h-96 space-y-3 overflow-y-auto pr-1">
+							<div className="max-h-56 space-y-3 overflow-y-auto pr-1 @3xl/notes:max-h-128">
 								{groupedPages.length === 0 ? (
 									<P className="text-muted-foreground text-sm">
 										No matching wiki pages.
@@ -455,7 +460,9 @@ export function WikiSettings() {
 													pageDetail.path}
 											</H3>
 											<div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
-												<span>{pageDetail.path}</span>
+												<span className="wrap-anywhere">
+													{pageDetail.path}
+												</span>
 												{pageDetail.updated && (
 													<span>
 														Updated{" "}

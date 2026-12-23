@@ -1,14 +1,11 @@
 import { ArrowDown, ShieldCheck } from "lucide-react";
 import { Fragment, type ReactNode, useContext } from "react";
-import {
-	Button,
-	cn,
-	Markdown,
-	Muted,
-	P,
-	Separator,
-	Spinner,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Markdown } from "@semoss/ui/markdown";
+import { Separator } from "@semoss/ui/separator";
+import { Spinner } from "@semoss/ui/spinner";
+import { Muted, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { EmptyView } from "@/components/common/empty-view";
 import type { AgentConfiguration } from "@/features/agents/types/agent";
 import { MessageActivityPart } from "@/features/messages/components/message-activity-part";
@@ -104,10 +101,6 @@ export function RoomThread({
 
 	return (
 		<div className="relative min-h-0 flex-1 overflow-hidden">
-			<div
-				aria-hidden="true"
-				className="from-background pointer-events-none absolute inset-x-0 top-0 z-10 h-5 bg-gradient-to-b to-transparent"
-			/>
 			<section
 				className="focus-visible:outline-ring size-full overflow-y-auto px-4 pt-5 pb-4 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:px-5 lg:px-7"
 				ref={scroll.viewportRef}

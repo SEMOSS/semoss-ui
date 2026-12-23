@@ -1,6 +1,6 @@
 import { observer } from "mobx-react-lite";
 import { type CSSProperties, useEffect } from "react";
-import { Spinner } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
 import { Slot } from "../../../components/blocks";
 import { useBlock } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
@@ -42,11 +42,11 @@ export const PageBlock: BlockComponent = observer(({ id }) => {
 			id={id}
 			{...attrs}
 			style={data.style}
-			className="relative w-full overflow-auto bg-background"
+			className="bg-background relative w-full overflow-auto"
 			data-page
 		>
 			{isLoading && (
-				<div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80">
+				<div className="bg-background/80 absolute inset-0 z-50 flex items-center justify-center">
 					<Spinner className="size-8" />
 				</div>
 			)}

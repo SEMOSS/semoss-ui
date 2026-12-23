@@ -1,24 +1,22 @@
-import { Info, X } from "lucide-react";
+import { Info } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Input,
-	Label,
-	Switch,
-	Textarea,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { Switch } from "@semoss/ui/switch";
+import { Textarea } from "@semoss/ui/textarea";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { CatalogTagInput } from "@/components/catalog/catalog-tag-input";
 
 interface PromptModalProps {
 	/** Whether the modal is open */
@@ -56,7 +54,6 @@ export const PromptModal = (props: PromptModalProps) => {
 	const [intent, setIntent] = useState("");
 	const [tags, setTags] = useState<string[]>([]);
 	const [global, setGlobal] = useState(true);
-	const [tagInput, setTagInput] = useState("");
 	const id = useId();
 
 	const addPrompt = () => {
@@ -70,11 +67,14 @@ export const PromptModal = (props: PromptModalProps) => {
 		const stringified = `AddPrompt ( map = [${JSON.stringify(promptMap)} ])`;
 		runPixel(stringified)
 			.then(() => {
-				toast.success("Prompt added successfully");
+				toast.add({
+					title: "Prompt added successfully",
+					type: "success",
+				});
 				onClose(true);
 			})
 			.catch(() => {
-				toast.error("Failed to add prompt");
+				toast.add({ title: "Failed to add prompt", type: "error" });
 			});
 	};
 
@@ -90,11 +90,14 @@ export const PromptModal = (props: PromptModalProps) => {
 		const stringified = `UpdatePrompt ( map = [${JSON.stringify(promptMap)} ])`;
 		runPixel(stringified)
 			.then(() => {
-				toast.success("Prompt updated successfully");
+				toast.add({
+					title: "Prompt updated successfully",
+					type: "success",
+				});
 				onClose(true);
 			})
 			.catch(() => {
-				toast.error("Failed to update prompt");
+				toast.add({ title: "Failed to update prompt", type: "error" });
 			});
 	};
 
@@ -102,26 +105,6 @@ export const PromptModal = (props: PromptModalProps) => {
 		return (
 			title === "" || title == null || context === "" || context == null
 		);
-	};
-
-	const handleTagKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-		if (e.key === "Enter" && tagInput.trim()) {
-			e.preventDefault();
-			if (!tags.includes(tagInput.trim())) {
-				setTags([...tags, tagInput.trim()]);
-			}
-			setTagInput("");
-		} else if (
-			e.key === "Backspace" &&
-			tagInput === "" &&
-			tags.length > 0
-		) {
-			setTags(tags.slice(0, -1));
-		}
-	};
-
-	const removeTag = (tagToRemove: string) => {
-		setTags(tags.filter((t) => t !== tagToRemove));
 	};
 
 	useEffect(() => {
@@ -138,7 +121,6 @@ export const PromptModal = (props: PromptModalProps) => {
 			setTags([]);
 			setGlobal(true);
 		}
-		setTagInput("");
 	}, [initialData]);
 
 	return (
@@ -150,7 +132,7 @@ export const PromptModal = (props: PromptModalProps) => {
 		>
 			<DialogContent className="sm:max-w-[600px]">
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						{mode} Prompt
 					</DialogTitle>
 					{mode === "Edit" && initialData?.version != null && (
@@ -198,42 +180,25 @@ export const PromptModal = (props: PromptModalProps) => {
 
 					{/* Tags */}
 					<div className="flex flex-col gap-2">
-						<Label>Tags</Label>
-						<div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border border-input bg-background px-3 py-2 focus-within:ring-1 focus-within:ring-ring">
-							{tags.map((tag) => (
-								<Badge
-									key={tag}
-									variant="secondary"
-									className="gap-1"
-								>
-									{tag}
-									<button
-										type="button"
-										className="rounded-full outline-none hover:bg-muted"
-										onClick={() => removeTag(tag)}
-									>
-										<X className="size-3" />
-									</button>
-								</Badge>
-							))}
-							<input
-								className="min-w-[120px] flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-								value={tagInput}
-								onChange={(e) => setTagInput(e.target.value)}
-								onKeyDown={handleTagKeyDown}
-								placeholder='Press "Enter" to add tag'
-							/>
-						</div>
+						<Label htmlFor={`${id}-tags`}>Tags</Label>
+						<CatalogTagInput
+							id={`${id}-tags`}
+							value={tags}
+							onChange={setTags}
+							placeholder='Press "Enter" to add tag'
+						/>
 					</div>
 
 					{/* Global Toggle */}
 					<div className="flex items-center justify-between">
 						<div className="flex items-center gap-2">
 							<Label htmlFor={`${id}-global`}>Global</Label>
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<Info className="size-4 cursor-help text-muted-foreground" />
-								</TooltipTrigger>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Info className="text-muted-foreground size-4 cursor-help" />
+									}
+								/>
 								<TooltipContent>
 									Allow prompt to be seen by all users
 								</TooltipContent>

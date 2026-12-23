@@ -5,7 +5,7 @@ import {
 	MessageCircleIcon,
 	UsersIcon,
 } from "lucide-react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import gmailLogo from "../assets/img/connectors/gmail.svg?url";
 import googleCalendarLogo from "../assets/img/connectors/google-calendar.svg?url";
 import googleDocsLogo from "../assets/img/connectors/google-docs.svg?url";
@@ -103,12 +103,12 @@ export const ConnectorBrandIcon = ({
 			{/* a wider stroke in the background color keeps the symbol readable over the logo */}
 			<Badge
 				strokeWidth={7}
-				className="-end-1 -bottom-1 absolute size-2/3 text-background"
+				className="text-background absolute -end-1 -bottom-1 size-2/3"
 			/>
 			{/* the logo's own deepest purple, and a lighter one of its purples on dark */}
 			<Badge
 				strokeWidth={3}
-				className="-end-1 -bottom-1 absolute size-2/3 text-[#3923b1] dark:text-[#a98aff]"
+				className="absolute -end-1 -bottom-1 size-2/3 text-[#3923b1] dark:text-[#a98aff]"
 			/>
 		</span>
 	);

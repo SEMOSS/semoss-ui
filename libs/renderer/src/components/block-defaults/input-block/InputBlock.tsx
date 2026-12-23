@@ -1,6 +1,9 @@
 import { observer } from "mobx-react-lite";
 import { type CSSProperties, useEffect, useId } from "react";
-import { cn, Input, Spinner, useDebouncedCallback } from "@semoss/ui/next";
+import { useDebouncedCallback } from "@semoss/ui/hooks/use-debounced-callback";
+import { Input } from "@semoss/ui/input";
+import { Spinner } from "@semoss/ui/spinner";
+import { cn } from "@semoss/ui/utils";
 import { useBlock } from "../../../hooks/useBlock";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 

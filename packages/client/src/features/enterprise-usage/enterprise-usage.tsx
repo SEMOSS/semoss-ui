@@ -1,12 +1,7 @@
 import { RefreshCw, X } from "lucide-react";
 import { useState } from "react";
-import {
-	Button,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { defaultUsageFilters } from "@/api/enterprise-usage-requests";
 import type {
 	UsageFilters as Filters,
@@ -51,27 +46,17 @@ export function EnterpriseUsage() {
 		setTab("messages");
 	};
 	return (
-		<div className="min-w-0 space-y-3 pb-4">
+		<div className="flex min-w-0 flex-col gap-4 pt-2 pb-4">
 			<UsageFilters filters={filters} onApply={handleApply} />
 			<section
 				aria-label="Applied Filters"
-				className="space-y-2 rounded-md border bg-muted/30 p-2"
+				className="flex flex-wrap items-center justify-between gap-2"
 			>
-				<div className="flex flex-wrap items-center justify-between gap-2">
-					<output className="text-xs">
-						Applied To All Tabs: {applied.from} - {applied.to} |
-						Dates Use Log Database Time.
+				<div className="flex min-w-0 flex-wrap items-center gap-2">
+					<output className="text-muted-foreground text-xs">
+						Applied to all tabs: {applied.from} - {applied.to}.
+						Dates use log database time.
 					</output>
-					<Button
-						variant="outline"
-						size="sm"
-						onClick={() => setRevision((value) => value + 1)}
-					>
-						<RefreshCw aria-hidden="true" />
-						Refresh Data
-					</Button>
-				</div>
-				<div className="flex flex-wrap gap-2">
 					{selectedRange && (
 						<Button
 							type="button"
@@ -79,7 +64,7 @@ export function EnterpriseUsage() {
 							size="sm"
 							onClick={clearRange}
 							aria-label={`Clear Chart Date Filter: ${selectedRange.from} - ${selectedRange.to}`}
-							className="h-auto min-h-8 whitespace-normal"
+							className="h-auto min-h-7 whitespace-normal"
 						>
 							Chart Date Filter: {selectedRange.from} -{" "}
 							{selectedRange.to}
@@ -93,7 +78,7 @@ export function EnterpriseUsage() {
 								type="button"
 								variant="outline"
 								size="sm"
-								className="h-auto min-h-8 max-w-full whitespace-normal break-all"
+								className="h-auto min-h-7 max-w-full break-all whitespace-normal"
 								aria-label={`Clear ${dimension === "user" ? "User" : dimension === "app" ? "App" : "Engine"} ID: ${filters[dimension].replace(/^=/, "")}`}
 								onClick={() =>
 									setFilters((current) => ({
@@ -113,11 +98,19 @@ export function EnterpriseUsage() {
 						) : null,
 					)}
 				</div>
+				<Button
+					variant="outline"
+					size="sm"
+					onClick={() => setRevision((value) => value + 1)}
+				>
+					<RefreshCw aria-hidden="true" />
+					Refresh Data
+				</Button>
 			</section>
 			<Tabs value={tab} onValueChange={setTab} className="min-w-0">
 				<TabsList
 					aria-label="Enterprise Usage Views"
-					className="h-auto flex-wrap justify-start"
+					className="flex-wrap justify-start"
 				>
 					<TabsTrigger value="overview">Overview</TabsTrigger>
 					<TabsTrigger value="tokens">Token Consumption</TabsTrigger>

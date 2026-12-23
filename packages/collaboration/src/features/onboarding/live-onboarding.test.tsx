@@ -47,8 +47,11 @@ it("lets a live-mode user go straight to Today with BrainFinishSetup and zero ma
 		screen.getByRole("button", { name: "Go straight to Today" }),
 	);
 	await waitFor(() => expect(router.state.location.pathname).toBe("/"));
-	expect(run).toHaveBeenCalledExactlyOnceWith("BrainFinishSetup();");
-	expect(screen.getByText("Today screen")).toBeVisible();
+	// finishing starts the notes setup run first, then closes setup
+	expect(run).toHaveBeenCalledTimes(2);
+	expect(run).toHaveBeenNthCalledWith(1, "WorkStartNotesSetup();");
+	expect(run).toHaveBeenNthCalledWith(2, "BrainFinishSetup();");
+	expect(await screen.findByText("Today screen")).toBeVisible();
 });
 
 it("offers an inline Connect Microsoft 365 action on Welcome when not signed in", () => {

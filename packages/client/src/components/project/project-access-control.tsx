@@ -2,7 +2,8 @@ import { ListChecks } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import { useConfig } from "@semoss/sdk/react";
 import { MembersTable } from "@semoss/shared";
-import { Button, H2 } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { H2 } from "@semoss/ui/typography";
 import { PendingMembersTable } from "@/components/settings/pending-members-table";
 import { SettingsTiles } from "@/components/settings/settings-tiles";
 import { TeamsTable } from "@/components/settings/teams-table";
@@ -84,16 +85,19 @@ export const ProjectAccessControl = ({
 							Member Permissions
 						</H2>
 						{view === "MEMBERS" && canOpenViews ? (
-							<Button asChild variant="outline" size="sm">
-								<Link
-									to={`${accessControlPath}/effective-permissions`}
-								>
-									<ListChecks
-										className="size-4"
-										aria-hidden
+							<Button
+								render={
+									<Link
+										to={`${accessControlPath}/effective-permissions`}
 									/>
-									Effective Permissions
-								</Link>
+								}
+								nativeButton={false}
+								role="link"
+								variant="outline"
+								size="sm"
+							>
+								<ListChecks className="size-4" aria-hidden />
+								Effective Permissions
 							</Button>
 						) : null}
 					</div>
@@ -125,7 +129,7 @@ export const ProjectAccessControl = ({
 							headingLevel={3}
 						/>
 					) : (
-						<div className="flex flex-col gap-4">
+						<div className="flex flex-col gap-6">
 							{canOpenViews ? (
 								<BulkAccessManagementCard
 									to={`${accessControlPath}/bulk-access-management`}
@@ -142,16 +146,14 @@ export const ProjectAccessControl = ({
 								onChange={() => refresh()}
 								isDirectoryAvailable={isDirectoryAvailable}
 							/>
-							<div className="mt-6">
-								<TeamsTable
-									type="PROJECT"
-									id={project.project_id}
-									canManage={permission === "OWNER"}
-									canViewPeople={canEditAccess}
-								/>
-							</div>
+							<TeamsTable
+								type="PROJECT"
+								id={project.project_id}
+								canManage={permission === "OWNER"}
+								canViewPeople={canEditAccess}
+							/>
 							{canEditAccess ? (
-								<div className="mt-6 flex flex-col gap-6">
+								<>
 									<GrantedAppsTable
 										key={project.project_id}
 										target={target}
@@ -163,7 +165,7 @@ export const ProjectAccessControl = ({
 										id={project.project_id}
 										type={type}
 									/>
-								</div>
+								</>
 							) : null}
 						</div>
 					)}

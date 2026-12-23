@@ -1,14 +1,9 @@
-import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
-	cn,
-	H4,
-	Muted,
-	P,
-	Spinner,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { H4, Muted, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { formatMessageTime } from "@/features/messages/utils/message-metadata";
 import {
 	savedTimestamp,
@@ -41,7 +36,7 @@ export function RunDetails({
 			className={cn(
 				"min-w-0 space-y-4",
 				isInline
-					? "wrap-anywhere border-border/50 border-t p-3"
+					? "border-border/50 border-t p-3 wrap-anywhere"
 					: "size-full overflow-auto p-4",
 			)}
 			aria-label="Agent run details"
@@ -88,7 +83,7 @@ export function RunDetails({
 						</div>
 					)}
 					<div className="space-y-1">
-						<Muted className="block break-all text-xs">
+						<Muted className="block text-xs break-all">
 							Run {run.runId}
 						</Muted>
 						{run.startedAt && (
@@ -117,7 +112,7 @@ export function RunDetails({
 					{run.input && (
 						<div>
 							<H4>Task</H4>
-							<P className="whitespace-pre-wrap break-words text-sm">
+							<P className="text-sm break-words whitespace-pre-wrap">
 								{run.input}
 							</P>
 						</div>
@@ -165,7 +160,7 @@ export function RunDetails({
 							),
 						)}
 						{!run.messages?.length && (
-							<P className="wrap-anywhere whitespace-pre-wrap text-sm">
+							<P className="text-sm wrap-anywhere whitespace-pre-wrap">
 								{run.finalText || "No saved messages yet."}
 							</P>
 						)}

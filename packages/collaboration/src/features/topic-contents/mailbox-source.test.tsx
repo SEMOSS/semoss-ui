@@ -9,7 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MailMessage, MailPages } from "@semoss/connectors";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import {
 	WorkUpdatesContext,
 	type WorkUpdatesStatus,
@@ -265,7 +265,7 @@ it("has the server read and file a conversation Brain does not hold", async () =
 });
 
 it("says in plain words why a conversation could not be added, and leaves it unchecked", async () => {
-	const error = vi.spyOn(toast, "error");
+	const error = vi.spyOn(toast, "add");
 	addMail.mockRejectedValueOnce(
 		new Error(
 			'The email "Lunch on Thursday" cannot be added: it is in Junk, Deleted Items or Drafts, the owner keeps its sender out, or their mail is not set up yet',
@@ -277,13 +277,12 @@ it("says in plain words why a conversation could not be added, and leaves it unc
 		expect(box("Lunch on Thursday")).not.toHaveAttribute("aria-busy"),
 	);
 	expect(box("Lunch on Thursday")).not.toBeChecked();
-	expect(error).toHaveBeenCalledExactlyOnceWith(
-		'Could not add "Lunch on Thursday".',
-		{
-			description:
-				"It is in Junk, Deleted Items or Drafts, or your rules keep its sender out of Brain.",
-		},
-	);
+	expect(error).toHaveBeenCalledExactlyOnceWith({
+		type: "error",
+		title: 'Could not add "Lunch on Thursday".',
+		description:
+			"It is in Junk, Deleted Items or Drafts, or your rules keep its sender out of Brain.",
+	});
 	expect(updates.refresh).not.toHaveBeenCalled();
 });
 

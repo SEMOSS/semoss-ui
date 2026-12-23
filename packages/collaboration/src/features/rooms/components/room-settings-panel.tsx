@@ -1,6 +1,6 @@
 import { Settings } from "lucide-react";
 import { createElement, useCallback, useContext } from "react";
-import { P } from "@semoss/ui/next";
+import { P } from "@semoss/ui/typography";
 import {
 	useWorkbenchPanel,
 	useWorkbenchStoreApi,
@@ -11,6 +11,7 @@ import { ToolWorkbenchFocusContext } from "../../tools/tool-workbench-focus.cont
 import { RoomSettingsForm } from "./room-settings-form";
 import { RoomSettingsPanelContext } from "./room-settings-panel.context";
 
+/** Panel type of the room settings panel. */
 export const ROOM_SETTINGS_PANEL_TYPE = "collaboration-room-settings";
 
 /** Edit the current room in a retained dock tab using the shared settings form. */

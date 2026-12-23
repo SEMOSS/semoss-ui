@@ -115,6 +115,8 @@ export type PlaygroundMessage = {
 	transactionId?: string;
 	/** Id of the message this one branches from in the message tree. */
 	parentMessageId?: string;
+	/** On a compaction summary, id of the last message the summary covers. */
+	summaryLeafMessageId?: string;
 	/** Whether the message is rendered in the conversation. */
 	visible?: boolean;
 	/** Token count attributed to the message. */

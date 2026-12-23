@@ -7,27 +7,28 @@ import {
 } from "lucide-react"; // Example icons
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
+import { PaginationPageSize } from "@semoss/ui/pagination";
 import {
-	Badge,
-	Button,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Sheet,
-	SheetContent,
-	SheetTitle,
+} from "@semoss/ui/select";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
 import { describeLoggedBilledTo } from "../model-usage-limit/usage-limit-labels";
 import { isAccessReason } from "./access-reason";
-import { AuditLogsDetailDrawer } from "./audit-logs-detail-drawer";
+import { AuditLogsDetailSheet } from "./audit-logs-detail-sheet";
 import type { EventData } from "./common";
 import { TimeDateFormatter } from "./common";
 
@@ -49,6 +50,8 @@ const GROUP_MODE_LABEL_KEYS: Record<RowGroupMode, string> = {
 	request: "table.grouping.request",
 };
 const TABLE_COLUMN_COUNT = 17;
+//Page sizes the footer offers.
+const ROWS_PER_PAGE_OPTIONS = [50, 100, 200, 500];
 //Matches the timeline: success is truthy and not the string "false".
 const isSuccess = (status: EventData["status"]) =>
 	Boolean(status) && status !== "false";
@@ -131,22 +134,6 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 		setSelectedEvent(event);
 		setDrawerOpen(true);
 	}, []);
-	//handle drawer close by setting timeout
-	const handleDrawerClose = useCallback(() => {
-		setDrawerOpen(false);
-		setTimeout(() => {
-			setSelectedEvent(null);
-		}, 300);
-	}, []);
-
-	//handle rows per page dropdown value
-	const handleChangeRowsPerPage = useCallback(
-		(value: string) => {
-			const newRowsPerPage = parseInt(value, 10);
-			onPaginationChange(0, newRowsPerPage);
-		},
-		[onPaginationChange],
-	);
 
 	//A single event row. `indent` left-pads the first cell when shown under a group.
 	const renderEventRow = (
@@ -156,10 +143,10 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 	) => (
 		<TableRow
 			key={`Log-${event.requestId ?? event.endTime}-${index}`}
-			className="hover:bg-accent/60 cursor-pointer"
+			className="cursor-pointer"
 			onClick={() => handleRowClick(event)}
 		>
-			<TableCell className={indent ? "pl-8" : undefined}>
+			<TableCell className={indent ? "ps-8" : undefined}>
 				<span title={event.userId} className="text-sm">
 					{ellipsed(event.userName || event.userId, 23)}
 				</span>
@@ -247,7 +234,7 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 			</TableCell>
 			<TableCell className="text-center">
 				{isSuccess(event.status) ? (
-					<CircleCheckIcon className="inline-block h-4 w-4 text-emerald-600" />
+					<CircleCheckIcon className="text-success inline-block h-4 w-4" />
 				) : (
 					<Cancel className="text-destructive inline-block h-4 w-4" />
 				)}
@@ -262,9 +249,9 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 	// Empty State
 	if (!logs || logs.length === 0) {
 		return (
-			<div className="border-border bg-card mt-4 rounded-lg border shadow-sm">
+			<Card className="mt-4 gap-0 rounded-2xl py-0">
 				<div className="flex items-center justify-between p-4">
-					<span className="text-lg font-semibold">
+					<span className="text-lg font-medium">
 						{t("table.title")}
 					</span>
 				</div>
@@ -273,18 +260,24 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 						{t("common.noLogs")}
 					</span>
 				</div>
-			</div>
+			</Card>
 		);
 	}
 
 	return (
 		<>
-			<div className="border-border bg-card mt-4 rounded-lg border shadow-sm">
+			<Card className="mt-4 gap-0 rounded-2xl py-0">
 				<div className="flex items-center justify-between p-4">
-					<span className="text-lg font-semibold">
+					<span className="text-lg font-medium">
 						{t("table.title")}
 					</span>
 					<Select
+						items={(
+							Object.keys(GROUP_MODE_LABEL_KEYS) as RowGroupMode[]
+						).map((mode) => ({
+							value: mode,
+							label: t(GROUP_MODE_LABEL_KEYS[mode]),
+						}))}
 						value={groupMode}
 						onValueChange={(value) =>
 							setGroupMode(value as RowGroupMode)
@@ -306,99 +299,99 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 						</SelectContent>
 					</Select>
 				</div>
-				<div className="border-b p-4">
+				<div className="p-4">
 					<Table>
 						<TableHeader>
-							<TableRow className="bg-accent/50">
+							<TableRow>
 								<TableHead>
-									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
+									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
 										{t("table.columns.user")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
+									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
 										{t("table.columns.sessionId")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
+									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
 										{t("table.columns.request")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
+									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
 										{t("table.columns.response")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
+									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
 										{t("table.columns.method")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
+									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
 										{t("table.columns.engineType")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
+									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
 										{t("table.columns.engineName")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
+									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
 										{t("table.columns.billedTo")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
+									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
 										{t("table.columns.access")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
+									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
 										{t("table.columns.latency")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
+									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
 										{t("table.columns.tokens")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
+									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
 										{t("table.columns.promptTokens")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
+									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
 										{t("table.columns.responseTokens")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
+									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
 										{t("table.columns.cacheRead")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
+									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
 										{t("table.columns.cacheWrite")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
+									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
 										{t("table.columns.timestamp")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
+									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
 										{t("table.columns.guardrailAction", {
 											defaultValue: "Guardrail",
 										})}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
+									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
 										{t("table.columns.status")}
 									</span>
 								</TableHead>
@@ -427,7 +420,7 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 														) : (
 															<ChevronDown className="text-muted-foreground h-4 w-4 shrink-0" />
 														)}
-														<span className="text-primary text-sm font-semibold">
+														<span className="text-foreground text-sm font-medium">
 															{groupMode ===
 															"request"
 																? t(
@@ -465,7 +458,7 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 														{group.hasFailure ? (
 															<Cancel className="text-destructive h-4 w-4 shrink-0" />
 														) : (
-															<CircleCheckIcon className="h-4 w-4 shrink-0 text-emerald-600" />
+															<CircleCheckIcon className="text-success h-4 w-4 shrink-0" />
 														)}
 													</div>
 												</TableCell>
@@ -493,85 +486,61 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 					</Table>
 				</div>
 				{/* Server-side pagination */}
-				<div className="border-border bg-card flex items-center gap-2 justify-self-end border-t p-2">
-					<label
-						htmlFor="rows-per-page"
-						className="text-foreground/80 text-sm font-medium"
-					>
-						{t("table.rowsPerPage")}
-					</label>
-					<Select
-						value={rowsPerPage.toString()}
-						onValueChange={(value: string) => {
-							handleChangeRowsPerPage(value);
-						}}
-					>
-						<SelectTrigger
-							id={"rows-per-page"}
-							className="w-[80px] border-transparent text-sm"
-						>
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							{["50", "100", "200", "500"].map((opt) => (
-								<SelectItem key={opt} value={opt}>
-									{opt}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-					<span className="mx-2 text-sm">
-						{t("table.pageRange", {
-							first: firstRow,
-							last: lastRow,
-							total: totalCount,
-						})}
-					</span>
-					<Button
-						variant="ghost"
-						disabled={page === 0}
-						onClick={() =>
-							onPaginationChange(page - 1, rowsPerPage)
-						}
-					>
-						<ChevronLeft className="rtl:-scale-x-100" />
-					</Button>
-					<Button
-						variant="ghost"
-						disabled={page + 1 >= totalPages}
-						onClick={() =>
-							onPaginationChange(page + 1, rowsPerPage)
-						}
-					>
-						<ChevronRight className="rtl:-scale-x-100" />
-					</Button>
-				</div>
-			</div>
-
-			<div className="border-border bg-accent/30 flex items-center justify-between border-b px-4 py-2">
-				<span className="text-muted-foreground text-sm">
-					{t("table.showingResults", {
-						shown: logs.length,
-						total: totalCount,
-					})}
-				</span>
-			</div>
-			{/** sheet open/close when user clicks on the row in auditlog table */}
-			<Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
-				<SheetContent
-					aria-describedby={undefined}
-					side="right"
-					className="w-full min-w-0 sm:max-w-xl"
-				>
-					<SheetTitle className="sr-only">
-						{t("detail.title")}
-					</SheetTitle>
-					<AuditLogsDetailDrawer
-						logDetails={selectedEvent}
-						handleDrawerClose={handleDrawerClose}
+				<div className="text-muted-foreground flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-xs">
+					<PaginationPageSize
+						label={t("table.rowsPerPage")}
+						options={ROWS_PER_PAGE_OPTIONS}
+						value={rowsPerPage}
+						onValueChange={(value) => onPaginationChange(0, value)}
 					/>
-				</SheetContent>
-			</Sheet>
+					<div className="flex items-center gap-3">
+						<span aria-live="polite">
+							{t("table.pageRange", {
+								first: firstRow,
+								last: lastRow,
+								total: totalCount,
+							})}
+						</span>
+						<div className="flex items-center gap-1">
+							<Button
+								variant="outline"
+								size="icon-sm"
+								aria-label={t("table.previousPage")}
+								disabled={page === 0}
+								onClick={() =>
+									onPaginationChange(page - 1, rowsPerPage)
+								}
+							>
+								<ChevronLeft
+									className="rtl:-scale-x-100"
+									aria-hidden="true"
+								/>
+							</Button>
+							<Button
+								variant="outline"
+								size="icon-sm"
+								aria-label={t("table.nextPage")}
+								disabled={page + 1 >= totalPages}
+								onClick={() =>
+									onPaginationChange(page + 1, rowsPerPage)
+								}
+							>
+								<ChevronRight
+									className="rtl:-scale-x-100"
+									aria-hidden="true"
+								/>
+							</Button>
+						</div>
+					</div>
+				</div>
+			</Card>
+
+			{/** sheet open/close when user clicks on the row in auditlog table */}
+			<AuditLogsDetailSheet
+				open={drawerOpen}
+				onOpenChange={setDrawerOpen}
+				logDetails={selectedEvent}
+			/>
 		</>
 	);
 };

@@ -48,12 +48,10 @@ export const ImportEngineSelect = ({
 		<EngineSelect
 			ref={ref}
 			id={id}
-			className="bg-background"
 			name={
-				shown
-					? shown.engine_display_name || shown.engine_name
-					: value || placeholder
+				shown ? shown.engine_display_name || shown.engine_name : value
 			}
+			placeholder={placeholder}
 			value={value}
 			onChange={(engine) => {
 				setChosen(engine);

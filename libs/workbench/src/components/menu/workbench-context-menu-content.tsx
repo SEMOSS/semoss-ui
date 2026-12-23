@@ -7,7 +7,7 @@ import {
 	ContextMenuSub,
 	ContextMenuSubContent,
 	ContextMenuSubTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/context-menu";
 import {
 	useWorkbench,
 	useWorkbenchPanel,
@@ -77,7 +77,7 @@ export const WorkbenchPanelMenuContent: FC<{ pid: WorkbenchPanelId }> = ({
 	const customGroup = contributed.length ? (
 		<ContextMenuGroup>
 			{contributed.map((item) => (
-				<ContextMenuItem key={item.id} onSelect={() => item.run()}>
+				<ContextMenuItem key={item.id} onClick={() => item.run()}>
 					{item.label}
 				</ContextMenuItem>
 			))}
@@ -93,7 +93,7 @@ export const WorkbenchPanelMenuContent: FC<{ pid: WorkbenchPanelId }> = ({
 			<ContextMenuContent
 				className="w-52"
 				data-testid="workbench-context-menu"
-				onCloseAutoFocus={(e) => e.preventDefault()}
+				finalFocus={false}
 			>
 				{visible.map(([key, node], index) => (
 					<Fragment key={key}>
@@ -115,13 +115,13 @@ export const WorkbenchPanelMenuContent: FC<{ pid: WorkbenchPanelId }> = ({
 			<ContextMenuGroup>
 				{renamable ? (
 					<ContextMenuItem
-						onSelect={() => actions.setEditingPanel(pid)}
+						onClick={() => actions.setEditingPanel(pid)}
 					>
 						Rename
 					</ContextMenuItem>
 				) : null}
 				<ContextMenuItem
-					onSelect={() => actions.toggleBorderPanel(side, pid)}
+					onClick={() => actions.toggleBorderPanel(side, pid)}
 				>
 					{open ? "Collapse to Rail" : "Open"}
 				</ContextMenuItem>
@@ -134,7 +134,7 @@ export const WorkbenchPanelMenuContent: FC<{ pid: WorkbenchPanelId }> = ({
 					<ContextMenuSubContent>
 						{main ? (
 							<ContextMenuItem
-								onSelect={() =>
+								onClick={() =>
 									actions.movePanel(pid, {
 										kind: "join",
 										tabsetId: main.id,
@@ -149,7 +149,7 @@ export const WorkbenchPanelMenuContent: FC<{ pid: WorkbenchPanelId }> = ({
 						).map((target) => (
 							<ContextMenuItem
 								key={target}
-								onSelect={() =>
+								onClick={() =>
 									actions.movePanel(pid, {
 										kind: "border",
 										side: target,
@@ -165,7 +165,7 @@ export const WorkbenchPanelMenuContent: FC<{ pid: WorkbenchPanelId }> = ({
 		) : null;
 		const closeGroup = closable ? (
 			<ContextMenuGroup>
-				<ContextMenuItem onSelect={() => actions.closePanel(pid)}>
+				<ContextMenuItem onClick={() => actions.closePanel(pid)}>
 					Close
 				</ContextMenuItem>
 			</ContextMenuGroup>
@@ -195,14 +195,14 @@ export const WorkbenchPanelMenuContent: FC<{ pid: WorkbenchPanelId }> = ({
 			<ContextMenuGroup>
 				{renamable ? (
 					<ContextMenuItem
-						onSelect={() => actions.setEditingPanel(pid)}
+						onClick={() => actions.setEditingPanel(pid)}
 					>
 						Rename
 					</ContextMenuItem>
 				) : null}
 				{draggable ? (
 					<ContextMenuItem
-						onSelect={() => actions.setPinned(pid, !record.pinned)}
+						onClick={() => actions.setPinned(pid, !record.pinned)}
 					>
 						{record.pinned ? "Unpin" : "Pin"}
 					</ContextMenuItem>
@@ -214,13 +214,13 @@ export const WorkbenchPanelMenuContent: FC<{ pid: WorkbenchPanelId }> = ({
 		closable || others.length || rightOf.length ? (
 			<ContextMenuGroup>
 				{closable ? (
-					<ContextMenuItem onSelect={() => actions.closePanel(pid)}>
+					<ContextMenuItem onClick={() => actions.closePanel(pid)}>
 						Close
 					</ContextMenuItem>
 				) : null}
 				{others.length ? (
 					<ContextMenuItem
-						onSelect={() => {
+						onClick={() => {
 							for (const other of others) {
 								actions.closePanel(other);
 							}
@@ -231,7 +231,7 @@ export const WorkbenchPanelMenuContent: FC<{ pid: WorkbenchPanelId }> = ({
 				) : null}
 				{rightOf.length ? (
 					<ContextMenuItem
-						onSelect={() => {
+						onClick={() => {
 							for (const other of rightOf) {
 								actions.closePanel(other);
 							}
@@ -259,7 +259,7 @@ export const WorkbenchPanelMenuContent: FC<{ pid: WorkbenchPanelId }> = ({
 							{SPLIT_DIRECTIONS.map(({ dir, label }) => (
 								<ContextMenuItem
 									key={dir}
-									onSelect={() =>
+									onClick={() =>
 										actions.movePanel(pid, {
 											kind: "split",
 											tabsetId: host.id,
@@ -279,7 +279,7 @@ export const WorkbenchPanelMenuContent: FC<{ pid: WorkbenchPanelId }> = ({
 						<ContextMenuSubContent>
 							{host.split?.dir !== "row" ? (
 								<ContextMenuItem
-									onSelect={() =>
+									onClick={() =>
 										actions.splitInTab(host.id, "row")
 									}
 								>
@@ -288,7 +288,7 @@ export const WorkbenchPanelMenuContent: FC<{ pid: WorkbenchPanelId }> = ({
 							) : null}
 							{host.split?.dir !== "col" ? (
 								<ContextMenuItem
-									onSelect={() =>
+									onClick={() =>
 										actions.splitInTab(host.id, "col")
 									}
 								>
@@ -297,7 +297,7 @@ export const WorkbenchPanelMenuContent: FC<{ pid: WorkbenchPanelId }> = ({
 							) : null}
 							{host.split ? (
 								<ContextMenuItem
-									onSelect={() =>
+									onClick={() =>
 										actions.splitInTab(host.id, "off")
 									}
 								>
@@ -314,7 +314,7 @@ export const WorkbenchPanelMenuContent: FC<{ pid: WorkbenchPanelId }> = ({
 							{WORKBENCH_SIDES.map((target) => (
 								<ContextMenuItem
 									key={target}
-									onSelect={() =>
+									onClick={() =>
 										actions.movePanel(pid, {
 											kind: "border",
 											side: target,

@@ -1,15 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
-import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
-	P,
-	Skeleton,
-	Small,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { P, Small } from "@semoss/ui/typography";
 import { dateLabel } from "@/features/collaboration/date-label";
 import { roomPath } from "@/lib/workspace-paths";
 import { learnedLabel } from "./learned-label";

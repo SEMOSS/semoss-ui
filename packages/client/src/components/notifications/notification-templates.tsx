@@ -10,7 +10,7 @@ const Message = ({ children }: { children: React.ReactNode }) => (
 );
 
 const Bold = ({ children }: { children: React.ReactNode }) => (
-	<span className="inline text-sm leading-[1.43] font-bold tracking-[0.17px]">
+	<span className="inline text-sm leading-[1.43] font-semibold tracking-[0.17px]">
 		{children}
 	</span>
 );

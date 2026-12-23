@@ -1,18 +1,20 @@
 import { type FormEvent, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuTrigger,
-	Input,
+} from "@semoss/ui/dropdown-menu";
+import { Input } from "@semoss/ui/input";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Textarea,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Textarea } from "@semoss/ui/textarea";
 import type { WorkItemChange, WorkItemPriority } from "../api/work-items";
 import { dueDay } from "../live/live-state";
 import { useWorkCategories } from "../state/use-work-categories";
@@ -132,6 +134,7 @@ export function TaskItemControls({
 						}
 					/>
 					<Select
+						items={PRIORITIES}
 						value={item.priority || undefined}
 						disabled={isBusy}
 						onValueChange={(priority) =>
@@ -151,6 +154,7 @@ export function TaskItemControls({
 					</Select>
 					{isClosed ? null : (
 						<Select
+							items={STATUSES}
 							value={item.status || undefined}
 							disabled={isBusy}
 							onValueChange={(status) =>
@@ -172,20 +176,22 @@ export function TaskItemControls({
 						</Select>
 					)}
 					<DropdownMenu>
-						<DropdownMenuTrigger asChild>
-							<Button
-								type="button"
-								size="sm"
-								variant="outline"
-								disabled={isBusy || options.length === 0}
-							>
-								{item.categories.length
-									? item.categories.length === 1
-										? item.categories[0]
-										: `${item.categories.length} categories`
-									: "Categories"}
-							</Button>
-						</DropdownMenuTrigger>
+						<DropdownMenuTrigger
+							render={
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									disabled={isBusy || options.length === 0}
+								>
+									{item.categories.length
+										? item.categories.length === 1
+											? item.categories[0]
+											: `${item.categories.length} categories`
+										: "Categories"}
+								</Button>
+							}
+						/>
 						<DropdownMenuContent align="start">
 							{options.map((option) => (
 								<DropdownMenuCheckboxItem
@@ -193,7 +199,6 @@ export function TaskItemControls({
 									checked={item.categories.includes(
 										option.name,
 									)}
-									onSelect={(event) => event.preventDefault()}
 									onCheckedChange={(on) =>
 										toggleCategory(option.name, on === true)
 									}
@@ -201,7 +206,6 @@ export function TaskItemControls({
 									<CategoryChip
 										name={option.name}
 										color={option.color}
-										className="text-foreground text-sm"
 									/>
 								</DropdownMenuCheckboxItem>
 							))}

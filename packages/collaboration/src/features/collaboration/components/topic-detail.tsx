@@ -9,32 +9,26 @@ import {
 } from "lucide-react";
 import { lazy, Suspense, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { Badge } from "@semoss/ui/badge";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
 import {
-	Badge,
-	Button,
-	Card,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
-	H2,
-	H3,
-	Label,
-	P,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
+} from "@semoss/ui/collapsible";
+import { Label } from "@semoss/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Small,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { H2, H3, P, Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { TopicSessions } from "@/features/dashboard/topic-sessions";
 import { lexicon } from "@/lib/lexicon";
 import { givenFirst } from "@/lib/person-name";
@@ -46,7 +40,6 @@ import { topicTone } from "../topic-tone";
 import { CollaborationPage } from "./collaboration-page";
 import { CollaborationPageHeader } from "./collaboration-page-header";
 import { CollaborationSurface } from "./collaboration-surface";
-import { collaborationTabsStyles } from "./collaboration-tabs.styles";
 import { MemoryList } from "./memory-list";
 import { PersonAvatar } from "./person-avatar";
 import { PersonGlobalBadges } from "./person-global-badges";
@@ -79,7 +72,7 @@ const MEMBERSHIPS = [
 	{ state: "removed", title: "Removed", action: "Restore", next: "member" },
 ] as const;
 
-const cardClassName = "min-w-0 gap-0 overflow-hidden p-0 shadow-none";
+const cardClassName = "min-w-0 gap-0 overflow-hidden p-0";
 // the context column is plain sections on the page, ruled apart; only the work list is boxed
 const asideHeaderClassName =
 	"flex min-w-0 flex-wrap items-center justify-between gap-3 pb-3";
@@ -138,9 +131,12 @@ export function TopicDetail() {
 					<P className="text-muted-foreground">
 						This topic is not available.
 					</P>
-					<Button asChild variant="outline">
-						<Link to="/work/topics">All topics</Link>
-					</Button>
+					<Link
+						to="/work/topics"
+						className={buttonVariants({ variant: "outline" })}
+					>
+						All topics
+					</Link>
 				</div>
 			</CollaborationSurface>
 		);
@@ -166,17 +162,16 @@ export function TopicDetail() {
 	};
 	// the full page for adding and removing by hand, opened on the mailbox, the chats or OneDrive
 	const manageButton = (label: string, place?: string) => (
-		<Button
-			asChild
-			variant="outline"
-			size="sm"
-			className="pointer-coarse:min-h-11"
+		<Link
+			to={topicContentsPath(topic.id, place)}
+			className={cn(
+				buttonVariants({ variant: "outline", size: "sm" }),
+				"pointer-coarse:min-h-11",
+			)}
 		>
-			<Link to={topicContentsPath(topic.id, place)}>
-				<ListChecks aria-hidden="true" />
-				{label}
-			</Link>
-		</Button>
+			<ListChecks aria-hidden="true" />
+			{label}
+		</Link>
 	);
 
 	return (
@@ -189,7 +184,7 @@ export function TopicDetail() {
 				Topics
 			</Link>
 			<CollaborationPageHeader
-				titleClassName="font-bold"
+				titleClassName="font-semibold"
 				layoutClassName="flex-col md:flex-row"
 				title={
 					<span className="flex min-w-0 items-center gap-3">
@@ -311,29 +306,23 @@ export function TopicDetail() {
 							<div className="flex flex-wrap items-center gap-3 border-b px-4 py-3 md:px-5">
 								<TabsList
 									aria-label="Topic sections"
-									className={collaborationTabsStyles.list}
+									className="max-w-full flex-wrap"
 								>
 									<TabsTrigger
 										value="threads"
-										className={
-											collaborationTabsStyles.trigger
-										}
+										className="pointer-coarse:min-h-11"
 									>
 										Threads
 									</TabsTrigger>
 									<TabsTrigger
 										value="sessions"
-										className={
-											collaborationTabsStyles.trigger
-										}
+										className="pointer-coarse:min-h-11"
 									>
 										{lexicon.chats}
 									</TabsTrigger>
 									<TabsTrigger
 										value="files"
-										className={
-											collaborationTabsStyles.trigger
-										}
+										className="pointer-coarse:min-h-11"
 									>
 										Files
 									</TabsTrigger>
@@ -627,7 +616,7 @@ export function TopicDetail() {
 																				)}
 																				className={cn(
 																					memberControlClassName,
-																					"pointer-fine:data-[state=open]:opacity-100",
+																					"pointer-fine:data-popup-open:opacity-100",
 																				)}
 																			/>
 																		)}
@@ -706,16 +695,18 @@ export function TopicDetail() {
 										Keywords
 									</H3>
 									<Popover>
-										<PopoverTrigger asChild>
-											<Button
-												variant="ghost"
-												size="icon-sm"
-												aria-label="Add keyword"
-												className="text-muted-foreground"
-											>
-												<Plus aria-hidden="true" />
-											</Button>
-										</PopoverTrigger>
+										<PopoverTrigger
+											render={
+												<Button
+													variant="ghost"
+													size="icon-sm"
+													aria-label="Add keyword"
+													className="text-muted-foreground"
+												>
+													<Plus aria-hidden="true" />
+												</Button>
+											}
+										/>
 										<PopoverContent
 											align="end"
 											aria-label="Add keyword"
@@ -811,22 +802,23 @@ export function TopicDetail() {
 									onOpenChange={setAreNotesOpen}
 									className="border-t pt-3"
 								>
-									<CollapsibleTrigger asChild>
-										<Button
-											variant="ghost"
-											size="sm"
-											className="group -ml-2 font-medium"
-										>
-											<ChevronDown
-												aria-hidden="true"
-												className="-rotate-90 group-data-[state=open]:rotate-0"
-											/>
-											Notes for Your Digital Twin
-										</Button>
-									</CollapsibleTrigger>
+									<CollapsibleTrigger
+										render={
+											<Button
+												variant="ghost"
+												size="sm"
+												className="group -ml-2 font-medium"
+											>
+												<ChevronDown
+													aria-hidden="true"
+													className="-rotate-90 group-data-panel-open:rotate-0"
+												/>
+												Notes for Your Digital Twin
+											</Button>
+										}
+									/>
 									<CollapsibleContent
-										forceMount
-										hidden={!areNotesOpen}
+										keepMounted
 										className="space-y-3 pt-2"
 									>
 										<MemoryList
@@ -863,6 +855,12 @@ export function TopicDetail() {
 								Topic status
 							</Label>
 							<Select
+								items={[
+									{ value: "active", label: "Active" },
+									{ value: "dormant", label: "Dormant" },
+									{ value: "archived", label: "Archived" },
+									{ value: "suggested", label: "Suggested" },
+								]}
 								value={topic.status}
 								onValueChange={(status) => {
 									if (

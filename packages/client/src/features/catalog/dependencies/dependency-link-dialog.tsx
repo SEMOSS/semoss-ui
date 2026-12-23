@@ -1,19 +1,15 @@
 import { useId, useRef } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	FieldError,
-	Form,
-	useFieldArray,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { FieldError } from "@semoss/ui/field";
+import { Form, useFieldArray, useForm, z, zodResolver } from "@semoss/ui/form";
 import type {
 	DependencyOption,
 	DependencyPick,
@@ -27,7 +23,11 @@ const linkSchema = z.object({
 	picks: z
 		.array(
 			z.object({
-				target: z.custom<DependencyOption>(),
+				// typed in and out, so the form's values keep the target required
+				target: z.custom<DependencyOption>() as z.ZodType<
+					DependencyOption,
+					DependencyOption
+				>,
 				description: z.string().trim(),
 			}),
 		)
@@ -76,7 +76,12 @@ export const DependencyLinkDialog = ({
 		resolver: zodResolver(linkSchema),
 		defaultValues: {
 			picks: link
-				? [{ target: link, description: link.dependency_description }]
+				? [
+						{
+							target: link as DependencyOption,
+							description: link.dependency_description,
+						},
+					]
 				: [],
 		},
 	});
@@ -126,12 +131,7 @@ export const DependencyLinkDialog = ({
 				className="sm:max-w-2xl"
 				// adding starts in the search, as a picker does; editing, in
 				// the dialog's first field
-				onOpenAutoFocus={(event) => {
-					if (searchRef.current) {
-						event.preventDefault();
-						searchRef.current.focus();
-					}
-				}}
+				initialFocus={() => searchRef.current ?? true}
 			>
 				<Form
 					form={form}

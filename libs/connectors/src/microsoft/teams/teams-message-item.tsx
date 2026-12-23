@@ -1,6 +1,8 @@
 import { useTranslation } from "@semoss/i18n";
 import { getFileIconComponent } from "@semoss/shared";
-import { cn, Muted } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Muted, Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { ConnectorAuthorAvatar } from "../../components/connector-author-avatar";
 import { ConnectorItemRow } from "../../components/connector-item-row";
 import { ConnectorTextBody } from "../../components/connector-text-body";
@@ -48,23 +50,19 @@ export const TeamsMessageItem = ({
 		<article
 			data-message-id={message.id}
 			className={cn(
-				"flex min-w-0 flex-col gap-2 border-border border-b py-3 last:border-b-0",
-				isMatch && "-mx-2 rounded-md border-b-0 bg-muted px-2",
+				"border-border flex min-w-0 flex-col gap-2 border-b py-3 last:border-b-0",
+				isMatch && "bg-muted -mx-2 rounded-xl border-b-0 px-2",
 			)}
 		>
 			{isMatch ? (
-				<span className="font-medium text-primary text-xs">
-					{t("teams.searchMatch")}
-				</span>
+				<Badge variant="secondary">{t("teams.searchMatch")}</Badge>
 			) : null}
 			<div className="flex min-w-0 items-center gap-2">
 				<ConnectorAuthorAvatar name={author} />
-				<span className="min-w-0 flex-1 truncate font-medium text-sm">
-					{author}
-				</span>
-				<span className="max-w-1/2 shrink-0 text-end text-muted-foreground text-xs">
+				<Small className="min-w-0 flex-1 truncate">{author}</Small>
+				<Muted className="max-w-1/2 shrink-0 text-end">
 					{formatFullDate(message.createdDateTime, i18n.language)}
-				</span>
+				</Muted>
 			</div>
 			<TeamsMessageBody
 				message={message}

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { usePixel } from "@semoss/sdk/react";
-import type { UseFormReturn } from "@semoss/ui/next";
+import type { UseFormReturn } from "@semoss/ui/form";
 import type { EmailDraftValues } from "../api/email-draft-values";
 import {
 	type ReplyRecipients,
@@ -8,6 +8,7 @@ import {
 	replyRecipientsResponseSchema,
 } from "../api/reply-recipients";
 
+/** Whether a reply draft's original envelope is resolved, with its error and a retry. */
 export interface ReplyRecipientsState {
 	/** Saving and address editing wait until the original envelope is resolved. */
 	isReady: boolean;

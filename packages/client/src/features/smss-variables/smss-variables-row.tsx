@@ -1,15 +1,10 @@
 import { LockIcon, PencilIcon, Trash2Icon, Undo2Icon } from "lucide-react";
-import {
-	Badge,
-	Button,
-	cn,
-	Muted,
-	TableCell,
-	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { TableCell, TableRow } from "@semoss/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { SmssVariableRow } from "./smss-variables-model";
 import { SmssVariablesValue } from "./smss-variables-value";
 
@@ -19,6 +14,7 @@ const STATUS_BADGES = {
 	REMOVED: { label: "Removed", variant: "destructive" },
 } as const;
 
+/** Props for {@link SmssVariablesRow}. */
 export interface SmssVariablesRowProps {
 	/** The variable and its staged change */
 	row: SmssVariableRow;
@@ -53,7 +49,7 @@ export const SmssVariablesRow = ({
 
 	return (
 		<TableRow data-testid={`smssVariables-row-${key}`}>
-			<TableCell className="pr-4 pl-4 align-top whitespace-normal">
+			<TableCell className="align-top whitespace-normal">
 				<div className="flex flex-wrap items-center gap-2">
 					<span
 						className={cn(
@@ -68,7 +64,7 @@ export const SmssVariablesRow = ({
 					) : null}
 				</div>
 			</TableCell>
-			<TableCell className="px-4 align-top whitespace-normal">
+			<TableCell className="align-top whitespace-normal">
 				<SmssVariablesValue
 					isSecret={entry?.secret === true}
 					value={value}
@@ -76,7 +72,7 @@ export const SmssVariablesRow = ({
 					isRemoved={isRemoved}
 				/>
 			</TableCell>
-			<TableCell className="px-4 align-top">
+			<TableCell className="align-top">
 				{entry ? (
 					<Badge variant="outline">
 						{entry.storedIn === "SECRET_STORE"
@@ -87,7 +83,7 @@ export const SmssVariablesRow = ({
 					<Muted>Not saved yet</Muted>
 				)}
 			</TableCell>
-			<TableCell className="pr-4 pl-4 align-top">
+			<TableCell className="align-top">
 				{isLocked ? (
 					<span className="text-muted-foreground flex items-center justify-end gap-1 text-xs">
 						<LockIcon className="size-3" aria-hidden="true" />
@@ -120,22 +116,24 @@ export const SmssVariablesRow = ({
 							</Button>
 						) : (
 							<Tooltip>
-								<TooltipTrigger asChild>
-									<span
-										className="inline-flex"
-										tabIndex={canRemove ? undefined : 0}
+								<TooltipTrigger
+									render={
+										<span
+											className="inline-flex"
+											tabIndex={canRemove ? undefined : 0}
+										/>
+									}
+								>
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										aria-label={`Remove ${key}`}
+										disabled={disabled || !canRemove}
+										onClick={onRemove}
 									>
-										<Button
-											type="button"
-											variant="ghost"
-											size="icon-sm"
-											aria-label={`Remove ${key}`}
-											disabled={disabled || !canRemove}
-											onClick={onRemove}
-										>
-											<Trash2Icon />
-										</Button>
-									</span>
+										<Trash2Icon />
+									</Button>
 								</TooltipTrigger>
 								<TooltipContent>
 									{canRemove

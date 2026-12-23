@@ -1,16 +1,14 @@
 import {
-	Controls,
 	type Edge,
-	MiniMap,
 	type Node,
-	ReactFlow,
 	type ReactFlowInstance,
 	useEdgesState,
 	useNodesState,
 } from "@xyflow/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import "@xyflow/react/dist/style.css";
-import { Button, Input, useTheme } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { FlowCanvas } from "@semoss/ui/flow";
+import { Input } from "@semoss/ui/input";
 import { MetamodelContext, type MetamodelContextType } from "@/contexts";
 import type {
 	MetamodelColumnDetails,
@@ -312,8 +310,6 @@ export const Metamodel = (props: MetamodelProps) => {
 	const [flowNodes, setFlowNodes, onFlowNodesChange] =
 		useNodesState(initialFlowNodes);
 	const [flowEdges, setFlowEdges, onFlowEdgesChange] = useEdgesState(edges);
-	const { resolvedTheme } = useTheme();
-	const isDarkTheme = resolvedTheme === "dark";
 
 	const effectiveSearchTerm =
 		searchValue ?? highlightSearchTerm ?? internalSearchTerm;
@@ -992,16 +988,14 @@ export const Metamodel = (props: MetamodelProps) => {
 									return (current + 1) % searchMatches.length;
 								});
 							}}
-							className="bg-background/95 supports-[backdrop-filter]:bg-background/85 shadow-sm backdrop-blur"
 							placeholder="Search table or column..."
 							data-testid={searchInputTestId}
 						/>
 					</div>
 				) : null}
-				<ReactFlow
+				<FlowCanvas
 					nodes={flowNodes}
 					edges={flowEdges}
-					colorMode={isDarkTheme ? "dark" : "light"}
 					nodeTypes={nodeTypes}
 					edgeTypes={edgeTypes}
 					onInit={(instance) => setFlowInstance(instance)}
@@ -1011,26 +1005,17 @@ export const Metamodel = (props: MetamodelProps) => {
 					onNodeDragStop={handleNodeDragStop}
 					onEdgesChange={onFlowEdgesChange}
 					defaultViewport={DEFAULT_VIEWPORT}
-				>
-					<MiniMap
-						pannable
-						zoomable
-						className="border-border bg-card rounded-md border"
-					/>
-					<Controls
-						showInteractive={false}
-						fitViewOptions={CONTROLS_FIT_OPTIONS}
-						className="border-border bg-card text-foreground rounded-md border shadow-sm"
-					/>
-				</ReactFlow>
+					fitViewOptions={CONTROLS_FIT_OPTIONS}
+					showControls
+					showMiniMap
+				/>
 
 				{callback && (
-					<div className="absolute bottom-4 left-4 z-10">
+					<div className="absolute bottom-4 left-1/2 z-10 -translate-x-1/2">
 						<Button
 							onClick={onSubmit}
 							data-testid="metamodel-apply-btn"
 							variant="default"
-							className="shadow-lg"
 						>
 							Apply
 						</Button>

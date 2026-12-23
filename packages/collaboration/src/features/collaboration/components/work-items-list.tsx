@@ -1,33 +1,49 @@
 import {
 	ArrowUp,
+	ArrowUpDown,
+	Check,
 	ChevronDown,
 	Circle,
+	CircleCheck,
 	Ellipsis,
 	Link2,
 	ListChecks,
 	Mail,
+	SquareArrowOutUpRight,
+	Trash2,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
-	cn,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-	P,
+} from "@semoss/ui/dropdown-menu";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Separator,
-	Skeleton,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Separator } from "@semoss/ui/separator";
+import { Skeleton } from "@semoss/ui/skeleton";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@semoss/ui/table";
+import { toast } from "@semoss/ui/toast";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { BriefPanel } from "@/features/dashboard/brief-panel";
 import { MailCheckStatus } from "@/features/dashboard/mail-check-status";
@@ -255,18 +271,19 @@ function TaskRow({
 		next ? `Next: ${next.text}` : null,
 	].filter(Boolean);
 	return (
-		<tr className="border-border hover:bg-muted/40 border-b align-top last:border-b-0">
-			<td className="w-10 py-3 pr-2 pl-1">
-				<button
-					type="button"
+		<TableRow className="align-top">
+			<TableCell className="align-top">
+				<Button
+					variant="ghost"
+					size="icon-xs"
 					aria-label={`Mark ${item.title} done`}
 					onClick={() => onClose("done")}
-					className="text-muted-foreground hover:text-foreground focus-visible:outline-ring rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
+					className="text-muted-foreground pointer-coarse:size-11"
 				>
-					<Circle aria-hidden="true" className="size-5" />
-				</button>
-			</td>
-			<td className="min-w-0 py-3 pr-4">
+					<Circle aria-hidden="true" />
+				</Button>
+			</TableCell>
+			<TableCell className="align-top whitespace-normal">
 				<div className="flex min-w-0 items-start gap-2">
 					<Link
 						to={itemPath(item)}
@@ -312,9 +329,9 @@ function TaskRow({
 						{note.join(" \u00b7 ")}
 					</P>
 				) : null}
-			</td>
-			<td className="hidden w-52 py-3 pr-4 md:table-cell">
-				<div className="flex flex-col gap-1">
+			</TableCell>
+			<TableCell className="align-top whitespace-normal">
+				<div className="flex flex-col items-start gap-1">
 					{item.categories.map((name) => (
 						<CategoryChip
 							key={name}
@@ -323,56 +340,64 @@ function TaskRow({
 						/>
 					))}
 				</div>
-			</td>
-			<td
+			</TableCell>
+			<TableCell
 				className={cn(
-					"w-24 py-3 pr-4 text-sm whitespace-nowrap tabular-nums",
+					"align-top",
 					due?.soon ? "text-destructive" : "text-muted-foreground",
 				)}
 			>
 				{due?.text ?? ""}
-			</td>
-			<td
+			</TableCell>
+			<TableCell
 				className={cn(
-					"w-24 py-3 pr-2 text-sm capitalize",
+					"align-top capitalize",
 					item.priority === "high"
 						? "text-destructive"
 						: "text-muted-foreground",
 				)}
 			>
 				{item.priority}
-			</td>
-			<td className="w-10 py-2 pr-1 text-right">
+			</TableCell>
+			<TableCell className="text-end align-top">
 				<DropdownMenu>
-					<DropdownMenuTrigger asChild>
-						<Button
-							variant="ghost"
-							size="icon-sm"
-							aria-label={`More actions for ${item.title}`}
-							className="text-muted-foreground pointer-coarse:size-11"
-						>
-							<Ellipsis aria-hidden="true" />
-						</Button>
-					</DropdownMenuTrigger>
+					<DropdownMenuTrigger
+						render={
+							<Button
+								variant="ghost"
+								size="icon-xs"
+								aria-label={`More actions for ${item.title}`}
+								className="text-muted-foreground pointer-coarse:size-11"
+							>
+								<Ellipsis aria-hidden="true" />
+							</Button>
+						}
+					/>
 					<DropdownMenuContent align="end">
-						<DropdownMenuItem asChild>
-							<Link to={itemPath(item)}>Open</Link>
+						<DropdownMenuItem render={<Link to={itemPath(item)} />}>
+							<SquareArrowOutUpRight aria-hidden="true" />
+							Open
 						</DropdownMenuItem>
 						<DropdownMenuSeparator />
-						<DropdownMenuItem onSelect={() => onClose("done")}>
+						<DropdownMenuItem onClick={() => onClose("done")}>
+							<Check aria-hidden="true" />
 							Mark done
 						</DropdownMenuItem>
-						<DropdownMenuItem onSelect={() => onClose("dropped")}>
+						<DropdownMenuItem
+							variant="destructive"
+							onClick={() => onClose("dropped")}
+						>
+							<Trash2 aria-hidden="true" />
 							Delete
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>
-			</td>
-		</tr>
+			</TableCell>
+		</TableRow>
 	);
 }
 
-/** A header cell; clicking it sorts by that column. */
+/** A header cell whose xs ghost Button sorts by that column, or back to the server's order when pressed again. */
 function SortHeader({
 	label,
 	column,
@@ -388,25 +413,29 @@ function SortHeader({
 }) {
 	const isActive = sort === column;
 	return (
-		<th
+		<TableHead
 			scope="col"
 			aria-sort={isActive ? "ascending" : "none"}
-			className={cn("py-2 pr-4 text-left text-xs font-medium", className)}
+			className={className}
 		>
-			<button
+			<Button
 				type="button"
+				variant="ghost"
+				size="xs"
+				className="-ms-2"
 				onClick={() => onSort(isActive ? "default" : column)}
-				className={cn(
-					"focus-visible:outline-ring hover:text-foreground inline-flex items-center gap-1 rounded-sm focus-visible:outline-2",
-					isActive ? "text-foreground" : "text-muted-foreground",
-				)}
 			>
 				{label}
 				{isActive ? (
-					<ArrowUp aria-hidden="true" className="size-3" />
-				) : null}
-			</button>
-		</th>
+					<ArrowUp aria-hidden="true" />
+				) : (
+					<ArrowUpDown
+						aria-hidden="true"
+						className="text-muted-foreground"
+					/>
+				)}
+			</Button>
+		</TableHead>
 	);
 }
 
@@ -454,39 +483,45 @@ function DoneWork() {
 		}
 	};
 	return (
-		<section aria-label="Completed tasks" className="mt-6 border-t">
-			<button
+		<section aria-label="Completed tasks" className="mt-4 border-t pt-2">
+			<Button
 				type="button"
+				variant="ghost"
+				size="sm"
 				aria-expanded={isOpen}
 				onClick={() => setIsOpen((v) => !v)}
-				className="text-muted-foreground hover:text-foreground focus-visible:outline-ring flex w-full items-center gap-2 rounded-sm py-3 text-left text-sm focus-visible:outline-2"
+				className="text-muted-foreground -ms-2 pointer-coarse:min-h-11"
 			>
 				<ChevronDown
 					aria-hidden="true"
 					className={cn(
-						"size-4 transition-transform motion-reduce:transition-none",
+						"transition-transform motion-reduce:transition-none",
 						isOpen && "rotate-180",
 					)}
 				/>
 				Completed
-			</button>
+			</Button>
 			{isOpen ? (
 				error ? (
-					<P role="alert" className="text-destructive text-sm">
-						{error}
-					</P>
+					<Alert variant="destructive">
+						<AlertDescription>{error}</AlertDescription>
+					</Alert>
 				) : done === null ? (
 					<P className="text-muted-foreground text-sm">Loading...</P>
 				) : done.length ? (
 					<ul
 						aria-label="Completed tasks"
-						className="divide-border divide-y border-t"
+						className="flex flex-col gap-0.5"
 					>
 						{done.map((item) => (
 							<li
 								key={item.id}
-								className="flex items-center gap-3 py-3"
+								className="flex items-center gap-2.5 rounded-xl px-3 py-2.5"
 							>
+								<CircleCheck
+									aria-hidden="true"
+									className="text-success size-4 shrink-0"
+								/>
 								<Link
 									to={itemPath(item)}
 									className="focus-visible:outline-ring min-w-0 flex-1 rounded-sm wrap-anywhere hover:underline focus-visible:outline-2"
@@ -495,7 +530,7 @@ function DoneWork() {
 								</Link>
 								<Button
 									size="sm"
-									variant="outline"
+									variant="ghost"
 									disabled={busyId === item.id}
 									aria-label={`Reopen ${item.title}`}
 									onClick={() => void reopen(item)}
@@ -526,9 +561,9 @@ export function WorkItems() {
 
 	if (items === null) {
 		return error ? (
-			<P role="alert" className="text-destructive text-sm">
-				{error}
-			</P>
+			<Alert variant="destructive">
+				<AlertDescription>{error}</AlertDescription>
+			</Alert>
 		) : (
 			<output className="block">
 				<span className="sr-only">Loading your tasks</span>
@@ -544,12 +579,13 @@ export function WorkItems() {
 		);
 		if (!isSaved) return;
 		if (status === "dropped") {
-			toast(`"${item.title}" deleted.`);
+			toast.add({ title: `"${item.title}" deleted.` });
 			return;
 		}
-		toast(`"${item.title}" marked done.`, {
-			action: {
-				label: "Undo",
+		toast.add({
+			title: `"${item.title}" marked done.`,
+			actionProps: {
+				children: "Undo",
 				onClick: () =>
 					void run(
 						pixel("WorkSaveWork", {
@@ -564,9 +600,9 @@ export function WorkItems() {
 	return (
 		<>
 			{error ? (
-				<P role="alert" className="text-destructive mb-4 text-sm">
-					{error}
-				</P>
+				<Alert variant="destructive" className="mb-4">
+					<AlertDescription>{error}</AlertDescription>
+				</Alert>
 			) : null}
 			{!brainEnabled && (
 				<div className="mb-6">
@@ -578,17 +614,23 @@ export function WorkItems() {
 				count={items.length}
 				detail={
 					<Select
+						items={SORTS.map((option) => ({
+							value: option.key,
+							label: option.label,
+						}))}
 						value={sort}
-						onValueChange={(value) => setSort(value as SortKey)}
+						onValueChange={(value) => {
+							if (value) setSort(value as SortKey);
+						}}
 					>
 						<SelectTrigger
 							aria-label="Sort tasks"
 							size="sm"
-							className="w-auto min-w-40"
+							className="text-foreground pointer-coarse:min-h-11"
 						>
 							<SelectValue />
 						</SelectTrigger>
-						<SelectContent>
+						<SelectContent align="end">
 							{SORTS.map((option) => (
 								<SelectItem key={option.key} value={option.key}>
 									{option.label}
@@ -599,51 +641,56 @@ export function WorkItems() {
 				}
 			>
 				{items.length ? (
-					<div className="overflow-x-auto">
-						<table className="w-full table-fixed border-collapse">
-							<thead className="border-border border-b">
-								<tr>
-									<th className="w-10" aria-label="Done" />
-									<SortHeader
-										label="Title"
-										column="name"
-										sort={sort}
-										onSort={setSort}
-									/>
-									<SortHeader
-										label="Category"
-										column="category"
-										sort={sort}
-										onSort={setSort}
-										className="hidden w-52 md:table-cell"
-									/>
-									<SortHeader
-										label="Due"
-										column="due"
-										sort={sort}
-										onSort={setSort}
-										className="w-24"
-									/>
-									<SortHeader
-										label="Importance"
-										column="priority"
-										sort={sort}
-										onSort={setSort}
-										className="w-24"
-									/>
-									<th className="w-10" aria-label="Actions" />
-								</tr>
-							</thead>
-							{groupItems(sortItems(items, sort), sort).map(
-								(group) => (
-									<tbody key={group.name || "all"}>
-										{group.name ? (
-											<tr>
-												<th
-													colSpan={6}
-													scope="colgroup"
-													className="bg-muted/40 py-1.5 pl-2 text-left"
-												>
+					// fractional columns over a moderate floor: narrower than that, the table scrolls instead of squashing
+					<Table className="min-w-2xl table-fixed">
+						<TableHeader>
+							<TableRow>
+								<TableHead className="w-10">
+									<span className="sr-only">Done</span>
+								</TableHead>
+								<SortHeader
+									label="Title"
+									column="name"
+									sort={sort}
+									onSort={setSort}
+								/>
+								<SortHeader
+									label="Category"
+									column="category"
+									sort={sort}
+									onSort={setSort}
+									className="w-1/4"
+								/>
+								<SortHeader
+									label="Due"
+									column="due"
+									sort={sort}
+									onSort={setSort}
+									className="w-1/8"
+								/>
+								<SortHeader
+									label="Importance"
+									column="priority"
+									sort={sort}
+									onSort={setSort}
+									className="w-1/6"
+								/>
+								<TableHead className="w-12">
+									<span className="sr-only">Actions</span>
+								</TableHead>
+							</TableRow>
+						</TableHeader>
+						{groupItems(sortItems(items, sort), sort).map(
+							(group) => (
+								<TableBody key={group.name || "all"}>
+									{group.name ? (
+										<TableRow className="bg-muted/40 hover:bg-muted/40">
+											<TableHead
+												colSpan={6}
+												scope="colgroup"
+												className="text-foreground"
+											>
+												<span className="inline-flex items-center gap-2">
 													{group.name !==
 													UNCATEGORISED ? (
 														<CategoryChip
@@ -651,34 +698,33 @@ export function WorkItems() {
 															color={colors.get(
 																group.name,
 															)}
-															className="text-foreground text-sm font-medium"
 														/>
 													) : (
-														<span className="text-muted-foreground text-sm">
+														<span className="text-muted-foreground">
 															{group.name}
 														</span>
 													)}
-													<span className="text-muted-foreground ml-2 text-xs tabular-nums">
+													<span className="text-muted-foreground tabular-nums">
 														{group.items.length}
 													</span>
-												</th>
-											</tr>
-										) : null}
-										{group.items.map((item) => (
-											<TaskRow
-												key={item.id}
-												item={item}
-												colors={colors}
-												onClose={(status) =>
-													void close(item, status)
-												}
-											/>
-										))}
-									</tbody>
-								),
-							)}
-						</table>
-					</div>
+												</span>
+											</TableHead>
+										</TableRow>
+									) : null}
+									{group.items.map((item) => (
+										<TaskRow
+											key={item.id}
+											item={item}
+											colors={colors}
+											onClose={(status) =>
+												void close(item, status)
+											}
+										/>
+									))}
+								</TableBody>
+							),
+						)}
+					</Table>
 				) : (
 					<P className="text-muted-foreground text-sm">
 						No open tasks. Add one above, or ask in chat.
@@ -704,7 +750,7 @@ export function WorkItems() {
 	);
 }
 
-/** The Work page: the hero heading, then the owner's list. */
+/** The Work page: the hero heading, then the owner's Microsoft To Do tasks. */
 export function WorkItemsList() {
 	const brainEnabled = isBrainEnabled(
 		useOptionalCollaborationSession()?.state.settings,
@@ -718,10 +764,7 @@ export function WorkItemsList() {
 				{brainEnabled && (
 					<>
 						<MailCheckStatus />
-						<Separator
-							orientation="vertical"
-							className="data-[orientation=vertical]:h-4"
-						/>
+						<Separator orientation="vertical" className="h-4" />
 					</>
 				)}
 				<NewWorkItemDialog />

@@ -1,4 +1,4 @@
-import { readMarkdownLinks } from "@semoss/ui/next";
+import { readMarkdownLinks } from "@semoss/ui/markdown-utils";
 import {
 	parseAgentFileLink,
 	parseNoteLink,

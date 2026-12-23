@@ -1,7 +1,11 @@
 import { X } from "lucide-react";
 import { createElement, useId, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button, Input, toast } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { Muted } from "@semoss/ui/typography";
 import {
 	useWorkbenchPanel,
 	type WorkbenchPanelConfig,
@@ -96,7 +100,10 @@ function RoomTeamsComposePanel({ id }: WorkbenchPanelProps) {
 							args,
 						),
 					);
-					toast.success(t("responseShare.sent"));
+					toast.add({
+						type: "success",
+						title: t("responseShare.sent"),
+					});
 				} catch (cause) {
 					throw new Error(t("responseShare.sendError"), { cause });
 				}
@@ -104,9 +111,7 @@ function RoomTeamsComposePanel({ id }: WorkbenchPanelProps) {
 			recipientPicker={(disabled) => (
 				<>
 					{chatId ? (
-						<span className="text-muted-foreground">
-							{t("responseShare.to")}
-						</span>
+						<Muted>{t("responseShare.to")}</Muted>
 					) : (
 						<label
 							htmlFor={pickerId}
@@ -118,34 +123,48 @@ function RoomTeamsComposePanel({ id }: WorkbenchPanelProps) {
 					{destinations.map(({ address, name }) => (
 						<span
 							key={address}
-							className="border-border bg-muted/40 inline-flex max-w-full items-center rounded-full border ps-2.5"
+							className="bg-secondary text-secondary-foreground inline-flex max-w-full items-center rounded-full ps-2.5"
 						>
 							<span className="truncate" title={address}>
 								{name}
 							</span>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								aria-label={t("responseShare.removeRecipient", {
-									name,
-								})}
-								disabled={disabled}
-								onClick={() => {
-									if (chat) {
-										setChat(undefined);
-										return;
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon-sm"
+											className="rounded-full"
+											aria-label={t(
+												"responseShare.removeRecipient",
+												{ name },
+											)}
+											disabled={disabled}
+											onClick={() => {
+												if (chat) {
+													setChat(undefined);
+													return;
+												}
+												setRecipients((current) =>
+													current.filter(
+														(entry) =>
+															entry.address !==
+															address,
+													),
+												);
+											}}
+										/>
 									}
-									setRecipients((current) =>
-										current.filter(
-											(entry) =>
-												entry.address !== address,
-										),
-									);
-								}}
-							>
-								<X aria-hidden="true" />
-							</Button>
+								>
+									<X aria-hidden="true" />
+								</TooltipTrigger>
+								<TooltipContent>
+									{t("responseShare.removeRecipient", {
+										name,
+									})}
+								</TooltipContent>
+							</Tooltip>
 						</span>
 					))}
 					{!chatId && (
@@ -171,7 +190,7 @@ function RoomTeamsComposePanel({ id }: WorkbenchPanelProps) {
 								<Input
 									{...bindings}
 									id={pickerId}
-									className="w-52 max-w-full"
+									className="w-full"
 									value={query}
 									disabled={disabled}
 									autoComplete="off"

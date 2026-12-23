@@ -1,4 +1,5 @@
-import { Badge, cn } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { cn } from "@semoss/ui/utils";
 import { archetypeLabel, type TwinArchetype } from "./api/twin-archetype";
 
 /** A persona's archetype as a small label. */

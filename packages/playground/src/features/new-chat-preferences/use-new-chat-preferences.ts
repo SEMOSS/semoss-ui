@@ -1,6 +1,6 @@
 import { useTranslation } from "@semoss/i18n";
 import { Session, useSession } from "@semoss/sdk/react";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	NEW_CHAT_PREFERENCE_KEYS,
@@ -33,11 +33,12 @@ export const useNewChatPreferences = (): NewChatPreferencesState => {
 
 	const save = (changes: Record<string, string>): void => {
 		Session.setMetadata(changes).catch((error: unknown) => {
-			toast.error(
-				t("settings.general.newChat.saveError", {
+			toast.add({
+				type: "error",
+				title: t("settings.general.newChat.saveError", {
 					message: getErrorMessage(error, ""),
 				}),
-			);
+			});
 		});
 	};
 

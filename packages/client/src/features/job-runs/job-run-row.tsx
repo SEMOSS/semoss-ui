@@ -1,16 +1,11 @@
 import { ChevronDown, ChevronRight, TriangleAlert } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 import type { ScheduledJobRun } from "@semoss/sdk";
-import {
-	Badge,
-	Button,
-	cn,
-	TableCell,
-	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { TableCell, TableRow } from "@semoss/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import { CopyableId } from "@/components/ui/copyable-id/copyable-id";
 import { JOB_RUN_TIME_FORMAT } from "@/features/job-status/job-status";
@@ -143,9 +138,7 @@ export const JobRunRow = ({
 
 	return (
 		<>
-			<TableRow
-				className={cn("*:py-3", isOpen && "bg-muted/50 border-b-0")}
-			>
+			<TableRow className={isOpen ? "bg-muted/50 border-b-0" : undefined}>
 				<TableCell className={columns.toggle}>
 					<Button
 						type="button"
@@ -232,18 +225,20 @@ export const JobRunRow = ({
 						: formatRunDuration(run.durationMs)}
 					{slow && usualMs !== null ? (
 						<Tooltip>
-							<TooltipTrigger asChild>
-								{/* a button, so the explanation opens from the keyboard too */}
-								<button
-									type="button"
-									className="text-muted-foreground focus-visible:ring-ring flex cursor-default items-center gap-1 rounded-sm text-xs focus-visible:ring-2 focus-visible:outline-none"
-								>
-									<TriangleAlert
-										className="text-warning size-4 shrink-0"
-										aria-hidden
+							{/* a button, so the explanation opens from the keyboard too */}
+							<TooltipTrigger
+								render={
+									<button
+										type="button"
+										className="text-muted-foreground focus-visible:ring-ring flex cursor-default items-center gap-1 rounded-sm text-xs focus-visible:ring-2 focus-visible:outline-none"
 									/>
-									{slow}
-								</button>
+								}
+							>
+								<TriangleAlert
+									className="text-warning size-4 shrink-0"
+									aria-hidden
+								/>
+								{slow}
 							</TooltipTrigger>
 							<TooltipContent className="max-w-xs">
 								{describeSlowRunBasis(usualMs)}

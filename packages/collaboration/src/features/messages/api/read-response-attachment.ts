@@ -1,5 +1,5 @@
 import { Env } from "@semoss/sdk";
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { getWikiPage } from "@/features/settings/api/wiki";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 import type { ResponseAttachment } from "../utils/response-share";

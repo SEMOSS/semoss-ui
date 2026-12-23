@@ -3,23 +3,19 @@ import { useEffect, useId, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { getResourceNameError } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { type Engine, EngineSelect, NewEngineInput } from "@semoss/shared";
+import { CatalogNewInput, type Engine, EngineSelect } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@semoss/ui/field";
 import {
-	Alert,
-	AlertDescription,
-	Field,
-	FieldError,
-	FieldGroup,
-	FieldLabel,
 	Form,
 	FormField,
 	FormTextarea,
-	Input,
-	toast,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
+import { toast } from "@semoss/ui/toast";
 import { FilePreviewGrid } from "@/components/common/file-preview-grid";
 import { useRoot } from "@/hooks";
 import type { MCPConfig } from "@/types";
@@ -60,9 +56,9 @@ export const NewKnowledgeFormBody = observer(
 		]);
 
 		const showEmbeddingOptions =
-			root.theme.featureFlags?.allowEmbeddingOptions;
-		const defaultEmbedderId = root.theme.defaultEmbedderId ?? "";
-		const runMCP = root.theme.featureFlags?.enableKnowledgeMCP;
+			root.theme.featureFlags.allowEmbeddingOptions;
+		const defaultEmbedderId = root.theme.knowledge.defaultEmbedderId ?? "";
+		const runMCP = root.theme.featureFlags.enableKnowledgeMCP;
 
 		const id = useId();
 		const form = useForm({
@@ -170,7 +166,10 @@ export const NewKnowledgeFormBody = observer(
 				});
 				return;
 			}
-			toast.success(t("notifications:knowledge.createSuccess", { name }));
+			toast.add({
+				type: "success",
+				title: t("notifications:knowledge.createSuccess", { name }),
+			});
 			onSuccess({ type: "VECTOR", id: engineId, name });
 		};
 
@@ -198,8 +197,10 @@ export const NewKnowledgeFormBody = observer(
 								<FieldLabel htmlFor={`${id}-name`}>
 									{t("knowledge:form.nameLabel")}
 								</FieldLabel>
-								<NewEngineInput
+								<CatalogNewInput
+									kind="engine"
 									value={field.value}
+									checkValue={field.value.trim()}
 									onChange={field.onChange}
 									inputProps={{
 										id: `${id}-name`,

@@ -1,7 +1,9 @@
 import { Check, ChevronRight, ChevronUp } from "lucide-react";
 import { useId, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button, cn, H2 } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { H3 } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { personPhotoUrl } from "@/features/collaboration/api/person-photo";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import type { PersonaSections } from "../persona/api/persona";
@@ -10,7 +12,6 @@ import { suggestedMood } from "./twin-studio-model";
 import { TwinStudioOptions } from "./twin-studio-options";
 import { TwinStudioSource } from "./twin-studio-source";
 import { useTwinStudio } from "./use-twin-studio";
-import "./twin-studio.css";
 
 interface StudioProps {
 	sections?: PersonaSections;
@@ -72,15 +73,15 @@ export function TwinStudio({ sections, onClose }: StudioProps) {
 			}}
 		>
 			<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b px-4 py-2 @2xl/studio:px-6">
-				<H2
+				<H3
 					id={titleId}
 					ref={title}
 					tabIndex={-1}
 					aria-describedby={`${titleId}-step`}
-					className="text-lg font-semibold tracking-tight outline-none"
+					className="outline-none"
 				>
 					{t("title")}
-				</H2>
+				</H3>
 				<span className="sr-only" id={`${titleId}-step`}>
 					{step === "start" ? t("intro") : t(step)}
 				</span>
@@ -97,7 +98,7 @@ export function TwinStudio({ sections, onClose }: StudioProps) {
 							className={cn(
 								"text-muted-foreground flex min-w-0 items-center gap-1",
 								current === index &&
-									"text-foreground font-semibold",
+									"text-foreground font-medium",
 							)}
 						>
 							{index > 0 && (
@@ -121,7 +122,7 @@ export function TwinStudio({ sections, onClose }: StudioProps) {
 					type="button"
 					disabled={saving}
 					onClick={onClose}
-					className="min-h-11"
+					className="pointer-coarse:min-h-11"
 				>
 					<ChevronUp aria-hidden />
 					{t("close")}

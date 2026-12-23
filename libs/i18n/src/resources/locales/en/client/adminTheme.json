@@ -2,7 +2,7 @@
 	"collaboration": "Collaboration",
 	"digitalTwin": "Digital Twin",
 	"defaultMcpApps": "Default MCP Apps",
-	"description": "Choose which apps the Digital Twin can use in private chats. Each person can only use apps they already have access to.",
+	"description": "Each person can only use apps they already have access to.",
 	"selectApps": "Select MCP Apps",
 	"unavailable": "Unavailable app",
 	"remove": "Remove {{name}}"

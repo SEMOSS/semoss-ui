@@ -8,7 +8,7 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-} from "@semoss/ui/next";
+} from "@semoss/ui/breadcrumb";
 import { NavbarHeader, NavbarLeft } from "@/components/shared";
 import {
 	FUNCTION_WORKBENCH_COMPONENTS,
@@ -32,23 +32,25 @@ export const FunctionWorkbenchPage = () => {
 					<Breadcrumb>
 						<BreadcrumbList>
 							<BreadcrumbItem>
-								<BreadcrumbLink asChild>
-									<Link to={catalog.path}>
-										{catalog.name} Catalog
-									</Link>
+								<BreadcrumbLink
+									render={<Link to={catalog.path} />}
+								>
+									{catalog.name} Catalog
 								</BreadcrumbLink>
 							</BreadcrumbItem>
 							<BreadcrumbSeparator>
 								<ChevronRightIcon />
 							</BreadcrumbSeparator>
 							<BreadcrumbItem>
-								<BreadcrumbLink asChild>
-									<Link
-										to={`${catalog.path}/${engine.engine_id}`}
-									>
-										{engine.engine_display_name ||
-											engine.engine_name}
-									</Link>
+								<BreadcrumbLink
+									render={
+										<Link
+											to={`${catalog.path}/${engine.engine_id}`}
+										/>
+									}
+								>
+									{engine.engine_display_name ||
+										engine.engine_name}
 								</BreadcrumbLink>
 							</BreadcrumbItem>
 							<BreadcrumbSeparator>

@@ -6,7 +6,11 @@ import {
 } from "lucide-react";
 import type { FocusEvent, PointerEvent, ReactNode } from "react";
 import { Link } from "react-router";
-import { cn, P, Skeleton } from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { buttonVariants } from "@semoss/ui/button";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import {
 	dueLabel,
 	itemPath,
@@ -55,9 +59,9 @@ export function BriefWork({
 	let content: ReactNode;
 	if (items === null) {
 		content = error ? (
-			<P role="alert" className="text-destructive text-sm">
-				{error}
-			</P>
+			<Alert variant="destructive">
+				<AlertDescription>{error}</AlertDescription>
+			</Alert>
 		) : (
 			<output className="block space-y-3">
 				<span className="sr-only">Loading your work</span>
@@ -84,7 +88,7 @@ export function BriefWork({
 				<div data-glide-track className="relative">
 					<span
 						aria-hidden="true"
-						className="work-glide bg-accent rounded-lg"
+						className="bg-accent pointer-events-none absolute -inset-x-2 top-0 h-(--glide-h,0px) translate-y-(--glide-y,0px) rounded-xl opacity-0 transition-opacity duration-200 ease-out in-data-glide:opacity-100 in-data-glide:transition-[opacity,translate,height] in-data-glide:duration-350 in-data-glide:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:in-data-glide:transition-opacity"
 					/>
 					<ol
 						aria-label="Your tasks"
@@ -111,26 +115,26 @@ export function BriefWork({
 							return (
 								<li
 									key={item.id}
-									className="group relative flex gap-3"
+									className="group relative flex gap-2.5"
 									onPointerEnter={glideTo}
 									onFocus={glideTo}
 								>
 									<MoveIcon
 										aria-hidden="true"
-										className="text-muted-foreground mt-4 size-4 shrink-0"
+										className="text-chart-2 mt-2.5 size-4 shrink-0"
 									/>
 									{/* the rule starts at the text, not under the icon */}
-									<div className="flex min-w-0 flex-1 items-baseline gap-3 border-b py-3 group-last:border-b-0">
+									<div className="flex min-w-0 flex-1 items-baseline gap-3 border-b py-2 group-last:border-b-0">
 										<div className="min-w-0 flex-1">
 											{/* stretched over the row, so the whole row opens it */}
 											<Link
 												to={itemPath(item)}
 												title={item.title}
-												className="focus-visible:after:ring-ring line-clamp-2 font-medium after:absolute after:-inset-x-2 after:inset-y-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2"
+												className="focus-visible:after:ring-ring line-clamp-2 text-sm font-medium after:absolute after:-inset-x-2 after:inset-y-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2"
 											>
 												{item.title}
 											</Link>
-											<P className="text-muted-foreground truncate text-sm">
+											<P className="text-muted-foreground truncate text-xs">
 												{next
 													? `Next: ${next.text}`
 													: isWaiting
@@ -158,13 +162,12 @@ export function BriefWork({
 				{all.length > SHOWN ? (
 					<Link
 						to="/work"
-						className="group text-muted-foreground hover:text-foreground focus-visible:outline-ring flex items-center gap-1 self-start rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+						className={cn(
+							buttonVariants({ variant: "ghost", size: "xs" }),
+							"self-end",
+						)}
 					>
 						See all {all.length}
-						<ArrowRight
-							aria-hidden="true"
-							className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-						/>
 					</Link>
 				) : null}
 			</>
@@ -174,13 +177,14 @@ export function BriefWork({
 	return (
 		<BriefPanel
 			title="Tasks"
+			count={items === null ? undefined : all.length}
 			detail={
 				<Link
 					to="/work"
-					className="text-foreground focus-visible:outline-ring flex items-center gap-1 rounded-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+					className={buttonVariants({ variant: "ghost", size: "xs" })}
 				>
 					All tasks
-					<ArrowRight aria-hidden="true" className="size-4" />
+					<ArrowRight aria-hidden="true" />
 				</Link>
 			}
 		>

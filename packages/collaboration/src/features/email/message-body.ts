@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 
 /** Original source content is display-only, never part of assistant context. */
 const displayBodySchema = z.object({
@@ -8,6 +8,7 @@ const displayBodySchema = z.object({
 	attachments: z.array(z.object({ name: z.string() })).optional(),
 });
 
+/** A message body ready to display, with its content type and attachments. */
 export type DisplayBody = z.infer<typeof displayBodySchema>;
 
 /** Older or malformed optional display data falls back to the existing text. */

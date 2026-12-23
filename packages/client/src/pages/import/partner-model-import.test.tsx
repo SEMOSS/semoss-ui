@@ -129,8 +129,8 @@ const submitConfiguration = async (): Promise<Record<string, unknown>> => {
 
 describe("Bedrock reranking import", () => {
 	it.each([
-		[/^Amazon Rerank 1\.0 /, "amazon.rerank-v1:0"],
-		[/^Cohere Rerank 3\.5 /, "cohere.rerank-v3-5:0"],
+		[/^Amazon Rerank 1\.0$/, "amazon.rerank-v1:0"],
+		[/^Cohere Rerank 3\.5$/, "cohere.rerank-v3-5:0"],
 	])("connects %s through the reranking client", async (card, model) => {
 		await openCard(card);
 		fillField("Catalog Name", "Bedrock Rerank Test");
@@ -152,7 +152,7 @@ describe("Bedrock reranking import", () => {
 
 describe("local reranking import", () => {
 	it("connects the small reranking model without any credentials", async () => {
-		await openCard(/^MiniLM Reranker /);
+		await openCard(/^MiniLM Reranker$/);
 		fillField("Catalog Name", "Local Rerank Test");
 		const payload = await submitConfiguration();
 		expect(payload).toMatchObject({
@@ -169,7 +169,7 @@ describe("local reranking import", () => {
 
 describe("partner model import", () => {
 	it("connects a typed model to xAI through the Responses API", async () => {
-		await openCard(/^Other xAI Model /);
+		await openCard(/^Other xAI Model$/);
 		fillField("Catalog Name", "Grok Test");
 		fillField("Model ID", "grok-4.7");
 		fillField("xAI API Key", "test-only-key");
@@ -192,7 +192,7 @@ describe("partner model import", () => {
 	});
 
 	it("connects to Google with a service account, not the Gemini client", async () => {
-		await openCard(/^Grok 4\.7 Model for agents/);
+		await openCard(/^Grok 4\.7$/);
 		fillField("Catalog Name", "Grok Google Test");
 		fillField("Project", "my-project");
 		fillField("Service Account Credentials", '{"type":"service_account"}');
@@ -218,7 +218,7 @@ describe("partner model import", () => {
 	});
 
 	it("connects Mistral on Google from Mistral's own address", async () => {
-		await openCard(/^Mistral Medium 3 Model for multilingual chat/);
+		await openCard(/^Mistral Medium 3$/);
 		fillField("Catalog Name", "Mistral Google Test");
 		fillField("Project", "my-project");
 		fillField("Service Account Credentials", '{"type":"service_account"}');
@@ -247,7 +247,7 @@ describe("partner model import", () => {
 	});
 
 	it("connects a Foundry deployment by its name, with no API version", async () => {
-		await openCard(/^Grok 4\.6 \(Azure\) /);
+		await openCard(/^Grok 4\.6 \(Azure\)$/);
 		fillField("Catalog Name", "Grok Azure Test");
 		fillField("Model (Deployment Name)", "my-grok");
 		fillField(

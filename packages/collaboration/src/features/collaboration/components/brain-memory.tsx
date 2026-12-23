@@ -1,8 +1,8 @@
 import { useId, useState } from "react";
 import { useSearchParams } from "react-router";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
 import {
-	Button,
-	Card,
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -10,28 +10,26 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-	Input,
-	Label,
-	P,
+} from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Small,
-	Switch,
-	Tabs,
-	TabsList,
-	TabsTrigger,
-	Textarea,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Switch } from "@semoss/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { Textarea } from "@semoss/ui/textarea";
+import { P, Small } from "@semoss/ui/typography";
 import { LearnedHistory } from "@/features/learning/learned-history";
 import type { Memory } from "../state/collaboration.types";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 import { isListed, MEMORY_MAX_CHARS, refLabel } from "../state/memory";
 import { CollaborationPageHeader } from "./collaboration-page-header";
 import { CollaborationSurface } from "./collaboration-surface";
-import { collaborationTabsStyles } from "./collaboration-tabs.styles";
 import { MemoryRow } from "./memory-list";
 import { Section } from "./section";
 
@@ -172,7 +170,7 @@ export function BrainMemory() {
 			}
 			asideTitle="Memory settings"
 		>
-			<Card className="gap-0 p-0 shadow-none">
+			<Card className="gap-0 p-0">
 				<div className="border-b p-4 md:px-6">
 					<Tabs
 						value={isHistory ? "learned" : "memories"}
@@ -182,16 +180,19 @@ export function BrainMemory() {
 							})
 						}
 					>
-						<TabsList className={collaborationTabsStyles.list}>
+						<TabsList
+							variant="line"
+							className="w-full flex-wrap justify-start"
+						>
 							<TabsTrigger
 								value="memories"
-								className={collaborationTabsStyles.trigger}
+								className="flex-none pointer-coarse:min-h-11"
 							>
 								Memories
 							</TabsTrigger>
 							<TabsTrigger
 								value="learned"
-								className={collaborationTabsStyles.trigger}
+								className="flex-none pointer-coarse:min-h-11"
 							>
 								What it learned
 							</TabsTrigger>
@@ -228,15 +229,14 @@ export function BrainMemory() {
 								}
 							>
 								<TabsList
-									className={`${collaborationTabsStyles.list} flex-wrap`}
+									variant="line"
+									className="w-full flex-wrap justify-start"
 								>
 									{FILTERS.map(({ id, label }) => (
 										<TabsTrigger
 											key={id}
 											value={id}
-											className={
-												collaborationTabsStyles.trigger
-											}
+											className="flex-none pointer-coarse:min-h-11"
 										>
 											{label} (
 											{
@@ -324,6 +324,13 @@ function NewMemoryForm() {
 					Kind
 				</Label>
 				<Select
+					items={[
+						{
+							value: "preference",
+							label: "Preference: how I want things done",
+						},
+						{ value: "fact", label: "Fact: something true" },
+					]}
 					value={kind}
 					onValueChange={(value) =>
 						setKind(value === "fact" ? "fact" : "preference")
@@ -331,9 +338,9 @@ function NewMemoryForm() {
 				>
 					<SelectTrigger
 						id={`${fieldId}-kind`}
-						className="h-9 w-auto"
+						className="w-auto max-w-full min-w-0"
 					>
-						<SelectValue />
+						<SelectValue className="min-w-0 overflow-hidden" />
 					</SelectTrigger>
 					<SelectContent>
 						<SelectItem value="preference">
@@ -357,11 +364,13 @@ function DeleteAllMemories({ count }: { count: number }) {
 	const [isOpen, setIsOpen] = useState(false);
 	return (
 		<Dialog open={isOpen} onOpenChange={setIsOpen}>
-			<DialogTrigger asChild>
-				<Button variant="outline" disabled={!count}>
-					Delete all memories
-				</Button>
-			</DialogTrigger>
+			<DialogTrigger
+				render={
+					<Button variant="outline" disabled={!count}>
+						Delete all memories
+					</Button>
+				}
+			/>
 			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>Delete all {count} memories?</DialogTitle>

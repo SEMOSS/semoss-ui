@@ -1,21 +1,19 @@
+import { usePlatformTheme } from "@semoss/shared";
+import { Card, CardContent } from "@semoss/ui/card";
+import { FieldDescription, FieldGroup } from "@semoss/ui/field";
 import {
-	Card,
-	CardContent,
-	FieldDescription,
-	FieldGroup,
 	Form,
 	FormCheckbox,
 	FormInput,
 	FormSelect,
 	FormSwitch,
 	FormTextarea,
-	SelectItem,
-	Separator,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/next";
-import { useBrand } from "@/lib/brand";
+} from "@semoss/ui/form";
+import { SelectItem } from "@semoss/ui/select";
+import { Separator } from "@semoss/ui/separator";
 import {
 	INBOX_PRIORITY_LIMIT,
 	INBOX_SECTION_LABELS,
@@ -130,7 +128,7 @@ export function InboxRoutineForm({
 	onSave,
 	onRunNow,
 }: InboxRoutineFormProps) {
-	const { draftFolderName } = useBrand();
+	const { draftFolderName } = usePlatformTheme<"collaboration">().email;
 	const form = useForm<RoutineFormValues>({
 		resolver: zodResolver(formSchema),
 		defaultValues: formValues(routine),
@@ -185,6 +183,8 @@ export function InboxRoutineForm({
 					form={form}
 					onSubmit={handleSubmit}
 					noValidate
+					// autosave: fields stay editable while a save runs
+					lockWhileSubmitting={false}
 					aria-busy={isSubmitting}
 				>
 					<RoutineCardHeader
@@ -225,6 +225,10 @@ export function InboxRoutineForm({
 								<FormSelect
 									name="lookbackUnit"
 									label="Lookback unit (required)"
+									items={[
+										{ value: "hours", label: "Hours" },
+										{ value: "days", label: "Days" },
+									]}
 									required
 								>
 									<SelectItem value="hours">Hours</SelectItem>

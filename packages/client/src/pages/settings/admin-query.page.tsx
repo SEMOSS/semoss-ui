@@ -7,7 +7,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { WorkbenchProvider } from "@semoss/workbench";
 import {
 	ADMIN_QUERY_COMPONENTS,
@@ -63,6 +63,7 @@ export const AdminQueryPage = () => {
 					Database
 				</label>
 				<Select
+					items={databaseOptions}
 					value={selectedDatabase}
 					onValueChange={setSelectedDatabase}
 				>
@@ -116,7 +117,7 @@ export const AdminQueryPage = () => {
 					</EngineContext.Provider>
 				</div>
 			) : (
-				<div className="border-border/50 bg-card/50 text-muted-foreground flex h-60 w-full items-center justify-center rounded-2xl border border-dashed text-sm">
+				<div className="border-input bg-secondary text-muted-foreground flex h-60 w-full items-center justify-center rounded-3xl border border-dashed text-sm">
 					Select a database to begin querying.
 				</div>
 			)}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useDebouncedValue } from "@semoss/ui/next";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 import { listRoomsPage } from "@/features/rooms/api/list-rooms";
 import type { RoomRow } from "@/features/rooms/api/room-schemas";
 import type { InsightActions } from "@/lib/pixel";

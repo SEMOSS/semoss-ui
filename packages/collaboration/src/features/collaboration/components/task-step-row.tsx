@@ -1,14 +1,14 @@
 import { CheckCircle2, Circle, MoreHorizontal } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
-	cn,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	Input,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Input } from "@semoss/ui/input";
+import { cn } from "@semoss/ui/utils";
 import type { WorkStepChange } from "../api/work-steps";
 
 /** One checklist step of a work item, as the task view shows it. */
@@ -116,22 +116,25 @@ export function TaskStepRow({ step, onChange, isBusy }: TaskStepRowProps) {
 			</div>
 			{onChange && draft === null ? (
 				<DropdownMenu>
-					<DropdownMenuTrigger asChild>
-						<Button
-							variant="ghost"
-							size="icon-sm"
-							disabled={isBusy}
-							aria-label={`More for: ${step.text}`}
-						>
-							<MoreHorizontal aria-hidden="true" />
-						</Button>
-					</DropdownMenuTrigger>
+					<DropdownMenuTrigger
+						render={
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								disabled={isBusy}
+								aria-label={`More for: ${step.text}`}
+							>
+								<MoreHorizontal aria-hidden="true" />
+							</Button>
+						}
+					/>
 					<DropdownMenuContent align="end">
-						<DropdownMenuItem onSelect={() => setDraft(step.text)}>
+						<DropdownMenuItem onClick={() => setDraft(step.text)}>
 							Rename
 						</DropdownMenuItem>
 						<DropdownMenuItem
-							onSelect={() =>
+							variant="destructive"
+							onClick={() =>
 								onChange(step.id, { status: "dropped" })
 							}
 						>

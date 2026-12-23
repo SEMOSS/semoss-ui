@@ -1,3 +1,5 @@
+import { getLevelLabel } from "@/features/bulk-access-management/permission-batch";
+
 /** What gives a permission: an engine, or a project such as a skill or an app */
 export type GrantTargetType = "ENGINE" | "PROJECT";
 
@@ -10,6 +12,15 @@ export const GRANT_LEVELS = ["READ_ONLY", "EDIT"] as const;
 
 /** A level an engine or a project gives an app, an agent or an engine */
 export type GrantLevel = (typeof GRANT_LEVELS)[number];
+
+/** The levels as a select's choices, each under the name people see */
+export const GRANT_LEVEL_OPTIONS: readonly {
+	value: GrantLevel;
+	label: string;
+}[] = GRANT_LEVELS.map((level) => ({
+	value: level,
+	label: getLevelLabel(level),
+}));
 
 /** The level a grantee starts with when it is given a permission */
 export const DEFAULT_GRANT_LEVEL: GrantLevel = "READ_ONLY";

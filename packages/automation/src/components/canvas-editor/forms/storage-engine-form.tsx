@@ -1,4 +1,4 @@
-import { Switch } from "@semoss/ui/next";
+import { Switch } from "@semoss/ui/switch";
 import type { StorageEngineConfig } from "../../../domain/automation.types";
 import { EnginePickerField } from "./engine-picker-field";
 import { BoundInput } from "./pill-input";
@@ -99,7 +99,7 @@ export function StorageEngineForm({
 						aria-label="Convert supported files to PDF"
 					/>
 					<div>
-						<p className="font-medium text-sm">Convert to PDF</p>
+						<p className="text-sm font-medium">Convert to PDF</p>
 						<p className="text-muted-foreground text-xs">
 							Convert supported document formats before reading.
 						</p>
@@ -130,7 +130,7 @@ export function StorageEngineForm({
 						aria-label="Keep empty folders"
 					/>
 					<div>
-						<p className="font-medium text-sm">
+						<p className="text-sm font-medium">
 							Keep empty folders
 						</p>
 						<p className="text-muted-foreground text-xs">

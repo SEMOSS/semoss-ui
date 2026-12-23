@@ -1,10 +1,6 @@
 import { Plus, Trash2 } from "lucide-react";
-import {
-	Button,
-	FormTextarea,
-	useFieldArray,
-	useFormContext,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { FormTextarea, useFieldArray, useFormContext } from "@semoss/ui/form";
 import { MAX_STYLE_EXAMPLES, type StyleFormValues } from "./style-form-values";
 
 interface StyleExamplesFieldProps {
