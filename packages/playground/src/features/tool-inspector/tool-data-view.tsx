@@ -68,7 +68,7 @@ export const ToolDataView = ({
 					<div
 						className={cn(
 							surfaceVariants({ material: "control" }),
-							"flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl",
+							"flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl group-data-[variant=inline]/inspector:rounded-xl",
 						)}
 					>
 						<ToolPayloadToolbar

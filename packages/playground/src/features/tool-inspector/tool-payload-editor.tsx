@@ -40,7 +40,7 @@ export const ToolPayloadEditor = ({
 		<div
 			className={cn(
 				surfaceVariants({ material: "control" }),
-				"flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl",
+				"flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl group-data-[variant=inline]/inspector:rounded-xl",
 			)}
 		>
 			<ToolPayloadToolbar
@@ -68,6 +68,8 @@ export const ToolPayloadEditor = ({
 					code={text}
 					language={language}
 					disabled
+					// the payload card around the toolbar is the one frame
+					frameClassName="rounded-none border-0"
 					options={{
 						ariaLabel: label,
 						domReadOnly: true,

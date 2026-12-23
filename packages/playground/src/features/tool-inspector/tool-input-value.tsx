@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { Button } from "@semoss/ui/button";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "@semoss/ui/collapsible";
 import { cn } from "@semoss/ui/utils";
 import { isRecord } from "@semoss/utility/object";
 
@@ -103,18 +108,14 @@ export const ToolInputValue = ({
 			<div className="min-w-0 px-3 py-1 text-sm">
 				<dt className="sr-only">{label}</dt>
 				<dd>
-					<details
-						open={isOpen}
-						onToggle={(event) =>
-							setIsOpen(event.currentTarget.open)
-						}
-					>
-						<summary
-							className="focus-visible:outline-ring cursor-pointer rounded-sm py-2 break-words"
+					<Collapsible open={isOpen} onOpenChange={setIsOpen}>
+						<CollapsibleTrigger
+							showIndicator
+							className="focus-visible:outline-ring flex w-full cursor-pointer items-center gap-2 rounded-sm py-2 text-start break-words"
 							title={name}
 						>
 							<span>{label}</span>
-							<span className="text-muted-foreground ms-2 text-xs">
+							<span className="text-muted-foreground me-auto text-xs">
 								{t(
 									isArray
 										? "inspector.itemCount"
@@ -122,38 +123,40 @@ export const ToolInputValue = ({
 									{ total: entryCount },
 								)}
 							</span>
-						</summary>
-						{isOpen && (
-							<div className="min-w-0 border-s ps-1">
-								{description && (
-									<p className="text-muted-foreground px-3 py-1 text-xs">
-										{description}
-									</p>
-								)}
-								{collection()}
-							</div>
-						)}
-					</details>
+						</CollapsibleTrigger>
+						<CollapsibleContent>
+							{isOpen && (
+								<div className="min-w-0 border-s ps-1">
+									{description && (
+										<p className="text-muted-foreground px-3 py-1 text-xs">
+											{description}
+										</p>
+									)}
+									{collection()}
+								</div>
+							)}
+						</CollapsibleContent>
+					</Collapsible>
 				</dd>
 			</div>
 		);
 	}
 
 	return (
-		<div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-start gap-x-3 gap-y-1 px-3 py-2 text-sm">
+		<div className="grid min-w-0 grid-cols-1 items-start gap-x-3 gap-y-1 px-3 py-2 text-sm @md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
 			<dt
 				className={cn(
 					"text-muted-foreground min-w-0 break-words",
-					isBlockText && "col-span-2",
+					isBlockText && "@md:col-span-2",
 				)}
 				title={name}
 			>
 				{label}
 				{description && <p className="mt-1 text-xs">{description}</p>}
 			</dt>
-			<dd className={cn("min-w-0", isBlockText && "col-span-2")}>
+			<dd className={cn("min-w-0", isBlockText && "@md:col-span-2")}>
 				{typeof value === "boolean" ? (
-					<span className="bg-muted inline-block rounded px-1.5 py-0.5 font-mono text-xs">
+					<span className="bg-muted inline-block rounded-md px-1.5 py-0.5 font-mono text-xs">
 						{String(value)}
 					</span>
 				) : value === null || value === undefined ? (

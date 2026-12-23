@@ -10,12 +10,9 @@ import {
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { toast } from "@semoss/ui/toast";
 import { Muted, Small } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
 import { getErrorMessage } from "@semoss/utility/error";
 import { formatJson } from "@semoss/utility/json";
 import { ConnectorServiceIcon } from "@/features/connectors/components/connector-service-icon";
@@ -24,9 +21,11 @@ import {
 	signInToProvider,
 } from "@/features/connectors/connector-sign-in";
 import { useConnectProvider } from "@/features/connectors/use-connect-provider";
-import { ToolDataView } from "@/features/tool-inspector/tool-data-view";
-import { ToolInputValue } from "@/features/tool-inspector/tool-input-value";
-import { ToolInspector } from "@/features/tool-inspector/tool-inspector";
+import { ToolHeader } from "@/features/tool-inspector/tool-header";
+import {
+	getToolStatusVariant,
+	ToolInspector,
+} from "@/features/tool-inspector/tool-inspector";
 import { decideAgentToolAction } from "@/stores/message/agent-harness";
 import type { ToolStore } from "@/stores/tool/tool.store";
 import { isAskExecutionMode } from "@/utility/mcp-utils";
@@ -36,7 +35,6 @@ import {
 } from "../tools/chat-tool-kind";
 import { FOLDER_TOOL_NAMES } from "../tools/folder-tools";
 import { readToolResponseDetail } from "../tools/tool-response-detail";
-import { ToolTextBlock } from "./tool-text-block";
 
 /** Props for {@link ChatToolCard}. */
 interface ChatToolCardProps {
@@ -77,7 +75,6 @@ const formatResponse = (response: string): string =>
 export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 	const { t } = useTranslation(["chatTools", "chatConnectors", "tool"]);
 	const [decision, setDecision] = useState<"allow" | "deny" | null>(null);
-	const [selectedTab, setSelectedTab] = useState<string | null>(null);
 
 	const room = tool.room;
 	const handleSignIn = useConnectProvider(signInToProvider);
@@ -174,11 +171,6 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 								icon: <HourglassIcon aria-hidden />,
 							};
 
-	const hasResult =
-		!!tool.response &&
-		(tool.status === "SUCCESS" ||
-			tool.status === "ERROR" ||
-			tool.status === "CANCELLED");
 	// a connector call that failed for want of a sign in says so, with the
 	// way to sign in right there
 	const signInProvider =
@@ -187,35 +179,25 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 			: null;
 
 	const header = (
-		<div className="flex min-w-0 items-start gap-3">
-			<div className="bg-control text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
-				{service ? (
-					<ConnectorServiceIcon
-						serviceId={service.id}
-						className="size-4"
-					/>
+		<ToolHeader
+			icon={
+				service ? (
+					<ConnectorServiceIcon serviceId={service.id} />
 				) : (
-					<FolderIcon aria-hidden className="size-4" />
-				)}
-			</div>
-			<div className="flex min-w-0 flex-1 flex-col">
-				<span
-					className="truncate text-sm font-medium"
-					title={tool.displayName}
-				>
-					{tool.displayName}
-				</span>
-				<Small className="text-muted-foreground truncate">
-					{service
-						? t(`chatConnectors:services.${service.id}.name`)
-						: t("card.roomFiles")}
-				</Small>
-			</div>
-			<Badge variant="outline" className="shrink-0">
-				{status.icon}
-				{status.label}
-			</Badge>
-		</div>
+					<FolderIcon aria-hidden />
+				)
+			}
+			title={tool.displayName}
+			description={
+				service
+					? t(`chatConnectors:services.${service.id}.name`)
+					: t("card.roomFiles")
+			}
+			status={{
+				...status,
+				variant: getToolStatusVariant(tool.status, isWaiting),
+			}}
+		/>
 	);
 
 	const footer =
@@ -292,99 +274,29 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 		</>
 	) : null;
 
-	if (variant === "panel") {
-		return (
-			<ToolInspector
-				tool={tool}
-				header={header}
-				response={formatResponse(tool.response)}
-				description={definition?.description}
-				inputSchema={definition?.inputSchema}
-				footer={
-					isWaiting || signInProvider ? (
-						<div className="flex flex-col gap-3">
-							{approvalNote}
-							{footer}
-						</div>
-					) : undefined
-				}
-			/>
-		);
-	}
+	const inspector = (
+		<ToolInspector
+			tool={tool}
+			header={header}
+			response={tool.response ? formatResponse(tool.response) : ""}
+			description={definition?.description}
+			inputSchema={definition?.inputSchema}
+			variant={variant}
+			footer={
+				isWaiting || signInProvider ? (
+					<div className="flex flex-col gap-3">
+						{approvalNote}
+						{footer}
+					</div>
+				) : undefined
+			}
+		/>
+	);
 
-	const description = isFolder ? definition?.description : json.description;
-	// the call's own input first while it waits for the user, its output once it has one
-	const activeTab = selectedTab ?? (hasResult ? "output" : "input");
-	const tabClassName = "min-w-0 text-sm";
-
-	return (
-		<div className="flex min-w-0 flex-col gap-3">
-			{header}
-
-			<Tabs
-				value={activeTab}
-				onValueChange={setSelectedTab}
-				className="min-w-0 gap-3"
-			>
-				<TabsList
-					variant="line"
-					size="sm"
-					className="gap-4"
-					aria-label={t("tool:inspector.tabsLabel")}
-				>
-					<TabsTrigger value="info">
-						{t("tool:inspector.info")}
-					</TabsTrigger>
-					<TabsTrigger value="input">
-						{t("tool:inspector.input")}
-					</TabsTrigger>
-					<TabsTrigger value="output">
-						{t("tool:tabs.output")}
-					</TabsTrigger>
-				</TabsList>
-				<TabsContent value="info" className={tabClassName}>
-					<Small className="text-muted-foreground">
-						{description || tool.displayName}
-					</Small>
-				</TabsContent>
-				<TabsContent value="input" className={cn(tabClassName, "h-64")}>
-					<ToolDataView
-						value={args}
-						prettyContent={
-							<ToolInputValue
-								value={args}
-								schema={definition?.inputSchema}
-							/>
-						}
-						label={`${tool.displayName} — ${t("tool:inspector.input")}`}
-					/>
-				</TabsContent>
-				<TabsContent value="output" className={tabClassName}>
-					{hasResult ? (
-						<ToolTextBlock
-							label={
-								tool.status === "ERROR"
-									? t("card.error")
-									: t("card.result")
-							}
-						>
-							{formatResponse(tool.response)}
-						</ToolTextBlock>
-					) : (
-						<Small className="text-muted-foreground">
-							{t("tool:inspector.emptyOutput")}
-						</Small>
-					)}
-				</TabsContent>
-			</Tabs>
-
-			{approvalNote ? (
-				<div className="flex flex-col gap-2 border-t pt-2.5">
-					{approvalNote}
-				</div>
-			) : null}
-
-			{footer}
-		</div>
+	// The conversation gives the card a fixed height; the dock fills its tab.
+	return variant === "inline" ? (
+		<div className="h-96 min-w-0">{inspector}</div>
+	) : (
+		inspector
 	);
 });

@@ -314,7 +314,14 @@ export const ResponseMessageTool = observer(
 					)
 				) : (
 					isOpenInline && (
-						<div className="p-3">
+						// the work folder and connector card pads itself, its header being an item
+						<div
+							className={
+								!componentView && isChatToolCall(tool.json)
+									? undefined
+									: "p-3"
+							}
+						>
 							{componentView ? (
 								<ComponentToolView
 									tool={tool}

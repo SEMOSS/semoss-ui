@@ -2,6 +2,12 @@ import { toJS } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "@semoss/ui/collapsible";
+import { Small } from "@semoss/ui/typography";
 import type { ToolStore } from "@/stores/tool/tool.store";
 import { ToolDataView } from "./tool-data-view";
 
@@ -38,7 +44,7 @@ export const ToolInfo = observer(
 			<div className="h-full min-w-0 overflow-auto px-1 pb-2">
 				<div className="space-y-4 text-sm">
 					<div className="space-y-1">
-						<h3 className="font-medium">{t("tabs.description")}</h3>
+						<Small>{t("tabs.description")}</Small>
 						<p className="text-muted-foreground break-words whitespace-pre-wrap">
 							{description ||
 								json.description ||
@@ -60,42 +66,50 @@ export const ToolInfo = observer(
 							))}
 					</dl>
 					{inputSchema != null && (
-						<details
-							onToggle={(event) =>
-								setSchemaOpen(event.currentTarget.open)
-							}
+						<Collapsible
+							open={schemaOpen}
+							onOpenChange={setSchemaOpen}
 						>
-							<summary className="focus-visible:outline-ring cursor-pointer rounded-sm py-2 font-medium">
+							<CollapsibleTrigger
+								showIndicator
+								className="focus-visible:outline-ring flex w-full items-center justify-between rounded-sm py-2 text-sm font-medium"
+							>
 								{t("inspector.inputSchema")}
-							</summary>
-							{schemaOpen && (
-								<div className="h-72">
-									<ToolDataView
-										value={inputSchema}
-										label={t("inspector.inputSchema")}
-									/>
-								</div>
-							)}
-						</details>
+							</CollapsibleTrigger>
+							<CollapsibleContent>
+								{schemaOpen && (
+									<div className="h-72">
+										<ToolDataView
+											value={inputSchema}
+											label={t("inspector.inputSchema")}
+										/>
+									</div>
+								)}
+							</CollapsibleContent>
+						</Collapsible>
 					)}
 					{meta && Object.keys(meta).length > 0 && (
-						<details
-							onToggle={(event) =>
-								setMetadataOpen(event.currentTarget.open)
-							}
+						<Collapsible
+							open={metadataOpen}
+							onOpenChange={setMetadataOpen}
 						>
-							<summary className="focus-visible:outline-ring cursor-pointer rounded-sm py-2 font-medium">
+							<CollapsibleTrigger
+								showIndicator
+								className="focus-visible:outline-ring flex w-full items-center justify-between rounded-sm py-2 text-sm font-medium"
+							>
 								{t("inspector.metadata")}
-							</summary>
-							{metadataOpen && (
-								<div className="h-72">
-									<ToolDataView
-										value={toJS(meta)}
-										label={t("inspector.metadata")}
-									/>
-								</div>
-							)}
-						</details>
+							</CollapsibleTrigger>
+							<CollapsibleContent>
+								{metadataOpen && (
+									<div className="h-72">
+										<ToolDataView
+											value={toJS(meta)}
+											label={t("inspector.metadata")}
+										/>
+									</div>
+								)}
+							</CollapsibleContent>
+						</Collapsible>
 					)}
 				</div>
 			</div>
