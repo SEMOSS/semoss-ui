@@ -597,6 +597,104 @@ describe("BarChart Block Component", () => {
 		unmount();
 	});
 
+	it("does not let a queued frame write replace a binding whose value became invalid", async () => {
+		const frame = {
+			isLoading: false,
+			data: {
+				headers: ["Item", "Sales"],
+				values: [] as unknown[][],
+			},
+			count: 0,
+			error: undefined,
+			filter: vi.fn().mockResolvedValue(true),
+			unfilter: vi.fn().mockResolvedValue(true),
+		};
+		vi.spyOn(useFrameHook, "useFrame").mockImplementation(() => frame);
+
+		const option = {
+			...mockBarChartBlocks.barChart.data.option,
+		};
+		const blocks = {
+			barChart: {
+				...mockBarChartBlocks.barChart,
+				data: {
+					...mockBarChartBlocks.barChart.data,
+					style: { width: "400px", height: "300px" },
+					option,
+				},
+			},
+		};
+
+		const { result, unmount } = renderHook(() => useBlocks().state, {
+			blocks,
+			renderEngineId: blockIds.barChart,
+		});
+
+		await result.current.dispatch({
+			message: ActionMessages.ADD_VARIABLE,
+			payload: {
+				id: "chartOption",
+				type: "JSON",
+				value: JSON.stringify(option),
+			},
+		});
+		await result.current.dispatch({
+			message: ActionMessages.SET_BLOCK_DATA,
+			payload: {
+				id: blockIds.barChart,
+				path: "option",
+				value: "{{chartOption}}",
+			},
+		});
+
+		frame.data.values = [
+			["A", 1],
+			["B", 2],
+		];
+		await result.current.dispatch({
+			message: ActionMessages.SET_BLOCK_DATA,
+			payload: {
+				id: blockIds.barChart,
+				path: "style.width",
+				value: "401px",
+			},
+		});
+
+		await result.current.dispatch({
+			message: ActionMessages.EDIT_VARIABLE,
+			payload: {
+				id: "chartOption",
+				from: {
+					id: "chartOption",
+					type: "JSON",
+					value: JSON.stringify(option),
+				},
+				to: {
+					type: "string",
+					value: "{invalid json}",
+				},
+			},
+		});
+
+		await waitFor(() => {
+			expect(
+				screen.getByText("There was an issue parsing your JSON."),
+			).toBeInTheDocument();
+		});
+
+		await vi.advanceTimersByTimeAsync(400);
+
+		await waitFor(() => {
+			expect(
+				screen.getByText("There was an issue parsing your JSON."),
+			).toBeInTheDocument();
+		});
+		expect(result.current.getBlock(blockIds.barChart)?.data.option).toBe(
+			"{{chartOption}}",
+		);
+		unmount();
+	});
+
 	it("should handle string option parsing correctly", () => {
 		const stringOption = mockBarChartBlocks.barChartString.data.option;
 		const parsedOption = JSON.parse(stringOption as string);

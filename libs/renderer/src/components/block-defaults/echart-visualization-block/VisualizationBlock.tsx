@@ -75,6 +75,19 @@ function snapshotStoredOption(option: unknown) {
 	}
 }
 
+function resolveStoredOption(
+	state: {
+		parseVariable: (expression: string, id?: string) => unknown;
+	},
+	id: string,
+	option: unknown,
+) {
+	if (typeof option !== "string") {
+		return option;
+	}
+	return state.parseVariable(option, id);
+}
+
 function sameStoredOption(current: unknown, scheduled: unknown) {
 	if (typeof current !== typeof scheduled) {
 		return false;
@@ -119,8 +132,10 @@ export const VisualizationBlock: BlockComponent = observer(
 		function updateChartJson(data: any, path: any) {
 			const parsedData =
 				typeof data === "string" ? JSON.parse(data) : data;
-			const scheduledFrom = snapshotStoredOption(
-				state.getBlock(id)?.data.option,
+			const storedOption = state.getBlock(id)?.data.option;
+			const scheduledFrom = snapshotStoredOption(storedOption);
+			const scheduledResolved = snapshotStoredOption(
+				resolveStoredOption(state, id, storedOption),
 			);
 			if (timeoutRef.current) {
 				clearTimeout(timeoutRef.current);
@@ -129,6 +144,14 @@ export const VisualizationBlock: BlockComponent = observer(
 			timeoutRef.current = setTimeout(() => {
 				const current = state.getBlock(id)?.data.option;
 				if (!sameStoredOption(current, scheduledFrom)) {
+					return;
+				}
+				if (
+					!sameStoredOption(
+						resolveStoredOption(state, id, current),
+						scheduledResolved,
+					)
+				) {
 					return;
 				}
 				try {
