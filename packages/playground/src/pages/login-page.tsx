@@ -31,7 +31,7 @@ export const LoginPage = () => {
 	return (
 		<main className="flex min-h-svh flex-col gap-4 p-6 md:p-10">
 			<div className="flex justify-center md:justify-start">
-				<div className="flex items-center gap-2 font-medium">
+				<div className="flex h-10 max-w-64 items-center gap-2 font-medium">
 					<AppLogo full={true} />
 				</div>
 			</div>

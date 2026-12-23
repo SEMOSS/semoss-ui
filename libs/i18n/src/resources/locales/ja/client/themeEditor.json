@@ -188,7 +188,7 @@
 		},
 		"email": {
 			"title": "メール",
-			"description": "作成したメールの下書きの保存先。"
+			"description": "作成したメールの下書きの保存先と見た目。"
 		},
 		"digitalTwin": {
 			"title": "デジタルツイン",

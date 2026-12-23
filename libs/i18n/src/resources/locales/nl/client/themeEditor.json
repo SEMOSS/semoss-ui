@@ -188,7 +188,7 @@
 		},
 		"email": {
 			"title": "E-mail",
-			"description": "Waar opgestelde e-mails worden opgeslagen."
+			"description": "Waar opgestelde e-mails worden opgeslagen en hoe ze eruitzien."
 		},
 		"digitalTwin": {
 			"title": "Digitale tweeling",

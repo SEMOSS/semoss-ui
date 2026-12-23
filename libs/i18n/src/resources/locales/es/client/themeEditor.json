@@ -188,7 +188,7 @@
 		},
 		"email": {
 			"title": "Correo electrónico",
-			"description": "Dónde se guardan los borradores de correo electrónico."
+			"description": "Dónde se guardan los borradores de correo electrónico y cómo se ven."
 		},
 		"digitalTwin": {
 			"title": "Gemelo digital",

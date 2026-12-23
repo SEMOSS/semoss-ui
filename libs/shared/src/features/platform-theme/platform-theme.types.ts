@@ -277,7 +277,7 @@ export interface PlaygroundTheme extends PlatformAppTheme {
 /** The collaboration app's theme. */
 export interface CollaborationTheme extends PlatformAppTheme {
 	brand: PlatformAppTheme["brand"] & {
-		/** One character of the name drawn in the primary colour, such as the "." in "Acme.Work". */
+		/** Up to four characters of the name drawn in the primary colour, such as the "." in "Acme.Work". Must appear in the name. */
 		nameAccent: string;
 	};
 	/** Routine emails: their drafts folder and styling. The server reads the styling; empty keeps its neutral default. */

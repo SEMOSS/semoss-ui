@@ -378,6 +378,37 @@ const AGENT_MODES: readonly PlaygroundTheme["chat"]["agentMode"][] = [
 ];
 
 /**
+ * Read the playground's pre-chat tool, keeping only the fields the server reads and only when each
+ * has the right type.
+ *
+ * @param value - Any value.
+ * @returns The tool, or null when there is no tool name.
+ */
+const readPreChatTool = (
+	value: unknown,
+): PlaygroundTheme["chat"]["preChatTool"] => {
+	const record = readRecord(value);
+	const tool = readText(record.tool).trim();
+	if (!tool) {
+		return null;
+	}
+	const toolboxId = readText(record.toolboxId).trim();
+	const maxChars = record.maxChars;
+	return {
+		tool,
+		...(toolboxId ? { toolboxId } : {}),
+		...(Object.keys(readRecord(record.args)).length
+			? { args: readRecord(record.args) }
+			: {}),
+		...(typeof maxChars === "number" &&
+		Number.isFinite(maxChars) &&
+		maxChars > 0
+			? { maxChars: Math.floor(maxChars) }
+			: {}),
+	};
+};
+
+/**
  * Read the playground's chat group.
  *
  * @param value - Any value.
@@ -389,7 +420,6 @@ const readChat = (value: unknown): PlaygroundTheme["chat"] => {
 	const limit = chat.toolAutoExecutionLimit;
 	const strategy = chat.compactionStrategy;
 	const mode = defaults.mode;
-	const preChatTool = readRecord(chat.preChatTool);
 	return {
 		agentMode: AGENT_MODES.find((item) => item === chat.agentMode) ?? "off",
 		defaults: {
@@ -425,9 +455,7 @@ const readChat = (value: unknown): PlaygroundTheme["chat"] => {
 			),
 		) as Record<string, string>,
 		hideSystemMessages: readBoolean(chat.hideSystemMessages, false),
-		preChatTool: readText(preChatTool.tool).trim()
-			? (preChatTool as PlaygroundTheme["chat"]["preChatTool"])
-			: null,
+		preChatTool: readPreChatTool(chat.preChatTool),
 	};
 };
 

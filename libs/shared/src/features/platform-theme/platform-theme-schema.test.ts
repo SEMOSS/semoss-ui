@@ -305,6 +305,19 @@ describe("app groups", () => {
 			args: { q: 1 },
 			maxChars: 900,
 		});
+		expect(
+			parsePlatformAppTheme("playground", {
+				chat: {
+					preChatTool: {
+						tool: "lookup",
+						toolboxId: 5,
+						args: "x",
+						maxChars: "9",
+						extra: true,
+					},
+				},
+			}).chat.preChatTool,
+		).toEqual({ tool: "lookup" });
 		expect(DEFAULT_PLATFORM_THEME.playground.chat.preChatTool).toBeNull();
 		expect(
 			parsePlatformAppTheme("playground", {

@@ -188,7 +188,7 @@
 		},
 		"email": {
 			"title": "E-mail",
-			"description": "L’emplacement où les brouillons d’e-mails sont enregistrés."
+			"description": "L’emplacement où les brouillons d’e-mails sont enregistrés et leur apparence."
 		},
 		"digitalTwin": {
 			"title": "Jumeau numérique",

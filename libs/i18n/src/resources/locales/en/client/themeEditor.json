@@ -188,7 +188,7 @@
 		},
 		"email": {
 			"title": "Email",
-			"description": "Where drafted emails are saved."
+			"description": "Where drafted emails are saved, and how they look."
 		},
 		"digitalTwin": {
 			"title": "Digital Twin",

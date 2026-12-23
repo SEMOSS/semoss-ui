@@ -38,7 +38,11 @@ export const AppLogo = ({ full = false }: AppLogoProps) => {
 				!full && "justify-center",
 			)}
 		>
-			<img alt={t("images.logoAlt")} src={src} />
+			<img
+				alt={t("images.logoAlt")}
+				className="max-h-full max-w-full object-contain"
+				src={src}
+			/>
 		</div>
 	);
 };
