@@ -54,7 +54,10 @@ export function SkillsSettings() {
 	};
 
 	return (
-		<section className="min-w-0" aria-labelledby={`${id}-title`}>
+		<section
+			className="@container/skills min-w-0"
+			aria-labelledby={`${id}-title`}
+		>
 			<Card>
 				<CardHeader className="border-b">
 					<CardTitle id={`${id}-title`}>Skills</CardTitle>
@@ -99,20 +102,20 @@ export function SkillsSettings() {
 							{parsed.data.skills.map((skill) => (
 								<li
 									key={skill.id}
-									className="flex min-h-16 items-center justify-between gap-4 py-4"
+									className="flex min-h-16 flex-col items-start gap-2 py-3 @xl/skills:flex-row @xl/skills:justify-between @xl/skills:gap-4"
 								>
 									<div className="flex min-w-0 flex-col gap-1">
 										<Label
 											id={`${id}-${skill.id}-name`}
 											htmlFor={`${id}-${skill.id}`}
-											className="text-base font-medium"
+											className="text-base font-medium wrap-anywhere"
 										>
 											{skill.name}
 										</Label>
 										{skill.description && (
 											<P
 												id={`${id}-${skill.id}-description`}
-												className="text-muted-foreground text-base"
+												className="text-muted-foreground text-sm leading-relaxed wrap-anywhere"
 											>
 												{skill.description}
 											</P>

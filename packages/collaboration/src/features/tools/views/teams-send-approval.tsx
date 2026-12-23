@@ -319,7 +319,7 @@ export function TeamsMessageComposer({
 			<div className="border-border flex shrink-0 flex-col gap-3 border-t p-3">
 				{/* biome-ignore lint/a11y/noStaticElementInteractions: dropping files is a shortcut to the Attach button */}
 				<div
-					className="max-h-2/5 min-w-0 overflow-y-auto"
+					className="max-h-72 min-w-0 overflow-y-auto"
 					onDragOver={(event) => event.preventDefault()}
 					onDrop={(event) => {
 						if (event.dataTransfer.files.length === 0) return;
@@ -579,7 +579,7 @@ export function TeamsMessageComposer({
 								: "Type to edit. Cmd/Ctrl+Enter sends. Nothing goes out until you send."}
 						</Muted>
 					</div>
-					<div className="flex gap-2">
+					<div className="ms-auto flex shrink-0 gap-2">
 						{onCancel && (
 							<Button
 								type="button"

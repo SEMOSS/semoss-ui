@@ -184,12 +184,15 @@ export function BrainMemory() {
 						value={filter}
 						onValueChange={(value) => setFilter(value as Filter)}
 					>
-						<TabsList className="max-w-full flex-wrap">
+						<TabsList
+							variant="line"
+							className="w-full flex-wrap justify-start"
+						>
 							{FILTERS.map(({ id, label }) => (
 								<TabsTrigger
 									key={id}
 									value={id}
-									className="pointer-coarse:min-h-11"
+									className="flex-none pointer-coarse:min-h-11"
 								>
 									{label} (
 									{
@@ -283,8 +286,11 @@ function NewMemoryForm() {
 						setKind(value === "fact" ? "fact" : "preference")
 					}
 				>
-					<SelectTrigger id={`${fieldId}-kind`} className="w-auto">
-						<SelectValue />
+					<SelectTrigger
+						id={`${fieldId}-kind`}
+						className="w-auto max-w-full min-w-0"
+					>
+						<SelectValue className="min-w-0 overflow-hidden" />
 					</SelectTrigger>
 					<SelectContent>
 						<SelectItem value="preference">
