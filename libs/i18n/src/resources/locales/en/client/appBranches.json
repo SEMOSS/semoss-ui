@@ -15,5 +15,37 @@
 		"cancel": "Cancel",
 		"success": "{{branch}} is now the default branch. Publish to update the app's pages.",
 		"failed": "Could not change the default branch"
+	},
+	"remote": {
+		"pushLabel": "Send {{branch}} to {{name}}",
+		"pullLabel": "Get {{branch}} from {{name}}",
+		"pushed": "{{branch}} is pushed to {{name}}",
+		"pulled": "{{branch}} has the latest from {{name}}",
+		"upToDate": "{{branch}} is already up to date",
+		"saved": "Your version is kept on {{branch}}",
+		"pushFailed": "Could not push",
+		"pullFailed": "Could not pull",
+		"conflict": {
+			"title": "Both sides changed these files",
+			"description": "Nothing was pulled. You can take the Git server's version of {{branch}}. Yours is then kept on a branch of its own.",
+			"keep": "Keep Mine",
+			"useServer": "Use the Server's Version"
+		}
+	},
+	"server": {
+		"title": "Git Server",
+		"description": "Connect this app to a repository on a Git server. Allowed here: {{hosts}}",
+		"url": "Repository address",
+		"username": "User name (optional)",
+		"token": "Access token",
+		"tokenHint": "Use a token made for this app only, with read and write access to this repository. It goes to the secret store and is not shown again.",
+		"connect": "Connect",
+		"disconnect": "Disconnect",
+		"repository": "Connected repository",
+		"linkedHint": "Push and pull next to the branch menu in the code editor.",
+		"connected": "The app is connected",
+		"disconnected": "The app is disconnected",
+		"tokenKept": "Disconnected, but the token could not be deleted from the secret store. Revoke it on the Git server.",
+		"failed": "Could not change the connection"
 	}
 }

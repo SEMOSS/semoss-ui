@@ -12,6 +12,7 @@ const { state } = vi.hoisted(() => ({
 		permission: "OWNER",
 		openBranch: vi.fn(),
 		emit: vi.fn(),
+		refreshed: vi.fn(),
 	},
 }));
 
@@ -20,6 +21,7 @@ vi.mock("@/api/git", () => ({
 	setDefaultProjectBranch: vi.fn(async () => ({})),
 }));
 vi.mock("@/components/git", () => ({ GitBranchControl: vi.fn(() => null) }));
+vi.mock("./code-remote-control", () => ({ CodeRemoteControl: () => null }));
 vi.mock("./set-default-branch-dialog", () => ({
 	SetDefaultBranchDialog: vi.fn(() => null),
 }));
@@ -46,7 +48,7 @@ vi.mock("@semoss/sdk/react", () => ({
 	useInsight: () => ({ insightId: "insight-1" }),
 	usePixel: (pixel: string) => ({
 		status: "SUCCESS",
-		refresh: vi.fn(),
+		refresh: () => state.refreshed(pixel),
 		data: pixel.startsWith("ProjectGitBranches")
 			? {
 					branches: [
@@ -137,6 +139,14 @@ describe("CodeBranchControl", () => {
 		expect(renderControl().onSetDefault).toBeDefined();
 		state.permission = "EDIT";
 		expect(renderControl().onSetDefault).toBeUndefined();
+	});
+
+	it("reads the Git server again on refresh", () => {
+		state.branch = "new-look";
+		renderControl().onRefresh();
+		expect(state.refreshed).toHaveBeenCalledWith(
+			'ProjectGitRemote(project=["p1::new-look"]);',
+		);
 	});
 
 	it("re-reads the default files after an author changes the default", async () => {

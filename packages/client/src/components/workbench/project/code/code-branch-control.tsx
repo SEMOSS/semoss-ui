@@ -10,15 +10,21 @@ import {
 	useWorkbenchPanel,
 	WORKBENCH_STYLES,
 } from "@semoss/workbench";
-import { createProjectBranch, setDefaultProjectBranch } from "@/api/git";
+import {
+	createProjectBranch,
+	type ProjectRemote,
+	setDefaultProjectBranch,
+} from "@/api/git";
 import type { GitBranches, GitStatus } from "@/components/git";
 import { GitBranchControl } from "@/components/git";
 import {
 	type GitPanelScopeParams,
 	gitFileScope,
 	gitResourceArgument,
+	gitResourceId,
 } from "../../git/git-panel.types";
 import { getJavaCompileError } from "../java-compile-error";
+import { CodeRemoteControl } from "./code-remote-control";
 import { SetDefaultBranchDialog } from "./set-default-branch-dialog";
 import { useCodeBranch } from "./use-code-branch";
 
@@ -52,9 +58,18 @@ export const CodeBranchControl: FC<WorkbenchPanelProps> = ({ id }) => {
 			: "",
 	);
 	const defaultBranch = status.data?.branch ?? undefined;
+	const openSpace = gitResourceId({ ...project, branch });
+	const remote = usePixel<ProjectRemote>(
+		readOnly
+			? ""
+			: `ProjectGitRemote(project=[${JSON.stringify(openSpace)}]);`,
+	);
 
 	const refresh = () => {
 		status.refresh();
+		if (!readOnly) {
+			remote.refresh();
+		}
 		setValue((revision = 0) => revision + 1);
 	};
 
@@ -98,8 +113,28 @@ export const CodeBranchControl: FC<WorkbenchPanelProps> = ({ id }) => {
 		}
 	};
 
+	/** Re-read the open branch after the server's commits came in. */
+	const handleRemoteChanged = () => {
+		emit(FILE_PANEL_EVENTS.FILES_CHANGED, {
+			scope: gitFileScope({ ...project, branch }),
+		});
+		refresh();
+	};
+	const openName = branch ?? defaultBranch;
+
 	return (
 		<>
+			{!readOnly && openName ? (
+				<CodeRemoteControl
+					key={openSpace}
+					space={openSpace}
+					remote={remote.data ?? undefined}
+					onRefresh={() => remote.refresh()}
+					branch={openName}
+					onChanged={handleRemoteChanged}
+					buttonClassName={WORKBENCH_STYLES.chromeSelect}
+				/>
+			) : null}
 			<GitBranchControl
 				status={status.data}
 				branches={branches.data}

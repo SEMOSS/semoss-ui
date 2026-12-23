@@ -78,7 +78,7 @@
 	"project": {
 		"title": "GitHub",
 		"description": "Verbind deze app met een GitHub-repository om code te synchroniseren en push-updates te ontvangen.",
-		"syncWarning": "Pushes naar de gevolgde branch op GitHub worden automatisch in dit project gesynchroniseerd en vervangen lokale wijzigingen. De gevolgde branch is de bron van waarheid.",
+		"syncWarning": "Een push naar de gevolgde branch op GitHub werkt die branch hier bij. Werk dat GitHub niet heeft, blijft op een eigen branch staan en de standaardbranch blijft de branch die je hebt gekozen.",
 		"loading": "GitHub-verbinding laden...",
 		"connectedRepo": "Verbonden repository",
 		"changeRepo": "Repository wijzigen",

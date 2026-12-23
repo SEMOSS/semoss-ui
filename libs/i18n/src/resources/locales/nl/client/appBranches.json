@@ -15,5 +15,37 @@
 		"cancel": "Annuleren",
 		"success": "{{branch}} is nu de standaardbranch. Publiceer om de pagina's van de app bij te werken.",
 		"failed": "Kan de standaardbranch niet wijzigen"
+	},
+	"remote": {
+		"pushLabel": "{{branch}} naar {{name}} sturen",
+		"pullLabel": "{{branch}} ophalen van {{name}}",
+		"pushed": "{{branch}} is naar {{name}} gestuurd",
+		"pulled": "{{branch}} heeft het nieuwste van {{name}}",
+		"upToDate": "{{branch}} is al bijgewerkt",
+		"saved": "Jouw versie staat op {{branch}}",
+		"pushFailed": "Pushen is mislukt",
+		"pullFailed": "Pullen is mislukt",
+		"conflict": {
+			"title": "Beide kanten hebben deze bestanden gewijzigd",
+			"description": "Er is niets opgehaald. Je kunt de versie van {{branch}} op de Git-server gebruiken. Die van jou blijft dan op een eigen branch staan.",
+			"keep": "Mijn versie houden",
+			"useServer": "Versie van de server gebruiken"
+		}
+	},
+	"server": {
+		"title": "Git-server",
+		"description": "Verbind deze app met een repository op een Git-server. Hier toegestaan: {{hosts}}",
+		"url": "Adres van de repository",
+		"username": "Gebruikersnaam (optioneel)",
+		"token": "Toegangstoken",
+		"tokenHint": "Gebruik een token dat alleen voor deze app is gemaakt, met lees- en schrijftoegang tot deze repository. Het gaat naar de geheimenopslag en wordt niet meer getoond.",
+		"connect": "Verbinden",
+		"disconnect": "Verbinding verbreken",
+		"repository": "Verbonden repository",
+		"linkedHint": "Push en pull naast het branchmenu in de code-editor.",
+		"connected": "De app is verbonden",
+		"disconnected": "De verbinding is verbroken",
+		"tokenKept": "Verbroken, maar het token kon niet uit de geheimenopslag worden verwijderd. Trek het in op de Git-server.",
+		"failed": "De verbinding kon niet worden gewijzigd"
 	}
 }
