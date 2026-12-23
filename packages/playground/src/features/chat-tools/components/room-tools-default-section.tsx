@@ -8,6 +8,10 @@ import {
 	SelectValue,
 } from "@semoss/ui/next";
 import type { RoomStore } from "@/stores/room/room.store";
+import {
+	BROWSER_TOOL_DEFINITIONS,
+	isBrowserToolName,
+} from "../tools/browser-tools";
 import { listToolParameters } from "../tools/chat-tool-info";
 import {
 	DEFAULT_TOOL_MODES,
@@ -32,9 +36,10 @@ const isMode = (value: string): value is DefaultToolMode =>
 
 /** What the model is told about each default tool, whatever its mode. */
 const DEFAULT_TOOL_DEFINITIONS = new Map(
-	buildFolderToolDefinitions({ executionOf: () => "auto" }).map(
-		(definition) => [definition.name, definition],
-	),
+	[
+		...buildFolderToolDefinitions({ executionOf: () => "auto" }),
+		...BROWSER_TOOL_DEFINITIONS,
+	].map((definition) => [definition.name, definition]),
 );
 
 /** Props for {@link RoomToolsDefaultSection}. */
@@ -89,7 +94,11 @@ export const RoomToolsDefaultSection = ({
 							key={name}
 							tool={{
 								name: name,
-								title: t(`tools.titles.${name}`),
+								title: isBrowserToolName(name)
+									? t(`tools.titles.${name}`, {
+											defaultValue: definition?.title,
+										})
+									: t(`tools.titles.${name}`),
 								description: definition?.description ?? "",
 								execution: mode === "ask" ? "ask" : "auto",
 								parameters: listToolParameters(

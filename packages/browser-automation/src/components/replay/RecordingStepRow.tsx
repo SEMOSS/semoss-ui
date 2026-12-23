@@ -1,4 +1,5 @@
 import { Check, Pencil, RotateCcw } from "lucide-react";
+import { useEffect, useRef } from "react";
 import {
 	Badge,
 	Button,
@@ -11,6 +12,7 @@ import {
 } from "@semoss/ui/next";
 import type { PlaybackController } from "../../hooks/usePlaybackController";
 import type { LoadedRecordingStep } from "../../types/browserEvents";
+import { replayPreview, stepPresentation } from "./step-presentation";
 
 interface RecordingStepRowProps {
 	tabId: string;
@@ -26,32 +28,48 @@ export function RecordingStepRow({
 	playback,
 }: RecordingStepRowProps) {
 	const stepId = typeof step.id === "number" ? step.id : undefined;
-	const isRunning = playback.runningStepId === stepId;
+	const isRunning = stepId !== undefined && playback.runningStepId === stepId;
 	const isDone = stepId !== undefined && playback.executedStepIds.has(stepId);
 	const disabled =
 		playback.isRunning || step.shouldRun === false || stepId === undefined;
 	const isType = step.type === "TYPE" && stepId !== undefined;
-	const displayValue =
-		stepId !== undefined
-			? (playback.editedTypeValues[stepId] ?? step.text ?? "")
-			: (step.text ?? "");
+	const displayValue = replayPreview(
+		step,
+		stepId === undefined ? undefined : playback.editedTypeValues[stepId],
+	);
 	const isEditing = isType && playback.editingStepId === stepId;
 	const needsValue = isType && playback.valueRequiredStepId === stepId;
+	const { label, Icon } = stepPresentation(step.type);
+	const row = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		if (isRunning || needsValue)
+			row.current?.scrollIntoView({ block: "nearest" });
+	}, [isRunning, needsValue]);
 	return (
 		<div
-			className={`border-line border-b ${needsValue ? "border-warning bg-warning/10" : ""}`}
+			ref={row}
+			className={`border-border border-b ${needsValue ? "border-warning bg-warning/10" : ""}`}
 		>
 			<div className="flex items-start gap-2 p-2">
 				<button
 					type="button"
 					disabled={disabled}
 					onClick={() => void playback.runStep(tabId, step)}
-					className={`min-w-0 flex-1 rounded p-1 text-left hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-60 ${isRunning ? "bg-primary/10" : ""}`}
+					className={`hover:bg-primary/10 min-w-0 flex-1 rounded p-1 text-left disabled:cursor-not-allowed disabled:opacity-60 ${isRunning ? "bg-primary/10" : ""}`}
 				>
-					<div className="flex flex-wrap items-center gap-2 font-semibold text-sm">
-						#{stepId ?? index + 1} {step.type || "STEP"}
+					<div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+						<Icon className="text-primary size-4" />
+						<span className="text-muted-foreground text-xs">
+							{index + 1}
+						</span>
+						{label}
 						{isRunning && <Spinner />}
-						{isDone && <Badge className="bg-success">done</Badge>}
+						{isDone && (
+							<Check
+								aria-label="Completed"
+								className="text-success size-4"
+							/>
+						)}
 						{step.shouldRun === false && (
 							<Badge variant="secondary">skipped</Badge>
 						)}
@@ -64,7 +82,7 @@ export function RecordingStepRow({
 							</Badge>
 						)}
 					</div>
-					<div className="mt-1 break-words text-muted-foreground text-xs">
+					<div className="text-muted-foreground mt-1 text-xs wrap-anywhere">
 						{tabId}
 						{typeof step.label === "string" && step.label
 							? ` · ${step.label}`
@@ -80,6 +98,7 @@ export function RecordingStepRow({
 							<Button
 								size="icon-sm"
 								variant="ghost"
+								aria-label="Edit typed value"
 								disabled={playback.isRunning}
 								onClick={() =>
 									playback.setEditingStepId(
@@ -152,10 +171,11 @@ export function RecordingStepRow({
 					>
 						{needsValue
 							? "Enter a value, then click Run/Resume to continue."
-							: typeof step.description === "string" &&
+							: !step.isPassword &&
+									typeof step.description === "string" &&
 									step.description
 								? step.description
-								: "This value is used when replaying this TYPE step."}
+								: "This value is used during replay."}
 					</p>
 				</div>
 			)}

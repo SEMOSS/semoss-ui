@@ -1,9 +1,9 @@
 import {
-	Check,
-	ChevronDown,
-	ChevronRight,
-	Circle,
+	ArrowLeft,
 	Copy,
+	MoreHorizontal,
+	Pause,
+	Play,
 	ScanLine,
 	X,
 } from "lucide-react";
@@ -12,13 +12,28 @@ import { useInsight } from "@semoss/sdk/react";
 import {
 	Alert,
 	AlertDescription,
-	Badge,
 	Button,
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+	ResizableHandle,
+	ResizablePanel,
+	ResizablePanelGroup,
+	Sheet,
+	SheetContent,
+	SheetTitle,
 	Spinner,
 	toast,
+	useTheme,
 } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { isRecord } from "@semoss/utility/object";
+import type { BrowserSurfaceHost } from "./browser-surface-host";
 import { AutomationActionIndicator } from "./components/AutomationActionIndicator";
 import { AutomationControls } from "./components/AutomationControls";
 import { BrowserTabStrip } from "./components/BrowserTabStrip";
@@ -31,7 +46,14 @@ import {
 } from "./components/dialogs/SaveRecordingDialog";
 import { StopRecordingDialog } from "./components/dialogs/StopRecordingDialog";
 import { PlaygroundStartPrompt } from "./components/PlaygroundStartPrompt";
-import { ReplaySidebar } from "./components/replay/ReplaySidebar";
+import {
+	type BrowserPanel,
+	ReplaySidebar,
+} from "./components/replay/ReplaySidebar";
+import {
+	type AutomationHistoryEntry,
+	runBrowserTask,
+} from "./domain/browser-task";
 import { normalizeBrowserUrl } from "./domain/browser-url";
 import {
 	applyGeneratedRecordingMetadata,
@@ -49,6 +71,7 @@ import {
 import {
 	getToolStringMapParameter,
 	getToolStringParameter,
+	isOpenBrowserTool,
 	isPlayRecordingTool,
 } from "./domain/tool-context";
 import { useBrowserSocket } from "./hooks/useBrowserSocket";
@@ -67,6 +90,7 @@ import {
 } from "./semoss/client";
 import { runPixel } from "./semoss/pixel";
 import type {
+	BrowserLinkTarget,
 	BrowserScrollMetrics,
 	BrowserTabInfo,
 	ClientToServerEvent,
@@ -100,22 +124,14 @@ type ResolvePlaywrightRecordingResponse = {
 	searchedRoomRecordings: number;
 };
 
-type AutomationHistoryEntry = {
-	iteration: number;
-	type: "click" | "fill" | "select" | "scroll";
-	label: string;
-	value?: string;
-	pageUrl: string;
-	reason: string;
-};
-
 type PendingTextSelection = {
 	context: SelectedTextContext | null;
 	clientX: number;
 	clientY: number;
 };
 
-export default function App() {
+/** Renders one remote browser session in the standalone app or a room. */
+export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 	const { insightId } = useInsight();
 	const {
 		session,
@@ -136,7 +152,7 @@ export default function App() {
 		getRecordedSteps,
 		saveRoomMcpEntry,
 		saveProjectMcpEntry,
-	} = useRemoteBrowserSession();
+	} = useRemoteBrowserSession(!!host);
 	const [latestFrame, setLatestFrame] = useState<string | null>(null);
 	const [browserScrollMetrics, setBrowserScrollMetrics] =
 		useState<BrowserScrollMetrics>({
@@ -153,7 +169,51 @@ export default function App() {
 	const [snackError, setSnackError] = useState<string | null>(null);
 	const [snackMessage, setSnackMessage] = useState<string | null>(null);
 	const [isRecording, setIsRecording] = useState(false);
-	const [toolContext, setToolContext] = useState<McpToolContext | null>(null);
+	const handleRecordingLimit = useCallback(() => {
+		setIsRecording(false);
+		setSnackError(
+			"Recording paused at 5,000 steps. Save and clear history before resuming.",
+		);
+	}, []);
+	const [standaloneContext, setToolContext] = useState<McpToolContext | null>(
+		null,
+	);
+	const toolContext = host?.context ?? standaloneContext;
+	const onHostComplete = host?.onComplete;
+	const completedTool = useRef<string | undefined>(undefined);
+	const hostToolId = host?.context.id;
+	const onHostTabsChange = host?.onTabsChange;
+	const roomInsightId = host?.insightId;
+	const readRoomInsight = useCallback(
+		async (roomId: string) => {
+			if (roomInsightId !== undefined) return roomInsightId;
+			await bindSemossInsightToRoom(roomId);
+			return getSemossInsightId();
+		},
+		[roomInsightId],
+	);
+	const completeTool = useCallback(
+		async (
+			result: Record<string, unknown>,
+			status: "success" | "error" | "paused",
+			parameters?: Record<string, unknown>,
+		) => {
+			if (!onHostComplete) {
+				sendMcpResponseToRoom(result, status, parameters);
+				return;
+			}
+			if (hostToolId && completedTool.current === hostToolId) return;
+			completedTool.current = hostToolId;
+			try {
+				await onHostComplete(result, status, parameters);
+			} catch (error) {
+				if (completedTool.current === hostToolId)
+					completedTool.current = undefined;
+				throw error;
+			}
+		},
+		[hostToolId, onHostComplete],
+	);
 	const [semossContextReady, setSemossContextReady] = useState(false);
 	const [mcpStartUrlInput, setMcpStartUrlInput] = useState("");
 	const [isReturningToPlayground, setIsReturningToPlayground] =
@@ -186,13 +246,29 @@ export default function App() {
 	const [selectedTextContexts, setSelectedTextContexts] = useState<
 		SelectedTextContext[]
 	>([]);
-	const [selectedTextContextsOpen, setSelectedTextContextsOpen] =
-		useState(false);
+	const [panel, setPanel] = useState<BrowserPanel | null>(null);
+	const panelButton = useRef<HTMLButtonElement>(null);
+	const [showAutomationControls, setShowAutomationControls] = useState(false);
+	const showReplay = useCallback(() => setPanel("replay"), []);
+	const { theme, setTheme } = useTheme();
+	const surfaceRef = useRef<HTMLDivElement>(null);
+	const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
+	const compact = viewportWidth < 960;
+	useEffect(() => {
+		const node = surfaceRef.current;
+		if (!node) return;
+		const observer = new ResizeObserver(([entry]) => {
+			if (entry?.contentRect.width)
+				setViewportWidth(entry.contentRect.width);
+		});
+		observer.observe(node);
+		return () => observer.disconnect();
+	}, []);
 	const [pendingTextSelection, setPendingTextSelection] =
 		useState<PendingTextSelection | null>(null);
 	const [pendingNavigationCount, setPendingNavigationCount] = useState(0);
 	const [isRemoteNavigating, setIsRemoteNavigating] = useState(false);
-	const [recordedStepsOpen, setRecordedStepsOpen] = useState(false);
+
 	const [playbackCloseCountdown, setPlaybackCloseCountdown] = useState<
 		number | null
 	>(null);
@@ -223,7 +299,8 @@ export default function App() {
 	} | null>(null);
 
 	const autoStartedRef = useRef(false);
-	const autoRecordingStartedRef = useRef(false);
+	const recordingCommand = useRef("");
+	const autoRecordingStartedRef = useRef("");
 	const autoPlaybackProjectSelectedRef = useRef(false);
 	const autoPlaybackRecordingSelectedRef = useRef(false);
 	const autoPlaybackLoadStartedRef = useRef(false);
@@ -233,7 +310,12 @@ export default function App() {
 	const selectedContextSequenceRef = useRef(0);
 	const textSelectionRequestRef = useRef(0);
 	const activeToolExecutionRef = useRef("");
-	const automationRunTokenRef = useRef(0);
+	const automationRun = useRef<AbortController | null>(null);
+	const taskStarted = useRef("");
+	const navigationStarted = useRef("");
+	const [resolvedReplay, setResolvedReplay] = useState("");
+	const [readyCommand, setReadyCommand] = useState("");
+	const [capturePending, setCapturePending] = useState(false);
 	const automationGoalExecutionRef = useRef("");
 
 	useEffect(() => {
@@ -250,6 +332,19 @@ export default function App() {
 
 	const isPlaygroundMode = !!toolContext;
 	const isMcpPlaybackMode = isPlayRecordingTool(toolContext);
+	const isOpenBrowserMode = isOpenBrowserTool(toolContext);
+	const isTask = toolContext?.name === "run_browser_task";
+	const isRecordTool =
+		!!toolContext?.id &&
+		!isOpenBrowserMode &&
+		!isTask &&
+		!isMcpPlaybackMode;
+	const taskGoal = isTask
+		? getToolStringParameter(toolContext, "goal").trim()
+		: "";
+	const cancelled = !!host?.cancelled;
+	const roomEngine = host?.engineId;
+	const browserLaunchReported = useRef(false);
 	const mcpStartUrl = normalizeBrowserUrl(
 		getToolStringParameter(toolContext, "start_url") ||
 			getToolStringParameter(toolContext, "startUrl"),
@@ -265,7 +360,8 @@ export default function App() {
 	const mcpPlaybackProjectId =
 		getToolStringParameter(toolContext, "project_id") ||
 		getToolStringParameter(toolContext, "projectId");
-	const effectiveInsightId = getSemossInsightId() || insightId;
+	const effectiveInsightId =
+		roomInsightId ?? (getSemossInsightId() || insightId);
 
 	// Frame callback - stable reference so it doesn't re-trigger the socket effect
 	const handleFrame = useCallback(
@@ -323,18 +419,20 @@ export default function App() {
 	}, []);
 
 	useEffect(() => {
-		setBrowserCursor("default");
+		if (session?.sessionId) setBrowserCursor("default");
 	}, [session?.sessionId]);
 
 	const {
 		connectionState,
 		sendEvent,
+		sendBrowserAction,
 		sendReplayEvent,
 		sendTabControlEvent,
 		sendRecordingControlEvent,
 		captureSelectedText,
 	} = useBrowserSocket({
 		wsUrl: session?.webSocketUrl ?? null,
+		onRecordingLimit: handleRecordingLimit,
 		onFrame: handleFrame,
 		onNavigated: handleNavigated,
 		onLoadingChanged: setIsRemoteNavigating,
@@ -369,7 +467,7 @@ export default function App() {
 			setSelectedTextContexts((current) =>
 				appendBoundedSelectedContext(current, stored),
 			);
-			setSelectedTextContextsOpen(true);
+			setPanel("context");
 			setSnackMessage(
 				`Captured ${boundedContent.length} characters of website text`,
 			);
@@ -450,6 +548,7 @@ export default function App() {
 		sendTabControlEvent,
 		replayContextStep,
 		onError: setSnackError,
+		onShowReplay: showReplay,
 		onMessage: setSnackMessage,
 	});
 
@@ -501,7 +600,11 @@ export default function App() {
 		}
 		activeToolExecutionRef.current = toolExecutionKey;
 		autoStartedRef.current = false;
-		autoRecordingStartedRef.current = false;
+		browserLaunchReported.current = false;
+		setReadyCommand("");
+		setResolvedReplay("");
+		setPlaybackCloseCountdown(null);
+		automationRun.current?.abort();
 		autoPlaybackProjectSelectedRef.current = false;
 		autoPlaybackRecordingSelectedRef.current = false;
 		autoPlaybackLoadStartedRef.current = false;
@@ -510,8 +613,8 @@ export default function App() {
 		returningToPlaygroundRef.current = false;
 		setIsReturningToPlayground(false);
 		setSaveDialogOpen(false);
-		setSelectedTextContexts([]);
-		setRecordedSteps([]);
+		setPanel(null);
+		setShowAutomationControls(false);
 		setAutomationGoal("");
 		setAutomationGoalGenerationError("");
 		automationGoalExecutionRef.current = "";
@@ -564,6 +667,46 @@ export default function App() {
 		[runBrowserAction, sendEvent],
 	);
 
+	const resolveBrowserLink = useCallback(
+		async (point: {
+			x: number;
+			y: number;
+		}): Promise<BrowserLinkTarget | null> => {
+			const scope = {
+				...point,
+				expectedTabId: activeBrowserTabIdRef.current,
+				expectedUrl: currentUrl || undefined,
+			};
+			const url = await sendBrowserAction({
+				type: "link-at-point",
+				...scope,
+				requestId: crypto.randomUUID(),
+			});
+			return url ? { ...scope, url } : null;
+		},
+		[currentUrl, sendBrowserAction],
+	);
+
+	const openBrowserLink = useCallback(
+		async (link: BrowserLinkTarget) => {
+			try {
+				await sendBrowserAction({
+					type: "open-link-in-new-tab",
+					...link,
+					requestId: crypto.randomUUID(),
+				});
+			} catch (error) {
+				setSnackError(
+					getErrorMessage(
+						error,
+						"Could not open the link in a new tab",
+					),
+				);
+			}
+		},
+		[sendBrowserAction],
+	);
+
 	const defaultRecordingName = useMemo(() => {
 		const title = saveTitle.trim() || "remote-browser-recording";
 		const today = new Date().toISOString().split("T")[0];
@@ -571,6 +714,10 @@ export default function App() {
 	}, [saveTitle]);
 
 	useEffect(() => {
+		if (roomInsightId !== undefined) {
+			setSemossContextReady(!!roomInsightId);
+			return;
+		}
 		let mounted = true;
 
 		initSemoss().then((context) => {
@@ -600,10 +747,11 @@ export default function App() {
 			mounted = false;
 			unsubscribe();
 		};
-	}, []);
+	}, [roomInsightId]);
 
 	useEffect(() => {
-		if (!semossContextReady) return;
+		if (!semossContextReady || cancelled) return;
+		if (isMcpPlaybackMode && resolvedReplay !== toolExecutionKey) return;
 		if (autoStartedRef.current || session || isCreating) return;
 		const startupUrl = isMcpPlaybackMode
 			? mcpStartUrl || playback.startUrl
@@ -611,6 +759,7 @@ export default function App() {
 		if (isPlaygroundMode && !startupUrl) return;
 
 		autoStartedRef.current = true;
+		navigationStarted.current = toolExecutionKey;
 		if (startupUrl) setCurrentUrl(startupUrl);
 		createSession(
 			isPlaygroundMode ? startupUrl : "",
@@ -619,7 +768,23 @@ export default function App() {
 			!isPlaygroundMode,
 		).then((info) => {
 			if (!info) {
-				autoStartedRef.current = false;
+				if (toolContext?.id) {
+					void completeTool(
+						{
+							status: "failed",
+							error: "Could not start the browser session.",
+						},
+						"error",
+						toolContext.parameters,
+					).catch((error) =>
+						setSnackError(
+							getErrorMessage(
+								error,
+								"Could not report browser failure.",
+							),
+						),
+					);
+				}
 				return;
 			}
 			setCurrentUrl(
@@ -630,6 +795,11 @@ export default function App() {
 		});
 	}, [
 		createSession,
+		cancelled,
+		resolvedReplay,
+		completeTool,
+		toolContext,
+		toolExecutionKey,
 		isCreating,
 		isMcpPlaybackMode,
 		isPlaygroundMode,
@@ -641,25 +811,214 @@ export default function App() {
 
 	useEffect(() => {
 		if (
-			!isPlaygroundMode ||
-			isMcpPlaybackMode ||
-			autoRecordingStartedRef.current ||
+			!roomInsightId ||
+			!toolContext?.id ||
+			cancelled ||
 			!session ||
-			connectionState !== "connected"
-		) {
+			(connectionState !== "closed" && connectionState !== "error")
+		)
+			return;
+		automationRun.current?.abort();
+		void completeTool(
+			{
+				status: "failed",
+				error: "The browser disconnected. Reopen it and check the page before repeating any action.",
+			},
+			"error",
+			toolContext.parameters,
+		).catch((error) =>
+			setSnackError(
+				getErrorMessage(error, "Could not report the disconnection."),
+			),
+		);
+	}, [
+		roomInsightId,
+		toolContext,
+		session,
+		connectionState,
+		cancelled,
+		completeTool,
+	]);
+
+	useEffect(() => {
+		if (
+			!roomInsightId ||
+			!toolContext?.id ||
+			cancelled ||
+			!session ||
+			connectionState !== "connected" ||
+			isMcpPlaybackMode
+		)
+			return;
+		if (navigationStarted.current === toolExecutionKey || !mcpStartUrl) {
+			setReadyCommand(toolExecutionKey);
 			return;
 		}
-
-		autoRecordingStartedRef.current = true;
-		sendEvent({ type: "recording-control", recording: true });
-		setIsRecording(true);
-		setSnackMessage("Recording started");
+		navigationStarted.current = toolExecutionKey;
+		setPendingNavigationCount((count) => count + 1);
+		void sendBrowserAction({
+			type: "navigate",
+			url: mcpStartUrl,
+			requestId: crypto.randomUUID(),
+		})
+			.then(
+				(url) => {
+					if (activeToolExecutionRef.current !== toolExecutionKey)
+						return;
+					setCurrentUrl(url || mcpStartUrl);
+					setReadyCommand(toolExecutionKey);
+				},
+				(error) => {
+					if (activeToolExecutionRef.current !== toolExecutionKey)
+						return;
+					browserLaunchReported.current = true;
+					taskStarted.current = toolExecutionKey;
+					return completeTool(
+						{
+							status: "failed",
+							error: getErrorMessage(error, "Navigation failed."),
+						},
+						"error",
+						toolContext.parameters,
+					);
+				},
+			)
+			.catch((error) =>
+				setSnackError(
+					getErrorMessage(
+						error,
+						"Could not report navigation failure.",
+					),
+				),
+			)
+			.finally(() => setPendingNavigationCount((count) => count - 1));
 	}, [
-		connectionState,
-		isMcpPlaybackMode,
-		isPlaygroundMode,
-		sendEvent,
+		roomInsightId,
+		toolContext,
+		toolExecutionKey,
 		session,
+		connectionState,
+		cancelled,
+		isMcpPlaybackMode,
+		mcpStartUrl,
+		completeTool,
+		sendBrowserAction,
+	]);
+
+	useEffect(() => {
+		if (
+			!isOpenBrowserMode ||
+			cancelled ||
+			(roomInsightId &&
+				mcpStartUrl &&
+				(readyCommand !== toolExecutionKey ||
+					pendingNavigationCount > 0)) ||
+			!semossContextReady ||
+			browserLaunchReported.current ||
+			(mcpStartUrl && (connectionState !== "connected" || !session))
+		)
+			return;
+		browserLaunchReported.current = true;
+		void completeTool(
+			{
+				opened: true,
+				...(mcpStartUrl ? { url: currentUrl || mcpStartUrl } : {}),
+			},
+			"success",
+			toolContext?.parameters,
+		).catch((error) => {
+			setSnackError(
+				getErrorMessage(error, "Could not confirm the browser launch"),
+			);
+		});
+	}, [
+		completeTool,
+		connectionState,
+		currentUrl,
+		isOpenBrowserMode,
+		roomInsightId,
+		readyCommand,
+		toolExecutionKey,
+		cancelled,
+		pendingNavigationCount,
+		mcpStartUrl,
+		semossContextReady,
+		session,
+		toolContext?.parameters,
+	]);
+
+	const configureRoomRecordings = playback.configureRoomRecordings;
+	useEffect(() => {
+		if (!roomInsightId || isMcpPlaybackMode || panel !== "replay") return;
+		let cancelled = false;
+		void listPlaywrightRoomRecordings(roomInsightId).then(
+			(files) => {
+				if (!cancelled) configureRoomRecordings(files);
+			},
+			(error) => {
+				if (!cancelled)
+					setSnackError(
+						getErrorMessage(
+							error,
+							"Could not list room recordings",
+						),
+					);
+			},
+		);
+		return () => {
+			cancelled = true;
+		};
+	}, [configureRoomRecordings, isMcpPlaybackMode, panel, roomInsightId]);
+
+	const controlCapture = useCallback(
+		async (enabled: boolean, clear = false) => {
+			setCapturePending(true);
+			try {
+				await sendRecordingControlEvent({
+					type: "recording-control",
+					recording: enabled,
+					discard: clear,
+					requestId: crypto.randomUUID(),
+				});
+				setIsRecording(enabled);
+				if (clear) {
+					setRecordedSteps([]);
+					setSelectedTextContexts([]);
+					setSnackMessage("Recording history cleared");
+				}
+			} catch (error) {
+				setSnackError(
+					getErrorMessage(error, "Could not update step capture."),
+				);
+			} finally {
+				setCapturePending(false);
+			}
+		},
+		[sendRecordingControlEvent],
+	);
+
+	useEffect(() => {
+		if (
+			!session ||
+			connectionState !== "connected" ||
+			(!roomInsightId && !isRecordTool)
+		)
+			return;
+		if (
+			autoRecordingStartedRef.current === session.sessionId &&
+			(!isRecordTool || recordingCommand.current === toolExecutionKey)
+		)
+			return;
+		if (isRecordTool) recordingCommand.current = toolExecutionKey;
+		autoRecordingStartedRef.current = session.sessionId;
+		void controlCapture(true);
+	}, [
+		session,
+		connectionState,
+		roomInsightId,
+		isRecordTool,
+		toolExecutionKey,
+		controlCapture,
 	]);
 
 	useEffect(() => {
@@ -705,6 +1064,7 @@ export default function App() {
 		// list would strand playback whenever no project happens to be tagged MCP.
 		if (
 			!isMcpPlaybackMode ||
+			!toolExecutionKey ||
 			autoPlaybackRecordingSelectedRef.current ||
 			!isInsightReady
 		) {
@@ -724,11 +1084,9 @@ export default function App() {
 
 		(async () => {
 			const roomId = toolContextRef.current?.roomId;
-			if (roomId) {
-				await bindSemossInsightToRoom(roomId);
-			}
 			const roomInsightId =
-				getSemossInsightId() || effectiveInsightIdRef.current;
+				(roomId ? await readRoomInsight(roomId) : "") ||
+				effectiveInsightIdRef.current;
 
 			if (!roomId) {
 				throw new Error(
@@ -737,7 +1095,7 @@ export default function App() {
 			}
 			try {
 				playback.configureRoomRecordings(
-					await listPlaywrightRoomRecordings(),
+					await listPlaywrightRoomRecordings(roomInsightId),
 				);
 			} catch {
 				// Matching can still proceed. The selected room file is inserted
@@ -777,6 +1135,7 @@ export default function App() {
 							recording: envelope,
 							parameterValues,
 						});
+						setResolvedReplay(toolExecutionKey);
 						setSnackMessage(
 							`Matched room recording ${directRoomPath} (exact filename)`,
 						);
@@ -801,6 +1160,7 @@ export default function App() {
 							playbackProjectRef.current?.value ||
 							"",
 					},
+					roomInsightId,
 				);
 
 			if (cancelled) return;
@@ -816,7 +1176,7 @@ export default function App() {
 				) {
 					autoPlaybackErrorSentRef.current = true;
 					try {
-						sendMcpResponseToRoom(
+						await completeTool(
 							{
 								played: false,
 								error: message,
@@ -851,28 +1211,25 @@ export default function App() {
 			// Room recordings do not need one; only the project-sourced branch below
 			// dereferences it.
 			if (!selectedProject && selected.source !== "room") {
-				setSnackError(
+				throw new Error(
 					"No Playwright project is available for playback",
 				);
-				return;
 			}
 
 			if (selected.source === "room") {
 				if (!selected.roomPath) {
-					setSnackError(
+					throw new Error(
 						`Could not load room recording ${selected.roomPath}`,
 					);
-					return;
 				}
 				const envelope = await getRoomRecordingEnvelope(
 					roomInsightId,
 					selected.roomPath,
 				);
 				if (!envelope) {
-					setSnackError(
+					throw new Error(
 						`Could not load room recording ${selected.roomPath}`,
 					);
-					return;
 				}
 				if (cancelled) return;
 				playback.configureResolvedRecording({
@@ -886,6 +1243,7 @@ export default function App() {
 					recording: envelope,
 					parameterValues,
 				});
+				setResolvedReplay(toolExecutionKey);
 				setSnackMessage(
 					`Matched room recording ${selected.roomPath} (${selected.reason})`,
 				);
@@ -900,10 +1258,11 @@ export default function App() {
 					mcpStartUrl || selected.startUrl || "https://example.com",
 				parameterValues,
 			});
+			setResolvedReplay(toolExecutionKey);
 			setSnackMessage(
 				`Matched ${selected.fileName} (${selected.reason})`,
 			);
-		})().catch((error) => {
+		})().catch(async (error) => {
 			if (cancelled) return;
 			const message = getErrorMessage(
 				error,
@@ -913,7 +1272,7 @@ export default function App() {
 			if (!autoPlaybackErrorSentRef.current && toolContextRef.current) {
 				autoPlaybackErrorSentRef.current = true;
 				try {
-					sendMcpResponseToRoom(
+					await completeTool(
 						{ played: false, error: message },
 						"error",
 						toolContextRef.current.parameters,
@@ -941,10 +1300,12 @@ export default function App() {
 		// through refs instead. See the refs above: their async arrival would
 		// cancel this run-once effect's in-flight fetch.
 		toolExecutionKey,
+		completeTool,
+		readRoomInsight,
 	]);
 
 	useEffect(() => {
-		if (!isRecording || !session) {
+		if (!session || panel !== "steps") {
 			setRecordedSteps([]);
 			return;
 		}
@@ -958,12 +1319,12 @@ export default function App() {
 		};
 
 		refresh();
-		const id = window.setInterval(refresh, 1500);
+		const id = isRecording ? window.setInterval(refresh, 1500) : undefined;
 		return () => {
 			cancelled = true;
 			window.clearInterval(id);
 		};
-	}, [getRecordedSteps, isRecording, session]);
+	}, [getRecordedSteps, isRecording, panel, session]);
 
 	const dismissPendingTextSelection = useCallback(() => {
 		textSelectionRequestRef.current += 1;
@@ -1064,7 +1425,8 @@ export default function App() {
 				(context) => context.id !== contextId,
 			);
 			setSelectedTextContexts(next);
-			if (!next.length) setSelectedTextContextsOpen(false);
+			if (!next.length)
+				setPanel((current) => (current === "context" ? null : current));
 		},
 		[selectedTextContexts],
 	);
@@ -1106,7 +1468,7 @@ export default function App() {
 			const info = await createSession(normalizedUrl);
 			if (info) {
 				setSelectedTextContexts([]);
-				setSelectedTextContextsOpen(false);
+				setPanel((current) => (current === "context" ? null : current));
 				selectedContextSequenceRef.current = 0;
 				setCurrentUrl(info.currentUrl || normalizedUrl);
 				setLatestFrame(null);
@@ -1139,7 +1501,7 @@ export default function App() {
 
 		setCurrentUrl(info.currentUrl || targetUrl);
 		setSelectedTextContexts([]);
-		setSelectedTextContextsOpen(false);
+		setPanel((current) => (current === "context" ? null : current));
 		selectedContextSequenceRef.current = 0;
 		setLatestFrame(null);
 		setBrowserTabs([]);
@@ -1195,9 +1557,16 @@ export default function App() {
 		void closeBrowserSessionRef.current();
 	}, []);
 
+	const requestPlaybackPause = playback.requestPause;
+	const nativeWorkspace = !!host;
+
 	const handleSwitchBrowserTab = useCallback(
 		async (tabId: string) => {
-			if (tabId === activeBrowserTabId) return;
+			if (tabId === activeBrowserTabIdRef.current) return true;
+			if (nativeWorkspace)
+				requestPlaybackPause(
+					"Playback will pause after switching browser tabs",
+				);
 			setLatestFrame(null);
 			try {
 				await sendTabControlEvent({
@@ -1212,17 +1581,19 @@ export default function App() {
 				);
 				if (tab?.url)
 					setCurrentUrl(tab.url === "about:blank" ? "" : tab.url);
+				return true;
 			} catch (error) {
 				setSnackError(
 					getErrorMessage(error, "Could not switch browser tab"),
 				);
+				return false;
 			}
 		},
-		[activeBrowserTabId, sendTabControlEvent],
+		[nativeWorkspace, requestPlaybackPause, sendTabControlEvent],
 	);
 
 	const handleNewBrowserTab = useCallback(async () => {
-		playback.requestPause("Playback will pause after opening a new tab");
+		requestPlaybackPause("Playback will pause after opening a new tab");
 		setLatestFrame(null);
 		setCurrentUrl("");
 		try {
@@ -1235,26 +1606,46 @@ export default function App() {
 				getErrorMessage(error, "Could not open a new browser tab"),
 			);
 		}
-	}, [playback, sendTabControlEvent]);
+	}, [requestPlaybackPause, sendTabControlEvent]);
 
 	const handleCloseBrowserTab = useCallback(
 		async (tabId: string) => {
-			if (isRecording || browserTabsRef.current.length <= 1) return;
-			playback.requestPause("Playback will pause after closing a tab");
+			if (browserTabsRef.current.length <= 1) return false;
+			requestPlaybackPause("Playback will pause after closing a tab");
 			try {
 				await sendTabControlEvent({
 					type: "close-tab",
 					targetTabId: tabId,
 					requestId: crypto.randomUUID(),
 				});
+				return true;
 			} catch (error) {
 				setSnackError(
 					getErrorMessage(error, "Could not close browser tab"),
 				);
+				return false;
 			}
 		},
-		[isRecording, playback, sendTabControlEvent],
+		[requestPlaybackPause, sendTabControlEvent],
 	);
+
+	useEffect(() => {
+		onHostTabsChange?.({
+			tabs: browserTabs,
+			activeTabId: activeBrowserTabId,
+			isRecording: isSavingRecording || isReturningToPlayground,
+			switchTab: handleSwitchBrowserTab,
+			closeTab: handleCloseBrowserTab,
+		});
+	}, [
+		onHostTabsChange,
+		browserTabs,
+		activeBrowserTabId,
+		isSavingRecording,
+		isReturningToPlayground,
+		handleSwitchBrowserTab,
+		handleCloseBrowserTab,
+	]);
 
 	const handleNavigate = useCallback(
 		(url: string) => {
@@ -1292,7 +1683,7 @@ export default function App() {
 			setSaveDescription("");
 			setSaveIntent("");
 			setIsRecording(true);
-			setSnackMessage("Recording started");
+
 			return;
 		}
 		setStopRecordingDialogOpen(true);
@@ -1402,8 +1793,9 @@ export default function App() {
 					"No Playground room ID is available for room file save",
 				);
 			}
-			await bindSemossInsightToRoom(toolContext.roomId);
-			const insightId = getSemossInsightId() || effectiveInsightId;
+			const insightId =
+				(await readRoomInsight(toolContext.roomId)) ||
+				effectiveInsightId;
 			if (!insightId) {
 				throw new Error(
 					"No SEMOSS insight is available for room file save",
@@ -1454,12 +1846,52 @@ export default function App() {
 		[
 			effectiveInsightId,
 			getRecordingEnvelope,
+			readRoomInsight,
 			mcpRecordingNameHint,
 			mcpStartUrl,
 			saveRoomMcpEntry,
 			saveRoomRecording,
 			session,
 			toolContext,
+		],
+	);
+
+	const returnSavedRecordingToPlayground = useCallback(
+		async (
+			saved: Awaited<ReturnType<typeof saveRecordingToRoom>>,
+			sessionId: string,
+			appRecording?: { projectId: string; fileName: string },
+		) => {
+			if (!toolContext) return;
+			await completeTool(
+				{
+					saved: true,
+					returnToPlayground: !roomInsightId,
+					destination: "room",
+					savedToPlaywrightApp: !!appRecording,
+					appProjectId: appRecording?.projectId ?? null,
+					appFileName: appRecording?.fileName ?? null,
+					recordingPath: saved.roomPath,
+					fileName: saved.fileName,
+					sessionId,
+					roomId: toolContext.roomId,
+					startUrl: getRecordingStartUrl(saved.envelope, mcpStartUrl),
+					title: saved.envelope.meta?.title,
+					description: saved.envelope.meta?.description,
+					contextCount: selectedTextContexts.length,
+					contexts:
+						selectedContextsForPlayground(selectedTextContexts),
+				},
+				"success",
+				toolContext.parameters,
+			);
+		},
+		[
+			completeTool,
+			mcpStartUrl,
+			selectedTextContexts,
+			toolContext,
+			roomInsightId,
 		],
 	);
 
@@ -1486,27 +1918,30 @@ export default function App() {
 		let recordingStopped = false;
 		let browserClosed = false;
 		try {
-			await sendRecordingControlEvent({
-				type: "recording-control",
-				recording: false,
-				discard: false,
-				requestId: crypto.randomUUID(),
-			});
-			recordingStopped = true;
-			setIsRecording(false);
+			if (!roomInsightId) {
+				await sendRecordingControlEvent({
+					type: "recording-control",
+					recording: false,
+					discard: false,
+					requestId: crypto.randomUUID(),
+				});
+				recordingStopped = true;
+				setIsRecording(false);
+			}
 
-			let roomPath = "";
-			let roomBoundInsightId = effectiveInsightId;
+			let roomSaved:
+				| Awaited<ReturnType<typeof saveRecordingToRoom>>
+				| undefined;
 			if (saveToPlayground) {
-				const roomSaved = await saveRecordingToRoom(
+				roomSaved = await saveRecordingToRoom(
 					async () => ({ success: true, title, description, intent }),
 					() => defaultRecordingName,
 				);
-				roomBoundInsightId = roomSaved.insightId;
-				roomPath = roomSaved.roomPath;
 			}
 
-			let appFileName = "";
+			let appRecording:
+				| { projectId: string; fileName: string }
+				| undefined;
 			if (saveToApp && saveProject) {
 				const appSaved = await saveRecording({
 					project: saveProject.value,
@@ -1520,19 +1955,33 @@ export default function App() {
 						"Failed to save recording to the selected app",
 					);
 				}
-				await saveProjectMcpEntry(roomBoundInsightId, appSaved.project);
+				await saveProjectMcpEntry(
+					roomSaved?.insightId ?? effectiveInsightId,
+					appSaved.project,
+				);
 				playback.selectSavedRecording(saveProject, appSaved.fileName);
-				appFileName = appSaved.fileName;
+				appRecording = {
+					projectId: appSaved.project,
+					fileName: appSaved.fileName,
+				};
 			}
 
 			setSaveDialogOpen(false);
-			await closeBrowserSession();
-			browserClosed = true;
-
+			if (!roomInsightId) {
+				await closeBrowserSession();
+				browserClosed = true;
+			}
+			if (roomSaved && (!roomInsightId || isRecordTool)) {
+				await returnSavedRecordingToPlayground(
+					roomSaved,
+					session.sessionId,
+					appRecording,
+				);
+			}
 			setSnackMessage(
-				roomPath && appFileName
+				roomSaved && appRecording
 					? "Saved recording to Playground and app"
-					: `Saved recording: ${roomPath || appFileName}`,
+					: `Saved recording: ${roomSaved?.roomPath || appRecording?.fileName}`,
 			);
 		} catch (error) {
 			if (recordingStopped && !browserClosed) {
@@ -1547,16 +1996,24 @@ export default function App() {
 					// Preserve the original save error below.
 				}
 			}
-			const message = getErrorMessage(error, "Failed to save recording");
+			const message = getErrorMessage(
+				error,
+				browserClosed
+					? "Recording saved, but could not return to Playground"
+					: "Failed to save recording",
+			);
 			setSnackError(message);
 		} finally {
 			setIsSavingRecording(false);
 		}
 	}, [
 		closeBrowserSession,
+		roomInsightId,
+		isRecordTool,
 		defaultRecordingName,
 		effectiveInsightId,
 		isPlaygroundMode,
+		returnSavedRecordingToPlayground,
 		saveDescription,
 		saveDestination,
 		saveIntent,
@@ -1619,35 +2076,10 @@ export default function App() {
 						enrichedEnvelope.meta?.title || "",
 					),
 			);
-			const enrichedEnvelope = saved.envelope;
-
 			await closeBrowserSession();
 			browserClosed = true;
 
-			sendMcpResponseToRoom(
-				{
-					saved: true,
-					destination: "room",
-					savedToPlaywrightApp: false,
-					appProjectId: null,
-					appFileName: null,
-					recordingPath: saved.roomPath,
-					fileName: saved.fileName,
-					sessionId: session.sessionId,
-					roomId,
-					startUrl: getRecordingStartUrl(
-						enrichedEnvelope,
-						mcpStartUrl,
-					),
-					title: enrichedEnvelope.meta?.title,
-					description: enrichedEnvelope.meta?.description,
-					contextCount: selectedTextContexts.length,
-					contexts:
-						selectedContextsForPlayground(selectedTextContexts),
-				},
-				"success",
-				toolContext.parameters,
-			);
+			await returnSavedRecordingToPlayground(saved, session.sessionId);
 			setRecordedSteps([]);
 			setSnackMessage(`Saved recording: ${saved.roomPath}`);
 		} catch (error) {
@@ -1668,8 +2100,9 @@ export default function App() {
 				"Failed to return recording to Playground",
 			);
 			setSnackError(message);
+			if (browserClosed) return;
 			try {
-				sendMcpResponseToRoom(
+				await completeTool(
 					{ saved: false, destination: "room", error: message },
 					"error",
 					toolContext?.parameters ?? {},
@@ -1683,11 +2116,12 @@ export default function App() {
 		}
 	}, [
 		closeBrowserSession,
+		completeTool,
 		isRecording,
 		mcpRecordingNameHint,
 		mcpStartUrl,
 		saveRecordingToRoom,
-		selectedTextContexts,
+		returnSavedRecordingToPlayground,
 		sendRecordingControlEvent,
 		session,
 		toolContext,
@@ -1696,6 +2130,8 @@ export default function App() {
 	useEffect(() => {
 		if (
 			!isMcpPlaybackMode ||
+			resolvedReplay !== toolExecutionKey ||
+			cancelled ||
 			autoPlaybackLoadStartedRef.current ||
 			connectionState !== "connected" ||
 			!session ||
@@ -1711,12 +2147,22 @@ export default function App() {
 
 		autoPlaybackLoadStartedRef.current = true;
 		void playback.load();
-	}, [connectionState, isMcpPlaybackMode, playback, session]);
+	}, [
+		connectionState,
+		isMcpPlaybackMode,
+		playback,
+		session,
+		cancelled,
+		resolvedReplay,
+		toolExecutionKey,
+	]);
 
 	useEffect(() => {
 		if (
 			!isMcpPlaybackMode ||
+			cancelled ||
 			!toolContext ||
+			resolvedReplay !== toolExecutionKey ||
 			autoPlaybackRunStartedRef.current ||
 			!playback.loadedRecording ||
 			!playback.selectedRecording ||
@@ -1727,6 +2173,7 @@ export default function App() {
 		}
 
 		autoPlaybackRunStartedRef.current = true;
+		setPanel("replay");
 		playback.setControlsOpen(true);
 		playback.setLoadedRecordingOpen(true);
 
@@ -1740,12 +2187,12 @@ export default function App() {
 				// The session stays open briefly so the page can be inspected on the
 				// last executed step, then the countdown closes it to release the
 				// remote browser rather than waiting for the server side TTL.
-				if (result.completed) {
+				if (result.completed && !roomInsightId) {
 					setPlaybackStepsRun(result.stepsRun);
 					setPlaybackCloseCountdown(PLAYBACK_CLOSE_SECONDS);
 				}
 
-				sendMcpResponseToRoom(
+				await completeTool(
 					{
 						played: result.completed,
 						status: result.completed ? "completed" : "paused",
@@ -1766,7 +2213,7 @@ export default function App() {
 				);
 				setSnackError(message);
 				try {
-					sendMcpResponseToRoom(
+					await completeTool(
 						{ played: false, error: message },
 						"error",
 						toolContext.parameters,
@@ -1776,14 +2223,23 @@ export default function App() {
 				}
 			}
 		})();
-	}, [connectionState, isMcpPlaybackMode, playback, session, toolContext]);
+	}, [
+		completeTool,
+		connectionState,
+		isMcpPlaybackMode,
+		roomInsightId,
+		cancelled,
+		resolvedReplay,
+		toolExecutionKey,
+		playback,
+		session,
+		toolContext,
+	]);
 
 	const remoteWidth = session?.viewport.width ?? 1365;
 	const remoteHeight = session?.viewport.height ?? 768;
 	const isBrowserLoading =
 		isCreating || pendingNavigationCount > 0 || isRemoteNavigating;
-	const replayMenuOpen =
-		playback.controlsOpen || playback.loadedRecordingOpen;
 
 	const generateAutomationGoal = useCallback(
 		async (replaceExisting: boolean) => {
@@ -1838,6 +2294,8 @@ export default function App() {
 		if (
 			!isPlaygroundMode ||
 			isMcpPlaybackMode ||
+			isTask ||
+			!showAutomationControls ||
 			!toolExecutionKey ||
 			!automationModelId ||
 			automationGoalExecutionRef.current === toolExecutionKey
@@ -1849,6 +2307,8 @@ export default function App() {
 	}, [
 		automationModelId,
 		generateAutomationGoal,
+		isTask,
+		showAutomationControls,
 		isMcpPlaybackMode,
 		isPlaygroundMode,
 		toolExecutionKey,
@@ -2215,137 +2675,432 @@ export default function App() {
 	);
 
 	const cancelGoalAutomation = useCallback(() => {
-		automationRunTokenRef.current += 1;
-		setIsGoalAutomationRunning(false);
-		setAutomationProgress(null);
-		toast("Goal automation stopped.");
+		automationRun.current?.abort();
 	}, []);
 
-	const runGoalAutomation = useCallback(async () => {
-		if (!session?.sessionId) {
-			toast("No active browser session.");
+	useEffect(() => () => automationRun.current?.abort(), []);
+	useEffect(() => {
+		if (!cancelled) return;
+		if (isTask) cancelGoalAutomation();
+		if (isMcpPlaybackMode) requestPlaybackPause("Playback stopped by chat");
+	}, [
+		cancelled,
+		isTask,
+		isMcpPlaybackMode,
+		cancelGoalAutomation,
+		requestPlaybackPause,
+	]);
+
+	const runGoalAutomation = useCallback(
+		async (chat = false) => {
+			const goal = (chat ? taskGoal : automationGoal).trim();
+			if (
+				!session ||
+				!toolContext?.roomId ||
+				!goal ||
+				!effectiveInsightId ||
+				automationRun.current ||
+				playback.isRunning
+			) {
+				const error =
+					"A browser page, goal and idle browser are required.";
+				if (chat)
+					await completeTool(
+						{ status: "blocked", summary: error },
+						"success",
+						toolContext?.parameters,
+					);
+				else toast(error);
+				return;
+			}
+			const run = new AbortController();
+			automationRun.current = run;
+			setAutomationMode(false);
+			setIsGoalAutomationRunning(true);
+			const maxIterations = chat ? 12 : automationMaxIterations;
+			let result: Record<string, unknown>;
+			let status: "success" | "error" | "paused" = "success";
+			try {
+				result = await runBrowserTask({
+					goal,
+					roomId: toolContext.roomId,
+					sessionId: session.sessionId,
+					insightId: effectiveInsightId,
+					engine: chat ? roomEngine || "" : automationModelId,
+					signal: run.signal,
+					maxActions: maxIterations,
+					progress: (iteration) =>
+						setAutomationProgress({ iteration, maxIterations }),
+					perform: executePlannedAutomationAction,
+				});
+			} catch (error) {
+				status = run.signal.aborted ? "paused" : "error";
+				result = run.signal.aborted
+					? {
+							status: "cancelled",
+							summary:
+								"Browser task stopped. Check the page before repeating an action.",
+						}
+					: {
+							status: "failed",
+							summary: getErrorMessage(
+								error,
+								"Browser task failed.",
+							),
+							retry: "Check the current page before retrying. An action may already have taken effect.",
+						};
+			} finally {
+				if (automationRun.current === run) {
+					automationRun.current = null;
+					setIsGoalAutomationRunning(false);
+					setAutomationProgress(null);
+				}
+			}
+			if (chat)
+				await completeTool(result, status, toolContext.parameters);
+			else toast(String(result.summary));
+		},
+		[
+			automationGoal,
+			automationMaxIterations,
+			automationModelId,
+			completeTool,
+			effectiveInsightId,
+			executePlannedAutomationAction,
+			playback.isRunning,
+			roomEngine,
+			session,
+			taskGoal,
+			toolContext,
+		],
+	);
+
+	useEffect(() => {
+		if (
+			!isTask ||
+			!toolContext ||
+			cancelled ||
+			taskStarted.current === toolExecutionKey
+		)
 			return;
-		}
-		const roomId = toolContext?.roomId ?? "";
-		if (!roomId) {
-			toast(
-				"No room context available — open this tool from a Playground room.",
+		if (!session && !mcpStartUrl) {
+			taskStarted.current = toolExecutionKey;
+			void completeTool(
+				{
+					status: "needs_input",
+					summary: "Provide a website URL before starting the task.",
+				},
+				"success",
+				toolContext.parameters,
 			);
 			return;
 		}
-
-		const runToken = automationRunTokenRef.current + 1;
-		automationRunTokenRef.current = runToken;
-		setAutomationMode(false);
-		setIsGoalAutomationRunning(true);
-		const history: AutomationHistoryEntry[] = [];
-		const resolvedGoal = automationGoal.trim();
-		let reachedGoal = false;
-		if (!resolvedGoal) {
-			setIsGoalAutomationRunning(false);
-			toast("Review or enter an automation goal before running.");
+		if (
+			readyCommand !== toolExecutionKey ||
+			!session ||
+			connectionState !== "connected" ||
+			isBrowserLoading ||
+			capturePending
+		)
 			return;
-		}
-
-		try {
-			for (
-				let iteration = 1;
-				iteration <= automationMaxIterations;
-				iteration += 1
-			) {
-				if (automationRunTokenRef.current !== runToken) return;
-				setAutomationProgress({
-					iteration,
-					maxIterations: automationMaxIterations,
-				});
-
-				const response = await runPixel<Record<string, unknown>>(
-					`PlanNextPlaywrightAction(engine=${JSON.stringify(automationModelId)}, roomId=${JSON.stringify(roomId)}, sessionId=${JSON.stringify(session.sessionId)}, goal=${JSON.stringify(resolvedGoal)}, history=${JSON.stringify(JSON.stringify(history))}, iteration=${iteration}, maxIterations=${automationMaxIterations}, limit=20);`,
-					effectiveInsightId,
-				);
-				if (automationRunTokenRef.current !== runToken) return;
-
-				const output = response.pixelReturn?.[0]?.output;
-				if (!isRecord(output) || output.success !== true) {
-					throw new Error(
-						isRecord(output) && typeof output.error === "string"
-							? output.error
-							: "Browser automation planning failed.",
-					);
-				}
-				if (!automationModelId && typeof output.engineId === "string") {
-					setAutomationModelId(output.engineId);
-				}
-				const reason =
-					typeof output.reason === "string" ? output.reason : "";
-				if (output.goalReached === true) {
-					reachedGoal = true;
-					toast(reason || "Browser automation reached the goal.");
-					return;
-				}
-				if (!isRecord(output.action)) {
-					toast(
-						reason || "Browser automation has no safe next action.",
-					);
-					return;
-				}
-
-				const completed = await executePlannedAutomationAction(
-					output,
-					iteration,
-				);
-				if (automationRunTokenRef.current !== runToken) return;
-				history.push(completed);
-			}
-
-			if (!reachedGoal) {
-				toast(
-					`Browser automation stopped after ${automationMaxIterations} iterations without confirming the goal.`,
-				);
-			}
-		} catch (error) {
-			if (automationRunTokenRef.current === runToken) {
-				toast(getErrorMessage(error, "Browser automation failed."));
-			}
-		} finally {
-			if (automationRunTokenRef.current === runToken) {
-				setIsGoalAutomationRunning(false);
-				setAutomationProgress(null);
-			}
-		}
+		taskStarted.current = toolExecutionKey;
+		void runGoalAutomation(true).catch((error) =>
+			setSnackError(
+				getErrorMessage(error, "Failed to return the browser result."),
+			),
+		);
 	}, [
-		automationGoal,
-		automationMaxIterations,
-		automationModelId,
-		effectiveInsightId,
-		executePlannedAutomationAction,
-		session?.sessionId,
-		toolContext?.roomId,
+		cancelled,
+		capturePending,
+		completeTool,
+		connectionState,
+		isBrowserLoading,
+		isTask,
+		mcpStartUrl,
+		readyCommand,
+		runGoalAutomation,
+		session,
+		toolContext,
+		toolExecutionKey,
 	]);
+
 	const pendingSelectionContext = pendingTextSelection?.context ?? null;
 
+	const showStart =
+		isPlaygroundMode && !isMcpPlaybackMode && !session && !mcpStartUrl;
+	const canReturnToPlayground = isPlaygroundMode && !!session;
+	const showAutomation =
+		canReturnToPlayground &&
+		!(isTask && isGoalAutomationRunning) &&
+		(showAutomationControls ||
+			automationMode ||
+			isAutomationGenerating ||
+			isGoalAutomationRunning);
+	const savingRecording =
+		isReturningToPlayground || isSaving || isSavingRecording;
+	const capturingSteps = isRecording && connectionState === "connected";
+	const sidebar = panel && (
+		<ReplaySidebar
+			panel={panel}
+			onPanelChange={setPanel}
+			playback={playback}
+			recordedSteps={recordedSteps}
+			isRecording={isRecording}
+			onSaveRecording={handleOpenSaveRecording}
+			onStop={
+				host ? () => void controlCapture(false) : handleToggleRecording
+			}
+			backgroundCapture={!!host}
+			isSaving={isSaving || isSavingRecording}
+			selectedTextContexts={selectedTextContexts}
+			onCopySelectedContext={handleCopySelectedContext}
+			onDeleteSelectedContext={handleDeleteSelectedContext}
+			onSaveSelectedContext={handleSaveSelectedContext}
+		/>
+	);
 	return (
-		<div className="flex h-screen flex-col overflow-hidden bg-canvas text-ink">
-			{/* Toolbar row */}
-			<div className="flex min-h-[38px] flex-wrap items-center gap-1 border-line border-b bg-surface px-1 py-0.5">
-				<BrowserToolbar
-					currentUrl={currentUrl}
-					connectionState={connectionState}
-					isCreating={isCreating}
-					isLoading={isBrowserLoading}
-					onStart={handleStart}
-					onNavigate={handleNavigate}
-					onBack={handleBack}
-					onForward={handleForward}
-					onReload={handleReload}
-					isRecording={isRecording}
-					isSaving={isSaving || isSavingRecording}
-					canSaveRecording={!!session && isRecording}
-					onToggleRecording={handleToggleRecording}
-					onOpenSaveRecording={handleOpenSaveRecording}
-				/>
-				<div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1">
-					{isPlaygroundMode && session && (
+		<div
+			ref={surfaceRef}
+			className={`bg-background text-foreground flex flex-col overflow-hidden ${host ? "h-full min-h-0" : "h-dvh"}`}
+		>
+			<header className="bg-card border-b">
+				{!host && browserTabs.length > 0 && (
+					<div className="bg-muted/50 flex min-h-11 min-w-0 items-center px-2 py-1">
+						<BrowserTabStrip
+							tabs={browserTabs}
+							activeTabId={activeBrowserTabId}
+							connectionState={connectionState}
+							isRecording={isRecording}
+							onSwitch={handleSwitchBrowserTab}
+							onClose={handleCloseBrowserTab}
+							onNew={() => void handleNewBrowserTab()}
+						/>
+					</div>
+				)}
+				<div className="flex items-center justify-end gap-2 px-2 py-2 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)]">
+					{!showStart && (
+						<BrowserToolbar
+							currentUrl={currentUrl}
+							connectionState={connectionState}
+							isCreating={isCreating}
+							isLoading={isBrowserLoading}
+							onStart={handleStart}
+							onNavigate={handleNavigate}
+							onBack={handleBack}
+							onForward={handleForward}
+							onReload={handleReload}
+							isRecording={isRecording}
+							backgroundCapture={!!host}
+							recordingControlsDisabled={savingRecording}
+							onToggleRecording={handleToggleRecording}
+						/>
+					)}
+					<div className="col-start-2 ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
+						{isGoalAutomationRunning && (
+							<Button
+								size="sm"
+								variant="outline"
+								onClick={cancelGoalAutomation}
+							>
+								<Spinner /> Stop task{" "}
+								{automationProgress?.iteration}/
+								{automationProgress?.maxIterations}
+							</Button>
+						)}
+						{panel !== "replay" &&
+							(playback.isRunning || playback.isPaused) && (
+								<Button
+									size="sm"
+									variant="ghost"
+									aria-label={
+										playback.isRunning
+											? "Pause replay"
+											: "Show paused replay"
+									}
+									onClick={() => {
+										if (playback.isRunning)
+											playback.requestPause(
+												"Playback pause requested",
+											);
+										showReplay();
+									}}
+								>
+									{playback.isRunning ? <Pause /> : <Play />}
+									<span className="hidden sm:inline">
+										{playback.isRunning
+											? "Pause"
+											: "Paused"}
+									</span>
+								</Button>
+							)}
+						{isReturningToPlayground && (
+							<Spinner aria-label="Returning to Playground" />
+						)}
+						<DropdownMenu>
+							<DropdownMenuTrigger asChild>
+								<Button
+									size="icon-sm"
+									variant="ghost"
+									aria-label="Browser options"
+									ref={panelButton}
+								>
+									<MoreHorizontal />
+								</Button>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="end">
+								{!showStart && (
+									<>
+										{host &&
+											connectionState === "connected" && (
+												<DropdownMenuItem
+													onSelect={() =>
+														void handleNewBrowserTab()
+													}
+												>
+													New tab
+												</DropdownMenuItem>
+											)}
+										<DropdownMenuItem
+											onSelect={() => setPanel("steps")}
+										>
+											Recording steps
+											{host && (
+												<span className="ml-auto flex items-center">
+													<span
+														aria-hidden="true"
+														className={
+															capturingSteps
+																? "bg-destructive size-2 rounded-full"
+																: "border-muted-foreground size-2 rounded-full border"
+														}
+													/>
+													<span className="sr-only">
+														{capturingSteps
+															? "Capturing steps"
+															: "Step capture inactive"}
+													</span>
+												</span>
+											)}
+										</DropdownMenuItem>
+										<DropdownMenuItem
+											disabled={isGoalAutomationRunning}
+											onSelect={showReplay}
+										>
+											Replay recording
+										</DropdownMenuItem>
+										<DropdownMenuItem
+											onSelect={() => setPanel("context")}
+										>
+											Context (
+											{selectedTextContexts.length})
+										</DropdownMenuItem>
+										{canReturnToPlayground && (
+											<DropdownMenuItem
+												onSelect={() =>
+													setShowAutomationControls(
+														(visible) => !visible,
+													)
+												}
+											>
+												{showAutomationControls
+													? "Hide automation controls"
+													: "Show automation controls"}
+											</DropdownMenuItem>
+										)}
+										{host && (
+											<>
+												<DropdownMenuItem
+													disabled={
+														capturePending ||
+														savingRecording ||
+														playback.isRunning
+													}
+													onSelect={() =>
+														void controlCapture(
+															!isRecording,
+														)
+													}
+												>
+													{isRecording
+														? "Pause recording"
+														: "Resume recording"}
+												</DropdownMenuItem>
+												<DropdownMenuItem
+													disabled={
+														capturePending ||
+														savingRecording ||
+														playback.isRunning
+													}
+													onSelect={() => {
+														if (
+															window.confirm(
+																"Clear unsaved steps from this browser?",
+															)
+														)
+															void controlCapture(
+																isRecording,
+																true,
+															);
+													}}
+												>
+													Clear recording history
+												</DropdownMenuItem>
+											</>
+										)}
+										{(isRecording || host) && (
+											<DropdownMenuItem
+												disabled={savingRecording}
+												onSelect={
+													handleOpenSaveRecording
+												}
+											>
+												Save recording
+											</DropdownMenuItem>
+										)}
+										{canReturnToPlayground && !host && (
+											<DropdownMenuItem
+												disabled={savingRecording}
+												onSelect={() =>
+													void handleReturnToPlayground()
+												}
+											>
+												<ArrowLeft /> Return to
+												Playground
+											</DropdownMenuItem>
+										)}
+										<DropdownMenuSeparator />
+									</>
+								)}
+								<DropdownMenuLabel>Theme</DropdownMenuLabel>
+								<DropdownMenuRadioGroup
+									aria-label="Theme"
+									value={theme}
+									onValueChange={(value) => {
+										if (
+											value === "system" ||
+											value === "light" ||
+											value === "dark"
+										) {
+											setTheme(value);
+										}
+									}}
+								>
+									<DropdownMenuRadioItem value="system">
+										System
+									</DropdownMenuRadioItem>
+									<DropdownMenuRadioItem value="light">
+										Light
+									</DropdownMenuRadioItem>
+									<DropdownMenuRadioItem value="dark">
+										Dark
+									</DropdownMenuRadioItem>
+								</DropdownMenuRadioGroup>
+							</DropdownMenuContent>
+						</DropdownMenu>
+					</div>
+				</div>
+				{showAutomation && (
+					<div className="flex justify-end border-t px-2 py-1.5">
 						<AutomationControls
 							insightId={effectiveInsightId}
 							isActive={
@@ -2389,98 +3144,9 @@ export default function App() {
 							}
 							onMaxIterationsChange={setAutomationMaxIterations}
 						/>
-					)}
-					{selectedTextContexts.length > 0 && (
-						<Button
-							size="sm"
-							variant={
-								selectedTextContextsOpen ? "default" : "outline"
-							}
-							onClick={() =>
-								setSelectedTextContextsOpen((open) => !open)
-							}
-						>
-							<ScanLine />
-							Contexts ({selectedTextContexts.length})
-						</Button>
-					)}
-					{isPlaygroundMode && session && (
-						<Button
-							size="sm"
-							disabled={
-								isReturningToPlayground ||
-								isSaving ||
-								isSavingRecording
-							}
-							onClick={() => void handleReturnToPlayground()}
-						>
-							{isReturningToPlayground ||
-							isSaving ||
-							isSavingRecording ? (
-								<Spinner />
-							) : (
-								<Check />
-							)}
-							{isReturningToPlayground ||
-							isSaving ||
-							isSavingRecording
-								? "Returning"
-								: "Return to Playground"}
-						</Button>
-					)}
-					<Button
-						size="sm"
-						variant={replayMenuOpen ? "default" : "outline"}
-						onClick={() => {
-							playback.setControlsOpen(!replayMenuOpen);
-							playback.setLoadedRecordingOpen(
-								!replayMenuOpen && !!playback.loadedRecording,
-							);
-						}}
-					>
-						{replayMenuOpen ? <ChevronDown /> : <ChevronRight />}
-						Replay
-					</Button>
-					{recordedSteps.length > 0 && (
-						<Button
-							size="sm"
-							variant={recordedStepsOpen ? "default" : "outline"}
-							onClick={() =>
-								setRecordedStepsOpen((open) => !open)
-							}
-						>
-							<Circle
-								className={
-									isRecording ? "fill-danger text-danger" : ""
-								}
-							/>
-							Recorded ({recordedSteps.length})
-						</Button>
-					)}
-					{playback.isPaused && (
-						<Badge
-							variant="outline"
-							className="border-warning text-warning"
-						>
-							Paused
-						</Badge>
-					)}
-					{playback.isRunning && (
-						<Badge>Step {playback.runningStepId ?? ""}</Badge>
-					)}
-				</div>
-			</div>
-
-			<BrowserTabStrip
-				tabs={browserTabs}
-				activeTabId={activeBrowserTabId}
-				connectionState={connectionState}
-				isRecording={isRecording}
-				onSwitch={handleSwitchBrowserTab}
-				onClose={handleCloseBrowserTab}
-				onNew={() => void handleNewBrowserTab()}
-			/>
-
+					</div>
+				)}
+			</header>
 			{/* Session creation error banner */}
 			{sessionError && (
 				<Alert variant="destructive" className="mx-1 mt-1 w-auto py-2">
@@ -2488,146 +3154,187 @@ export default function App() {
 				</Alert>
 			)}
 
-			{isPlaygroundMode &&
-				!isMcpPlaybackMode &&
-				!session &&
-				!mcpStartUrl && (
-					<PlaygroundStartPrompt
-						value={mcpStartUrlInput}
-						isCreating={isCreating}
-						onChange={setMcpStartUrlInput}
-						onOpen={handleStartMcpSession}
-					/>
-				)}
-
-			<div className="relative flex min-h-0 flex-1 overflow-hidden">
-				{/* Click-to-fill loading indicator */}
-				{isAutomationGenerating && automationClickPos && (
-					<AutomationActionIndicator
-						localX={automationClickPos.localX}
-						localY={automationClickPos.localY}
-					/>
-				)}
-				{pendingTextSelection && (
-					<div
-						className="fixed z-50 w-72 rounded-lg border border-line bg-surface p-3 text-ink shadow-xl"
-						style={{
-							left: Math.max(
-								8,
-								Math.min(
-									pendingTextSelection.clientX + 10,
-									window.innerWidth - 296,
-								),
-							),
-							top: Math.max(
-								8,
-								Math.min(
-									pendingTextSelection.clientY + 10,
-									window.innerHeight - 180,
-								),
-							),
-						}}
-					>
-						<div className="mb-2 flex items-center justify-between gap-2">
-							<p className="font-medium text-sm">
-								Selected website text
-							</p>
-							<Button
-								size="icon-sm"
-								variant="ghost"
-								aria-label="Dismiss selected text"
-								onClick={dismissPendingTextSelection}
-							>
-								<X />
-							</Button>
-						</div>
-						{pendingSelectionContext ? (
-							<>
-								<p className="mb-3 line-clamp-3 text-ink-muted text-xs leading-5">
-									{pendingSelectionContext.content}
-								</p>
-								<div className="flex justify-end gap-2">
-									<Button
-										size="sm"
-										variant="outline"
-										onClick={() => {
-											void (async () => {
-												await handleCopySelectedContext(
-													pendingSelectionContext,
-												);
-												dismissPendingTextSelection();
-											})();
-										}}
-									>
-										<Copy />
-										Copy
-									</Button>
-									<Button
-										size="sm"
-										onClick={() => {
-											void handleAddSelectedContext(
-												pendingSelectionContext,
-											);
-										}}
-									>
-										<ScanLine />
-										Add as context
-									</Button>
+			<ResizablePanelGroup
+				direction="horizontal"
+				className="min-h-0 flex-1"
+			>
+				<ResizablePanel
+					id="browser"
+					order={1}
+					minSize={50}
+					className="flex"
+				>
+					{showStart ? (
+						<PlaygroundStartPrompt
+							value={mcpStartUrlInput}
+							startsRecording={
+								!isOpenBrowserMode &&
+								(!host || !!toolContext?.id)
+							}
+							isCreating={isCreating}
+							onChange={setMcpStartUrlInput}
+							onOpen={handleStartMcpSession}
+						/>
+					) : (
+						<div className="relative flex min-h-0 flex-1 overflow-hidden">
+							{/* Click-to-fill loading indicator */}
+							{isAutomationGenerating && automationClickPos && (
+								<AutomationActionIndicator
+									localX={automationClickPos.localX}
+									localY={automationClickPos.localY}
+								/>
+							)}
+							{pendingTextSelection && (
+								<div
+									className="border-border bg-card text-foreground fixed z-50 w-72 rounded-lg border p-3 shadow-xl"
+									style={{
+										left: Math.max(
+											8,
+											Math.min(
+												pendingTextSelection.clientX +
+													10,
+												window.innerWidth - 296,
+											),
+										),
+										top: Math.max(
+											8,
+											Math.min(
+												pendingTextSelection.clientY +
+													10,
+												window.innerHeight - 180,
+											),
+										),
+									}}
+								>
+									<div className="mb-2 flex items-center justify-between gap-2">
+										<p className="text-sm font-medium">
+											Selected website text
+										</p>
+										<Button
+											size="icon-sm"
+											variant="ghost"
+											aria-label="Dismiss selected text"
+											onClick={
+												dismissPendingTextSelection
+											}
+										>
+											<X />
+										</Button>
+									</div>
+									{pendingSelectionContext ? (
+										<>
+											<p className="text-muted-foreground mb-3 line-clamp-3 text-xs leading-5">
+												{
+													pendingSelectionContext.content
+												}
+											</p>
+											<div className="flex justify-end gap-2">
+												<Button
+													size="sm"
+													variant="outline"
+													onClick={() => {
+														void (async () => {
+															await handleCopySelectedContext(
+																pendingSelectionContext,
+															);
+															dismissPendingTextSelection();
+														})();
+													}}
+												>
+													<Copy />
+													Copy
+												</Button>
+												<Button
+													size="sm"
+													onClick={() => {
+														void handleAddSelectedContext(
+															pendingSelectionContext,
+														);
+													}}
+												>
+													<ScanLine />
+													Add as context
+												</Button>
+											</div>
+										</>
+									) : (
+										<div className="text-muted-foreground flex items-center gap-2 text-sm">
+											<Spinner />
+											Reading selected text…
+										</div>
+									)}
 								</div>
-							</>
-						) : (
-							<div className="flex items-center gap-2 text-ink-muted text-sm">
-								<Spinner />
-								Reading selected text…
-							</div>
-						)}
-					</div>
+							)}
+							{/* Browser canvas */}
+							<BrowserViewer
+								connectionState={connectionState}
+								remoteWidth={remoteWidth}
+								remoteHeight={remoteHeight}
+								latestFrame={latestFrame}
+								scrollMetrics={browserScrollMetrics}
+								browserCursor={browserCursor}
+								sendEvent={sendViewerEvent}
+								onResolveLink={resolveBrowserLink}
+								onOpenLink={openBrowserLink}
+								onReload={handleReload}
+								onTextDragComplete={handleTextDragComplete}
+								onUserInput={() => {
+									playback.requestPause(
+										"Playback will pause after your interaction",
+									);
+									if (pendingTextSelection) {
+										dismissPendingTextSelection();
+									}
+									if (isGoalAutomationRunning)
+										cancelGoalAutomation();
+								}}
+								automationMode={
+									automationMode &&
+									automationSubMode === "click"
+								}
+								onAutomationClick={handleFieldAutomationTarget}
+							/>
+						</div>
+					)}
+				</ResizablePanel>
+				{!compact && panel && (
+					<>
+						<ResizableHandle withHandle />
+						<ResizablePanel
+							id="automation"
+							order={2}
+							defaultSize={Math.max(
+								15,
+								Math.min(36, 36000 / viewportWidth),
+							)}
+							minSize={Math.max(15, 30000 / viewportWidth)}
+							maxSize={50}
+						>
+							{sidebar}
+						</ResizablePanel>
+					</>
 				)}
-				{/* Browser canvas */}
-				<BrowserViewer
-					connectionState={connectionState}
-					remoteWidth={remoteWidth}
-					remoteHeight={remoteHeight}
-					latestFrame={latestFrame}
-					scrollMetrics={browserScrollMetrics}
-					browserCursor={browserCursor}
-					sendEvent={sendViewerEvent}
-					onTextDragComplete={handleTextDragComplete}
-					onUserInput={() => {
-						playback.requestPause(
-							"Playback will pause after your interaction",
-						);
-						if (pendingTextSelection) {
-							dismissPendingTextSelection();
-						}
-						if (isGoalAutomationRunning) cancelGoalAutomation();
+			</ResizablePanelGroup>
+			{compact && (
+				<Sheet
+					open={!!panel}
+					onOpenChange={(open) => {
+						if (!open) setPanel(null);
 					}}
-					automationMode={
-						automationMode && automationSubMode === "click"
-					}
-					onAutomationClick={handleFieldAutomationTarget}
-				/>
-
-				<ReplaySidebar
-					playback={playback}
-					recordedStepsOpen={recordedStepsOpen}
-					recordedSteps={recordedSteps}
-					isRecording={isRecording}
-					onToggleRecordedSteps={() =>
-						setRecordedStepsOpen((open) => !open)
-					}
-					onSaveRecording={handleOpenSaveRecording}
-					selectedTextContextsOpen={selectedTextContextsOpen}
-					selectedTextContexts={selectedTextContexts}
-					onToggleSelectedTextContexts={() =>
-						setSelectedTextContextsOpen((open) => !open)
-					}
-					onCopySelectedContext={handleCopySelectedContext}
-					onDeleteSelectedContext={handleDeleteSelectedContext}
-					onSaveSelectedContext={handleSaveSelectedContext}
-				/>
-			</div>
-
+				>
+					<SheetContent
+						className="w-full max-w-sm gap-0"
+						onCloseAutoFocus={(event) => {
+							event.preventDefault();
+							panelButton.current?.focus();
+						}}
+						showCloseButton={false}
+					>
+						<SheetTitle className="sr-only">Automation</SheetTitle>
+						{sidebar}
+					</SheetContent>
+				</Sheet>
+			)}
 			<StopRecordingDialog
 				open={stopRecordingDialogOpen}
 				onClose={() => setStopRecordingDialogOpen(false)}
@@ -2656,7 +3363,8 @@ export default function App() {
 				isLoadingModels={isLoadingMetadataModels}
 				isGeneratingMetadata={isGeneratingRecordingMetadata}
 				isSaving={isSaving || isSavingRecording}
-				canSave={!!session && isRecording}
+				canSave={!!session && (isRecording || !!host)}
+				keepOpen={!!host}
 				showPlaygroundDestinations={isPlaygroundMode}
 				destination={saveDestination}
 				onClose={() => setSaveDialogOpen(false)}

@@ -2,10 +2,11 @@ import {
 	ArrowLeft,
 	ArrowRight,
 	Circle,
+	Globe2,
 	Play,
 	RefreshCw,
-	Save,
 	Send,
+	Square,
 } from "lucide-react";
 import React, { useState } from "react";
 import {
@@ -29,10 +30,9 @@ interface BrowserToolbarProps {
 	onForward: () => void;
 	onReload: () => void;
 	isRecording: boolean;
-	isSaving: boolean;
-	canSaveRecording: boolean;
+	recordingControlsDisabled: boolean;
+	backgroundCapture?: boolean;
 	onToggleRecording: () => void;
-	onOpenSaveRecording: () => void;
 }
 
 function ToolbarTip({
@@ -61,10 +61,9 @@ export const BrowserToolbar: React.FC<BrowserToolbarProps> = ({
 	onForward,
 	onReload,
 	isRecording,
-	isSaving,
-	canSaveRecording,
+	recordingControlsDisabled,
+	backgroundCapture,
 	onToggleRecording,
-	onOpenSaveRecording,
 }) => {
 	const [urlInput, setUrlInput] = useState(currentUrl);
 	const isActive =
@@ -82,13 +81,14 @@ export const BrowserToolbar: React.FC<BrowserToolbarProps> = ({
 	}, [currentUrl]);
 
 	return (
-		<div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 xl:w-auto xl:flex-1 xl:flex-nowrap">
-			<div className="flex shrink-0 items-center gap-0.5 rounded-md border border-line bg-surface-raised/70 p-0.5">
+		<div className="flex min-w-0 flex-1 items-center gap-1 max-sm:contents">
+			<div className="flex shrink-0 items-center">
 				<ToolbarTip label="Back">
 					<Button
 						size="icon-sm"
 						variant="ghost"
 						disabled={!isActive || isLoading}
+						aria-label="Back"
 						onClick={onBack}
 					>
 						<ArrowLeft />
@@ -99,6 +99,7 @@ export const BrowserToolbar: React.FC<BrowserToolbarProps> = ({
 						size="icon-sm"
 						variant="ghost"
 						disabled={!isActive || isLoading}
+						aria-label="Forward"
 						onClick={onForward}
 					>
 						<ArrowRight />
@@ -109,6 +110,7 @@ export const BrowserToolbar: React.FC<BrowserToolbarProps> = ({
 						size="icon-sm"
 						variant="ghost"
 						disabled={!isActive || isLoading}
+						aria-label="Reload"
 						onClick={onReload}
 					>
 						<RefreshCw />
@@ -116,19 +118,23 @@ export const BrowserToolbar: React.FC<BrowserToolbarProps> = ({
 				</ToolbarTip>
 			</div>
 
-			<div className="flex h-9 min-w-40 flex-[1_1_16rem] items-center gap-1 rounded-md border border-line bg-canvas px-1 shadow-black/20 shadow-inner focus-within:border-accent/70 focus-within:ring-2 focus-within:ring-accent/15">
+			<div className="bg-muted focus-within:border-ring focus-within:bg-background flex h-9 min-w-0 flex-1 items-center gap-1 rounded-full border border-transparent pr-1 pl-3">
+				<Globe2 className="text-muted-foreground hidden size-4 shrink-0 sm:block" />
 				<Input
 					value={urlInput}
 					onChange={(event) => setUrlInput(event.target.value)}
 					onKeyDown={(event) => event.key === "Enter" && submit()}
 					placeholder="https://example.com"
 					aria-label="Browser URL"
-					className="h-7 min-w-0 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0"
+					className="h-7 min-w-0 flex-1 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0 dark:bg-transparent"
 				/>
 				<ToolbarTip label={isActive ? "Go" : "Start browser"}>
 					<Button
 						size="icon-sm"
-						disabled={isLoading}
+						variant="ghost"
+						className="rounded-full"
+						aria-label={isActive ? "Go" : "Start browser"}
+						disabled={isLoading || !urlInput.trim()}
 						onClick={submit}
 					>
 						{isCreating || isLoading ? (
@@ -142,47 +148,39 @@ export const BrowserToolbar: React.FC<BrowserToolbarProps> = ({
 				</ToolbarTip>
 			</div>
 
-			<div className="flex shrink-0 items-center gap-1.5 border-line border-l pl-2">
-				<ToolbarTip
-					label={
-						isRecording
-							? "Stop recording future interactions"
-							: "Start recording future interactions"
-					}
-				>
-					<Button
-						size="sm"
-						variant={isRecording ? "destructive" : "outline"}
-						disabled={connectionState !== "connected"}
-						onClick={onToggleRecording}
-						className={
+			{!backgroundCapture && (
+				<div className="flex shrink-0 items-center gap-1 pl-1 max-sm:mr-auto max-sm:pl-0">
+					<ToolbarTip
+						label={
 							isRecording
-								? "shadow-[0_0_18px_rgba(240,82,103,0.34)]"
-								: ""
+								? "Stop recording future interactions"
+								: "Start recording future interactions"
 						}
 					>
-						<Circle
-							className={
-								isRecording ? "fill-current" : "text-danger"
+						<Button
+							size="sm"
+							variant="ghost"
+							disabled={
+								recordingControlsDisabled ||
+								connectionState !== "connected"
 							}
-						/>
-						<span className="hidden sm:inline">
-							{isRecording ? "RECORDING" : "Record"}
-						</span>
-					</Button>
-				</ToolbarTip>
-				<ToolbarTip label="Save recording to project recordings folder">
-					<Button
-						size="sm"
-						variant="outline"
-						disabled={!canSaveRecording || isSaving}
-						onClick={onOpenSaveRecording}
-					>
-						{isSaving ? <Spinner /> : <Save />}
-						<span className="hidden sm:inline">Save</span>
-					</Button>
-				</ToolbarTip>
-			</div>
+							onClick={onToggleRecording}
+							aria-label={
+								isRecording ? "Stop recording" : "Record"
+							}
+						>
+							{isRecording ? (
+								<Square className="text-destructive fill-current" />
+							) : (
+								<Circle className="fill-current" />
+							)}
+							<span className="inline">
+								{isRecording ? "Stop" : "Record"}
+							</span>
+						</Button>
+					</ToolbarTip>
+				</div>
+			)}
 		</div>
 	);
 };

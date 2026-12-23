@@ -14,6 +14,7 @@ import {
 } from "@/features/connectors/components/connector-viewer-panels";
 import { ROOM_PANEL_TYPES } from "@/stores";
 import { ROOM_AUDIT_LOG_PANEL } from "./room-audit-log-panel";
+import { ROOM_BROWSER_PANEL } from "./room-browser-panel";
 import { ROOM_CONFIGURATION_PANEL } from "./room-configuration-panel";
 import { ROOM_SUBAGENT_PANEL } from "./room-subagent-panel";
 import { ROOM_TOOL_PANEL } from "./room-tool-panel";
@@ -33,6 +34,7 @@ export const ROOM_PANEL_COMPONENTS: Record<string, WorkbenchPanelConfigAny> = {
 		canClose: true,
 	},
 	[ROOM_PANEL_TYPES.TOOL]: ROOM_TOOL_PANEL,
+	[ROOM_PANEL_TYPES.BROWSER]: ROOM_BROWSER_PANEL,
 	[ROOM_PANEL_TYPES.SUBAGENT]: ROOM_SUBAGENT_PANEL,
 	[ROOM_PANEL_TYPES.CONFIGURATION]: ROOM_CONFIGURATION_PANEL,
 	[ROOM_PANEL_TYPES.AUDIT_LOG]: ROOM_AUDIT_LOG_PANEL,

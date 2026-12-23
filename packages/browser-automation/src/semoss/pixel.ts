@@ -73,6 +73,7 @@ export async function fetchWithCsrf(
 export async function runPixel<T = unknown>(
 	expression: string,
 	insightId?: string,
+	signal?: AbortSignal,
 ): Promise<PixelReturn<T>> {
 	const body = new URLSearchParams();
 	body.set("expression", expression);
@@ -90,6 +91,7 @@ export async function runPixel<T = unknown>(
 					"application/x-www-form-urlencoded;charset=UTF-8",
 			},
 			body,
+			signal,
 		},
 	);
 

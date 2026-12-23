@@ -1,6 +1,12 @@
 import { makeAutoObservable } from "mobx";
 import type { PendingAgentAction } from "@semoss/sdk";
+import { toast } from "@semoss/ui/next";
 import { MCP_EXECUTION_ASK } from "@/constants";
+import {
+	getBrowserPanels,
+	isBrowserWorkspaceUri,
+	removeBrowserPanels,
+} from "@/features/browser-workspace/browser-workspace-route";
 import {
 	type InputMessageStore,
 	ResponseMessageStore,
@@ -57,6 +63,20 @@ export class ToolStore {
 	 * Id for the tool
 	 */
 	id: string;
+
+	/** Browser tools use native workspace tabs while their call is actionable. */
+	get opensInBrowserWorkspace() {
+		return (
+			isBrowserWorkspaceUri(this.json._meta?.SMSS_MCP_UI?.resourceURI) &&
+			(this.status === "INITIAL" ||
+				this.status === "LOADING" ||
+				(this.isOpen &&
+					this.display === "sidebar" &&
+					getBrowserPanels(this.room.workbench.getState()).some(
+						(panel) => panel.config.toolId === this.id,
+					)))
+		);
+	}
 
 	/**
 	 * What identifies this tool's sidebar panel.
@@ -345,6 +365,32 @@ export class ToolStore {
 	 * Update the parameters of the tool
 	 */
 	openTool = (display?: "inline" | "sidebar" | "hidden") => {
+		if (display !== "hidden" && this.opensInBrowserWorkspace) {
+			const state = this.room.workbench.getState();
+			const panels = getBrowserPanels(state);
+			if (panels.length && panels[0].config.toolId !== this.id) {
+				toast.error(
+					"Close the current browser session before opening another browser tool.",
+				);
+				return;
+			}
+			this.isOpen = true;
+			this.display = "sidebar";
+			this.room.openSidebar();
+			const selected =
+				panels.find(
+					(panel) => panel.id === state.layout.selection.panel,
+				) ?? panels[0];
+			if (selected) state.layout.actions.navigatePanel(selected.id);
+			else
+				this.room.openSidebarPanel(
+					ROOM_PANEL_TYPES.BROWSER,
+					{ toolId: this.id },
+					"Browser",
+				);
+			return;
+		}
+
 		if (this.isOpen) {
 			// Tool is already open. If the new display is the same or undefined, move to front
 			// if the new display is different, close and reopen in the new location
@@ -382,6 +428,10 @@ export class ToolStore {
 		// close it
 		this.isOpen = false;
 		this.isExpanded = false;
+
+		if (isBrowserWorkspaceUri(this.json._meta?.SMSS_MCP_UI?.resourceURI)) {
+			removeBrowserPanels(this.room.workbench.getState(), this.id);
+		}
 
 		// close the previous location
 		if (this.display === "inline") {

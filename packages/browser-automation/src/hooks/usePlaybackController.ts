@@ -71,6 +71,7 @@ interface UsePlaybackControllerOptions {
 	) => Promise<void>;
 	replayContextStep: (step: LoadedRecordingStep) => Promise<void>;
 	onError: (message: string) => void;
+	onShowReplay: () => void;
 	onMessage: (message: string) => void;
 }
 
@@ -132,6 +133,7 @@ export function usePlaybackController({
 	sendTabControlEvent,
 	replayContextStep,
 	onError,
+	onShowReplay,
 	onMessage,
 }: UsePlaybackControllerOptions) {
 	const [appProjects, setAppProjects] = useState<PlaybackProject[]>([]);
@@ -167,7 +169,7 @@ export function usePlaybackController({
 	const [isLoadingRecording, setIsLoadingRecording] = useState(false);
 	const [isRunning, setIsRunning] = useState(false);
 	const [isPaused, setIsPaused] = useState(false);
-	const [controlsOpen, setControlsOpen] = useState(false);
+	const [controlsOpen, setControlsOpen] = useState(true);
 	const [loadedRecordingOpen, setLoadedRecordingOpen] = useState(false);
 	const resolvedParameterValuesRef = useRef<Record<string, string>>({});
 	const resolvedProjectRecordingRef = useRef<{
@@ -731,6 +733,7 @@ export function usePlaybackController({
 					setEditingStepId(step.id);
 					setLoadedRecordingOpen(true);
 					setControlsOpen(true);
+					onShowReplay();
 					setIsPaused(true);
 					pauseRequestedRef.current = true;
 					onError(
@@ -878,6 +881,7 @@ export function usePlaybackController({
 		[
 			editedTypeValues,
 			flattenedSteps,
+			onShowReplay,
 			insightId,
 			onError,
 			onMessage,

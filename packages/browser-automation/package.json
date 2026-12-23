@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "exports": { ".": "./src/index.ts" },
   "scripts": {
     "dev": "vite --configLoader runner --mode development",
     "build": "vite build --configLoader runner --mode production",

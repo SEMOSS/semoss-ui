@@ -145,7 +145,7 @@ function setToolContext(nextToolContext: unknown) {
 
 if (typeof window !== "undefined") {
 	window.addEventListener("message", (event) => {
-		if (!event?.data || event.data.type !== "SMSS_INIT_TOOL") {
+		if (event.data?.type !== "SMSS_INIT_TOOL") {
 			return;
 		}
 		setToolContext(event.data.tool);
@@ -260,6 +260,7 @@ export async function resolvePlaywrightRoomRecording<T = unknown>(
 		recordingFile?: string;
 		projectId?: string;
 	},
+	insightId = getSemossInsightId(),
 ): Promise<T> {
 	const { pixelReturn } = await runPixel<unknown>(
 		`ResolvePlaywrightRoomRecording(roomId=${JSON.stringify(
@@ -269,7 +270,7 @@ export async function resolvePlaywrightRoomRecording<T = unknown>(
 		)}, recording_file=${JSON.stringify(
 			parameters.recordingFile || "",
 		)}, project_id=${JSON.stringify(parameters.projectId || "")});`,
-		getSemossInsightId(),
+		insightId,
 	);
 
 	const output = pixelReturn?.[0]?.output;
@@ -279,10 +280,12 @@ export async function resolvePlaywrightRoomRecording<T = unknown>(
 	return output as T;
 }
 
-export async function listPlaywrightRoomRecordings(): Promise<string[]> {
+export async function listPlaywrightRoomRecordings(
+	insightId = getSemossInsightId(),
+): Promise<string[]> {
 	const { pixelReturn } = await runPixel<unknown>(
 		'FindPlaywrightRoomRecordings(query="", max_candidates=50);',
-		getSemossInsightId(),
+		insightId,
 	);
 	const output = pixelReturn?.[0]?.output as
 		| {

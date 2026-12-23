@@ -107,33 +107,45 @@ export const AutomationControls: React.FC<AutomationControlsProps> = ({
 			.finally(() => setIsLoadingModels(false));
 	}, [insightId, modelId, onModelChange]);
 
+	const action = isGoalRunning
+		? "Stop"
+		: subMode === "run-goal"
+			? "Run goal"
+			: subMode === "fill-page"
+				? isActive
+					? "Filling…"
+					: "Fill page"
+				: isActive
+					? "Filling on click"
+					: "Click to fill";
 	return (
-		<div className="flex items-center">
+		<div className="flex items-center max-sm:justify-self-end">
+			{isGoalRunning && (
+				<span
+					className="mr-2 text-xs tabular-nums max-sm:sr-only"
+					role="status"
+				>
+					{progressLabel}
+				</span>
+			)}
 			<Tooltip>
 				<TooltipTrigger asChild>
 					<Button
 						size="sm"
 						variant={isActive ? "default" : "outline"}
-						className={
-							isActive
-								? "rounded-r-none bg-accent text-canvas hover:bg-accent/90"
-								: "rounded-r-none"
-						}
+						className="rounded-r-none"
 						disabled={
 							!isGoalRunning &&
 							subMode === "run-goal" &&
 							(isGoalGenerating || !goal.trim())
 						}
+						aria-label={action}
 						onClick={onToggle}
 					>
 						{isGoalRunning ? <Square /> : <Wand2 />}
-						{isGoalRunning
-							? progressLabel || "Stop automation"
-							: isActive
-								? subMode === "fill-page"
-									? "Filling…"
-									: "Automation On"
-								: "Automate"}
+						<span className="inline sm:hidden md:inline">
+							{action}
+						</span>
 					</Button>
 				</TooltipTrigger>
 				<TooltipContent>
@@ -154,18 +166,17 @@ export const AutomationControls: React.FC<AutomationControlsProps> = ({
 					<Button
 						size="icon-sm"
 						variant={isActive ? "default" : "outline"}
-						className={
-							isActive
-								? "-ml-px rounded-l-none bg-accent hover:bg-accent/90"
-								: "-ml-px rounded-l-none"
-						}
+						className="-ml-px rounded-l-none"
 						aria-label="Configure automation model"
 					>
 						<ChevronDown className="h-3 w-3" />
 					</Button>
 				</PopoverTrigger>
-				<PopoverContent className="w-64 p-3" align="end">
-					<p className="mb-2 font-medium text-sm">Automation mode</p>
+				<PopoverContent
+					className="max-h-96 w-72 overflow-auto p-4"
+					align="end"
+				>
+					<p className="mb-2 text-sm font-medium">Automation mode</p>
 					<div className="mb-3 flex flex-col gap-1">
 						{[
 							{
@@ -189,23 +200,23 @@ export const AutomationControls: React.FC<AutomationControlsProps> = ({
 								type="button"
 								className={`flex items-start gap-2 rounded p-2 text-left transition-colors ${
 									subMode === value
-										? "bg-accent/10"
-										: "hover:bg-surface-hover"
+										? "bg-primary/10"
+										: "hover:bg-muted"
 								}`}
 								onClick={() => onSubModeChange(value)}
 							>
 								<span
 									className={`mt-0.5 h-3.5 w-3.5 shrink-0 rounded-full border-2 ${
 										subMode === value
-											? "border-accent bg-accent"
+											? "border-primary bg-primary"
 											: "border-ink-muted"
 									}`}
 								/>
 								<span>
-									<span className="block font-medium text-xs">
+									<span className="block text-xs font-medium">
 										{label}
 									</span>
-									<span className="block text-ink-muted text-xs">
+									<span className="text-muted-foreground block text-xs">
 										{desc}
 									</span>
 								</span>
@@ -215,7 +226,7 @@ export const AutomationControls: React.FC<AutomationControlsProps> = ({
 					{subMode === "run-goal" && (
 						<div className="mb-3 flex flex-col gap-2">
 							<label
-								className="font-medium text-sm"
+								className="text-sm font-medium"
 								htmlFor={goalInputId}
 							>
 								Goal
@@ -240,7 +251,7 @@ export const AutomationControls: React.FC<AutomationControlsProps> = ({
 									className={`text-xs ${
 										goalGenerationError
 											? "text-destructive"
-											: "text-ink-muted"
+											: "text-muted-foreground"
 									}`}
 								>
 									{goalGenerationError ||
@@ -262,7 +273,7 @@ export const AutomationControls: React.FC<AutomationControlsProps> = ({
 								</Button>
 							</div>
 							<label
-								className="font-medium text-sm"
+								className="text-sm font-medium"
 								htmlFor={maxIterationsId}
 							>
 								Maximum iterations
@@ -293,14 +304,14 @@ export const AutomationControls: React.FC<AutomationControlsProps> = ({
 							</Select>
 						</div>
 					)}
-					<p className="mb-2 font-medium text-sm">Model</p>
+					<p className="mb-2 text-sm font-medium">Model</p>
 					{isLoadingModels ? (
-						<div className="flex items-center gap-2 text-ink-muted text-sm">
+						<div className="text-muted-foreground flex items-center gap-2 text-sm">
 							<Spinner className="h-4 w-4" />
 							Loading models…
 						</div>
 					) : models.length === 0 ? (
-						<p className="text-ink-muted text-xs">
+						<p className="text-muted-foreground text-xs">
 							No text-generation models found.
 						</p>
 					) : (

@@ -1,4 +1,5 @@
 import { Plus, X } from "lucide-react";
+import { useEffect, useRef } from "react";
 import {
 	Button,
 	Tooltip,
@@ -26,56 +27,35 @@ export function BrowserTabStrip({
 	onClose,
 	onNew,
 }: BrowserTabStripProps) {
+	const activeTab = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		if (activeTabId)
+			activeTab.current?.scrollIntoView({
+				inline: "nearest",
+				block: "nearest",
+			});
+	}, [activeTabId]);
 	if (tabs.length === 0) return null;
 	return (
-		<div className="order-[-1] flex items-end gap-0.5 overflow-x-auto border-line border-b bg-surface-hover px-1 pt-1">
+		<div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
 			{tabs.map((tab) => {
 				const active = tab.tabId === activeTabId;
 				const label =
 					tab.title.trim() ||
 					(tab.url === "about:blank" ? "New tab" : tab.url) ||
 					tab.tabId;
-				const status =
-					connectionState === "connected"
-						? isRecording
-							? {
-									label: "Recording",
-									dot: "bg-danger shadow-[0_0_8px_rgba(240,82,103,0.65)]",
-								}
-							: {
-									label: "Live",
-									dot: "bg-success shadow-[0_0_8px_rgba(54,199,176,0.55)]",
-								}
-						: {
-								label:
-									connectionState === "connecting"
-										? "Connecting"
-										: "Disconnected",
-								dot:
-									connectionState === "connecting"
-										? "animate-pulse bg-slate-400"
-										: "bg-slate-500",
-							};
 				return (
 					<div
 						key={tab.tabId}
-						className={`mb-[-1px] flex w-[210px] max-w-[80vw] shrink-0 items-center rounded-t-md border ${active ? "border-line border-b-surface bg-surface" : "border-transparent"}`}
+						ref={active ? activeTab : null}
+						className={`flex w-48 max-w-full shrink-0 items-center rounded-lg border max-sm:w-24 ${active ? "border-border bg-card shadow-sm" : "border-transparent"}`}
 					>
-						{active && (
-							<Tooltip>
-								<TooltipTrigger asChild>
-									<span
-										className={`ml-2 size-2 shrink-0 rounded-full ${status.dot}`}
-									/>
-								</TooltipTrigger>
-								<TooltipContent>{status.label}</TooltipContent>
-							</Tooltip>
-						)}
 						<Tooltip>
 							<TooltipTrigger asChild>
 								<Button
 									variant="ghost"
 									size="sm"
+									aria-current={active ? "page" : undefined}
 									onClick={() => onSwitch(tab.tabId)}
 									className="min-w-0 flex-1 justify-start overflow-hidden px-2 font-normal"
 								>
@@ -120,7 +100,7 @@ export function BrowserTabStrip({
 						aria-label="Open new tab"
 						disabled={connectionState !== "connected"}
 						onClick={onNew}
-						className="mb-1 shrink-0"
+						className="shrink-0"
 					>
 						<Plus className="size-4" />
 					</Button>

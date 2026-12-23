@@ -8,6 +8,7 @@ import {
 import { useIsMobile } from "@semoss/ui/next";
 import { Workbench, WorkbenchProvider } from "@semoss/workbench";
 import { RoomProvider } from "@/contexts/room.context";
+import { BrowserWorkspace } from "@/features/browser-workspace/browser-workspace";
 import { normalizeFolderPath } from "@/features/chat-tools/folders/folder-path";
 import { useNextMessageRoom } from "@/features/conversation/next-message-room.context";
 import { RoomWorkbenchRail } from "@/features/workbench/room-workbench-rail";
@@ -67,20 +68,22 @@ export const RoomWorkbench = observer(
 		);
 		return (
 			// The workbench's absolute shell must stay inside this pane.
-			<div className="relative h-full min-h-0 w-full bg-background">
+			<div className="bg-background relative h-full min-h-0 w-full">
 				<RoomProvider room={room}>
 					<WorkbenchProvider store={room.workbench}>
-						<FileExplorerHostProvider host={explorerHost}>
-							<Workbench
-								snapshot={room.sidebarSnapshot}
-								borderSlots={
-									isMobile
-										? { top: { before: panelRail } }
-										: { left: { before: panelRail } }
-								}
-								mobileTopBorder="toolbar"
-							/>
-						</FileExplorerHostProvider>
+						<BrowserWorkspace key={room.roomId}>
+							<FileExplorerHostProvider host={explorerHost}>
+								<Workbench
+									snapshot={room.sidebarSnapshot}
+									borderSlots={
+										isMobile
+											? { top: { before: panelRail } }
+											: { left: { before: panelRail } }
+									}
+									mobileTopBorder="toolbar"
+								/>
+							</FileExplorerHostProvider>
+						</BrowserWorkspace>
 					</WorkbenchProvider>
 				</RoomProvider>
 			</div>

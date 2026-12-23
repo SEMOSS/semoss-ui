@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	assertPixelSuccess,
@@ -19,6 +19,16 @@ import type {
 } from "../types/browserEvents";
 
 const getApiBase = () => `${getModulePath()}/api/browser-sessions`;
+
+async function deleteSession(sessionId: string) {
+	try {
+		await fetchWithCsrf(`${getApiBase()}/${sessionId}`, {
+			method: "DELETE",
+		});
+	} catch {
+		// The server expires sessions that cannot be closed over the network.
+	}
+}
 
 interface UseRemoteBrowserSessionReturn {
 	session: RemoteBrowserSessionInfo | null;
@@ -85,7 +95,9 @@ interface UseRemoteBrowserSessionReturn {
 const escapePixelString = (value: string): string =>
 	value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 
-export function useRemoteBrowserSession(): UseRemoteBrowserSessionReturn {
+export function useRemoteBrowserSession(
+	disposeOnUnmount = false,
+): UseRemoteBrowserSessionReturn {
 	const [session, setSession] = useState<RemoteBrowserSessionInfo | null>(
 		null,
 	);
@@ -95,6 +107,17 @@ export function useRemoteBrowserSession(): UseRemoteBrowserSessionReturn {
 	const [isLoadingProjects, setIsLoadingProjects] = useState(false);
 	const sessionRef = useRef<RemoteBrowserSessionInfo | null>(null);
 
+	const lifecycle = useRef(0);
+	useEffect(() => {
+		if (!disposeOnUnmount) return;
+		return () => {
+			lifecycle.current += 1;
+			const previous = sessionRef.current;
+			sessionRef.current = null;
+			if (previous) void deleteSession(previous.sessionId);
+		};
+	}, [disposeOnUnmount]);
+
 	const createSession = useCallback(
 		async (
 			url = "",
@@ -102,6 +125,7 @@ export function useRemoteBrowserSession(): UseRemoteBrowserSessionReturn {
 			height = 768,
 			preserveExisting = false,
 		): Promise<RemoteBrowserSessionInfo | null> => {
+			const generation = lifecycle.current;
 			setIsCreating(true);
 			setError(null);
 			try {
@@ -124,32 +148,38 @@ export function useRemoteBrowserSession(): UseRemoteBrowserSessionReturn {
 				}
 
 				const info: RemoteBrowserSessionInfo = await res.json();
+				if (generation !== lifecycle.current) {
+					void deleteSession(info.sessionId);
+					return null;
+				}
+				const previous = sessionRef.current;
+				if (
+					disposeOnUnmount &&
+					previous &&
+					previous.sessionId !== info.sessionId
+				) {
+					void deleteSession(previous.sessionId);
+				}
 				setSession(info);
 				sessionRef.current = info;
 				return info;
 			} catch (e: unknown) {
 				const msg = getErrorMessage(e, "Failed to create session");
-				setError(msg);
+				if (generation === lifecycle.current) setError(msg);
 				return null;
 			} finally {
-				setIsCreating(false);
+				if (generation === lifecycle.current) setIsCreating(false);
 			}
 		},
-		[],
+		[disposeOnUnmount],
 	);
 
 	const closeSession = useCallback(async () => {
 		const s = sessionRef.current;
 		if (!s) return;
-		try {
-			await fetchWithCsrf(`${getApiBase()}/${s.sessionId}`, {
-				method: "DELETE",
-			});
-		} catch {
-			// Best-effort close
-		}
-		setSession(null);
 		sessionRef.current = null;
+		setSession(null);
+		await deleteSession(s.sessionId);
 	}, []);
 
 	const saveRecording = useCallback(

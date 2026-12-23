@@ -1,4 +1,4 @@
-import { SettingsIcon } from "lucide-react";
+import { Globe2, SettingsIcon } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import type { DragEvent } from "react";
 import { useTranslation } from "@semoss/i18n";
@@ -11,6 +11,7 @@ import {
 	Separator,
 } from "@semoss/ui/next";
 import { writeSpawnDragSpec } from "@semoss/workbench";
+import { openRoomBrowser } from "@/features/browser-workspace/browser-workspace-route";
 import { HeaderIconButton } from "@/features/room-header/header-icon-button";
 import type { RoomStore } from "@/stores/room/room.store";
 import { useRoomActionItems } from "../room-actions/use-room-action-items";
@@ -106,7 +107,7 @@ export const RoomWorkbenchRail = observer(
 											aria-hidden="true"
 											className={cn(
 												item.isActive &&
-													"fill-current text-foreground",
+													"text-foreground fill-current",
 											)}
 										/>
 										{item.label}
@@ -125,6 +126,19 @@ export const RoomWorkbenchRail = observer(
 						/>
 					</>
 				)}
+
+				<HeaderIconButton
+					label="Browser"
+					tooltipSide={side}
+					disabled={newRoomPanels?.isBusy}
+					onClick={() => {
+						if (newRoomPanels)
+							newRoomPanels.onOpenPanel({ kind: "browser" });
+						else openRoomBrowser(room);
+					}}
+				>
+					<Globe2 aria-hidden="true" className="size-4 shrink-0" />
+				</HeaderIconButton>
 
 				{panels.map((panel) => {
 					const isDraggable = !newRoomPanels && !panel.isDisabled;

@@ -1,17 +1,30 @@
 import { isRecord } from "@semoss/utility/object";
 import {
+	BROWSER_TOOL_NAMES,
+	type BrowserToolName,
+	getUsualBrowserToolExecution,
+	isBrowserToolName,
+} from "./browser-tools";
+import {
 	FOLDER_TOOL_NAMES,
 	type FolderToolExecution,
 	type FolderToolName,
 	getUsualFolderToolExecution,
 } from "./folder-tools";
 
-/**
- * The tools every chat offers the model unless its settings disable them:
- * the folder tools, which this browser runs in Room Files.
- */
-export const DEFAULT_TOOL_NAMES: readonly FolderToolName[] =
-	Object.values(FOLDER_TOOL_NAMES);
+/** A file or browser tool with a mode the room can configure. */
+export type DefaultToolName = FolderToolName | BrowserToolName;
+
+/** The built-in controls shown in a room’s tool settings. */
+export const DEFAULT_TOOL_NAMES: readonly DefaultToolName[] = [
+	...Object.values(FOLDER_TOOL_NAMES),
+	...Object.values(BROWSER_TOOL_NAMES),
+];
+
+const usualExecutionFor = (name: DefaultToolName) =>
+	isBrowserToolName(name)
+		? getUsualBrowserToolExecution(name)
+		: getUsualFolderToolExecution(name);
 
 /**
  * How a default tool runs: on its own, once the user approves each call, or
@@ -42,10 +55,10 @@ const isMode = (value: unknown): value is DefaultToolMode =>
  */
 export const getDefaultToolMode = (
 	setting: unknown,
-	name: FolderToolName,
+	name: DefaultToolName,
 ): DefaultToolMode => {
 	const stored = isRecord(setting) ? setting[name] : undefined;
-	return isMode(stored) ? stored : getUsualFolderToolExecution(name);
+	return isMode(stored) ? stored : usualExecutionFor(name);
 };
 
 /**
@@ -59,14 +72,14 @@ export const getDefaultToolMode = (
  */
 export const setDefaultToolMode = (
 	setting: unknown,
-	name: FolderToolName,
+	name: DefaultToolName,
 	mode: DefaultToolMode,
-): Partial<Record<FolderToolName, DefaultToolMode>> => {
-	const next: Partial<Record<FolderToolName, DefaultToolMode>> = {};
+): Partial<Record<DefaultToolName, DefaultToolMode>> => {
+	const next: Partial<Record<DefaultToolName, DefaultToolMode>> = {};
 	for (const tool of DEFAULT_TOOL_NAMES) {
 		const toolMode =
 			tool === name ? mode : getDefaultToolMode(setting, tool);
-		if (toolMode !== getUsualFolderToolExecution(tool)) {
+		if (toolMode !== usualExecutionFor(tool)) {
 			next[tool] = toolMode;
 		}
 	}

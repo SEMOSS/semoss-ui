@@ -23,6 +23,7 @@ import { RoomGreeting } from "@/components/room/room-greeting";
 import { RoomInput } from "@/components/room/room-input";
 import { RoomWorkbench } from "@/components/room/room-workbench";
 import { FileDragProvider } from "@/contexts/file-drag-context";
+import { openRoomBrowser } from "@/features/browser-workspace/browser-workspace-route";
 import {
 	canChooseAgentMode,
 	isAgentModeOnly,
@@ -728,6 +729,9 @@ export const NewRoomPage = observer(() => {
 					t("room:workspacePlaces.activity"),
 				);
 				return;
+			case "browser":
+				openRoomBrowser(room);
+				return;
 			case "connector":
 				room.connectors.openSourcePanel(request.service);
 		}
@@ -761,6 +765,22 @@ export const NewRoomPage = observer(() => {
 		if (!isReady) showPanel(room, request);
 		else if (newRoom.sidebar.isOpen) room.openSidebar();
 	};
+
+	const openBrowserFromLink = searchParams.get("open") === "browser";
+	const openedBrowserFromLink = useRef(false);
+	const openPanelRef = useRef(openPanel);
+	openPanelRef.current = openPanel;
+	useEffect(() => {
+		if (
+			!openBrowserFromLink ||
+			isLoading ||
+			isPreparing ||
+			openedBrowserFromLink.current
+		)
+			return;
+		openedBrowserFromLink.current = true;
+		void openPanelRef.current({ kind: "browser" });
+	}, [openBrowserFromLink, isLoading, isPreparing]);
 
 	const handleRetryPreparation = () => {
 		void openPanel(pendingPanelRef.current);
@@ -882,7 +902,7 @@ export const NewRoomPage = observer(() => {
 							<img
 								src={landingSrc}
 								alt=""
-								className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+								className="pointer-events-none absolute inset-0 h-full w-full object-cover select-none"
 							/>
 						)}
 						<DropHighlight className="flex h-full flex-col items-center overflow-auto px-4 py-8 sm:px-6">
@@ -994,7 +1014,7 @@ export const NewRoomPage = observer(() => {
 													<Button
 														key={prompt.id}
 														variant="outline"
-														className="h-auto min-h-10 max-w-full gap-2 whitespace-normal rounded-xl px-4 py-2 text-start"
+														className="h-auto min-h-10 max-w-full gap-2 rounded-xl px-4 py-2 text-start whitespace-normal"
 														disabled={
 															isLoading ||
 															isPreparing

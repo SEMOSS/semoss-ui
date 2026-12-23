@@ -171,6 +171,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 
 	// create a listener to process messages from the room
 	useEffect(() => {
+		const returningBrowserTools = new Set<string>();
 		const handleMessage = async (
 			event: MessageEvent<{
 				type: "SMSS_EXEC_TOOL";
@@ -178,16 +179,73 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 			}>,
 		) => {
 			try {
-				if (!event.data || event.data.type !== "SMSS_EXEC_TOOL") {
+				if (event.data?.type !== "SMSS_EXEC_TOOL") {
 					return;
 				}
 
 				const tool = event.data.tool;
 
-				// An agent-run tool paused on a decision must resume through
-				// the AGENT_RUN_ACTION row, not room.processTool's legacy
-				// room-write path — see decideAgentToolAction.
 				const liveTool = room.getTool(tool.id);
+				if (
+					event.origin === window.location.origin &&
+					event.source &&
+					event.source !== window &&
+					tool.roomId === room.roomId &&
+					liveTool &&
+					tool.message === liveTool.message?.id &&
+					tool.tool_status === "success" &&
+					liveTool.json._meta?.SMSS_MCP_UI?.resourceURI ===
+						"system://browser-automation/"
+				) {
+					let outcome: Record<string, unknown> | null = null;
+					try {
+						const parsed = JSON.parse(tool.response);
+						if (
+							parsed?.saved === true &&
+							parsed.returnToPlayground === true
+						)
+							outcome = parsed;
+					} catch {
+						// The generic tool handler also accepts plain-text results.
+					}
+
+					if (outcome) {
+						if (returningBrowserTools.has(tool.id)) return;
+						returningBrowserTools.add(tool.id);
+						try {
+							if (liveTool.pendingAction) {
+								await decideAgentToolAction(
+									liveTool,
+									"respond",
+									outcome,
+								);
+							} else if (liveTool.message) {
+								await liveTool.message.saveToolExecution(
+									liveTool,
+									tool.response,
+									"success",
+									tool.executedParameters ?? {},
+								);
+								if (liveTool.status !== "SUCCESS") {
+									throw new Error(
+										"Browser tool completion failed",
+									);
+								}
+							}
+							liveTool.closeTool();
+						} catch {
+							toast.error(
+								"Recording saved, but Playground could not complete the tool.",
+							);
+						} finally {
+							returningBrowserTools.delete(tool.id);
+						}
+						return;
+					}
+				}
+
+				// An agent-run tool paused on a decision must resume through
+				// the AGENT_RUN_ACTION row.
 				if (liveTool?.pendingAction) {
 					const isCancelled =
 						tool.tool_status === "cancelled" ||

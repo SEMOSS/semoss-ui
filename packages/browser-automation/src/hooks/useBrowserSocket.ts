@@ -11,6 +11,7 @@ import type {
 } from "../types/browserEvents";
 
 interface UseBrowserSocketOptions {
+	onRecordingLimit: () => void;
 	wsUrl: string | null;
 	onFrame: (
 		data: string,
@@ -29,6 +30,9 @@ interface UseBrowserSocketOptions {
 interface UseBrowserSocketReturn {
 	connectionState: ConnectionState;
 	sendEvent: (event: ClientToServerEvent) => void;
+	sendBrowserAction: (
+		event: ClientToServerEvent & { requestId: string },
+	) => Promise<string | undefined>;
 	sendReplayEvent: (
 		event: ClientToServerEvent & { requestId: string },
 	) => Promise<void>;
@@ -47,7 +51,7 @@ interface UseBrowserSocketReturn {
 }
 
 interface PendingReplay {
-	resolve: () => void;
+	resolve: (url: string | undefined) => void;
 	reject: (error: Error) => void;
 	timeout: number;
 }
@@ -84,6 +88,7 @@ export function useBrowserSocket({
 	onError,
 	onTabsChanged,
 	onTabActivated,
+	onRecordingLimit,
 	onCursorChanged,
 }: UseBrowserSocketOptions): UseBrowserSocketReturn {
 	const [connectionState, setConnectionState] =
@@ -182,6 +187,9 @@ export function useBrowserSocket({
 							);
 						break;
 					}
+					case "recording-limit":
+						onRecordingLimit();
+						break;
 					case "recording-control-result": {
 						const pending = pendingRecordingControlRef.current.get(
 							msg.requestId,
@@ -209,7 +217,7 @@ export function useBrowserSocket({
 						window.clearTimeout(pending.timeout);
 						pendingReplayRef.current.delete(msg.requestId);
 						if (msg.success) {
-							pending.resolve();
+							pending.resolve(msg.url);
 						} else {
 							pending.reject(
 								new Error(msg.error || "Replay step failed"),
@@ -245,6 +253,7 @@ export function useBrowserSocket({
 		};
 
 		ws.onclose = () => {
+			if (wsRef.current !== ws) return;
 			setConnectionState("closed");
 			onLoadingChanged(false);
 			wsRef.current = null;
@@ -299,6 +308,7 @@ export function useBrowserSocket({
 		onError,
 		onTabsChanged,
 		onTabActivated,
+		onRecordingLimit,
 		onCursorChanged,
 	]);
 
@@ -309,23 +319,28 @@ export function useBrowserSocket({
 		}
 	}, []);
 
-	const sendReplayEvent = useCallback(
-		(event: ClientToServerEvent & { requestId: string }): Promise<void> => {
+	const sendBrowserAction = useCallback(
+		(
+			event: ClientToServerEvent & { requestId: string },
+		): Promise<string | undefined> => {
 			const ws = wsRef.current;
 			if (!ws || ws.readyState !== WebSocket.OPEN) {
 				return Promise.reject(
 					new Error("Browser connection is not ready for replay"),
 				);
 			}
-			return new Promise<void>((resolve, reject) => {
-				const timeout = window.setTimeout(() => {
-					pendingReplayRef.current.delete(event.requestId);
-					reject(
-						new Error(
-							"Timed out waiting for replay step completion",
-						),
-					);
-				}, 30_000);
+			return new Promise<string | undefined>((resolve, reject) => {
+				const timeout = window.setTimeout(
+					() => {
+						pendingReplayRef.current.delete(event.requestId);
+						reject(
+							new Error(
+								"Timed out waiting for replay step completion",
+							),
+						);
+					},
+					event.type === "link-at-point" ? 5_000 : 30_000,
+				);
 				pendingReplayRef.current.set(event.requestId, {
 					resolve,
 					reject,
@@ -335,6 +350,13 @@ export function useBrowserSocket({
 			});
 		},
 		[],
+	);
+
+	const sendReplayEvent = useCallback(
+		async (event: ClientToServerEvent & { requestId: string }) => {
+			await sendBrowserAction(event);
+		},
+		[sendBrowserAction],
 	);
 
 	const captureSelectedText = useCallback(
@@ -442,6 +464,7 @@ export function useBrowserSocket({
 	return {
 		connectionState,
 		sendEvent,
+		sendBrowserAction,
 		sendReplayEvent,
 		sendTabControlEvent,
 		sendRecordingControlEvent,

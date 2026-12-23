@@ -1434,7 +1434,11 @@ export class RoomStore {
 	closeSidebar = async (): Promise<void> => {
 		this._store.sidebar.isOpen = false;
 		for (const tool of Object.values(this.tools)) {
-			if (tool.isOpen && tool.display === "sidebar") {
+			if (
+				tool.isOpen &&
+				tool.display === "sidebar" &&
+				!tool.opensInBrowserWorkspace
+			) {
 				tool.openTool("inline");
 			}
 		}
