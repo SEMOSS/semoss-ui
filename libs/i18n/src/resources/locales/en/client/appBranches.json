@@ -6,10 +6,12 @@
 	"previewNotice": "Preview of {{branch}}. Viewers still get the published app.",
 	"openPreview": "Open in new tab",
 	"branchBuilt": "{{branch}} is built and its preview is updated.",
+	"branchCompiled": "{{branch}} is compiled. The live app has not changed.",
+	"compileFailed": "The Java code did not compile",
 	"setDefault": {
 		"action": "Set as Default",
 		"title": "Make {{branch}} the default branch?",
-		"description": "Viewers get the app from the default branch. Its Python code is used right away. Publish afterwards to update the app's pages.",
+		"description": "Viewers get the app from the default branch. Its Python and Java code is used right away. Publish afterwards to update the app's pages.",
 		"cancel": "Cancel",
 		"success": "{{branch}} is now the default branch. Publish to update the app's pages.",
 		"failed": "Could not change the default branch"

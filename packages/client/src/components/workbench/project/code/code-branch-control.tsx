@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { FILE_PANEL_EVENTS, useAccess } from "@semoss/panels";
 import { useInsight, usePixel } from "@semoss/sdk/react";
+import { toast } from "@semoss/ui/next";
 import type { WorkbenchPanelProps } from "@semoss/workbench";
 import {
 	useWorkbench,
@@ -17,6 +18,7 @@ import {
 	gitFileScope,
 	gitResourceArgument,
 } from "../../git/git-panel.types";
+import { getJavaCompileError } from "../java-compile-error";
 import { SetDefaultBranchDialog } from "./set-default-branch-dialog";
 import { useCodeBranch } from "./use-code-branch";
 
@@ -80,11 +82,20 @@ export const CodeBranchControl: FC<WorkbenchPanelProps> = ({ id }) => {
 	};
 
 	const setDefault = async (name: string) => {
-		await setDefaultProjectBranch(insight.insightId, config.id, name);
+		const { compileErrors } = await setDefaultProjectBranch(
+			insight.insightId,
+			config.id,
+			name,
+		);
 		openBranch(undefined);
 		// the default files are now this branch's, so whatever shows them is stale
 		emit(FILE_PANEL_EVENTS.FILES_CHANGED, { scope: gitFileScope(project) });
 		refresh();
+		if (compileErrors) {
+			toast.warning(t("compileFailed"), {
+				description: getJavaCompileError(compileErrors),
+			});
+		}
 	};
 
 	return (

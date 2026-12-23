@@ -6,10 +6,12 @@
 	"previewNotice": "Aperçu de {{branch}}. Les lecteurs voient toujours l'app publiée.",
 	"openPreview": "Ouvrir dans un nouvel onglet",
 	"branchBuilt": "{{branch}} est compilée et son aperçu est à jour.",
+	"branchCompiled": "{{branch}} est compilée. L'app publiée n'a pas changé.",
+	"compileFailed": "Le code Java n'a pas pu être compilé",
 	"setDefault": {
 		"action": "Définir par défaut",
 		"title": "Faire de {{branch}} la branche par défaut ?",
-		"description": "Les utilisateurs voient l'app depuis la branche par défaut. Son code Python est utilisé immédiatement. Publiez ensuite pour mettre à jour les pages de l'app.",
+		"description": "Les utilisateurs voient l'app depuis la branche par défaut. Son code Python et Java est utilisé immédiatement. Publiez ensuite pour mettre à jour les pages de l'app.",
 		"cancel": "Annuler",
 		"success": "{{branch}} est maintenant la branche par défaut. Publiez pour mettre à jour les pages de l'app.",
 		"failed": "Impossible de changer la branche par défaut"

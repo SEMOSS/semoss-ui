@@ -6,10 +6,12 @@
 	"previewNotice": "Vista previa de {{branch}}. Los lectores siguen viendo la app publicada.",
 	"openPreview": "Abrir en una pestaña nueva",
 	"branchBuilt": "{{branch}} se ha compilado y su vista previa está actualizada.",
+	"branchCompiled": "{{branch}} se ha compilado. La app publicada no ha cambiado.",
+	"compileFailed": "El código Java no se pudo compilar",
 	"setDefault": {
 		"action": "Establecer como predeterminada",
 		"title": "¿Convertir {{branch}} en la rama predeterminada?",
-		"description": "Los usuarios ven la app desde la rama predeterminada. Su código Python se usa de inmediato. Publica después para actualizar las páginas de la app.",
+		"description": "Los usuarios ven la app desde la rama predeterminada. Su código Python y Java se usa de inmediato. Publica después para actualizar las páginas de la app.",
 		"cancel": "Cancelar",
 		"success": "{{branch}} es ahora la rama predeterminada. Publica para actualizar las páginas de la app.",
 		"failed": "No se pudo cambiar la rama predeterminada"

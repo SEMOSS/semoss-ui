@@ -6,10 +6,12 @@
 	"previewNotice": "Voorbeeld van {{branch}}. Kijkers zien nog steeds de gepubliceerde app.",
 	"openPreview": "Openen in nieuw tabblad",
 	"branchBuilt": "{{branch}} is gebouwd en het voorbeeld is bijgewerkt.",
+	"branchCompiled": "{{branch}} is gecompileerd. De live-app is niet gewijzigd.",
+	"compileFailed": "De Java-code kon niet worden gecompileerd",
 	"setDefault": {
 		"action": "Als standaard instellen",
 		"title": "{{branch}} de standaardbranch maken?",
-		"description": "Kijkers krijgen de app van de standaardbranch. De Python-code wordt meteen gebruikt. Publiceer daarna om de pagina's van de app bij te werken.",
+		"description": "Kijkers krijgen de app van de standaardbranch. De Python- en Java-code wordt meteen gebruikt. Publiceer daarna om de pagina's van de app bij te werken.",
 		"cancel": "Annuleren",
 		"success": "{{branch}} is nu de standaardbranch. Publiceer om de pagina's van de app bij te werken.",
 		"failed": "Kan de standaardbranch niet wijzigen"

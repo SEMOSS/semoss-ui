@@ -64,17 +64,21 @@ export const createProjectBranch = async (
  * @param insightId - The insight to run in.
  * @param projectId - The project's id.
  * @param branch - The branch to make the default.
+ * @return The compile output when the branch's Java did not compile.
  */
 export const setDefaultProjectBranch = async (
 	insightId: string,
 	projectId: string,
 	branch: string,
-): Promise<void> => {
-	const { errors } = await runPixel(
+): Promise<{ compileErrors?: string }> => {
+	const { errors, pixelReturn } = await runPixel<
+		[{ compileErrors?: string }]
+	>(
 		`ProjectGitCheckout(project=[${JSON.stringify(projectId)}], branch=[${JSON.stringify(branch)}]);`,
 		insightId,
 	);
 	if (errors.length) {
 		throw new Error(errors.join("\n"));
 	}
+	return { compileErrors: pixelReturn[0]?.output?.compileErrors };
 };

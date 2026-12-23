@@ -18,6 +18,7 @@ import {
 } from "@semoss/workbench";
 import { useProject } from "@/hooks";
 import { WORKBENCH_EVENTS } from "@/stores/workbench";
+import { getJavaCompileError } from "./java-compile-error";
 
 interface ProjectPublishButtonProps {
 	/** The open branch, when it is not the default one and so cannot publish. */
@@ -44,7 +45,7 @@ export const ProjectPublishButton: React.FC<ProjectPublishButtonProps> = ({
 	const [isLoading, setIsLoading] = useState(false);
 	const readOnly = !(permission === "OWNER" || permission === "EDIT");
 
-	/** Compile the project. */
+	/** Compile the project, or only the open branch of it. */
 	const compile = useCallback(async () => {
 		if (readOnly) {
 			return false;
@@ -53,11 +54,23 @@ export const ProjectPublishButton: React.FC<ProjectPublishButtonProps> = ({
 			setIsLoading(true);
 
 			// compile
-			await insight.actions.run(
-				`CompileAppReactors(project='${project.project_id}', release=false);`,
+			const space = branch
+				? `${project.project_id}::${branch}`
+				: project.project_id;
+			const { pixelReturn } = await insight.actions.run(
+				`CompileAppReactors(project=[${JSON.stringify(space)}], release=false);`,
 			);
+			const error = getJavaCompileError(pixelReturn[0]?.output);
+			if (error) {
+				toast.error(t("compileFailed"), { description: error });
+				return false;
+			}
 
-			toast.success("Successfully compiled");
+			toast.success(
+				branch
+					? t("branchCompiled", { branch })
+					: "Successfully compiled",
+			);
 
 			return true;
 		} catch (e) {
@@ -66,7 +79,7 @@ export const ProjectPublishButton: React.FC<ProjectPublishButtonProps> = ({
 		} finally {
 			setIsLoading(false);
 		}
-	}, [readOnly, insight.actions, project.project_id]);
+	}, [readOnly, insight.actions, project.project_id, branch, t]);
 
 	/** Release the compiled reactors and the portal to every server. */
 	const publish = useCallback(async () => {
@@ -104,7 +117,7 @@ export const ProjectPublishButton: React.FC<ProjectPublishButtonProps> = ({
 			category: "",
 			label: "Compile",
 			description: "Compile the project",
-			visible: !readOnly && !branch,
+			visible: !readOnly,
 			handler: () => {
 				void compile();
 			},
