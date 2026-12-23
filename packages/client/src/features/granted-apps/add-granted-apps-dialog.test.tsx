@@ -309,7 +309,7 @@ describe("AddGrantedAppsDialog", () => {
 		pick(INTAKE);
 		pick(REPORTS);
 		fireEvent.click(
-			screen.getByRole("button", { name: "usageLimit.modes.rules" }),
+			screen.getByRole("radio", { name: "usageLimit.modes.rules" }),
 		);
 
 		const amount = screen.getByRole("textbox", {
@@ -366,7 +366,7 @@ describe("AddGrantedAppsDialog", () => {
 		});
 
 		expect(
-			screen.queryByRole("button", { name: "usageLimit.modes.rules" }),
+			screen.queryByRole("radio", { name: "usageLimit.modes.rules" }),
 		).not.toBeInTheDocument();
 		expect(
 			screen.getByText(/Only owners can set usage limits/),

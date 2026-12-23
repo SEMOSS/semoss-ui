@@ -438,7 +438,7 @@ describe("GrantedAppsTable", () => {
 		).toBeInTheDocument();
 
 		fireEvent.click(
-			screen.getByRole("button", { name: "usageLimit.modes.notDefined" }),
+			screen.getByRole("radio", { name: "usageLimit.modes.notDefined" }),
 		);
 		fireEvent.click(screen.getByRole("button", { name: "Save Limit" }));
 

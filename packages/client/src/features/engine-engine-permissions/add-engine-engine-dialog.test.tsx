@@ -311,7 +311,7 @@ describe("AddEngineEngineDialog", () => {
 		renderDialog();
 
 		expect(
-			screen.queryByRole("button", { name: "usageLimit.modes.rules" }),
+			screen.queryByRole("radio", { name: "usageLimit.modes.rules" }),
 		).not.toBeInTheDocument();
 
 		fireEvent.click(screen.getByRole("combobox", { name: "Permission" }));
@@ -336,7 +336,7 @@ describe("AddEngineEngineDialog", () => {
 		pick(VECTORS);
 		pick(GUARD);
 		fireEvent.click(
-			screen.getByRole("button", { name: "usageLimit.modes.rules" }),
+			screen.getByRole("radio", { name: "usageLimit.modes.rules" }),
 		);
 
 		const amount = screen.getByRole("textbox", {
@@ -396,7 +396,7 @@ describe("AddEngineEngineDialog", () => {
 		});
 
 		expect(
-			screen.queryByRole("button", { name: "usageLimit.modes.rules" }),
+			screen.queryByRole("radio", { name: "usageLimit.modes.rules" }),
 		).not.toBeInTheDocument();
 		expect(
 			screen.getByText(/Only owners can set usage limits/),

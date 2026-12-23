@@ -315,7 +315,7 @@ describe("AddGroupAccessDialog", () => {
 		fireEvent.click(await findTeam("Engineering"));
 		// the editor's words are its translation keys here
 		fireEvent.click(
-			screen.getByRole("button", { name: "usageLimit.modes.rules" }),
+			screen.getByRole("radio", { name: "usageLimit.modes.rules" }),
 		);
 
 		const amount = screen.getByRole("textbox", {
@@ -383,7 +383,7 @@ describe("AddGroupAccessDialog", () => {
 		fireEvent.click(await findTeam("Engineering"));
 
 		expect(
-			screen.queryByRole("button", { name: "usageLimit.modes.rules" }),
+			screen.queryByRole("radio", { name: "usageLimit.modes.rules" }),
 		).not.toBeInTheDocument();
 		expect(
 			screen.getByText(/Only owners can set usage limits/),

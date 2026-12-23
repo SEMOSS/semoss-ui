@@ -582,7 +582,14 @@ LoadPyFromFile(alias="${alias}", filePath="temp.py");
 		if (appId && appId === Env.APP) {
 			const dependencies = pixelReturn?.[0]?.output?.dependencies;
 			if (dependencies) {
-				Env.update({ DEPENDENCIES: dependencies });
+				// Keep only names bound to a non-empty string id, matching the
+				// Record<string, string> contract of Env.DEPENDENCIES.
+				const valid = Object.fromEntries(
+					Object.entries(dependencies).filter(
+						([, id]) => typeof id === "string" && id !== "",
+					),
+				);
+				Env.update({ DEPENDENCIES: valid });
 			}
 		}
 
