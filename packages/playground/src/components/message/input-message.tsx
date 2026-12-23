@@ -20,13 +20,16 @@ import { useTranslation } from "@semoss/i18n";
 import { Bubble, BubbleContent } from "@semoss/ui/bubble";
 import { Button } from "@semoss/ui/button";
 import { Dialog, DialogContent } from "@semoss/ui/dialog";
-import { Message, MessageContent } from "@semoss/ui/message";
+import { Message, MessageContent, MessageFooter } from "@semoss/ui/message";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	formatCompactRelativeTime,
+	formatFullLocalDateTime,
+} from "@semoss/utility/date";
 import { getErrorMessage } from "@semoss/utility/error";
 import { getFileExtension } from "@semoss/utility/file";
 import { getImageMimeType } from "@semoss/utility/image";
-import { MessageActions } from "@/features/conversation/message-actions";
 import type { InputMessageStore } from "@/stores/message/input-message.store";
 import type { RoomStore } from "@/stores/room/room.store";
 
@@ -284,77 +287,106 @@ export const InputMessage: React.FC<InputMessageProps> = observer(
 								))}
 							</BubbleContent>
 						</Bubble>
+						<MessageFooter
+							role="group"
+							aria-label={t("messages.actions")}
+							className="group-hover/message:opacity-100 focus-within:opacity-100 data-[dialog-open=true]:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0"
+						>
+							{message.dateCreated && (
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<time
+												dateTime={message.dateCreated.toISOString()}
+											/>
+										}
+									>
+										{formatCompactRelativeTime(
+											message.dateCreated,
+										)}
+									</TooltipTrigger>
+									<TooltipContent side="bottom">
+										{formatFullLocalDateTime(
+											message.dateCreated,
+										)}
+									</TooltipContent>
+								</Tooltip>
+							)}
+
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											variant="ghost"
+											size="icon"
+											aria-label={t("input.copyMessage")}
+											disabled={
+												message.parts.length === 0
+											}
+											onClick={async () => {
+												const text = message.parts
+													.map((part) => {
+														if (
+															part.type === "TEXT"
+														) {
+															return part.text;
+														} else if (
+															part.type ===
+															"MEDIA"
+														) {
+															return `<${part.mediaInfo.fileName}?`;
+														} else if (
+															part.type ===
+															"TOOL_RESULT"
+														) {
+															return `<${part.toolResult.toolName}?`;
+														}
+
+														return "";
+													})
+													.join("\n");
+
+												if (!text) {
+													toast.add({
+														type: "warning",
+														title: t(
+															"notifications.noCopyContent",
+														),
+													});
+													return;
+												}
+
+												try {
+													await navigator.clipboard.writeText(
+														text,
+													);
+
+													toast.add({
+														type: "success",
+														title: t(
+															"notifications.copySuccess",
+														),
+													});
+												} catch (e) {
+													toast.add({
+														type: "error",
+														title: getErrorMessage(
+															e,
+														),
+													});
+												}
+											}}
+										/>
+									}
+								>
+									<CopyIcon aria-hidden="true" />
+								</TooltipTrigger>
+								<TooltipContent side="bottom">
+									{t("input.copyMessage")}
+								</TooltipContent>
+							</Tooltip>
+						</MessageFooter>
 					</MessageContent>
-					<MessageActions
-						align="end"
-						dateCreated={message.dateCreated}
-					>
-						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										variant="ghost"
-										size="icon"
-										aria-label={t("input.copyMessage")}
-										disabled={message.parts.length === 0}
-										onClick={async () => {
-											const text = message.parts
-												.map((part) => {
-													if (part.type === "TEXT") {
-														return part.text;
-													} else if (
-														part.type === "MEDIA"
-													) {
-														return `<${part.mediaInfo.fileName}?`;
-													} else if (
-														part.type ===
-														"TOOL_RESULT"
-													) {
-														return `<${part.toolResult.toolName}?`;
-													}
-
-													return "";
-												})
-												.join("\n");
-
-											if (!text) {
-												toast.add({
-													type: "warning",
-													title: t(
-														"notifications.noCopyContent",
-													),
-												});
-												return;
-											}
-
-											try {
-												await navigator.clipboard.writeText(
-													text,
-												);
-
-												toast.add({
-													type: "success",
-													title: t(
-														"notifications.copySuccess",
-													),
-												});
-											} catch (e) {
-												toast.add({
-													type: "error",
-													title: getErrorMessage(e),
-												});
-											}
-										}}
-									/>
-								}
-							>
-								<CopyIcon aria-hidden="true" />
-							</TooltipTrigger>
-							<TooltipContent side="bottom">
-								{t("input.copyMessage")}
-							</TooltipContent>
-						</Tooltip>
-					</MessageActions>
 				</Message>
 
 				<Dialog

@@ -25,7 +25,6 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { Button } from "@semoss/ui/button";
-import { ButtonGroup } from "@semoss/ui/button-group";
 import {
 	Dialog,
 	DialogContent,
@@ -33,16 +32,19 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@semoss/ui/dialog";
-import { Message, MessageContent } from "@semoss/ui/message";
+import { Message, MessageContent, MessageFooter } from "@semoss/ui/message";
 import { Textarea } from "@semoss/ui/textarea";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	formatCompactRelativeTime,
+	formatFullLocalDateTime,
+} from "@semoss/utility/date";
 import { decodeBase64ToBytes } from "@semoss/utility/encoding";
 import { getErrorMessage } from "@semoss/utility/error";
 import { getFileExtension } from "@semoss/utility/file";
 import { getImageMimeType } from "@semoss/utility/image";
 import { STREAMING_PLACEHOLDER_ID } from "@/constants";
-import { MessageActions } from "@/features/conversation/message-actions";
 import { groupToolActivity } from "@/features/conversation/tool-activity";
 import { useActiveIndex } from "@/hooks/use-active-index";
 import { useRoot } from "@/hooks/use-root";
@@ -486,11 +488,8 @@ export const ResponseMessage = observer(
 								</div>
 							);
 						} else if (p.type === "THINKING") {
-							if (
-								!p.thinking &&
-								inputMessage &&
-								!inputMessage.visible
-							) {
+							// Keep the spinner row while it streams; once finished, an empty one has nothing to open.
+							if (!p.thinking?.trim() && status !== "active") {
 								return null;
 							}
 							return (
@@ -536,116 +535,224 @@ export const ResponseMessage = observer(
 						)}
 				</MessageContent>
 
-				{inputMessage && inputMessage.siblings.length > 1 && (
-					<ButtonGroup className="items-center gap-0.5 pt-2">
-						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										aria-label={t(
-											"response.previousMessage",
-										)}
-										disabled={
-											message.isThinking ||
-											!inputMessage.previousSibling
-										}
-										onClick={() => {
-											if (!inputMessage.previousSibling) {
-												return;
-											}
-
-											inputMessage.previousSibling.activateMessage();
-										}}
-									/>
-								}
-							>
-								<ArrowLeftIcon
-									aria-hidden="true"
-									className="rtl:-scale-x-100"
-								/>
-							</TooltipTrigger>
-							<TooltipContent side="bottom">
-								{t("response.previousMessage")}
-							</TooltipContent>
-						</Tooltip>
-						<span className="text-muted-foreground text-xs">
-							{inputMessage.position + 1}/
-							{inputMessage.siblings.length}
-						</span>
-
-						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										aria-label={t("response.nextMessage")}
-										disabled={
-											message.isThinking ||
-											!inputMessage.nextSibling
-										}
-										onClick={() => {
-											if (!inputMessage.nextSibling) {
-												return;
-											}
-
-											inputMessage.nextSibling.activateMessage();
-										}}
-									/>
-								}
-							>
-								<ArrowRightIcon
-									aria-hidden="true"
-									className="rtl:-scale-x-100"
-								/>
-							</TooltipTrigger>
-							<TooltipContent side="bottom">
-								{t("response.nextMessage")}
-							</TooltipContent>
-						</Tooltip>
-					</ButtonGroup>
-				)}
-
-				<MessageActions
-					isDialogOpen={isDownloadDialogOpen || isFeedbackTextOpen}
+				<MessageFooter
+					data-dialog-open={
+						isDownloadDialogOpen || isFeedbackTextOpen
+					}
+					role="group"
+					aria-label={t("messages.actions")}
+					className="group-hover/message:opacity-100 focus-within:opacity-100 data-[dialog-open=true]:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0"
 				>
-					{root.theme.featureFlags.enableRewrite &&
-						parentHasContent && (
+					{inputMessage && inputMessage.siblings.length > 1 && (
+						<>
 							<Tooltip>
 								<TooltipTrigger
 									render={
 										<Button
+											variant="ghost"
+											size="icon-xs"
+											aria-label={t(
+												"response.previousMessage",
+											)}
 											disabled={
 												message.isThinking ||
-												!inputMessage?.parent?.parent
+												!inputMessage.previousSibling
 											}
-											variant="ghost"
-											size="icon-sm"
-											aria-label={t(
-												"response.rewriteMessage",
-											)}
 											onClick={() => {
-												rewriteMessage();
+												if (
+													!inputMessage.previousSibling
+												) {
+													return;
+												}
+
+												inputMessage.previousSibling.activateMessage();
 											}}
 										/>
 									}
 								>
-									<RefreshCwIcon aria-hidden="true" />
+									<ArrowLeftIcon
+										aria-hidden="true"
+										className="rtl:-scale-x-100"
+									/>
 								</TooltipTrigger>
 								<TooltipContent side="bottom">
-									{t("response.rewriteMessage")}
+									{t("response.previousMessage")}
 								</TooltipContent>
 							</Tooltip>
-						)}
+							<span className="text-muted-foreground text-xs">
+								{inputMessage.position + 1}/
+								{inputMessage.siblings.length}
+							</span>
+
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											variant="ghost"
+											size="icon-xs"
+											aria-label={t(
+												"response.nextMessage",
+											)}
+											disabled={
+												message.isThinking ||
+												!inputMessage.nextSibling
+											}
+											onClick={() => {
+												if (!inputMessage.nextSibling) {
+													return;
+												}
+
+												inputMessage.nextSibling.activateMessage();
+											}}
+										/>
+									}
+								>
+									<ArrowRightIcon
+										aria-hidden="true"
+										className="rtl:-scale-x-100"
+									/>
+								</TooltipTrigger>
+								<TooltipContent side="bottom">
+									{t("response.nextMessage")}
+								</TooltipContent>
+							</Tooltip>
+						</>
+					)}
+					{hasText && (
+						<>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											variant="ghost"
+											size="icon-xs"
+											aria-label={t(
+												"response.copyResponse",
+											)}
+											disabled={
+												message.isThinking ||
+												message.parts.length === 0
+											}
+											onClick={async () => {
+												const text = allParts
+													.map((part) => {
+														if (
+															part.type === "TEXT"
+														) {
+															return (
+																part.uiText ||
+																part.text
+															);
+														} else if (
+															part.type ===
+															"MEDIA"
+														) {
+															return `<${part.mediaInfo.fileName}?`;
+														} else if (
+															part.type ===
+															"TOOL_CALL"
+														) {
+															return `<${part.toolCall.name}?`;
+														}
+
+														return "";
+													})
+													.join("\n");
+
+												if (!text) {
+													toast.add({
+														type: "warning",
+														title: t(
+															"notifications.noCopyContent",
+														),
+													});
+													return;
+												}
+
+												try {
+													await navigator.clipboard.writeText(
+														text,
+													);
+
+													toast.add({
+														type: "success",
+														title: t(
+															"notifications.copySuccess",
+														),
+													});
+												} catch (e: unknown) {
+													toast.add({
+														type: "error",
+														title: getErrorMessage(
+															e,
+														),
+													});
+												}
+											}}
+										/>
+									}
+								>
+									<CopyIcon aria-hidden="true" />
+								</TooltipTrigger>
+								<TooltipContent side="bottom">
+									{t("response.copyResponse")}
+								</TooltipContent>
+							</Tooltip>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											variant="ghost"
+											size="icon-xs"
+											aria-label={t("Download Response")}
+											disabled={
+												message.isThinking ||
+												message.parts.length === 0
+											}
+											onClick={(event) => {
+												actionTriggerRef.current =
+													event.currentTarget;
+												setIsDownloadDialogOpen(true);
+											}}
+										/>
+									}
+								>
+									<DownloadIcon aria-hidden="true" />
+								</TooltipTrigger>
+								<TooltipContent side="bottom">
+									{t("Download Response")}
+								</TooltipContent>
+							</Tooltip>
+						</>
+					)}
+
+					{hasImage && (
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										variant="ghost"
+										size="icon-xs"
+										aria-label={t("response.copyResponse")}
+										disabled={message.isThinking}
+										onClick={copyImage}
+									/>
+								}
+							>
+								<CopyIcon aria-hidden="true" />
+							</TooltipTrigger>
+							<TooltipContent side="bottom">
+								{t("response.copyResponse")}
+							</TooltipContent>
+						</Tooltip>
+					)}
 
 					<Tooltip>
 						<TooltipTrigger
 							render={
 								<Button
 									variant="ghost"
-									size="icon-sm"
+									size="icon-xs"
 									aria-label={t("response.goodResponse")}
 									aria-pressed={
 										message.feedback?.rating === true
@@ -678,7 +785,7 @@ export const ResponseMessage = observer(
 							render={
 								<Button
 									variant="ghost"
-									size="icon-sm"
+									size="icon-xs"
 									aria-label={t("response.poorResponse")}
 									aria-pressed={
 										message.feedback?.rating === false
@@ -773,135 +880,51 @@ export const ResponseMessage = observer(
 						</Dialog>
 					)}
 
-					{hasImage && (
+					{root.theme.featureFlags.enableRewrite &&
+						parentHasContent && (
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											disabled={
+												message.isThinking ||
+												!inputMessage?.parent?.parent
+											}
+											variant="ghost"
+											size="icon-xs"
+											aria-label={t(
+												"response.rewriteMessage",
+											)}
+											onClick={() => {
+												rewriteMessage();
+											}}
+										/>
+									}
+								>
+									<RefreshCwIcon aria-hidden="true" />
+								</TooltipTrigger>
+								<TooltipContent side="bottom">
+									{t("response.rewriteMessage")}
+								</TooltipContent>
+							</Tooltip>
+						)}
+					{message.dateCreated && (
 						<Tooltip>
 							<TooltipTrigger
 								render={
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										aria-label={t("response.copyResponse")}
-										disabled={message.isThinking}
-										onClick={copyImage}
+									<time
+										dateTime={message.dateCreated.toISOString()}
 									/>
 								}
 							>
-								<CopyIcon aria-hidden="true" />
+								{formatCompactRelativeTime(message.dateCreated)}
 							</TooltipTrigger>
 							<TooltipContent side="bottom">
-								{t("response.copyResponse")}
+								{formatFullLocalDateTime(message.dateCreated)}
 							</TooltipContent>
 						</Tooltip>
 					)}
-
-					{hasText && (
-						<>
-							<Tooltip>
-								<TooltipTrigger
-									render={
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											aria-label={t(
-												"response.copyResponse",
-											)}
-											disabled={
-												message.isThinking ||
-												message.parts.length === 0
-											}
-											onClick={async () => {
-												const text = allParts
-													.map((part) => {
-														if (
-															part.type === "TEXT"
-														) {
-															return (
-																part.uiText ||
-																part.text
-															);
-														} else if (
-															part.type ===
-															"MEDIA"
-														) {
-															return `<${part.mediaInfo.fileName}?`;
-														} else if (
-															part.type ===
-															"TOOL_CALL"
-														) {
-															return `<${part.toolCall.name}?`;
-														}
-
-														return "";
-													})
-													.join("\n");
-
-												if (!text) {
-													toast.add({
-														type: "warning",
-														title: t(
-															"notifications.noCopyContent",
-														),
-													});
-													return;
-												}
-
-												try {
-													await navigator.clipboard.writeText(
-														text,
-													);
-
-													toast.add({
-														type: "success",
-														title: t(
-															"notifications.copySuccess",
-														),
-													});
-												} catch (e: unknown) {
-													toast.add({
-														type: "error",
-														title: getErrorMessage(
-															e,
-														),
-													});
-												}
-											}}
-										/>
-									}
-								>
-									<CopyIcon aria-hidden="true" />
-								</TooltipTrigger>
-								<TooltipContent side="bottom">
-									{t("response.copyResponse")}
-								</TooltipContent>
-							</Tooltip>
-							<Tooltip>
-								<TooltipTrigger
-									render={
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											aria-label={t("Download Response")}
-											disabled={
-												message.isThinking ||
-												message.parts.length === 0
-											}
-											onClick={(event) => {
-												actionTriggerRef.current =
-													event.currentTarget;
-												setIsDownloadDialogOpen(true);
-											}}
-										/>
-									}
-								>
-									<DownloadIcon aria-hidden="true" />
-								</TooltipTrigger>
-								<TooltipContent side="bottom">
-									{t("Download Response")}
-								</TooltipContent>
-							</Tooltip>
-						</>
-					)}
-				</MessageActions>
+				</MessageFooter>
 
 				<Dialog
 					open={isDownloadDialogOpen}

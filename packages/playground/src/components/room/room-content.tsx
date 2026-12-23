@@ -6,10 +6,9 @@ import type { MCPToolResponse } from "@semoss/sdk";
 import { ChatGeneratingIndicator } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
-import { Separator } from "@semoss/ui/separator";
+import { Marker } from "@semoss/ui/marker";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { Muted } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
 import { useStoreSelector } from "@semoss/utility/react/use-store-selector";
 import { InputMessage } from "@/components/message/input-message";
@@ -496,7 +495,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 			<div className="relative w-full flex-1 overflow-hidden">
 				<div
 					data-slot="room-scroll-viewport"
-					className="h-full w-full scrollbar-thin overflow-x-hidden overflow-y-auto"
+					className="scroll-fade-y h-full w-full scrollbar-thin overflow-x-hidden overflow-y-auto"
 					ref={(ele) => {
 						setScrollEle(ele);
 					}}
@@ -540,14 +539,12 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 									return (
 										<React.Fragment key={m.key}>
 											{showModelName && (
-												// the rules stop at the label, so it needs no fill over the scene
-												<div className="mb-4 flex items-center gap-2">
-													<Separator className="flex-1" />
-													<Muted className="leading-normal">
-														{m.ornaments.modelName}
-													</Muted>
-													<Separator className="flex-1" />
-												</div>
+												<Marker
+													variant="separator"
+													className="mb-4"
+												>
+													{m.ornaments.modelName}
+												</Marker>
 											)}
 											{steers.map((steer) => (
 												<AgentQueueSteerMessage
