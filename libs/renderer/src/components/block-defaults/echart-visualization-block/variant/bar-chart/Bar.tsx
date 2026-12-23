@@ -227,21 +227,21 @@ export const Bar = observer(({ id, updateJson }: BarProps) => {
 		[frameData.data.values],
 	);
 
+	const plottedXAxis = () =>
+		resultData?.xAxis?.data ? resultData.xAxis : data.option.xAxis;
+
 	//on events object for getting and processing events with chart
 	const onClickChart = {
 		//when contextmenu event is raised, default context menu made hidden, and custom component is shown
 		contextmenu: (params) => {
 			if (params.data) {
-				const xAxisName = data.option.xAxis.pixelvalue[0];
+				const xAxis = plottedXAxis();
+				const xAxisName = xAxis.pixelvalue[0];
 				const xAxisValue =
-					typeof data.option.xAxis.data[params.dataIndex] ===
-						"object" &&
-					Object.hasOwn(
-						data.option.xAxis.data[params.dataIndex],
-						"value",
-					)
-						? data.option.xAxis.data[params.dataIndex].value
-						: data.option.xAxis.data[params.dataIndex];
+					typeof xAxis.data[params.dataIndex] === "object" &&
+					Object.hasOwn(xAxis.data[params.dataIndex], "value")
+						? xAxis.data[params.dataIndex].value
+						: xAxis.data[params.dataIndex];
 				setContextMenu(
 					contextMenu === null
 						? {
@@ -265,7 +265,7 @@ export const Bar = observer(({ id, updateJson }: BarProps) => {
 		//After brushing in bar chart, this event will be triggered to filter the selected data
 		brushend: (params) => {
 			const _batch = params.batch;
-			const xAxisName = data.option.xAxis.pixelvalue[0];
+			const xAxisName = plottedXAxis().pixelvalue[0];
 			const xAxisValue = chartOperationData.current.brushSelected.map(
 				(item) =>
 					typeof item === "object" && Object.hasOwn(item, "value")
@@ -283,9 +283,8 @@ export const Bar = observer(({ id, updateJson }: BarProps) => {
 				const firstBatch = batch[0];
 				const selectedData = firstBatch.selected;
 				const firstSelectedData = selectedData[0] || [];
-				const xAxisData = data.option.xAxis.data.filter(
-					(_item, index) =>
-						firstSelectedData.dataIndex.includes(index),
+				const xAxisData = plottedXAxis().data.filter((_item, index) =>
+					firstSelectedData.dataIndex.includes(index),
 				);
 				chartOperationData.current.brushSelected = xAxisData;
 			}

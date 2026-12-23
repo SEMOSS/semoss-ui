@@ -9,6 +9,27 @@ import * as useFrameHook from "../../hooks/useFrame";
 import { ActionMessages } from "../../store";
 import { render, renderHook } from "../utils";
 
+const chartEvents: {
+	current: {
+		brushselected?: (params: unknown) => void;
+		brushend?: (params: unknown) => void;
+	} | null;
+} = { current: null };
+
+vi.mock("echarts-for-react", () => ({
+	default: ({
+		onEvents,
+	}: {
+		onEvents?: {
+			brushselected?: (params: unknown) => void;
+			brushend?: (params: unknown) => void;
+		};
+	}) => {
+		chartEvents.current = onEvents ?? null;
+		return <div data-testid="echarts-mock" />;
+	},
+}));
+
 const mockBarChartBlocks = {
 	barChart: {
 		id: "barChart",
@@ -769,6 +790,101 @@ describe("BarChart Block Component", () => {
 
 		await vi.advanceTimersByTimeAsync(400);
 
+		const storedOption = result.current.getBlock(blockIds.barChart)?.data
+			.option as { title?: { text?: string } } | undefined;
+		expect(storedOption?.title?.text).toBe("{{chartTitle}}");
+		unmount();
+	});
+
+	it("filters brushed bars from the plotted axis after a nested binding change", async () => {
+		const filter = vi.fn().mockResolvedValue(true);
+		const frame = {
+			isLoading: false,
+			data: {
+				headers: ["Item", "Sales"],
+				values: [] as unknown[][],
+			},
+			count: 0,
+			error: undefined,
+			filter,
+			unfilter: vi.fn().mockResolvedValue(true),
+		};
+		vi.spyOn(useFrameHook, "useFrame").mockImplementation(() => frame);
+
+		const option = {
+			...mockBarChartBlocks.barChart.data.option,
+			title: { text: "{{chartTitle}}" },
+			xAxis: {
+				type: "category",
+				name: "Item",
+				pixelvalue: ["Item"],
+				data: [98, 99],
+			},
+			yAxis: { type: "value", name: ["Sales"] },
+			series: [{ name: "Sales", type: "bar", data: [1, 2] }],
+		};
+		const blocks = {
+			barChart: {
+				...mockBarChartBlocks.barChart,
+				data: {
+					...mockBarChartBlocks.barChart.data,
+					style: { width: "400px", height: "300px" },
+					option,
+				},
+			},
+		};
+
+		const { result, unmount } = renderHook(() => useBlocks().state, {
+			blocks,
+			renderEngineId: blockIds.barChart,
+		});
+
+		await result.current.dispatch({
+			message: ActionMessages.ADD_VARIABLE,
+			payload: {
+				id: "chartTitle",
+				type: "string",
+				value: "Before",
+			},
+		});
+
+		frame.data.values = [
+			[1, 10],
+			[2, 20],
+		];
+		await result.current.dispatch({
+			message: ActionMessages.SET_BLOCK_DATA,
+			payload: {
+				id: blockIds.barChart,
+				path: "style.width",
+				value: "401px",
+			},
+		});
+
+		await result.current.dispatch({
+			message: ActionMessages.EDIT_VARIABLE,
+			payload: {
+				id: "chartTitle",
+				from: {
+					id: "chartTitle",
+					type: "string",
+					value: "Before",
+				},
+				to: {
+					type: "string",
+					value: "After",
+				},
+			},
+		});
+
+		await vi.advanceTimersByTimeAsync(400);
+
+		chartEvents.current?.brushselected?.({
+			batch: [{ selected: [{ dataIndex: [0] }] }],
+		});
+		chartEvents.current?.brushend?.({ batch: [] });
+
+		expect(filter).toHaveBeenCalledWith("SetFrameFilter(Item==[1])");
 		const storedOption = result.current.getBlock(blockIds.barChart)?.data
 			.option as { title?: { text?: string } } | undefined;
 		expect(storedOption?.title?.text).toBe("{{chartTitle}}");
