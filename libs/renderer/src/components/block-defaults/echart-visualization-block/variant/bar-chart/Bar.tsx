@@ -227,13 +227,21 @@ export const Bar = observer(({ id, updateJson }: BarProps) => {
 		[frameData.data.values],
 	);
 
+	const frameSuppliedBars =
+		Boolean(data.frame.name) &&
+		frameData.data.values.length > 0 &&
+		frameData.isLoading === false;
+
 	const filterColumn = () =>
-		data.option.xAxis?.pixelvalue?.[0] ?? frameData.data?.headers?.[0];
+		data.option.xAxis?.pixelvalue?.[0] ??
+		(frameSuppliedBars ? frameData.data?.headers?.[0] : undefined);
 
 	const categoryValue = (index: number) => {
-		const frameRow = frameData.data?.values?.[index];
-		if (frameRow) {
-			return frameRow[0];
+		if (frameSuppliedBars) {
+			const frameRow = frameData.data.values[index];
+			if (frameRow) {
+				return frameRow[0];
+			}
 		}
 		const item = data.option.xAxis?.data?.[index];
 		return typeof item === "object" &&

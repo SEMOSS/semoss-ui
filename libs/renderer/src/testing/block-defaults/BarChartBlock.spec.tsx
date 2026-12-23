@@ -959,6 +959,74 @@ describe("BarChart Block Component", () => {
 		unmount();
 	});
 
+	it("filters from the displayed stored category while a frame reload is pending", async () => {
+		const filter = vi.fn().mockResolvedValue(true);
+		vi.spyOn(useFrameHook, "useFrame").mockReturnValue({
+			isLoading: true,
+			data: {
+				headers: ["Item", "Sales"],
+				values: [[20, 2]],
+			},
+			count: 1,
+			error: undefined,
+			filter,
+			unfilter: vi.fn().mockResolvedValue(true),
+		});
+
+		const option = {
+			...mockBarChartBlocks.barChart.data.option,
+			xAxis: {
+				type: "category",
+				name: "Item",
+				pixelvalue: ["Item"],
+				data: [10],
+			},
+			yAxis: { type: "value", name: ["Sales"] },
+			series: [{ name: "Sales", type: "bar", data: [1] }],
+		};
+		const blocks = {
+			barChart: {
+				...mockBarChartBlocks.barChart,
+				data: {
+					...mockBarChartBlocks.barChart.data,
+					option,
+				},
+			},
+		};
+
+		const { unmount } = renderHook(() => useBlocks().state, {
+			blocks,
+			renderEngineId: blockIds.barChart,
+		});
+
+		chartEvents.current?.brushselected?.({
+			batch: [{ selected: [{ dataIndex: [0] }] }],
+		});
+		chartEvents.current?.brushend?.({ batch: [] });
+		expect(filter).toHaveBeenCalledWith("SetFrameFilter(Item==[10])");
+
+		chartEvents.current?.contextmenu?.({
+			data: {},
+			dataIndex: 0,
+			event: {
+				event: {
+					clientX: 0,
+					clientY: 0,
+					preventDefault: vi.fn(),
+				},
+			},
+		});
+		await waitFor(() => {
+			expect(
+				screen.getByRole("menuitem", { name: "Filter Item ==10" }),
+			).toBeInTheDocument();
+		});
+		expect(
+			screen.queryByRole("menuitem", { name: "Filter Item ==20" }),
+		).not.toBeInTheDocument();
+		unmount();
+	});
+
 	it("should handle string option parsing correctly", () => {
 		const stringOption = mockBarChartBlocks.barChartString.data.option;
 		const parsedOption = JSON.parse(stringOption as string);
