@@ -1,6 +1,6 @@
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useRef } from "react";
-import { useBlock } from "../../../hooks";
+import { useBlock, useBlocks } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 import type { PathValue } from "../../../types";
 import { Bar } from "./variant/bar-chart/Bar";
@@ -64,17 +64,31 @@ export interface EchartVisualizationBlockDef {
 	slots: never;
 }
 
+function sameStoredOption(current: unknown, scheduled: unknown) {
+	if (current === scheduled) {
+		return true;
+	}
+	if (typeof current !== typeof scheduled) {
+		return false;
+	}
+	if (typeof current === "string") {
+		return current === scheduled;
+	}
+	try {
+		return JSON.stringify(current) === JSON.stringify(scheduled);
+	} catch {
+		return false;
+	}
+}
+
 export const VisualizationBlock: BlockComponent = observer(
 	<D extends BlockDef = BlockDef>({ id }) => {
 		const { data, setData, attrs, listeners } =
 			useBlock<EchartVisualizationBlockDef>(id);
+		const { state } = useBlocks();
 
 		const elementRef = useRef<HTMLDivElement>(null);
 		const timeoutRef = useRef<ReturnType<typeof setTimeout>>(null);
-		const optionKey =
-			typeof data.option === "string"
-				? data.option
-				: JSON.stringify(data.option ?? null);
 
 		// biome-ignore lint/correctness/useExhaustiveDependencies: intentional mount-only effect
 		useEffect(() => {
@@ -83,8 +97,6 @@ export const VisualizationBlock: BlockComponent = observer(
 			}
 		}, []);
 
-		// Drop a queued frame write when the option changes underneath it.
-		// biome-ignore lint/correctness/useExhaustiveDependencies: cancel only when the option value changes
 		useEffect(() => {
 			return () => {
 				if (timeoutRef.current) {
@@ -92,18 +104,23 @@ export const VisualizationBlock: BlockComponent = observer(
 					timeoutRef.current = null;
 				}
 			};
-		}, [optionKey]);
+		}, []);
 
 		// biome-ignore lint/correctness/noUnusedFunctionParameters: path required for type safety
 		//biome-ignore lint/suspicious/noExplicitAny: data and path's value can't be predicted
 		function updateChartJson(data: any, path: any) {
 			const parsedData =
 				typeof data === "string" ? JSON.parse(data) : data;
+			const scheduledFrom = state.getBlock(id)?.data.option;
 			if (timeoutRef.current) {
 				clearTimeout(timeoutRef.current);
 				timeoutRef.current = null;
 			}
 			timeoutRef.current = setTimeout(() => {
+				const current = state.getBlock(id)?.data.option;
+				if (!sameStoredOption(current, scheduledFrom)) {
+					return;
+				}
 				try {
 					setData(
 						"option",

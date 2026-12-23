@@ -6,6 +6,7 @@ import {
 } from "../../components/block-defaults/echart-visualization-block";
 import { useBlock, useBlocks } from "../../hooks";
 import * as useFrameHook from "../../hooks/useFrame";
+import { ActionMessages } from "../../store";
 import { render, renderHook } from "../utils";
 
 const mockBarChartBlocks = {
@@ -455,18 +456,19 @@ describe("BarChart Block Component", () => {
 			},
 		};
 
-		const { result } = renderHook(
-			() => ({
-				block: useBlock<EchartVisualizationBlockDef>(blockIds.barChart),
-				state: useBlocks().state,
-			}),
-			{
-				blocks,
-				renderEngineId: blockIds.barChart,
-			},
-		);
+		const { result } = renderHook(() => useBlocks().state, {
+			blocks,
+			renderEngineId: blockIds.barChart,
+		});
 
-		result.current.block.setData("option", "{invalid json}", true);
+		void result.current.dispatch({
+			message: ActionMessages.SET_BLOCK_DATA,
+			payload: {
+				id: blockIds.barChart,
+				path: "option",
+				value: "{invalid json}",
+			},
+		});
 
 		await waitFor(() => {
 			expect(
@@ -481,9 +483,68 @@ describe("BarChart Block Component", () => {
 				screen.getByText("There was an issue parsing your JSON."),
 			).toBeInTheDocument();
 		});
-		expect(
-			result.current.state.getBlock(blockIds.barChart)?.data.option,
-		).toBe("{invalid json}");
+		expect(result.current.getBlock(blockIds.barChart)?.data.option).toBe(
+			"{invalid json}",
+		);
+	});
+
+	it("does not let a queued frame write replace a newer option binding", async () => {
+		vi.spyOn(useFrameHook, "useFrame").mockReturnValue({
+			isLoading: false,
+			data: {
+				headers: ["Item", "Sales"],
+				values: [
+					["A", 1],
+					["B", 2],
+				],
+			},
+			count: 2,
+			error: undefined,
+			filter: vi.fn().mockResolvedValue(true),
+			unfilter: vi.fn().mockResolvedValue(true),
+		});
+
+		const option = {
+			...mockBarChartBlocks.barChart.data.option,
+		};
+		const blocks = {
+			barChart: {
+				...mockBarChartBlocks.barChart,
+				data: {
+					...mockBarChartBlocks.barChart.data,
+					option,
+				},
+			},
+		};
+
+		const { result, unmount } = renderHook(() => useBlocks().state, {
+			blocks,
+			renderEngineId: blockIds.barChart,
+		});
+
+		await result.current.dispatch({
+			message: ActionMessages.ADD_VARIABLE,
+			payload: {
+				id: "chartOption",
+				type: "JSON",
+				value: JSON.stringify(option),
+			},
+		});
+		await result.current.dispatch({
+			message: ActionMessages.SET_BLOCK_DATA,
+			payload: {
+				id: blockIds.barChart,
+				path: "option",
+				value: "{{chartOption}}",
+			},
+		});
+
+		await vi.advanceTimersByTimeAsync(400);
+
+		expect(result.current.getBlock(blockIds.barChart)?.data.option).toBe(
+			"{{chartOption}}",
+		);
+		unmount();
 	});
 
 	it("should handle string option parsing correctly", () => {
