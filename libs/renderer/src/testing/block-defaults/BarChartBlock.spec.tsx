@@ -1,5 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
 	type EchartVisualizationBlockDef,
 	VisualizationBlock,
@@ -357,18 +357,21 @@ describe("BarChart Block Component", () => {
 		});
 	});
 
-	it("should throw error for invalid JSON string", () => {
-		const consoleSpy = vi
-			.spyOn(console, "error")
-			.mockImplementation(() => {});
-
-		expect(() =>
-			render(<VisualizationBlock id={blockIds.barChartInvalidJson} />, {
+	it("should show an error message for invalid JSON string", () => {
+		const { container } = render(
+			<VisualizationBlock id={blockIds.barChartInvalidJson} />,
+			{
 				blocks: mockBarChartBlocks,
-			}),
-		).toThrow(SyntaxError);
+			},
+		);
 
-		consoleSpy.mockRestore();
+		expect(
+			screen.getByText("There was an issue parsing your JSON."),
+		).toBeInTheDocument();
+		const barChart = container.querySelector(
+			`[data-block='${blockIds.barChartInvalidJson}']`,
+		);
+		expect(barChart).toBeInTheDocument();
 	});
 
 	it("should handle string option parsing correctly", () => {

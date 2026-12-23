@@ -87,9 +87,15 @@ export const Bar = observer(({ id, updateJson }: BarProps) => {
 	}, [data, "option"]).get();
 
 	const parsedOption = useMemo(() => {
-		return typeof computedValue === "string"
-			? JSON.parse(computedValue)
-			: computedValue;
+		if (typeof computedValue !== "string") {
+			return computedValue;
+		}
+		try {
+			return JSON.parse(computedValue);
+		} catch {
+			// The string-option branch below shows the parse error.
+			return {};
+		}
 	}, [computedValue]);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: intentional dependency on frameData.data.values only
@@ -287,7 +293,7 @@ export const Bar = observer(({ id, updateJson }: BarProps) => {
 		} catch (_e) {
 			return (
 				<div className="flex h-[inherit] max-h-[30vh] w-[inherit] max-w-[80vh] flex-wrap content-start">
-					There is an issue parsing your JSON.
+					There was an issue parsing your JSON.
 				</div>
 			);
 		}
