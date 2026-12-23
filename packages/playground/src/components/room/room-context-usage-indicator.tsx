@@ -1,9 +1,20 @@
-import { ChevronDownIcon, InfoIcon } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { Button } from "@semoss/ui/button";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "@semoss/ui/collapsible";
+import {
+	Field,
+	FieldContent,
+	FieldDescription,
+	FieldLabel,
+} from "@semoss/ui/field";
 import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Progress, ProgressLabel, ProgressValue } from "@semoss/ui/progress";
 import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { P } from "@semoss/ui/typography";
@@ -44,9 +55,10 @@ const formatTokens = (tokens: number | undefined) => {
 };
 
 /**
- * CompactStrategyPicker
- * Single "Compact" button with a collapsible "Advanced Options" section.
- * Stays within the parent DOM (no portals) so it doesn't close the usage popover.
+ * The Compact action and, below it, the compaction strategy. Compact runs with the current
+ * strategy in one click; the strategies sit in a closed disclosure that names the current choice,
+ * and each shows its explanation as text, so nothing hides in a hover. Stays within the parent
+ * DOM (no portals) so it doesn't close the usage popover.
  */
 const CompactStrategyPicker: React.FC<{
 	disabled: boolean;
@@ -55,15 +67,12 @@ const CompactStrategyPicker: React.FC<{
 	onCompact: () => void;
 }> = ({ disabled, strategy, onPickStrategy, onCompact }) => {
 	const { t } = useTranslation("room");
-	const [expanded, setExpanded] = useState(false);
 	const radioId = useId();
 
 	return (
-		<div className="mt-2 space-y-2 border-t pt-2">
+		<div className="flex flex-col gap-1">
 			<Button
 				type="button"
-				size="sm"
-				variant="default"
 				className="w-full"
 				disabled={disabled}
 				onClick={(e) => {
@@ -73,83 +82,58 @@ const CompactStrategyPicker: React.FC<{
 			>
 				{t("settings.compactButton")}
 			</Button>
-			<Button
-				type="button"
-				variant="ghost"
-				size="sm"
-				className="text-muted-foreground hover:text-foreground flex w-full items-center gap-1 text-xs"
-				onClick={() => setExpanded((v) => !v)}
-			>
-				<ChevronDownIcon
-					className={cn(
-						"size-3 transition-transform",
-						expanded && "rotate-180",
-					)}
-				/>
-				{expanded
-					? t("settings.compactionOptions")
-					: t("settings.advancedOptions")}
-			</Button>
-			{expanded && (
-				<RadioGroup
-					value={strategy}
-					onValueChange={(v) => {
-						if (
-							v === "SUMMARY" ||
-							v === "TOOL_PRUNE" ||
-							v === "AUTO"
-						)
-							onPickStrategy(v);
-					}}
-					className="gap-1 pl-1"
+			<Collapsible>
+				<CollapsibleTrigger
+					showIndicator
+					className="focus-visible:ring-ring focus-visible:ring-offset-background flex w-full items-center gap-2 rounded-md py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
 				>
-					{(
-						[
-							"SUMMARY",
-							"TOOL_PRUNE",
-							"AUTO",
-						] as CompactionStrategy[]
-					).map((s) => (
-						<div
-							key={s}
-							className="hover:bg-accent flex items-center gap-2 rounded-sm px-1 py-0.5 text-sm"
-						>
-							<RadioGroupItem value={s} id={`${radioId}-${s}`} />
-							<label
-								htmlFor={`${radioId}-${s}`}
-								className="flex-1 cursor-pointer"
-							>
-								{t(`settings.strategyLabel.${s}`)}
-							</label>
-							<Tooltip>
-								<TooltipTrigger
-									render={
-										<Button
-											type="button"
-											variant="ghost"
-											size="icon-sm"
-											aria-label={t(
-												`settings.strategyLabel.${s}`,
-											)}
-										/>
-									}
-								>
-									<InfoIcon
-										aria-hidden="true"
-										className="text-muted-foreground size-4"
-									/>
-								</TooltipTrigger>
-								<TooltipContent
-									side="left"
-									className="max-w-52 text-xs text-wrap"
-								>
-									{t(`settings.strategyTooltip.${s}`)}
-								</TooltipContent>
-							</Tooltip>
-						</div>
-					))}
-				</RadioGroup>
-			)}
+					<span>{t("settings.advancedOptions")}</span>
+					<span className="text-muted-foreground me-auto text-xs font-normal">
+						{t(`settings.strategyLabel.${strategy}`)}
+					</span>
+				</CollapsibleTrigger>
+				<CollapsibleContent>
+					<RadioGroup
+						value={strategy}
+						onValueChange={(v) => {
+							if (
+								v === "SUMMARY" ||
+								v === "TOOL_PRUNE" ||
+								v === "AUTO"
+							)
+								onPickStrategy(v);
+						}}
+						aria-label={t("settings.compactionOptions")}
+						className="gap-3 pt-1 pb-1"
+					>
+						{(
+							[
+								"SUMMARY",
+								"TOOL_PRUNE",
+								"AUTO",
+							] as CompactionStrategy[]
+						).map((s) => (
+							<Field key={s} orientation="horizontal">
+								<RadioGroupItem
+									value={s}
+									id={`${radioId}-${s}`}
+									aria-describedby={`${radioId}-${s}-description`}
+								/>
+								<FieldContent>
+									<FieldLabel htmlFor={`${radioId}-${s}`}>
+										{t(`settings.strategyLabel.${s}`)}
+									</FieldLabel>
+									<FieldDescription
+										id={`${radioId}-${s}-description`}
+									>
+										{t(`settings.strategyTooltip.${s}`)}
+									</FieldDescription>
+								</FieldContent>
+							</Field>
+						))}
+					</RadioGroup>
+				</CollapsibleContent>
+			</Collapsible>
 		</div>
 	);
 };
@@ -212,6 +196,19 @@ export const RoomContextUsageIndicator = observer(
 		}
 
 		// Calculate donut chart geometry, rounded to the nearest 12.5% increment
+		// the donut reads muted until the window is nearly full, then warns, then fails
+		const toneStroke =
+			usedPercent >= 100
+				? "stroke-destructive"
+				: usedPercent >= 75
+					? "stroke-warning"
+					: "stroke-muted-foreground";
+		const toneFill =
+			usedPercent >= 100
+				? "fill-destructive"
+				: usedPercent >= 75
+					? "fill-warning"
+					: "fill-muted-foreground";
 		const roundedPercent = Math.max(
 			12.5,
 			Math.round(usedPercent / 12.5) * 12.5,
@@ -278,13 +275,8 @@ export const RoomContextUsageIndicator = observer(
 								cy={cy}
 								r={radius}
 								fill="none"
-								className={
-									roundedPercent >= 75
-										? "stroke-destructive"
-										: "stroke-muted-foreground"
-								}
-								style={{ strokeWidth: 1.5 }}
-								opacity={0.8}
+								className={cn(toneStroke, "opacity-80")}
+								strokeWidth={1.5}
 							/>
 							{/* Inner fill showing percentage */}
 							{roundedPercent >= 100 ? (
@@ -292,22 +284,12 @@ export const RoomContextUsageIndicator = observer(
 									cx={cx}
 									cy={cy}
 									r={radius - 1}
-									className={
-										roundedPercent >= 75
-											? "fill-destructive"
-											: "fill-muted-foreground"
-									}
-									opacity={0.6}
+									className={cn(toneFill, "opacity-60")}
 								/>
 							) : (
 								<path
 									d={`M ${cx} ${cy} L ${cx} ${cy - (radius - 1)} A ${radius - 1} ${radius - 1} 0 ${largeArc} 1 ${x * 0.875 + cx * 0.125} ${y * 0.875 + cy * 0.125} Z`}
-									className={
-										roundedPercent >= 75
-											? "fill-destructive"
-											: "fill-muted-foreground"
-									}
-									opacity={0.6}
+									className={cn(toneFill, "opacity-60")}
 								/>
 							)}
 						</svg>
@@ -319,33 +301,37 @@ export const RoomContextUsageIndicator = observer(
 				</Tooltip>
 				<PopoverContent
 					side="top"
-					className="w-96 max-w-full text-sm text-wrap"
+					className="w-96 max-w-full"
 					onMouseEnter={handleOpen}
 					onMouseLeave={scheduleClose}
 					onClick={(e) => e.stopPropagation()}
 					initialFocus={false}
 				>
-					<div className="w-full space-y-1">
-						<P className="w-full">{t(descriptionKey)}</P>
-						<P className="flex w-full items-baseline justify-between gap-3">
-							<span>{t("contextWindow.memoryUsedTitle")}</span>
-							<span className="text-end whitespace-nowrap tabular-nums">
-								{t("contextWindow.memoryUsedValue", {
-									used: formatTokens(tokensUsed),
-									total: formatTokens(tokensMax),
-									percent: usedPercent.toFixed(1),
-								})}
-							</span>
-						</P>
+					<div className="flex w-full flex-col gap-3">
+						<P>{t(descriptionKey)}</P>
+						<Progress value={Math.min(usedPercent, 100)}>
+							<ProgressLabel>
+								{t("contextWindow.memoryUsedTitle")}
+							</ProgressLabel>
+							<ProgressValue>
+								{() =>
+									t("contextWindow.memoryUsedValue", {
+										used: formatTokens(tokensUsed),
+										total: formatTokens(tokensMax),
+										percent: usedPercent.toFixed(1),
+									})
+								}
+							</ProgressValue>
+						</Progress>
 						{totalTokens !== undefined && (
-							<P className="flex w-full items-baseline justify-between gap-3">
+							<div className="flex items-baseline justify-between gap-3 text-xs">
 								<span>{t("contextWindow.totalUsedTitle")}</span>
-								<span className="text-end whitespace-nowrap tabular-nums">
+								<span className="text-foreground font-medium tabular-nums">
 									{t("contextWindow.totalUsedValue", {
 										total: formatTokens(totalTokens),
 									})}
 								</span>
-							</P>
+							</div>
 						)}
 						{onCompact && (
 							<CompactStrategyPicker
