@@ -1,12 +1,9 @@
 import { useId } from "react";
-import {
-	Checkbox,
-	cn,
-	Label,
-	Small,
-	ToggleGroup,
-	ToggleGroupItem,
-} from "@semoss/ui/next";
+import { Checkbox } from "@semoss/ui/checkbox";
+import { Label } from "@semoss/ui/label";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type {
 	TopicMatch,
 	TopicMatchMode,
@@ -14,10 +11,10 @@ import type {
 } from "../api/topic-matches";
 import { dateLabel } from "../date-label";
 
-// the toggle's own "on" tint is about 1:1 against the dialog and its blue label about 4:1 on it, so the
-// choice shows as a ring and the label stays foreground
+// the toggle's own "on" tint is about 1:1 against the dialog, so the chosen option shows as a ring
+// (selection is `ring`) and the label stays foreground
 const choiceClassName =
-	"pointer-coarse:min-h-11 data-[state=on]:bg-primary/10 data-[state=on]:text-foreground data-[state=on]:ring-1 data-[state=on]:ring-primary data-[state=on]:ring-inset";
+	"pointer-coarse:min-h-11 data-pressed:bg-accent data-pressed:text-foreground data-pressed:ring-1 data-pressed:ring-ring data-pressed:ring-inset";
 
 interface TopicMatchRowProps {
 	match: TopicMatch;
@@ -85,7 +82,7 @@ function ResortRow({
 		<li className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-2 px-3 py-2.5">
 			<Checkbox
 				id={`${id}-pick`}
-				className="after:-inset-2.5 relative mt-0.5 after:absolute after:content-['']"
+				className="relative mt-0.5 after:absolute after:-inset-2.5 after:content-['']"
 				checked={isChecked}
 				disabled={disabled}
 				aria-describedby={`${id}-details`}
@@ -94,27 +91,27 @@ function ResortRow({
 			<div className="min-w-0 flex-1 basis-48">
 				<Label
 					htmlFor={`${id}-pick`}
-					className="wrap-anywhere block cursor-pointer font-normal leading-5"
+					className="block cursor-pointer leading-5 font-normal wrap-anywhere"
 				>
 					{subject}
 				</Label>
 				<Small
 					id={`${id}-details`}
-					className="font-normal text-muted-foreground text-xs leading-5"
+					className="text-muted-foreground text-xs leading-5 font-normal"
 				>
 					{details}
 				</Small>
 			</div>
 			{isChecked && target && match.ops.includes("move") && (
 				<ToggleGroup
-					type="single"
 					variant="outline"
 					size="sm"
 					className="ml-auto"
-					value={op}
+					value={[op]}
 					disabled={disabled}
 					aria-label={`Where "${subject}" goes`}
-					onValueChange={(value) => {
+					onValueChange={([value]) => {
+						// clicking the chosen item again would clear it; one of the two always applies
 						if (value === "move" || value === "reject")
 							onOpChange(value);
 					}}
@@ -172,7 +169,7 @@ function FindRow({
 			<Checkbox
 				id={`${id}-pick`}
 				// a 16px box gets a 36px hit area, as other rows do
-				className="after:-inset-2.5 relative mt-0.5 after:absolute after:content-['']"
+				className="relative mt-0.5 after:absolute after:-inset-2.5 after:content-['']"
 				checked={isChecked}
 				disabled={disabled}
 				aria-describedby={`${id}-details`}
@@ -182,7 +179,7 @@ function FindRow({
 				<Label
 					htmlFor={`${id}-pick`}
 					className={cn(
-						"wrap-anywhere block cursor-pointer font-normal leading-5",
+						"block cursor-pointer leading-5 font-normal wrap-anywhere",
 						!isChecked && "text-muted-foreground line-through",
 					)}
 				>
@@ -190,21 +187,20 @@ function FindRow({
 				</Label>
 				<Small
 					id={`${id}-details`}
-					className="font-normal text-muted-foreground text-xs leading-5"
+					className="text-muted-foreground text-xs leading-5 font-normal"
 				>
 					{details}
 				</Small>
 			</div>
 			{isChecked && match.ops.includes("move") && (
 				<ToggleGroup
-					type="single"
 					variant="outline"
 					size="sm"
 					className="ml-auto"
-					value={op}
+					value={[op]}
 					disabled={disabled}
 					aria-label={`How "${subject}" joins ${topicName}`}
-					onValueChange={(value) => {
+					onValueChange={([value]) => {
 						// clicking the chosen item again would clear it; one of the two always applies
 						if (value === "move" || value === "also_link")
 							onOpChange(value);

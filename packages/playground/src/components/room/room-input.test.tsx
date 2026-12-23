@@ -1,8 +1,14 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+	act,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import { beforeEach, expect, test, vi } from "vitest";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import type { MCPOverlay } from "@/components/mcp/mcp-overlay";
 import type { RoomStore } from "@/stores/room/room.store";
 import { RoomInput } from "./room-input";
@@ -40,6 +46,11 @@ vi.mock("@/features/conversation/use-room-slash-commands", () => ({
 }));
 
 // the session's logins, without reading them from a server
+// the connector sign-in notice reads which accounts the theme offers; no account is hidden here
+vi.mock("@semoss/shared", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/shared")>()),
+	usePlatformTheme: () => ({ connectors: { providerGroups: {} } }),
+}));
 vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk/react")>()),
 	useLogins: () => sessionLogins,
@@ -84,9 +95,20 @@ vi.mock("@/contexts", async (importOriginal) => ({
 	useFileDrag: () => ({ openFilePicker }),
 }));
 const featureFlags: Record<string, boolean> = {};
+/** The theme's chat group, changed by the tests that need agent mode. */
+const chat: { agentMode: string; compactionStrategy: string } = {
+	agentMode: "off",
+	compactionStrategy: "AUTO",
+};
 vi.mock("@/hooks/use-root", () => ({
 	useRoot: () => ({
-		root: { theme: { featureFlags, defaultCompactionStrategy: "AUTO" } },
+		root: {
+			theme: {
+				featureFlags,
+				html: {},
+				chat,
+			},
+		},
 	}),
 }));
 vi.mock("@/hooks/use-graceful-errors", () => ({
@@ -104,7 +126,13 @@ vi.mock("@/hooks/use-sidebar-panel-active", () => ({
 vi.mock("@/hooks", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/hooks")>()),
 	useRoot: () => ({
-		root: { theme: { featureFlags, defaultCompactionStrategy: "AUTO" } },
+		root: {
+			theme: {
+				featureFlags,
+				html: {},
+				chat,
+			},
+		},
 	}),
 	useChat: () => ({ chat: { models: { contextWindow: 0 } } }),
 }));
@@ -311,6 +339,7 @@ beforeEach(() => {
 	fakeEditorText = "";
 	triggerOnChange = null;
 	for (const flag of Object.keys(featureFlags)) delete featureFlags[flag];
+	chat.agentMode = "off";
 });
 
 // ---------------------------------------------------------------------------
@@ -358,7 +387,7 @@ test("does not call onPrompt when loading", async () => {
 
 test("shows toast when onPrompt returns false", async () => {
 	const onPrompt = vi.fn(() => Promise.resolve(false));
-	toast.error = vi.fn();
+	vi.spyOn(toast, "add").mockImplementation(() => "");
 
 	render(<RoomInput {...defaultProps} onPrompt={onPrompt} />);
 
@@ -367,7 +396,11 @@ test("shows toast when onPrompt returns false", async () => {
 	const sendButton = screen.getByLabelText("Ask the AI");
 	fireEvent.click(sendButton);
 
-	await vi.waitFor(() => expect(toast.error).toHaveBeenCalled());
+	await vi.waitFor(() =>
+		expect(toast.add).toHaveBeenCalledWith(
+			expect.objectContaining({ type: "error" }),
+		),
+	);
 	expect(onPrompt).toHaveBeenCalledTimes(1);
 });
 
@@ -541,7 +574,9 @@ test("routes file and tool actions from the single add menu", async () => {
 	const add = screen.getByRole("button", { name: "input.addToChat" });
 	await user.click(add);
 	await user.click(
-		screen.getByRole("menuitem", { name: "menuUpload.attachDocument" }),
+		await screen.findByRole("menuitem", {
+			name: "menuUpload.attachDocument",
+		}),
 	);
 	expect(openFilePicker).toHaveBeenCalledTimes(1);
 	for (const [name, tab] of [
@@ -549,8 +584,8 @@ test("routes file and tool actions from the single add menu", async () => {
 		[/^menuKnowledge\.addKnowledge\s*0$/, "KNOWLEDGE"],
 	]) {
 		await user.click(add);
-		await user.click(screen.getByRole("menuitem", { name }));
-		expect(screen.getByRole("dialog", { name: tab })).toBeVisible();
+		await user.click(await screen.findByRole("menuitem", { name }));
+		expect(await screen.findByRole("dialog", { name: tab })).toBeVisible();
 		await user.click(screen.getByRole("button", { name: "Close picker" }));
 	}
 });
@@ -600,7 +635,7 @@ test("locks mutating menu actions during a turn", async () => {
 		/^menuKnowledge\.addKnowledge\s*0$/,
 		/^menuToolbox\.addToolbox\s*0$/,
 	]) {
-		expect(screen.getByRole("menuitem", { name })).toHaveAttribute(
+		expect(await screen.findByRole("menuitem", { name })).toHaveAttribute(
 			"aria-disabled",
 			"true",
 		);
@@ -608,7 +643,7 @@ test("locks mutating menu actions during a turn", async () => {
 });
 
 test("new chats choose execution mode separately from the saved agent", async () => {
-	featureFlags.enableAgentHarness = true;
+	chat.agentMode = "choice";
 	const user = userEvent.setup();
 	const onWorkspaceChange = vi.fn();
 	const onSwitchToAgentHarness = vi.fn();
@@ -631,15 +666,15 @@ test("new chats choose execution mode separately from the saved agent", async ()
 	const add = screen.getByRole("button", { name: "input.addToChat" });
 	await user.click(add);
 	expect(
-		screen.getByRole("menuitemradio", { name: "modes.ask" }),
+		await screen.findByRole("menuitemradio", { name: "modes.ask" }),
 	).toHaveAttribute("aria-checked", "true");
 	await user.click(
-		screen.getByRole("menuitemradio", { name: "modes.agent" }),
+		await screen.findByRole("menuitemradio", { name: "modes.agent" }),
 	);
 	expect(onSwitchToAgentHarness).toHaveBeenCalledTimes(1);
 	expect(onWorkspaceChange).not.toHaveBeenCalled();
 	expect(screen.queryByRole("dialog")).toBeNull();
-	expect(add).toHaveFocus();
+	await waitFor(() => expect(add).toHaveFocus());
 	rerender(<RoomInput {...props} room={defaultProps.room} />);
 	// agent mode with no saved agent runs Default Agent, which the pill names
 	expect(
@@ -647,15 +682,17 @@ test("new chats choose execution mode separately from the saved agent", async ()
 	).toBeVisible();
 	await user.click(add);
 	expect(
-		screen.getByRole("menuitemradio", { name: "modes.agent" }),
+		await screen.findByRole("menuitemradio", { name: "modes.agent" }),
 	).toHaveAttribute("aria-checked", "true");
-	await user.click(screen.getByRole("menuitemradio", { name: "modes.ask" }));
+	await user.click(
+		await screen.findByRole("menuitemradio", { name: "modes.ask" }),
+	);
 	expect(onExitAgentHarness).toHaveBeenCalledTimes(1);
 	await user.click(add);
 	await user.click(
-		screen.getByRole("menuitem", { name: "modes.selectedAgent" }),
+		await screen.findByRole("menuitem", { name: "modes.selectedAgent" }),
 	);
-	expect(screen.getByRole("dialog", { name: "AGENT" })).toBeVisible();
+	expect(await screen.findByRole("dialog", { name: "AGENT" })).toBeVisible();
 	await user.click(screen.getByRole("button", { name: "Close picker" }));
 	expect(onWorkspaceChange).not.toHaveBeenCalled();
 	expect(onSwitchToAgentHarness).toHaveBeenCalledTimes(1);
@@ -664,9 +701,9 @@ test("new chats choose execution mode separately from the saved agent", async ()
 });
 
 test.each([true, false])(
-	"saving an agent only changes its profile with the harness flag %s",
-	async (enableAgentHarness) => {
-		featureFlags.enableAgentHarness = enableAgentHarness;
+	"saving an agent only changes its profile when agent mode is offered: %s",
+	async (offersAgentMode) => {
+		chat.agentMode = offersAgentMode ? "choice" : "off";
 		const user = userEvent.setup();
 		const onWorkspaceChange = vi.fn();
 		const onSwitchToAgentHarness = vi.fn();
@@ -685,13 +722,18 @@ test.each([true, false])(
 		await user.click(
 			screen.getByRole("button", { name: "input.addToChat" }),
 		);
+		await screen.findByRole("menu");
 		expect(screen.queryAllByRole("menuitemradio")).toHaveLength(
-			enableAgentHarness ? 2 : 0,
+			offersAgentMode ? 2 : 0,
 		);
 		await user.click(
-			screen.getByRole("menuitem", { name: "menuWorkspace.selectAgent" }),
+			await screen.findByRole("menuitem", {
+				name: "menuWorkspace.selectAgent",
+			}),
 		);
-		await user.click(screen.getByRole("button", { name: "Save agent" }));
+		await user.click(
+			await screen.findByRole("button", { name: "Save agent" }),
+		);
 		expect(onWorkspaceChange).toHaveBeenCalledExactlyOnceWith({
 			workspace_id: "alpha",
 			name: "Alpha",
@@ -702,8 +744,7 @@ test.each([true, false])(
 );
 
 test("when the agent decides the mode, new chats pick a saved agent, Default Agent, or No Agent", async () => {
-	featureFlags.enableAgentHarness = true;
-	featureFlags.modeFollowsAgent = true;
+	chat.agentMode = "followsAgent";
 	const user = userEvent.setup();
 	const onWorkspaceChange = vi.fn();
 	const onDefaultAgentChange = vi.fn();
@@ -722,14 +763,17 @@ test("when the agent decides the mode, new chats pick a saved agent, Default Age
 	);
 	const add = screen.getByRole("button", { name: "input.addToChat" });
 	await user.click(add);
+	await screen.findByRole("menu");
 	expect(screen.queryAllByRole("menuitemradio")).toHaveLength(0);
 	await user.click(
-		screen.getByRole("menuitem", { name: "menuWorkspace.selectAgent" }),
+		await screen.findByRole("menuitem", {
+			name: "menuWorkspace.selectAgent",
+		}),
 	);
 	const picker = screen.getByRole("dialog", { name: "AGENT" });
 	expect(picker).toHaveAttribute("data-allow-default-agent", "false");
 	expect(picker).toHaveAttribute("data-default-agent", "false");
-	await user.click(screen.getByRole("button", { name: "Save agent" }));
+	await user.click(await screen.findByRole("button", { name: "Save agent" }));
 	expect(onWorkspaceChange).toHaveBeenCalledExactlyOnceWith({
 		workspace_id: "alpha",
 		name: "Alpha",
@@ -738,10 +782,12 @@ test("when the agent decides the mode, new chats pick a saved agent, Default Age
 
 	await user.click(add);
 	await user.click(
-		screen.getByRole("menuitem", { name: "menuWorkspace.selectAgent" }),
+		await screen.findByRole("menuitem", {
+			name: "menuWorkspace.selectAgent",
+		}),
 	);
 	await user.click(
-		screen.getByRole("button", { name: "Save Default Agent" }),
+		await screen.findByRole("button", { name: "Save Default Agent" }),
 	);
 	expect(onWorkspaceChange).toHaveBeenLastCalledWith(null);
 	expect(onDefaultAgentChange).toHaveBeenCalledExactlyOnceWith(true);
@@ -762,7 +808,7 @@ test("when the agent decides the mode, new chats pick a saved agent, Default Age
 	await user.click(screen.getByRole("button", { name: "Close picker" }));
 	await user.click(add);
 	expect(
-		screen.getByRole("menuitem", { name: "modes.selectedAgent" }),
+		await screen.findByRole("menuitem", { name: "modes.selectedAgent" }),
 	).toBeVisible();
 });
 
@@ -928,7 +974,7 @@ test("Alt+Enter and Send After hold the message until the agent finishes", async
 
 test("a message the backend did not take stays in the box", async () => {
 	const onQueue = vi.fn(() => Promise.reject(new Error("RunAgent failed")));
-	toast.error = vi.fn();
+	vi.spyOn(toast, "add").mockImplementation(() => "");
 	renderWorking(onQueue);
 	setEditorText("Use the 2026 numbers");
 
@@ -936,7 +982,10 @@ test("a message the backend did not take stays in the box", async () => {
 		fireEvent.click(screen.getByLabelText("Ask the AI"));
 	});
 
-	expect(toast.error).toHaveBeenCalledExactlyOnceWith("RunAgent failed");
+	expect(toast.add).toHaveBeenCalledExactlyOnceWith({
+		type: "error",
+		title: "RunAgent failed",
+	});
 	expect(fakeEditorText).toBe("Use the 2026 numbers");
 	expect(setEditable).toHaveBeenLastCalledWith(true);
 	expect(screen.getByLabelText("Ask the AI")).toBeEnabled();

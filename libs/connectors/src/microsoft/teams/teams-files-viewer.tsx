@@ -2,7 +2,7 @@ import { ListChecksIcon } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
-import { Muted } from "@semoss/ui/next";
+import { Muted } from "@semoss/ui/typography";
 import { ConnectorFileExplorer } from "../../components/connector-file-explorer";
 import { ConnectorViewerStatus } from "../../components/connector-viewer-status";
 import { useConnectorSaver } from "../../core/use-connector-saver";

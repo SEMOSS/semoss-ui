@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button, cn } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "@semoss/ui/collapsible";
+import { cn } from "@semoss/ui/utils";
 import { isRecord } from "@semoss/utility/object";
 
 interface ToolInputValueProps {
@@ -59,7 +65,7 @@ export const ToolInputValue = ({
 		(value.length > 120 || value.includes("\n"));
 	const collection = () => (
 		<>
-			<dl className="min-w-0 divide-y divide-border/60">
+			<dl className="divide-border/60 min-w-0 divide-y">
 				{entries.map(([key, item]) => (
 					<ToolInputValue
 						key={key}
@@ -74,7 +80,7 @@ export const ToolInputValue = ({
 					type="button"
 					variant="ghost"
 					size="sm"
-					className="my-1 h-auto min-h-8 max-w-full whitespace-normal text-start"
+					className="my-1 h-auto min-h-8 max-w-full text-start whitespace-normal"
 					onClick={() =>
 						setVisibleCount((count) => count + PAGE_SIZE)
 					}
@@ -91,7 +97,7 @@ export const ToolInputValue = ({
 		return entries.length ? (
 			collection()
 		) : (
-			<p className="p-3 text-muted-foreground text-sm">
+			<p className="text-muted-foreground p-3 text-sm">
 				{t("form.noParameters")}
 			</p>
 		);
@@ -102,18 +108,14 @@ export const ToolInputValue = ({
 			<div className="min-w-0 px-3 py-1 text-sm">
 				<dt className="sr-only">{label}</dt>
 				<dd>
-					<details
-						open={isOpen}
-						onToggle={(event) =>
-							setIsOpen(event.currentTarget.open)
-						}
-					>
-						<summary
-							className="cursor-pointer break-words rounded-sm py-2 focus-visible:outline-ring"
+					<Collapsible open={isOpen} onOpenChange={setIsOpen}>
+						<CollapsibleTrigger
+							showIndicator
+							className="focus-visible:outline-ring flex w-full cursor-pointer items-center gap-2 rounded-sm py-2 text-start break-words"
 							title={name}
 						>
 							<span>{label}</span>
-							<span className="ms-2 text-muted-foreground text-xs">
+							<span className="text-muted-foreground me-auto text-xs">
 								{t(
 									isArray
 										? "inspector.itemCount"
@@ -121,42 +123,44 @@ export const ToolInputValue = ({
 									{ total: entryCount },
 								)}
 							</span>
-						</summary>
-						{isOpen && (
-							<div className="min-w-0 border-s ps-1">
-								{description && (
-									<p className="px-3 py-1 text-muted-foreground text-xs">
-										{description}
-									</p>
-								)}
-								{collection()}
-							</div>
-						)}
-					</details>
+						</CollapsibleTrigger>
+						<CollapsibleContent>
+							{isOpen && (
+								<div className="min-w-0 border-s ps-1">
+									{description && (
+										<p className="text-muted-foreground px-3 py-1 text-xs">
+											{description}
+										</p>
+									)}
+									{collection()}
+								</div>
+							)}
+						</CollapsibleContent>
+					</Collapsible>
 				</dd>
 			</div>
 		);
 	}
 
 	return (
-		<div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-start gap-x-3 gap-y-1 px-3 py-2 text-sm">
+		<div className="grid min-w-0 grid-cols-1 items-start gap-x-3 gap-y-1 px-3 py-2 text-sm @md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
 			<dt
 				className={cn(
-					"min-w-0 break-words text-muted-foreground",
-					isBlockText && "col-span-2",
+					"text-muted-foreground min-w-0 break-words",
+					isBlockText && "@md:col-span-2",
 				)}
 				title={name}
 			>
 				{label}
 				{description && <p className="mt-1 text-xs">{description}</p>}
 			</dt>
-			<dd className={cn("min-w-0", isBlockText && "col-span-2")}>
+			<dd className={cn("min-w-0", isBlockText && "@md:col-span-2")}>
 				{typeof value === "boolean" ? (
-					<span className="inline-block rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+					<span className="bg-muted inline-block rounded-md px-1.5 py-0.5 font-mono text-xs">
 						{String(value)}
 					</span>
 				) : value === null || value === undefined ? (
-					<span className="font-mono text-muted-foreground text-xs">
+					<span className="text-muted-foreground font-mono text-xs">
 						{String(value)}
 					</span>
 				) : value === "" ? (
@@ -166,7 +170,7 @@ export const ToolInputValue = ({
 				) : (
 					<>
 						<div
-							className="max-h-64 overflow-auto whitespace-pre-wrap break-words"
+							className="max-h-64 overflow-auto break-words whitespace-pre-wrap"
 							dir="auto"
 						>
 							{isLongText && !isTextExpanded
@@ -178,7 +182,7 @@ export const ToolInputValue = ({
 								type="button"
 								variant="ghost"
 								size="sm"
-								className="mt-1 h-auto min-h-8 max-w-full whitespace-normal px-2 text-xs"
+								className="mt-1 h-auto min-h-8 max-w-full px-2 text-xs whitespace-normal"
 								aria-expanded={isTextExpanded}
 								onClick={() =>
 									setIsTextExpanded((expanded) => !expanded)

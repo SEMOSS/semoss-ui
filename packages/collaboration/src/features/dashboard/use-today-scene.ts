@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { useTheme } from "@semoss/ui/next";
+import { useTheme } from "@semoss/ui/theme-provider";
 import { getTwinScene } from "@/features/digital-twin/studio/api/twin-studio";
 
 // Match CollaborationHeroPage's xl:not-dark visibility before requesting a picture.

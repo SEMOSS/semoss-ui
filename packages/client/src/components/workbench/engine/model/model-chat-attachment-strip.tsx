@@ -60,7 +60,7 @@ export const ModelChatAttachmentStrip = ({
 				return preview ? (
 					<div
 						key={`${file.name}-${file.lastModified}`}
-						className="group relative size-12 shrink-0 overflow-hidden rounded-md border border-border"
+						className="group border-border relative size-12 shrink-0 overflow-hidden rounded-md border"
 						title={file.name}
 					>
 						<img
@@ -73,7 +73,7 @@ export const ModelChatAttachmentStrip = ({
 							disabled={disabled}
 							onClick={() => onRemove(index)}
 							aria-label={`Remove ${file.name}`}
-							className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full border border-border bg-background text-foreground opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+							className="border-border bg-background text-foreground absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full border opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
 						>
 							<XIcon className="size-3" />
 						</button>
@@ -81,7 +81,7 @@ export const ModelChatAttachmentStrip = ({
 				) : (
 					<span
 						key={`${file.name}-${file.lastModified}`}
-						className="inline-flex max-w-48 items-center gap-1 rounded-sm border border-border bg-background/70 px-2 py-1 text-xs"
+						className="border-border bg-background/70 inline-flex max-w-48 items-center gap-1 rounded-sm border px-2 py-1 text-xs"
 						title={file.name}
 					>
 						<PaperclipIcon className="size-3 shrink-0" />
@@ -91,7 +91,7 @@ export const ModelChatAttachmentStrip = ({
 							disabled={disabled}
 							onClick={() => onRemove(index)}
 							aria-label={`Remove ${file.name}`}
-							className="shrink-0 text-muted-foreground hover:text-foreground"
+							className="text-muted-foreground hover:text-foreground shrink-0"
 						>
 							<XIcon className="size-3" />
 						</button>

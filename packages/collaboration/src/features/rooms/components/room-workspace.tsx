@@ -11,15 +11,15 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
+import { Button } from "@semoss/ui/button";
+import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
 import {
-	Button,
-	cn,
 	ResizableHandle,
 	ResizablePanel,
 	ResizablePanelGroup,
-	toast,
-	useIsMobile,
-} from "@semoss/ui/next";
+} from "@semoss/ui/resizable";
+import { toast } from "@semoss/ui/toast";
+import { cn } from "@semoss/ui/utils";
 import { OutlookIcon, TeamsIcon } from "@/components/common/app-icons";
 import { agentImageUrl } from "@/features/agents/api/agent-image";
 import { CollaborationHeaderLayoutContext } from "@/features/collaboration/components/collaboration-header.context";
@@ -31,6 +31,8 @@ import {
 import { getTwinKind } from "@/features/digital-twin/api/twin-kind";
 import { useChatAgent } from "@/features/digital-twin/use-main-twin";
 import { useTwinRead } from "@/features/digital-twin/use-twin-read";
+import { LearnedLine } from "@/features/learning/learned-line";
+import { useChatLearning } from "@/features/learning/use-chat-learning";
 import { roomFileLinks } from "@/features/messages/utils/room-file-link";
 import { connectorPanelActions } from "@/features/room-connectors/connector-panel-actions";
 import { useRoomConnectors } from "@/features/room-connectors/room-connectors.context";
@@ -263,6 +265,7 @@ export function RoomWorkspace({
 		if (file) openFile(file.path, file.name);
 	}, [showToolWorkbench, session.id, openFile]);
 	const [resumeSignal, setResumeSignal] = useState(0);
+	const learning = useChatLearning(session.id);
 	// Local memory commands do not enter RoomSession's submission lifecycle.
 	const isLocalMemoryDraft = Boolean(
 		memorySession &&
@@ -363,7 +366,11 @@ export function RoomWorkspace({
 					isSample: roomSnapshot?.source?.kind === "sample",
 				},
 			});
-			toast.success("Saved to memory", { description: remembered });
+			toast.add({
+				type: "success",
+				title: "Saved to memory",
+				description: remembered,
+			});
 			return Promise.resolve();
 		}
 		setResumeSignal((value) => value + 1);
@@ -415,16 +422,19 @@ export function RoomWorkspace({
 								about={aboutAgent}
 							/>
 						}
-						headerAgentDetails={
-							<RoomAgentLine
-								name={agent.name}
-								about={aboutAgent}
-								part="details"
-							/>
-						}
 						thread={thread}
 						isLoadingHistory={isLoadingHistory}
 						resumeSignal={resumeSignal}
+						timelineNotes={learning.changes.map((change) => ({
+							id: change.id,
+							at: change.createdAt,
+							node: (
+								<LearnedLine
+									change={change}
+									onChange={learning.update}
+								/>
+							),
+						}))}
 						phase={phase}
 						hasObservationIssue={Boolean(transportError)}
 						isToolWorkbenchOpen={isToolWorkbenchOpen}
@@ -664,15 +674,7 @@ export function RoomWorkspace({
 									!isToolWorkbenchOpen && "hidden",
 								)}
 							>
-								<aside
-									hidden={!isToolWorkbenchOpen}
-									aria-label="Tool workbench"
-									className="bg-background relative size-full min-h-0"
-								>
-									<ToolWorkbench
-										isSidebarOnly={isSidebarOnly}
-									/>
-								</aside>
+								<ToolWorkbench isSidebarOnly={isSidebarOnly} />
 							</ResizablePanel>
 						</>
 					)}

@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { useSession } from "@semoss/sdk/react";
-import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
-import type { PlaygroundTheme } from "@/stores/root/playground-theme";
+import { type PlaygroundTheme, usePlatformTheme } from "@semoss/shared";
 import {
 	CONNECTOR_PROVIDERS,
 	type ConnectorProviderId,
@@ -20,9 +19,7 @@ import {
  * @return The hidden accounts, in display order.
  */
 export const getHiddenProviders = (
-	providerGroups: NonNullable<
-		PlaygroundTheme["connectors"]
-	>["providerGroups"],
+	providerGroups: PlaygroundTheme["connectors"]["providerGroups"],
 	userGroups: readonly string[] | null,
 ): ConnectorProviderId[] => {
 	const normalize = (group: string): string => group.trim().toLowerCase();
@@ -56,8 +53,8 @@ export const getHiddenProviders = (
  * @return The hidden accounts; the same array while they are unchanged.
  */
 export const useHiddenConnectorProviders = (): ConnectorProviderId[] => {
-	const { connectors } = usePlaygroundTheme();
-	const providerGroups = connectors?.providerGroups;
+	const { connectors } = usePlatformTheme<"playground">();
+	const providerGroups = connectors.providerGroups;
 	const user = useSession((state) => state.user);
 	const userGroups = user ? (user.groupInfo?.groups ?? []) : null;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the groups' contents

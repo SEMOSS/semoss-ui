@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { FILE_PANEL_EVENTS, useAccess } from "@semoss/panels";
 import { useInsight, usePixel } from "@semoss/sdk/react";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import type { WorkbenchPanelProps } from "@semoss/workbench";
 import {
 	useWorkbench,
@@ -107,7 +107,9 @@ export const CodeBranchControl: FC<WorkbenchPanelProps> = ({ id }) => {
 		emit(FILE_PANEL_EVENTS.FILES_CHANGED, { scope: gitFileScope(project) });
 		refresh();
 		if (compileErrors) {
-			toast.warning(t("compileFailed"), {
+			toast.add({
+				type: "warning",
+				title: t("compileFailed"),
 				description: getJavaCompileError(compileErrors),
 			});
 		}

@@ -3,7 +3,6 @@ import { type ReactNode, useId } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { type MCPConfig, splitMcpByType } from "@semoss/shared";
 import {
-	cn,
 	Field,
 	FieldContent,
 	FieldDescription,
@@ -13,19 +12,19 @@ import {
 	FieldLegend,
 	FieldSet,
 	FieldTitle,
+} from "@semoss/ui/field";
+import {
 	FormField,
 	FormInput,
 	FormTextarea,
-	H3,
-	Label,
-	P,
-	RadioGroup,
-	RadioGroupItem,
-	Switch,
-	ToggleGroup,
-	ToggleGroupItem,
 	useFormContext,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { Label } from "@semoss/ui/label";
+import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
+import { Switch } from "@semoss/ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { H3, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { CapabilityPicker } from "@/features/agents/components/capability-picker";
 import { CapabilitySection } from "@/features/agents/components/capability-section";
 import { WEB_SEARCH_MCP } from "@/features/collaboration/collaboration-web-search";
@@ -54,7 +53,7 @@ const DELIVERY_DETAILS = {
 
 // a chosen day must read as chosen at a glance; the outline toggle's pale accent fill barely shows on a card
 const CHOSEN_DAY =
-	"data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/90 data-[state=on]:hover:text-primary-foreground";
+	"data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground data-pressed:hover:bg-primary/90 data-pressed:hover:text-primary-foreground";
 
 interface CustomRoutineFieldsProps {
 	/** The owner's skill catalog; the routine can load any of them. */
@@ -130,12 +129,14 @@ export function CustomRoutineFields({
 										Days (required)
 									</FieldLabel>
 									<ToggleGroup
-										type="multiple"
+										multiple
 										variant="outline"
 										spacing={1}
 										className="flex-wrap"
 										value={field.value}
-										onValueChange={field.onChange}
+										onValueChange={(days) =>
+											field.onChange(days)
+										}
 										onBlur={field.onBlur}
 										aria-labelledby={`${id}-days-label`}
 										aria-invalid={Boolean(fieldState.error)}
@@ -183,7 +184,7 @@ export function CustomRoutineFields({
 							aria-labelledby={`${id}-delivery`}
 							name={field.name}
 							value={field.value}
-							onValueChange={field.onChange}
+							onValueChange={(days) => field.onChange(days)}
 							className="grid gap-3 md:grid-cols-2"
 						>
 							{CUSTOM_ROUTINE_DELIVERIES.map((delivery) => (

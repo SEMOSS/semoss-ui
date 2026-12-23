@@ -15,18 +15,18 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { useTranslation } from "@semoss/i18n";
 import { useSessionInsight } from "@semoss/sdk/react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { type GitServerConnection, getGitServer } from "@/api/git";
 import {
 	buildInstallAppUrl,
@@ -195,10 +195,12 @@ export const AppGithubPage = () => {
 				Array.isArray(output?.deliveries) ? output.deliveries : [],
 			);
 		} catch (error) {
-			toast.error(
-				(error as Error).message ||
+			toast.add({
+				title:
+					(error as Error).message ||
 					t("project.toasts.deliveriesFailed"),
-			);
+				type: "error",
+			});
 			setDeliveries([]);
 		} finally {
 			setIsDeliveriesLoading(false);
@@ -238,11 +240,17 @@ export const AppGithubPage = () => {
 			const fresh = await getProjectLink(appId);
 			setLink(fresh.linked ? fresh : null);
 			setIsBranchOpen(false);
-			toast.success(t("project.toasts.branchUpdated"));
+			toast.add({
+				title: t("project.toasts.branchUpdated"),
+				type: "success",
+			});
 		} catch (error) {
-			toast.error(
-				(error as Error).message || t("project.toasts.branchFailed"),
-			);
+			toast.add({
+				title:
+					(error as Error).message ||
+					t("project.toasts.branchFailed"),
+				type: "error",
+			});
 		} finally {
 			setIsSubmitting(false);
 		}
@@ -282,14 +290,17 @@ export const AppGithubPage = () => {
 				htmlUrl: repoHtmlUrl(result.repoFullName),
 			});
 			setIsChangeOpen(false);
-			toast.success(t("project.toasts.changed"));
+			toast.add({ title: t("project.toasts.changed"), type: "success" });
 		} catch (error) {
 			if (handleNeedsAuth(error, appId, t("project.toasts.needsAuth"))) {
 				return;
 			}
-			toast.error(
-				(error as Error).message || t("project.toasts.changeFailed"),
-			);
+			toast.add({
+				title:
+					(error as Error).message ||
+					t("project.toasts.changeFailed"),
+				type: "error",
+			});
 		} finally {
 			setIsSubmitting(false);
 		}
@@ -315,14 +326,20 @@ export const AppGithubPage = () => {
 			const fresh = await getProjectLink(appId);
 			setLink(fresh.linked ? fresh : null);
 			setIsConnectOpen(false);
-			toast.success(t("project.toasts.connected"));
+			toast.add({
+				title: t("project.toasts.connected"),
+				type: "success",
+			});
 		} catch (error) {
 			if (handleNeedsAuth(error, appId, t("project.toasts.needsAuth"))) {
 				return;
 			}
-			toast.error(
-				(error as Error).message || t("project.toasts.connectFailed"),
-			);
+			toast.add({
+				title:
+					(error as Error).message ||
+					t("project.toasts.connectFailed"),
+				type: "error",
+			});
 		} finally {
 			setIsSubmitting(false);
 		}
@@ -334,12 +351,17 @@ export const AppGithubPage = () => {
 			await disconnectProject(appId);
 			setLink(null);
 			setIsDisconnectOpen(false);
-			toast.success(t("project.toasts.disconnected"));
+			toast.add({
+				title: t("project.toasts.disconnected"),
+				type: "success",
+			});
 		} catch (error) {
-			toast.error(
-				(error as Error).message ||
+			toast.add({
+				title:
+					(error as Error).message ||
 					t("project.toasts.disconnectFailed"),
-			);
+				type: "error",
+			});
 		} finally {
 			setIsSubmitting(false);
 		}
@@ -441,7 +463,7 @@ export const AppGithubPage = () => {
 								</span>
 							) : null}
 							{installationValid === true ? (
-								<span className="mt-1 flex items-center gap-1.5 text-xs text-green-600 dark:text-green-500">
+								<span className="text-success mt-1 flex items-center gap-1.5 text-xs">
 									<ShieldCheck className="size-3.5" />
 									{t("project.installation.valid")}
 								</span>
@@ -467,7 +489,7 @@ export const AppGithubPage = () => {
 						</div>
 					</div>
 
-					<div className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
+					<div className="border-warning/30 bg-warning/10 text-warning flex items-start gap-2 rounded-md border p-3 text-xs">
 						<TriangleAlert className="mt-0.5 size-4 shrink-0" />
 						<span>{t("project.syncWarning")}</span>
 					</div>
@@ -520,12 +542,12 @@ export const AppGithubPage = () => {
 										>
 											<div className="flex min-w-0 flex-1 items-center gap-2">
 												<Badge
-													variant="outline"
-													className={`w-14 shrink-0 justify-center ${
+													variant={
 														ok
-															? "border-green-600/30 bg-green-600/10 text-green-600 dark:text-green-500"
-															: "border-destructive/30 bg-destructive/10 text-destructive"
-													}`}
+															? "success"
+															: "destructive"
+													}
+													className="w-14 shrink-0 justify-center"
 												>
 													{delivery.statusCode ??
 														delivery.status ??

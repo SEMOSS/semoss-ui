@@ -9,7 +9,7 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
 import { useBlock, useFrame } from "../../../../../hooks";
 import type { BlockDef } from "../../../../../store";
 import { getValueByPath } from "../../../../../utility";
@@ -800,7 +800,7 @@ export const Gantt = observer(
 												// biome-ignore lint/suspicious/noArrayIndexKey: no stable key available
 												key={i}
 												colSpan={item?.colSpan}
-												className="p-1 text-center text-xs"
+												className="text-center"
 												style={{
 													backgroundColor:
 														fiscalAxisBackgroundColor,
@@ -826,7 +826,7 @@ export const Gantt = observer(
 												<TableCell
 													// biome-ignore lint/suspicious/noArrayIndexKey: no stable key available
 													key={i}
-													className="p-1 text-xs"
+													className="text-xs"
 													style={{
 														backgroundColor: "#fff",
 														border: "1px solid #e6e6e6",

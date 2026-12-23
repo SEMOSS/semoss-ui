@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { getAppPagesUrl } from "./code-renderer";
 
 vi.mock("@semoss/sdk/react", () => ({ Env: { MODULE: "/Monolith" } }));
-vi.mock("@semoss/ui/next", () => ({ useTheme: vi.fn() }));
+vi.mock("@semoss/ui/theme-provider", () => ({ useTheme: vi.fn() }));
 
 describe("getAppPagesUrl", () => {
 	it("points at the published pages without a branch", () => {

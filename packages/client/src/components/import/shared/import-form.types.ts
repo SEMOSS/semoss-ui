@@ -54,7 +54,6 @@ export interface FormField {
 		required?: { value: boolean; message: string };
 		pattern?: { value: RegExp; message: string };
 		min?: number;
-		custom?: { value: string; message: string };
 		conditionalOptions?: Array<{
 			whenField: string;
 			whenValue: string;

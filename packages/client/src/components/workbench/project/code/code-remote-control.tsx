@@ -2,20 +2,18 @@ import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	type ProjectRemote,
@@ -75,20 +73,19 @@ export const CodeRemoteControl = ({
 				return;
 			}
 			setConflicts([]);
-			toast.success(
-				result.changed
+			toast.add({
+				type: "success",
+				title: result.changed
 					? t(`remote.${direction}ed`, { branch, name })
 					: t("remote.upToDate", { branch }),
-				result.savedBranch
-					? {
-							description: t("remote.saved", {
-								branch: result.savedBranch,
-							}),
-						}
+				description: result.savedBranch
+					? t("remote.saved", { branch: result.savedBranch })
 					: undefined,
-			);
+			});
 			if (result.compileErrors) {
-				toast.warning(t("compileFailed"), {
+				toast.add({
+					type: "warning",
+					title: t("compileFailed"),
 					description: getJavaCompileError(result.compileErrors),
 				});
 			}
@@ -96,9 +93,10 @@ export const CodeRemoteControl = ({
 		} catch (failure) {
 			console.error(failure);
 			onRefresh();
-			toast.error(
-				getErrorMessage(failure, t(`remote.${direction}Failed`)),
-			);
+			toast.add({
+				type: "error",
+				title: getErrorMessage(failure, t(`remote.${direction}Failed`)),
+			});
 		} finally {
 			setRunning(null);
 		}
@@ -123,28 +121,30 @@ export const CodeRemoteControl = ({
 		<>
 			{buttons.map(({ direction, Icon, count, work }) => (
 				<Tooltip key={direction}>
-					<TooltipTrigger asChild>
-						<Button
-							variant="ghost"
-							size="sm"
-							className={buttonClassName}
-							disabled={running !== null}
-							aria-label={t(`remote.${direction}Label`, {
-								branch,
-								name,
-								count,
-							})}
-							onClick={() => void run(direction, work)}
-						>
-							{running === direction ? (
-								<Spinner className="size-3.5" />
-							) : (
-								<Icon aria-hidden className="size-3.5" />
-							)}
-							{count > 0 ? (
-								<span className="tabular-nums">{count}</span>
-							) : null}
-						</Button>
+					<TooltipTrigger
+						render={
+							<Button
+								variant="ghost"
+								size="sm"
+								className={buttonClassName}
+								disabled={running !== null}
+								aria-label={t(`remote.${direction}Label`, {
+									branch,
+									name,
+									count,
+								})}
+								onClick={() => void run(direction, work)}
+							/>
+						}
+					>
+						{running === direction ? (
+							<Spinner className="size-3.5" />
+						) : (
+							<Icon aria-hidden className="size-3.5" />
+						)}
+						{count > 0 ? (
+							<span className="tabular-nums">{count}</span>
+						) : null}
 					</TooltipTrigger>
 					<TooltipContent>
 						{error ??

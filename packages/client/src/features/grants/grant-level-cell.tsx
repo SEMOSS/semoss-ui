@@ -5,10 +5,10 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { getLevelLabel } from "@/features/bulk-access-management/permission-batch";
 import {
-	GRANT_LEVELS,
+	GRANT_LEVEL_OPTIONS,
 	type GrantTargetType,
 	isGrantLevel,
 	summarizeGrantLevel,
@@ -48,6 +48,7 @@ export const GrantLevelCell = ({
 			{onChange && isGrantLevel(level) ? (
 				<Select
 					value={level}
+					items={GRANT_LEVEL_OPTIONS}
 					disabled={disabled}
 					onValueChange={onChange}
 				>
@@ -56,12 +57,12 @@ export const GrantLevelCell = ({
 						className="w-36"
 						aria-label={label}
 					>
-						<SelectValue>{getLevelLabel(level)}</SelectValue>
+						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
-						{GRANT_LEVELS.map((option) => (
-							<SelectItem key={option} value={option}>
-								{getLevelLabel(option)}
+						{GRANT_LEVEL_OPTIONS.map((option) => (
+							<SelectItem key={option.value} value={option.value}>
+								{option.label}
 							</SelectItem>
 						))}
 					</SelectContent>

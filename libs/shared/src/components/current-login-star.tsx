@@ -1,5 +1,5 @@
 import { Star } from "lucide-react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 
 /** Props for {@link CurrentLoginStar}. */
 export interface CurrentLoginStarProps {
@@ -16,10 +16,10 @@ export const CurrentLoginStar = ({ className }: CurrentLoginStarProps) => (
 	<span
 		aria-hidden
 		className={cn(
-			"-end-1 -top-1 absolute flex size-3 items-center justify-center rounded-full bg-background",
+			"bg-background absolute -end-1 -top-1 flex size-3 items-center justify-center rounded-full",
 			className,
 		)}
 	>
-		<Star className="size-2.5 fill-primary text-primary" />
+		<Star className="fill-info text-info size-2.5" />
 	</span>
 );

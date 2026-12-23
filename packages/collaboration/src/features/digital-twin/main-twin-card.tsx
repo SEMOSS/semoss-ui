@@ -2,7 +2,9 @@ import { ArrowUpRight, Palette, Pencil } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "@semoss/i18n";
-import { Button, H1, P } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
+import { H1, Large, P } from "@semoss/ui/typography";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
@@ -52,9 +54,11 @@ export function MainTwinCard({ sections }: { sections?: PersonaSections }) {
 	}, [editor]);
 	const closeEditor = () => setEditor(null);
 	return (
-		<section
+		// The editors open as full-bleed regions under the header, so the card drops its own padding and gap.
+		<Card
+			role="region"
 			aria-labelledby={titleId}
-			className="bg-card text-card-foreground @container min-w-0 overflow-clip rounded-xl border"
+			className="@container min-w-0 gap-0 py-0"
 		>
 			<div className="flex min-w-0 flex-col gap-4 p-4 @2xl:p-6 @4xl:flex-row @4xl:items-center">
 				<div className="flex min-w-0 flex-1 items-center gap-4">
@@ -71,11 +75,9 @@ export function MainTwinCard({ sections }: { sections?: PersonaSections }) {
 							{HEADING}
 						</H1>
 						{twin.name !== HEADING && (
-							<P className="font-display text-2xl leading-tight font-medium tracking-tight wrap-anywhere @2xl:text-3xl">
-								{twin.name}
-							</P>
+							<Large className="wrap-anywhere">{twin.name}</Large>
 						)}
-						<P className="text-muted-foreground text-sm">
+						<P className="text-muted-foreground">
 							{brainEnabled
 								? `${MAIN_TWIN_PRIVACY}. ${MAIN_TWIN_REACH}`
 								: "Private to you · Live access to your Microsoft 365"}
@@ -84,16 +86,15 @@ export function MainTwinCard({ sections }: { sections?: PersonaSections }) {
 				</div>
 				<div className="flex max-w-full flex-wrap items-center gap-2">
 					<Button
-						asChild
-						className="bg-foreground text-background hover:bg-foreground/85 pointer-coarse:min-h-11"
+						nativeButton={false}
+						role="link"
+						render={
+							<Link to={newRoomPath()} state={FOCUS_ASK_BOX} />
+						}
+						aria-label={`Chat: ${twin.name}`}
+						className="pointer-coarse:min-h-11"
 					>
-						<Link
-							to={newRoomPath()}
-							state={FOCUS_ASK_BOX}
-							aria-label={`Chat: ${twin.name}`}
-						>
-							Chat <ArrowUpRight aria-hidden="true" />
-						</Link>
+						Chat <ArrowUpRight aria-hidden="true" />
 					</Button>
 					{canOpenStudio && (
 						<Button
@@ -131,6 +132,6 @@ export function MainTwinCard({ sections }: { sections?: PersonaSections }) {
 				<TwinStudio sections={sections} onClose={closeEditor} />
 			)}
 			{profileOpen && <MainTwinEdit onClose={closeEditor} />}
-		</section>
+		</Card>
 	);
 }

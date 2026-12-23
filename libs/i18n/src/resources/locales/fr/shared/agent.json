@@ -35,6 +35,10 @@
 		"hooks": {
 			"title": "Hooks",
 			"description": "Comportement personnalisé exécuté à certaines étapes du cycle de vie de l'agent."
+		},
+		"tools": {
+			"title": "Outils",
+			"description": "Outils intégrés et boîtes à outils que l'agent peut appeler."
 		}
 	},
 	"about": {
@@ -69,6 +73,14 @@
 		"prompts": "Aucun prompt.",
 		"subagents": "Aucun sous-agent.",
 		"hooks": "Aucun hook."
+	},
+	"emptyHint": {
+		"knowledge": "Joignez un ensemble de documents ou une base de données pour que l'agent réponde à partir de vos données.",
+		"toolboxes": "Joignez une API ou un serveur MCP pour donner des outils à l'agent.",
+		"skills": "Joignez des instructions réutilisables que l'agent charge quand une tâche correspond.",
+		"prompts": "Ajoutez des prompts enregistrés pour démarrer une conversation en un clic.",
+		"subagents": "Ajoutez des agents auxquels cet agent peut confier du travail.",
+		"hooks": "Exécutez une commande avant ou après un appel d'outil, par exemple une vérification de budget."
 	},
 	"resource": {
 		"open": "Ouvrir {{name}}",
@@ -176,7 +188,16 @@
 		"everyEvent": "Tous les événements",
 		"noPixel": "Aucune expression pixel",
 		"remove": "Retirer le hook {{label}}",
-		"removeTooltip": "Retirer"
+		"removeTooltip": "Retirer",
+		"events": {
+			"onRoomCreation": "Quand une salle est créée.",
+			"beforeRun": "Avant le début de chaque exécution.",
+			"afterAgentInit": "Après le démarrage de l'agent.",
+			"beforeTool": "Avant chaque appel d'outil.",
+			"afterTool": "Après chaque appel d'outil.",
+			"afterRun": "Après la fin de chaque exécution.",
+			"beforeAgentDeInit": "Avant l'arrêt de l'agent."
+		}
 	},
 	"form": {
 		"name": "Nom",
@@ -191,29 +212,31 @@
 		"modelHelp": "Laissez vide pour utiliser le modèle de la salle.",
 		"picker": {
 			"cancel": "Annuler",
-			"done": "Terminé"
+			"done": "Terminé",
+			"doneCount": "Terminé ({{count}})"
 		},
 		"knowledge": {
 			"add": "Ajouter des connaissances",
-			"description": "Sélectionnez les sources de connaissances que cet agent peut interroger. Cliquez sur une source pour l'ajouter ou la retirer."
+			"description": "Choisissez les ensembles de documents et bases de données que cet agent peut consulter."
 		},
 		"toolboxes": {
-			"add": "Ajouter des boîtes à outils",
-			"description": "Sélectionnez les boîtes à outils que cet agent peut appeler. Cliquez sur une boîte à outils pour l'ajouter ou la retirer."
+			"add": "Ajouter une boîte à outils",
+			"description": "Choisissez les API et serveurs MCP que cet agent peut utiliser."
 		},
 		"skills": {
-			"add": "Ajouter des compétences",
-			"description": "Sélectionnez les compétences réutilisables que cet agent peut charger. Cliquez sur une compétence pour l'ajouter ou la retirer."
+			"add": "Ajouter une compétence",
+			"description": "Choisissez les instructions réutilisables que cet agent peut charger."
 		},
 		"prompts": {
-			"add": "Ajouter des prompts",
-			"description": "Sélectionnez les prompts préconfigurés proposés par cet agent. Cochez un prompt pour l'ajouter."
+			"add": "Ajouter un prompt",
+			"description": "Choisissez les prompts de départ proposés aux personnes qui discutent avec cet agent."
 		},
 		"subagents": {
 			"add": "Ajouter un sous-agent",
 			"searchPlaceholder": "Rechercher des agents...",
 			"noneToAdd": "Aucun autre agent à ajouter.",
-			"noMatch": "Aucun agent ne correspond à votre recherche."
+			"noMatch": "Aucun agent ne correspond à votre recherche.",
+			"description": "Choisissez les agents auxquels cet agent peut confier du travail."
 		},
 		"builtInTools": {
 			"enable": "Activer les outils intégrés de l'agent",
@@ -228,5 +251,127 @@
 			"add": "Ajouter un hook"
 		},
 		"createSettingsFailed": "L'agent a été créé, mais certains de ses paramètres n'ont pas pu être enregistrés. Ouvrez la page de modification de l'agent pour réessayer."
+	},
+	"automation": {
+		"addStep": {
+			"title": "Ajouter une étape",
+			"description": "Choisissez une étape pour cette automatisation.",
+			"loopTitle": "Ajouter une étape de boucle",
+			"loopDescription": "Choisissez une action à inclure dans la boucle.",
+			"search": "Rechercher des étapes",
+			"empty": "Aucune étape ne correspond à votre recherche.",
+			"categories": {
+				"trigger": "Déclencheur",
+				"database": "Base de données",
+				"model": "Modèles d’IA",
+				"agent": "Agents",
+				"storage": "Stockage",
+				"data": "Données",
+				"vector": "Vecteurs",
+				"function": "Fonctions",
+				"app": "Applications",
+				"control": "Contrôle de flux",
+				"developer": "Développeur"
+			},
+			"afterTitle": "Ajouter une étape après {{step}}"
+		},
+		"inspector": {
+			"title": "Inspecteur",
+			"panels": "Panneaux de l’inspecteur",
+			"assistant": "Assistant",
+			"viewOnly": "Lecture seule",
+			"deleteStep": "Supprimer l’étape",
+			"done": "Terminé",
+			"close": "Fermer le panneau"
+		},
+		"runPanel": {
+			"views": "Vues du panneau d’exécution",
+			"details": "Détails de l’exécution",
+			"history": "Historique des exécutions",
+			"live": "Exécution en direct",
+			"latest": "Dernière exécution",
+			"viewOnCanvas": "Voir sur le canevas",
+			"empty": "Aucune action n’a encore signalé de résultat.",
+			"iterations": "{{count}} itérations"
+		},
+		"agentRun": {
+			"graph": "Graphique d’activité de l’exécution de l’agent",
+			"calls": "{{count}} appels",
+			"kind": {
+				"room": "Salon",
+				"run": "Exécution",
+				"input": "Entrée",
+				"message": "Message",
+				"reasoning": "Raisonnement",
+				"tool": "Outil",
+				"subagent": "Sous-agent"
+			},
+			"status": {
+				"waiting": "En attente",
+				"running": "En cours",
+				"needs-input": "Saisie requise",
+				"done": "Terminé",
+				"failed": "Échec",
+				"skipped": "Ignoré",
+				"cancelled": "Annulé"
+			},
+			"action": {
+				"approve": "Approuver",
+				"argsInvalid": "Les arguments de l’outil doivent être du JSON valide.",
+				"argsLabel": "Arguments de l’outil (JSON)",
+				"argsObject": "Les arguments de l’outil doivent être un objet JSON.",
+				"cancelEdit": "Annuler la modification",
+				"decisionSubmitted": "Décision envoyée. En attente de la réconciliation de l’exécution.",
+				"edit": "Modifier",
+				"editorsOnly": "Seuls les éditeurs du projet Automatisation peuvent résoudre cette action.",
+				"invalidInput": "Cette demande de saisie n’est pas valide et ne peut pas être affichée.",
+				"reject": "Rejeter",
+				"resolved": "Résolu",
+				"resolving": "Résolution en cours",
+				"review": "Vérifiez cet appel d’outil avant que l’agent ne continue.",
+				"runWithEdits": "Exécuter avec les modifications",
+				"submitFailed": "Impossible d’envoyer cette action.",
+				"submitted": "Réponses envoyées. En attente de la réconciliation de l’exécution.",
+				"submitting": "Envoi des réponses…"
+			}
+		},
+		"flow": {
+			"zoomOut": "Zoom arrière",
+			"zoomIn": "Zoom avant",
+			"zoomToFit": "Ajuster à la vue"
+		},
+		"runBanner": {
+			"running": "En cours",
+			"success": "Réussie",
+			"failed": "Échec",
+			"waiting": "En attente de saisie",
+			"stopped": "Arrêtée",
+			"dismiss": "Fermer l'état de l'exécution",
+			"stepStopped": "{{step}} s’est arrêtée après {{duration}}.",
+			"askAssistant": "Demander de l’aide à l’Assistant"
+		},
+		"nodeRows": {
+			"rows_one": "{{count}} ligne",
+			"rows_other": "{{count}} lignes"
+		},
+		"canvas": {
+			"readOnly": "Lecture seule",
+			"viewingRun": "Exécution du {{date}} : lecture seule",
+			"returnToEditor": "Revenir à l’éditeur",
+			"aiUpdated": "L’IA a modifié votre automatisation.",
+			"undo": "Annuler",
+			"dismiss": "Fermer",
+			"editorMode": "Mode de l’éditeur",
+			"design": "Conception",
+			"dev": "Dév",
+			"devHint": "Mode développeur : éditeurs de code Python"
+		}
+	},
+	"new": {
+		"title": "Nouvel Agent",
+		"subtitle": "Configurez un agent avec des connaissances, des outils, des compétences et des consignes."
+	},
+	"toolGroups": {
+		"builtIn": "Intégrés"
 	}
 }

@@ -1,11 +1,8 @@
 import { ExternalLink, Forward, Reply } from "lucide-react";
-import {
-	Button,
-	P,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { PersonAvatar } from "@/features/collaboration/components/person-avatar";
 import type { WorkspaceMessage } from "@/features/collaboration/state/collaboration.types";
 import { safeSourceUrl } from "@/features/connectors/api/microsoft";
@@ -93,59 +90,69 @@ export function RoomSourceEmail({
 				actions={
 					<>
 						{canAnswer && onReply && (
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<Button
-										type="button"
-										variant="ghost"
-										size="icon-sm"
-										className="pointer-coarse:size-11"
-										aria-label="Reply"
-										disabled={isLoading}
-										onClick={() => onReply?.(message.id)}
-									>
-										<Reply aria-hidden="true" />
-									</Button>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon-sm"
+											className="pointer-coarse:size-11"
+											aria-label="Reply"
+											disabled={isLoading}
+											onClick={() =>
+												onReply?.(message.id)
+											}
+										/>
+									}
+								>
+									<Reply aria-hidden="true" />
 								</TooltipTrigger>
 								<TooltipContent>Reply</TooltipContent>
 							</Tooltip>
 						)}
 						{canAnswer && onForward && (
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<Button
-										type="button"
-										variant="ghost"
-										size="icon-sm"
-										className="pointer-coarse:size-11"
-										aria-label="Forward"
-										disabled={isLoading}
-										onClick={() => onForward(message.id)}
-									>
-										<Forward aria-hidden="true" />
-									</Button>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon-sm"
+											className="pointer-coarse:size-11"
+											aria-label="Forward"
+											disabled={isLoading}
+											onClick={() =>
+												onForward(message.id)
+											}
+										/>
+									}
+								>
+									<Forward aria-hidden="true" />
 								</TooltipTrigger>
 								<TooltipContent>Forward</TooltipContent>
 							</Tooltip>
 						)}
 						{webLink && (
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										className="pointer-coarse:size-11"
-										asChild
-									>
+							<Tooltip>
+								<TooltipTrigger
+									render={
 										<a
 											aria-label="Open in Outlook"
 											href={webLink}
 											target="_blank"
 											rel="noopener noreferrer"
-										>
-											<ExternalLink aria-hidden="true" />
-										</a>
-									</Button>
+											className={cn(
+												buttonVariants({
+													variant: "ghost",
+													size: "icon-sm",
+												}),
+												"pointer-coarse:size-11",
+											)}
+										/>
+									}
+								>
+									<ExternalLink aria-hidden="true" />
 								</TooltipTrigger>
 								<TooltipContent>Open in Outlook</TooltipContent>
 							</Tooltip>

@@ -6,33 +6,28 @@ import {
 	uploadEngineImage,
 	uploadProjectImage,
 } from "@semoss/sdk";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Avatar, AvatarFallback, AvatarImage } from "@semoss/ui/avatar";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Avatar,
-	AvatarFallback,
-	AvatarImage,
-	Button,
 	Card,
 	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
+} from "@semoss/ui/card";
+import {
 	Field,
 	FieldDescription,
 	FieldError,
 	FieldLabel,
-	Form,
-	FormField,
-	Input,
-	Muted,
-	Spinner,
-	toast,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/field";
+import { Form, FormField, useForm, z, zodResolver } from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { Muted } from "@semoss/ui/typography";
 import {
 	type CatalogImageResource,
 	refreshCatalogImage,
@@ -118,7 +113,7 @@ export function CatalogImageSettings({
 		}
 		refreshCatalogImage(resource, id);
 		resetSelection();
-		toast.success("Catalog image updated");
+		toast.add({ type: "success", title: "Catalog image updated" });
 	};
 
 	const handleDiscard = (): void => {
@@ -163,7 +158,7 @@ export function CatalogImageSettings({
 					<AvatarFallback className="rounded-lg">
 						<ImageIcon
 							aria-hidden="true"
-							className="size-8 text-muted-foreground"
+							className="text-muted-foreground size-8"
 						/>
 					</AvatarFallback>
 				</Avatar>

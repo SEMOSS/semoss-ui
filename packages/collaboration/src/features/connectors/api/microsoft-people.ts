@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 import { getConnection } from "./connection";
 import { listTeamsChats, TEAMS_SELF_CHAT_ID } from "./microsoft";

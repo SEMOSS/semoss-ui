@@ -7,7 +7,9 @@ import {
 	getValueByPath,
 	type PathValue,
 } from "@semoss/renderer";
-import { Button, Input, Switch } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { Switch } from "@semoss/ui/switch";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 // biome-ignore lint/correctness/noUnusedVariables: used in JSX or callback
@@ -210,7 +212,7 @@ export const GanttTargetLine = observer(
 			);
 		}
 		return (
-			<div className="flex flex-col border-border border-b p-3">
+			<div className="border-border flex flex-col border-b p-3">
 				<div className="flex flex-row items-center gap-2 py-2">
 					<Switch
 						checked={targetLineData.showTodayDate}

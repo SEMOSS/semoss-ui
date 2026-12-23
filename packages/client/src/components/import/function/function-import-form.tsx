@@ -2,48 +2,58 @@
 /** biome-ignore-all lint/a11y/noStaticElementInteractions: TODO */
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: TODO
 
-import { ChevronDown, ChevronUp, Info, X } from "lucide-react";
+import { Info, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "@semoss/i18n";
 import { useSessionInsight } from "@semoss/sdk/react";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	Checkbox,
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
+	CatalogNewFormInput,
+	ImportActions,
+	ImportAdvanced,
+	ImportGrid,
+	ImportGridItem,
+	ImportHeader,
+	ImportSection,
+} from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
+import {
 	Field,
 	FieldDescription,
 	FieldError,
 	FieldLabel,
+} from "@semoss/ui/field";
+import {
 	Form,
 	FormField,
 	FormFileDropzone,
-	H4,
-	Input,
-	Label,
-	Muted,
-	RadioGroup,
-	RadioGroupItem,
+	useForm,
+	z,
+	zodResolver,
+} from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Separator,
-	Spinner,
-	Textarea,
-	toast,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import { Textarea } from "@semoss/ui/textarea";
+import { toast } from "@semoss/ui/toast";
+import { Muted } from "@semoss/ui/typography";
 import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
 import { useNavigate } from "@/hooks/useNavigate";
-import { EngineFormHeader } from "../shared/engine-form-header";
 import type { FormField as FormFieldConfig } from "../shared/import-form.types";
-import { computeVisibility } from "../shared/import-form.utils";
+import {
+	computeVisibility,
+	getImportInitials,
+	isWideImportField,
+} from "../shared/import-form.utils";
 
 // Builds a per-field zod schema from the dynamic field config driving this form.
 type FunctionFormFieldConfig = {
@@ -194,14 +204,7 @@ export const FunctionForm = ({
 	advanced,
 	categoryDescription,
 }: FunctionFormProps) => {
-	const [openAdvanced, setOpenAdvanced] = useState(false);
 	const [resolvedFields, setResolvedFields] = useState(fields);
-	const [isValidDatabaseName, setIsValidDatabaseName] =
-		useState<boolean>(false);
-	const debounceTimeoutsRef = useRef<
-		Record<string, ReturnType<typeof setTimeout>>
-	>({});
-
 	const allFormFields = useMemo(
 		() => [...fields, ...(advanced ?? [])],
 		[fields, advanced],
@@ -251,6 +254,7 @@ export const FunctionForm = ({
 	}, [watchedValues, allFormFields]);
 	const { run: runPixel, upload } = useSessionInsight();
 	const navigate = useNavigate();
+	const { t } = useTranslation();
 	const defaultFields = resolvedFields;
 	const advancedFields = advanced;
 	const categoryDescriptions = categoryDescription;
@@ -291,7 +295,10 @@ export const FunctionForm = ({
 				const uploadedFiles = await upload([FILE]);
 
 				if (!uploadedFiles || !Array.isArray(uploadedFiles)) {
-					toast.error("Upload failed or returned invalid response.");
+					toast.add({
+						type: "error",
+						title: "Upload failed or returned invalid response.",
+					});
 					return;
 				}
 				pixel = pixel.replace(
@@ -299,7 +306,10 @@ export const FunctionForm = ({
 					`,filePaths=["${uploadedFiles[0].fileLocation}"]);`,
 				);
 			} catch {
-				toast.error("Upload failed or returned invalid response.");
+				toast.add({
+					type: "error",
+					title: "Upload failed or returned invalid response.",
+				});
 				return;
 			}
 		}
@@ -309,10 +319,13 @@ export const FunctionForm = ({
 		const operationType = response.pixelReturn[0].operationType;
 
 		if (operationType.indexOf("ERROR") > -1) {
-			toast.error(pixelOutput as string);
+			toast.add({ type: "error", title: pixelOutput as string });
 			return;
 		}
-		toast.success("Successfully added function database to catalog");
+		toast.add({
+			type: "success",
+			title: "Successfully added function database to catalog",
+		});
 
 		// engine_id is the current key; database_id is the legacy fallback
 		const o = pixelOutput as {
@@ -372,7 +385,7 @@ export const FunctionForm = ({
 		const operationType = response.pixelReturn[0].operationType;
 
 		if (operationType.includes("ERROR")) {
-			toast.error(output as string);
+			toast.add({ type: "error", title: output as string });
 			return;
 		}
 
@@ -398,33 +411,26 @@ export const FunctionForm = ({
 		}
 	};
 
-	const validateFormField = async (field, userInput) => {
-		if (!field.rules?.custom?.value) return true;
-		const pixelToExecute = field.rules.custom.value.replace(
-			"[VALUE]",
-			userInput.trim(),
-		);
-
-		const response = await runPixel(pixelToExecute);
-		const output = response.pixelReturn[0].output;
-		const operationType = response.pixelReturn[0].operationType;
-
-		if (operationType.includes("ERROR")) {
-			toast.error(output as string);
-			return false;
-		}
-
-		if ((output as { exists: boolean }).exists) {
-			form.setFocus(field.key);
-			setIsValidDatabaseName(true);
-			return false;
-		}
-		setIsValidDatabaseName(false);
-
-		return true;
-	};
-
 	const renderControllerField = (val) => {
+		if (
+			val.key === CATALOG_NAME_KEY &&
+			val.type === "text" &&
+			computeVisibility(val, watchedValues)
+		) {
+			return (
+				<CatalogNewFormInput
+					kind="engine"
+					name={val.key}
+					id={val.key}
+					label={val.label}
+					aria-required={val.required}
+					disabled={val.disabled}
+					description={val.helperText}
+					autoComplete="off"
+					data-testid={`function-form-input-${val.key}`}
+				/>
+			);
+		}
 		if (val.type === "file-upload") {
 			return (
 				<FormFileDropzone
@@ -482,52 +488,6 @@ export const FunctionForm = ({
 										id={val.key}
 										disabled={val.disabled}
 										data-testid={`function-form-input-${val.key}`}
-										onChange={(e) => {
-											field.onChange(e);
-											if (val.rules?.custom) {
-												if (
-													debounceTimeoutsRef.current[
-														val.key
-													]
-												) {
-													clearTimeout(
-														debounceTimeoutsRef
-															.current[val.key],
-													);
-												}
-												debounceTimeoutsRef.current[
-													val.key
-												] = setTimeout(async () => {
-													const value =
-														e.target.value;
-													if (
-														!val.rules.pattern.value.test(
-															value,
-														)
-													) {
-														return;
-													}
-													const isValid =
-														await validateFormField(
-															val,
-															value,
-														);
-													if (!isValid) {
-														form.setError(val.key, {
-															message:
-																val.rules
-																	?.custom
-																	?.message ||
-																"Database name already exists.",
-														});
-													} else {
-														form.clearErrors(
-															val.key,
-														);
-													}
-												}, 300);
-											}
-										}}
 									/>
 									{error ? (
 										<FieldError>{error.message}</FieldError>
@@ -632,6 +592,13 @@ export const FunctionForm = ({
 										)}
 									</FieldLabel>
 									<Select
+										items={(Array.isArray(val?.options)
+											? val.options
+											: []
+										).map((opt) => ({
+											value: opt.value,
+											label: opt.display,
+										}))}
 										value={field.value || ""}
 										onValueChange={(value) => {
 											field.onChange(value);
@@ -873,6 +840,17 @@ export const FunctionForm = ({
 													data-testid={`function-form-input-${val.key}-name-${idx}`}
 												/>
 												<Select
+													items={[
+														"string",
+														"number",
+														"integer",
+														"boolean",
+														"object",
+														"array",
+													].map((t) => ({
+														value: t,
+														label: t,
+													}))}
 													value={
 														row.parameterType ||
 														"string"
@@ -1099,118 +1077,88 @@ export const FunctionForm = ({
 
 	return (
 		<Form form={form} onSubmit={handleSubmit} data-testid="function-form">
-			<EngineFormHeader
-				testIdPrefix="function"
-				icon={icon}
-				title={title}
-				description={description}
-			/>
-			{notice && (
-				<Alert className="mt-4" data-testid="function-form-notice">
-					<Info />
-					<AlertDescription>{notice}</AlertDescription>
-				</Alert>
-			)}
-			<div className="mt-8 mb-8" data-testid="function-form-box">
-				<div className="flex flex-col gap-4">
-					{Object.keys(grouped).map((category) => (
-						<div
-							key={category}
-							className="mb-4 flex flex-col gap-4"
-						>
-							<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-								<div className="flex flex-1 flex-col gap-1">
-									<H4
-										className="text-base font-semibold tracking-tight"
-										data-testid="function-importForm-category-title"
+			<div
+				className="flex flex-col gap-4"
+				data-testid="function-form-box"
+			>
+				<ImportHeader
+					testIdPrefix="function"
+					icon={icon}
+					initials={getImportInitials(title)}
+					title={title}
+					description={description}
+				/>
+				{notice && (
+					<Alert data-testid="function-form-notice">
+						<Info />
+						<AlertDescription>{notice}</AlertDescription>
+					</Alert>
+				)}
+				{Object.keys(grouped).map((category) => (
+					<ImportSection
+						key={category}
+						title={
+							<span data-testid="function-importForm-category-title">
+								{category}
+							</span>
+						}
+						description={
+							categoryDescriptions[category] ??
+							"No description available."
+						}
+						descriptionTestId="model-importForm-category-description"
+					>
+						<ImportGrid>
+							{grouped[category].map((f) => (
+								<ImportGridItem
+									key={f.key}
+									wide={isWideImportField(f)}
+									hidden={
+										!computeVisibility(f, watchedValues)
+									}
+								>
+									{renderControllerField(f)}
+								</ImportGridItem>
+							))}
+						</ImportGrid>
+					</ImportSection>
+				))}
+				{advancedFields?.length ? (
+					<ImportAdvanced
+						title={t("import.advancedSettings")}
+						description="Add advanced settings here"
+						toggleLabel={t("import.toggleAdvanced")}
+						testIdPrefix="function"
+					>
+						<ImportGrid>
+							{advancedFields.map((val) => (
+								<ImportGridItem
+									key={val.key}
+									wide={isWideImportField(val)}
+									hidden={
+										!computeVisibility(val, watchedValues)
+									}
+								>
+									<div
+										data-testid={`function-form-field-${val.key}`}
 									>
-										{category}
-									</H4>
-									<Muted
-										className="text-muted-foreground text-sm leading-6"
-										data-testid="model-importForm-category-description"
-									>
-										{categoryDescriptions[category] ??
-											"No description available."}
-									</Muted>
-								</div>
-								<div className="flex flex-2 flex-col gap-2">
-									{grouped[category].map((f) =>
-										renderControllerField(f),
-									)}
-								</div>
-							</div>
-							<Separator />
-						</div>
-					))}
-					{advancedFields?.length ? (
-						<div className="mt-4">
-							<Collapsible
-								open={openAdvanced}
-								onOpenChange={setOpenAdvanced}
-							>
-								<div className="flex flex-row items-center justify-between gap-2 py-2">
-									<H4 data-testid="function-form-advanced-header">
-										ADVANCED SETTINGS
-									</H4>
-									<CollapsibleTrigger asChild>
-										<Button
-											variant="ghost"
-											size="icon"
-											data-testid="function-form-advanced-toggle"
-										>
-											{openAdvanced ? (
-												<ChevronUp className="size-4" />
-											) : (
-												<ChevronDown className="size-4" />
-											)}
-										</Button>
-									</CollapsibleTrigger>
-								</div>
-								<CollapsibleContent>
-									<div className="mb-4 flex flex-col gap-4">
-										<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-											<div className="flex flex-1 flex-col gap-1">
-												<Muted>
-													Add advanced settings here
-												</Muted>
-											</div>
-											<div className="flex flex-2 flex-col gap-2">
-												{advancedFields.map((val) => (
-													<div
-														key={val.key}
-														data-testid={`function-form-field-${val.key}`}
-													>
-														{renderControllerField(
-															val,
-														)}
-													</div>
-												))}
-											</div>
-										</div>
+										{renderControllerField(val)}
 									</div>
-								</CollapsibleContent>
-							</Collapsible>
-						</div>
-					) : null}
-				</div>
-
-				<div
-					className="mt-8 flex flex-col gap-2 sm:flex-row sm:justify-end"
-					data-testid="function-form-actions"
-				>
+								</ImportGridItem>
+							))}
+						</ImportGrid>
+					</ImportAdvanced>
+				) : null}
+				<ImportActions>
 					<Button
 						type="submit"
 						variant="default"
 						data-testid="function-form-submit"
-						disabled={
-							!form.formState.isValid || isValidDatabaseName
-						}
-						className="w-full min-w-32 capitalize sm:w-auto"
+						disabled={!form.formState.isValid}
 					>
 						Connect
 					</Button>
-				</div>
+				</ImportActions>
 			</div>
 		</Form>
 	);

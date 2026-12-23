@@ -240,3 +240,32 @@ export const parseLocalWallClock = (value: string | undefined): Date | null => {
 /** A stable local date key; UTC conversion would move all-day events. */
 export const formatLocalDateKey = (date: Date): string =>
 	`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+/**
+ * A timestamp as short relative text: "Just now", "5 min ago", or "2 hr ago" within the last
+ * day, and the plain date, such as "Dec 22, 2026", beyond it. Future times read as now.
+ *
+ * @param date - The moment to describe.
+ * @param now - The reference time; defaults to the current time.
+ * @return The label to show.
+ */
+export const formatCompactRelativeTime = (
+	date: Date,
+	now: Date = new Date(),
+): string => {
+	const minutes = Math.max(0, dayjs(now).diff(date, "minute"));
+	if (minutes < 1) return "Just now";
+	if (minutes < 60) return `${minutes} min ago`;
+	if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} hr ago`;
+	return dayjs(date).format("MMM D, YYYY");
+};
+
+/**
+ * A moment in the viewer's local time, such as "Dec 23, 2026 at 9:41 AM", for hover text
+ * beside a relative label.
+ *
+ * @param date - The moment to describe.
+ * @return The full local date and time.
+ */
+export const formatFullLocalDateTime = (date: Date): string =>
+	dayjs(date).format("MMM D, YYYY [at] h:mm A");

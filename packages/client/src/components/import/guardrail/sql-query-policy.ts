@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 
 /** The access a SQL query policy rule can require, as the guardrail stores it. */
 export const REQUIREMENT_VALUES = [

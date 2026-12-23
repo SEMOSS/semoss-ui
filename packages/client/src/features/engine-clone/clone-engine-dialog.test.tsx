@@ -12,7 +12,7 @@ import {
 	cloneEngine,
 	setModelId,
 } from "@semoss/sdk";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { CloneEngineDialog } from "./clone-engine-dialog";
 
 vi.mock("@semoss/sdk", async (importOriginal) => ({
@@ -24,17 +24,14 @@ vi.mock("@semoss/sdk", async (importOriginal) => ({
 
 vi.mock("@semoss/sdk/react", () => ({
 	useSessionInsight: () => ({ insightId: "insight-1" }),
+	useSessionPixel: () => ({ status: "SUCCESS", data: { exists: true } }),
 }));
 
-vi.mock("@semoss/ui/next", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@semoss/ui/next")>();
+vi.mock("@semoss/ui/toast", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@semoss/ui/toast")>();
 	return {
 		...actual,
-		toast: Object.assign(vi.fn(), {
-			success: vi.fn(),
-			warning: vi.fn(),
-			error: vi.fn(),
-		}),
+		toast: { add: vi.fn() },
 	};
 });
 
@@ -86,6 +83,10 @@ test("asks for a model id only for a model", () => {
 test("a clone that keeps the model id only clones", async () => {
 	const onSubmit = renderDialog("gpt-5");
 
+	expect(screen.getByRole("status")).toHaveTextContent(
+		/resourceName\.taken|Name is already taken/,
+	);
+	expect(screen.getByTestId("cloneEngineDialog-clone-btn")).toBeEnabled();
 	clone();
 
 	await waitFor(() => expect(onSubmit).toHaveBeenCalledWith("clone-1"));
@@ -126,8 +127,10 @@ test("a clone with a new model id calls it with the catalog's settings", async (
 		{ engineId: "clone-1" },
 		"insight-1",
 	);
-	expect(toast.success).toHaveBeenCalledTimes(1);
-	expect(toast.warning).not.toHaveBeenCalled();
+	expect(toast.add).toHaveBeenCalledTimes(1);
+	expect(toast.add).toHaveBeenCalledWith(
+		expect.objectContaining({ type: "success" }),
+	);
 });
 
 test("a clone whose new model id the catalog does not know keeps its settings", async () => {
@@ -147,7 +150,10 @@ test("a clone whose new model id the catalog does not know keeps its settings", 
 
 	await waitFor(() => expect(onSubmit).toHaveBeenCalledWith("clone-1"));
 	expect(applyModelCatalogMetadata).not.toHaveBeenCalled();
-	expect(toast.warning).toHaveBeenCalledTimes(1);
+	expect(toast.add).toHaveBeenCalledTimes(1);
+	expect(toast.add).toHaveBeenCalledWith(
+		expect.objectContaining({ type: "warning" }),
+	);
 });
 
 test("a clone still opens when its model id cannot be changed", async () => {
@@ -160,8 +166,11 @@ test("a clone still opens when its model id cannot be changed", async () => {
 	clone();
 
 	await waitFor(() => expect(onSubmit).toHaveBeenCalledWith("clone-1"));
-	expect(toast.warning).toHaveBeenCalledWith(
-		expect.stringContaining("Refused"),
+	expect(toast.add).toHaveBeenCalledWith(
+		expect.objectContaining({
+			type: "warning",
+			title: expect.stringContaining("Refused"),
+		}),
 	);
 });
 

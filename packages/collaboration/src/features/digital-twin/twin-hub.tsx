@@ -3,26 +3,25 @@ import { useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button, buttonVariants } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Badge,
-	Button,
-	H2,
-	H3,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	P,
+} from "@semoss/ui/input-group";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Skeleton,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { toast } from "@semoss/ui/toast";
+import { H2, H3, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import { agentImageUrl } from "@/features/agents/api/agent-image";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
@@ -45,6 +44,12 @@ import { twinCreationMode } from "./twin-create-draft";
 import { useTwinRead } from "./use-twin-read";
 
 const PREVIEW_COUNT = 3;
+
+// Base UI's SelectValue shows the raw id unless it is given the labels
+const ARCHETYPE_FILTER_ITEMS = [
+	{ value: "all", label: "All archetypes" },
+	...TWIN_ARCHETYPES.map(({ id, label }) => ({ value: id, label })),
+];
 
 /**
  * The personas the signed-in person shares, under how many of them use their
@@ -85,7 +90,10 @@ export function TwinHub() {
 		try {
 			await setPersonaActive(actions, twin.id, true);
 			setExpanded(true);
-			toast.success(t("personaStatus.reactivated", { name: twin.name }));
+			toast.add({
+				type: "success",
+				title: t("personaStatus.reactivated", { name: twin.name }),
+			});
 			twinUpdates.refresh();
 		} catch (cause) {
 			setReactivateError(
@@ -129,7 +137,6 @@ export function TwinHub() {
 				<CollaborationPageHeader
 					title={lexicon.personas}
 					description="The personas you share, and the personas other people share with you."
-					titleClassName="font-display font-medium text-4xl leading-none tracking-tight md:text-5xl 2xl:text-5xl"
 					layoutClassName="flex-col @3xl/twins:flex-row"
 					className="mb-5"
 					actions={
@@ -157,8 +164,11 @@ export function TwinHub() {
 								)}
 							{hasArchetypes && (
 								<Select
+									items={ARCHETYPE_FILTER_ITEMS}
 									value={archetypeFilter}
-									onValueChange={setArchetypeFilter}
+									onValueChange={(value) =>
+										setArchetypeFilter(value ?? "all")
+									}
 								>
 									<SelectTrigger
 										aria-label="Filter by archetype"
@@ -167,15 +177,12 @@ export function TwinHub() {
 										<SelectValue />
 									</SelectTrigger>
 									<SelectContent>
-										<SelectItem value="all">
-											All archetypes
-										</SelectItem>
-										{TWIN_ARCHETYPES.map((archetype) => (
+										{ARCHETYPE_FILTER_ITEMS.map((item) => (
 											<SelectItem
-												key={archetype.id}
-												value={archetype.id}
+												key={item.value}
+												value={item.value}
 											>
-												{archetype.label}
+												{item.label}
 											</SelectItem>
 										))}
 									</SelectContent>
@@ -193,17 +200,18 @@ export function TwinHub() {
 									{t("personaStatus.create")}
 								</Button>
 							) : (
-								<Button
-									asChild
-									className="pointer-coarse:min-h-11"
+								<Link
+									to="/twins/mine?create=true"
+									className={cn(
+										buttonVariants(),
+										"pointer-coarse:min-h-11",
+									)}
 								>
-									<Link to="/twins/mine?create=true">
-										<Plus aria-hidden="true" />
-										{creation === "resume"
-											? t("personaStatus.finish")
-											: t("personaStatus.create")}
-									</Link>
-								</Button>
+									<Plus aria-hidden="true" />
+									{creation === "resume"
+										? t("personaStatus.finish")
+										: t("personaStatus.create")}
+								</Link>
 							)}
 						</>
 					}
@@ -422,22 +430,20 @@ export function TwinHub() {
 														</P>
 													)}
 												</div>
-												<Button
-													asChild
-													size="sm"
-													variant="ghost"
-													className="pointer-coarse:min-h-11"
+												<Link
+													to={twinChatPath(twin.id)}
+													aria-label={`Chat: ${twin.name}`}
+													className={cn(
+														buttonVariants({
+															variant: "ghost",
+															size: "sm",
+														}),
+														"pointer-coarse:min-h-11",
+													)}
 												>
-													<Link
-														to={twinChatPath(
-															twin.id,
-														)}
-														aria-label={`Chat: ${twin.name}`}
-													>
-														Chat{" "}
-														<ArrowUpRight aria-hidden="true" />
-													</Link>
-												</Button>
+													Chat{" "}
+													<ArrowUpRight aria-hidden="true" />
+												</Link>
 											</li>
 										))}
 									</ul>

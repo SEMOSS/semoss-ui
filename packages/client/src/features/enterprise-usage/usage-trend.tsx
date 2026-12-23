@@ -9,21 +9,30 @@ import { type EChartsCoreOption, init, use } from "echarts/core";
 import { SVGRenderer } from "echarts/renderers";
 import { RotateCcw } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
+	Card,
+	CardAction,
+	CardContent,
+	CardDescription,
+	CardHeader,
+} from "@semoss/ui/card";
+import { chartSeriesColor, useChartTheme } from "@semoss/ui/chart-theme";
+import { readChartTokens } from "@semoss/ui/chart-tokens";
+import {
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	H4,
-	Muted,
-	readChartTokens,
+} from "@semoss/ui/collapsible";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { H4, Muted } from "@semoss/ui/typography";
 import type { UsageDateRange, UsageRow } from "./usage.types";
 import { formatMetric, numeric } from "./usage-metrics";
 
@@ -117,6 +126,7 @@ export function UsageTrend({
 }: UsageTrendProps) {
 	const titleId = useId();
 	const chartElement = useRef<HTMLDivElement>(null);
+	const chartTheme = useChartTheme();
 	const valueLabel = (
 		row: UsageRow | undefined,
 		item: TrendSeries,
@@ -130,7 +140,7 @@ export function UsageTrend({
 	useEffect(() => {
 		const element = chartElement.current;
 		if (!element) return;
-		const instance = init(element, undefined, { renderer: "svg" });
+		const instance = init(element, chartTheme, { renderer: "svg" });
 		const days = Math.max(rows.length, comparisonRows?.length ?? 0);
 		const unequal = comparisonRows && comparisonRows.length !== rows.length;
 		const draw = () => {
@@ -138,10 +148,6 @@ export function UsageTrend({
 			const options: EChartsCoreOption = {
 				animation: false,
 				toolbox: { show: false },
-				textStyle: {
-					color: tokens.foreground,
-					fontFamily: tokens.fontFamily,
-				},
 				grid: {
 					left: 8,
 					right: 12,
@@ -155,20 +161,17 @@ export function UsageTrend({
 					data: Array.from({ length: days }, (_, index) =>
 						unequal ? `Day ${index + 1}` : String(rows[index].DAY),
 					),
-					axisLabel: { color: tokens.muted, hideOverlap: true },
-					axisLine: { lineStyle: { color: tokens.border } },
+					axisLabel: { hideOverlap: true },
 				},
 				yAxis: {
 					type: "value",
 					min: 0,
 					axisLabel: {
-						color: tokens.muted,
 						formatter: (value: number) =>
 							Intl.NumberFormat(undefined, {
 								notation: "compact",
 							}).format(value),
 					},
-					splitLine: { lineStyle: { color: tokens.border } },
 				},
 				aria: {
 					enabled: true,
@@ -179,9 +182,6 @@ export function UsageTrend({
 					renderMode: "richText",
 					confine: true,
 					enterable: true,
-					backgroundColor: tokens.background,
-					borderColor: tokens.border,
-					textStyle: { color: tokens.foreground },
 					axisPointer: { type: "line", snap: true },
 					formatter: (params: unknown) => {
 						const point: unknown = Array.isArray(params)
@@ -247,12 +247,18 @@ export function UsageTrend({
 								symbol: benchmark ? "emptyCircle" : "circle",
 								symbolSize: 4,
 								lineStyle: {
-									color: tokens.colors[item.color - 1],
+									color: chartSeriesColor(
+										tokens,
+										item.color - 1,
+									),
 									type: benchmark ? "dashed" : "solid",
 									width: 2,
 								},
 								itemStyle: {
-									color: tokens.colors[item.color - 1],
+									color: chartSeriesColor(
+										tokens,
+										item.color - 1,
+									),
 								},
 								data: Array.from(
 									{ length: days },
@@ -303,131 +309,123 @@ export function UsageTrend({
 			sizeObserver.disconnect();
 			instance.dispose();
 		};
-	}, [rows, comparisonRows, series, title, onRange]);
+	}, [rows, comparisonRows, series, title, onRange, chartTheme]);
 
 	return (
-		<section
-			aria-labelledby={titleId}
-			className="min-w-0 space-y-2 rounded-md border p-3"
-		>
-			<div className="flex flex-wrap items-center justify-between gap-2">
-				<H4 id={titleId} className="text-sm">
-					{title}
-				</H4>
-				{selectedRange && (
-					<Button
-						type="button"
-						variant="ghost"
-						size="sm"
-						onClick={onClearRange}
-						aria-label={`Reset Date Filter On ${title}`}
-					>
-						<RotateCcw aria-hidden="true" /> Reset
-					</Button>
-				)}
-			</div>
-			<Muted className="block text-xs">
-				{selectedRange
-					? `${selectedRange.from} - ${selectedRange.to} | All Tabs`
-					: "Drag To Filter Current Dates | Applies To All Tabs"}
-			</Muted>
-			<div
-				ref={chartElement}
-				role="img"
-				className="h-44 w-full"
-				aria-label={`${title} Chart`}
-			/>
-			<div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-				{series.map((item) => (
-					<span
-						key={item.key}
-						className="inline-flex items-center gap-1"
-					>
-						<span
-							aria-hidden="true"
-							className={`size-2 rounded-full ${["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"][item.color - 1]}`}
-						/>
-						{item.label}
-					</span>
-				))}
-				{comparisonRows && (
-					<Muted>Solid: Current | Dashed: Benchmark</Muted>
-				)}
-			</div>
-			<Collapsible>
-				<CollapsibleTrigger asChild>
-					<Button variant="ghost" size="sm">
-						Daily Data
-					</Button>
-				</CollapsibleTrigger>
-				<CollapsibleContent>
-					<section
-						aria-label={`${title} Daily Data`}
-						// biome-ignore lint/a11y/noNoninteractiveTabindex: the bounded data table must support keyboard scrolling.
-						tabIndex={0}
-						className="max-h-64 overflow-auto focus-visible:outline-2 focus-visible:outline-ring"
-					>
-						<Table
-							wrapperClassName="overflow-visible"
-							className="text-xs [&_td]:py-1 [&_th]:h-8"
+		<section aria-labelledby={titleId} className="min-w-0">
+			<Card className="h-full">
+				<CardHeader>
+					<H4 id={titleId}>{title}</H4>
+					<CardDescription>
+						{selectedRange
+							? `Every tab shows ${selectedRange.from} - ${selectedRange.to}.`
+							: "Drag across the chart to filter the dates on every tab."}
+					</CardDescription>
+					{selectedRange && (
+						<CardAction>
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								onClick={onClearRange}
+								aria-label={`Reset Date Filter On ${title}`}
+							>
+								<RotateCcw aria-hidden="true" /> Reset
+							</Button>
+						</CardAction>
+					)}
+				</CardHeader>
+				<CardContent>
+					<div
+						ref={chartElement}
+						role="img"
+						className="h-44 w-full"
+						aria-label={`${title} Chart`}
+					/>
+					<div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+						{series.map((item) => (
+							<span
+								key={item.key}
+								className="inline-flex items-center gap-1"
+							>
+								<span
+									aria-hidden="true"
+									className={`size-2 rounded-full ${["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"][item.color - 1]}`}
+								/>
+								{item.label}
+							</span>
+						))}
+						{comparisonRows && (
+							<Muted>Solid: Current | Dashed: Benchmark</Muted>
+						)}
+					</div>
+					<Collapsible>
+						<CollapsibleTrigger
+							render={
+								<Button
+									variant="ghost"
+									size="sm"
+									className="-ml-2"
+								/>
+							}
 						>
-							<TableHeader>
-								<TableRow>
-									<TableHead scope="col">Date</TableHead>
-									{series.map((item) => (
-										<TableHead scope="col" key={item.key}>
-											{item.label}
-										</TableHead>
-									))}
-									{comparisonRows && (
-										<>
+							Daily Data
+						</CollapsibleTrigger>
+						<CollapsibleContent>
+							<section
+								aria-label={`${title} Daily Data`}
+								// biome-ignore lint/a11y/noNoninteractiveTabindex: the bounded data table must support keyboard scrolling.
+								tabIndex={0}
+								className="focus-visible:outline-ring max-h-64 overflow-auto focus-visible:outline-2"
+							>
+								<Table>
+									<TableHeader>
+										<TableRow>
 											<TableHead scope="col">
-												Benchmark Date
+												Date
 											</TableHead>
 											{series.map((item) => (
 												<TableHead
 													scope="col"
 													key={item.key}
 												>
-													Benchmark {item.label}
+													{item.label}
 												</TableHead>
-											))}
-										</>
-									)}
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{Array.from(
-									{
-										length: Math.max(
-											rows.length,
-											comparisonRows?.length ?? 0,
-										),
-									},
-									(_, index) => (
-										<TableRow
-											key={`${rows[index]?.DAY ?? "outside"}-${comparisonRows?.[index]?.DAY ?? "outside"}`}
-										>
-											<TableCell>
-												{String(
-													rows[index]?.DAY ?? "-",
-												)}
-											</TableCell>
-											{series.map((item) => (
-												<TableCell key={item.key}>
-													{valueLabel(
-														rows[index],
-														item,
-													)}
-												</TableCell>
 											))}
 											{comparisonRows && (
 												<>
+													<TableHead scope="col">
+														Benchmark Date
+													</TableHead>
+													{series.map((item) => (
+														<TableHead
+															scope="col"
+															key={item.key}
+														>
+															Benchmark{" "}
+															{item.label}
+														</TableHead>
+													))}
+												</>
+											)}
+										</TableRow>
+									</TableHeader>
+									<TableBody>
+										{Array.from(
+											{
+												length: Math.max(
+													rows.length,
+													comparisonRows?.length ?? 0,
+												),
+											},
+											(_, index) => (
+												<TableRow
+													key={`${rows[index]?.DAY ?? "outside"}-${comparisonRows?.[index]?.DAY ?? "outside"}`}
+												>
 													<TableCell>
 														{String(
-															comparisonRows[
-																index
-															]?.DAY ?? "-",
+															rows[index]?.DAY ??
+																"-",
 														)}
 													</TableCell>
 													{series.map((item) => (
@@ -435,23 +433,49 @@ export function UsageTrend({
 															key={item.key}
 														>
 															{valueLabel(
-																comparisonRows[
-																	index
-																],
+																rows[index],
 																item,
 															)}
 														</TableCell>
 													))}
-												</>
-											)}
-										</TableRow>
-									),
-								)}
-							</TableBody>
-						</Table>
-					</section>
-				</CollapsibleContent>
-			</Collapsible>
+													{comparisonRows && (
+														<>
+															<TableCell>
+																{String(
+																	comparisonRows[
+																		index
+																	]?.DAY ??
+																		"-",
+																)}
+															</TableCell>
+															{series.map(
+																(item) => (
+																	<TableCell
+																		key={
+																			item.key
+																		}
+																	>
+																		{valueLabel(
+																			comparisonRows[
+																				index
+																			],
+																			item,
+																		)}
+																	</TableCell>
+																),
+															)}
+														</>
+													)}
+												</TableRow>
+											),
+										)}
+									</TableBody>
+								</Table>
+							</section>
+						</CollapsibleContent>
+					</Collapsible>
+				</CardContent>
+			</Card>
 		</section>
 	);
 }

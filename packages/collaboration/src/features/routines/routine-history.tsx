@@ -1,21 +1,21 @@
 import { RefreshCw } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useInsight, usePixel } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
+import { z } from "@semoss/ui/form";
+import { Skeleton } from "@semoss/ui/skeleton";
 import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
-	P,
-	Skeleton,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	z,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { P } from "@semoss/ui/typography";
 import { callPixel, pixel } from "@/lib/pixel";
 import { ROUTINE_RUN_DELETED } from "./api/delete-routine-run";
 import { RoutineChatButton } from "./routine-chat-button";
@@ -121,7 +121,7 @@ export function RoutineHistory({
 		timeZone: timezone,
 	});
 	return (
-		<div className="flex min-w-0 flex-col gap-3">
+		<Card className="min-w-0 px-(--card-spacing)">
 			<div className="flex items-center justify-between gap-3">
 				<P className="text-muted-foreground text-sm">
 					{runs.length
@@ -131,7 +131,7 @@ export function RoutineHistory({
 				<Button
 					ref={refreshButton}
 					type="button"
-					variant="outline"
+					variant="secondary"
 					size="sm"
 					onClick={result.refresh}
 				>
@@ -171,8 +171,11 @@ export function RoutineHistory({
 												run.status === "failed"
 													? "destructive"
 													: run.status === "running"
-														? "outline"
-														: "secondary"
+														? "info"
+														: run.status ===
+																"completed"
+															? "success"
+															: "secondary"
 											}
 										>
 											{STATUS_LABELS[run.status]}
@@ -214,6 +217,6 @@ export function RoutineHistory({
 					</TableBody>
 				</Table>
 			)}
-		</div>
+		</Card>
 	);
 }

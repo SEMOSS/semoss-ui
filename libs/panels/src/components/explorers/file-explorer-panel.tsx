@@ -13,7 +13,7 @@ import {
 	scopeFileExplorerAdapter,
 	useFileExplorer,
 } from "@semoss/shared";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import type {
 	WorkbenchPanelConfig,
 	WorkbenchPanelProps,
@@ -204,7 +204,10 @@ const FileExplorerPanel = ({ id }: WorkbenchPanelProps) => {
 							);
 							explorer.commands.refresh();
 						} catch (error) {
-							toast.error(`Error: ${error}`);
+							toast.add({
+								type: "error",
+								title: `Error: ${error}`,
+							});
 						}
 
 						layoutActions.selectPanel(

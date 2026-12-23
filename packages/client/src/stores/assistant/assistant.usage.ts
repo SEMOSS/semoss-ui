@@ -36,7 +36,7 @@ const tokenValue = (value: unknown): number =>
  * @param messages - Room messages, oldest first.
  * @return The latest leaf message, or null when the room is empty.
  */
-const getLatestLeaf = (
+export const getLatestLeaf = (
 	messages: PlaygroundMessage[],
 ): PlaygroundMessage | null => {
 	const idsWithChildren = new Set(

@@ -1,13 +1,9 @@
 import { Plus, RefreshCw, TriangleAlert } from "lucide-react";
 import type { ReactElement } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Skeleton } from "@semoss/ui/skeleton";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	Muted,
-	P,
-	Skeleton,
 	Table,
 	TableBody,
 	TableCaption,
@@ -15,7 +11,8 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { Muted, P } from "@semoss/ui/typography";
 import { formatByteSize } from "@semoss/utility";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import type {
@@ -29,6 +26,7 @@ import {
 	servingLabel,
 } from "./model-serving-labels";
 
+/** Props for {@link ServingCatalogTable}. */
 export interface ServingCatalogTableProps {
 	catalog: ServingCatalog | null;
 	error: string | null;
@@ -146,9 +144,7 @@ export function ServingCatalogTable({
 							<TableHead>Licence and Origin</TableHead>
 							<TableHead>Approved</TableHead>
 							<TableHead>In the Cluster</TableHead>
-							<TableHead className="text-right">
-								Actions
-							</TableHead>
+							<TableHead className="text-end">Actions</TableHead>
 						</TableRow>
 					</TableHeader>
 					<TableBody>
@@ -253,7 +249,7 @@ export function ServingCatalogTable({
 										</div>
 									)}
 								</TableCell>
-								<TableCell className="text-right">
+								<TableCell className="text-end">
 									<Button
 										size="sm"
 										variant="outline"

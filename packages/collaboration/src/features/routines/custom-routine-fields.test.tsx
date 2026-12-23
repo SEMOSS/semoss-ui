@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { I18nBuilder, playgroundResources } from "@semoss/i18n";
-import { Form, useForm } from "@semoss/ui/next";
+import { Form, useForm } from "@semoss/ui/form";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
 import { CollaborationSessionProvider } from "@/features/collaboration/state/collaboration-session.context";
 import { CustomRoutineFields } from "./custom-routine-fields";
@@ -252,7 +252,7 @@ describe("custom routine skills and tools", () => {
 	it("stops adding tools at ten, counting saved knowledge, and says why", async () => {
 		const { user } = renderTools(tenTools);
 		const toggle = screen.getByRole("switch", { name: "Enable Websearch" });
-		expect(toggle).toBeDisabled();
+		expect(toggle).toHaveAttribute("aria-disabled", "true");
 		const reason =
 			"A routine can use up to 10 tools and knowledge bases. Remove one to add another.";
 		expect(within(section("Tools")).getByText(reason)).toBeVisible();
@@ -264,14 +264,14 @@ describe("custom routine skills and tools", () => {
 			within(screen.getByRole("dialog")).getByRole("checkbox", {
 				name: /Jira/,
 			}),
-		).toBeDisabled();
+		).toHaveAttribute("aria-disabled", "true");
 		await user.click(screen.getByRole("button", { name: "Done" }));
 		// removing one makes room again
 		await user.click(
 			screen.getByRole("button", { name: "Remove Database 0" }),
 		);
 		expect(screen.queryByText(reason)).not.toBeInTheDocument();
-		expect(toggle).toBeEnabled();
+		expect(toggle).not.toHaveAttribute("aria-disabled", "true");
 		await user.click(screen.getByRole("button", { name: "Add tools" }));
 		expect(
 			within(screen.getByRole("dialog")).getByRole("checkbox", {

@@ -1,4 +1,5 @@
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -73,7 +74,7 @@ afterEach(() => {
 });
 
 /** Exercise the real catalog, editable provider fields, and submission. */
-const openNimForm = async (card = /^Other NVIDIA NIM Model /) => {
+const openNimForm = async (card = /^Other NVIDIA NIM Model$/) => {
 	render(
 		<MemoryRouter>
 			<ModelImportPage />
@@ -95,10 +96,18 @@ const fillRequiredFields = () => {
 };
 
 const selectOption = async (label: string, option: string) => {
-	fireEvent.keyDown(screen.getByLabelText(label, { exact: false }), {
-		key: "ArrowDown",
+	await act(async () => {
+		fireEvent.click(screen.getByLabelText(label, { exact: false }));
 	});
-	fireEvent.click(await screen.findByRole("option", { name: option }));
+	const item = await screen.findByRole("option", { name: option });
+	// Base UI picks on the full press, not on a bare click.
+	await act(async () => {
+		fireEvent.pointerDown(item, { pointerType: "mouse" });
+		fireEvent.mouseDown(item);
+		fireEvent.pointerUp(item, { pointerType: "mouse" });
+		fireEvent.mouseUp(item);
+		fireEvent.click(item);
+	});
 };
 
 const submitConfiguration = async (): Promise<Record<string, unknown>> => {
@@ -192,7 +201,7 @@ describe("NVIDIA NIM import", () => {
 	);
 
 	it("connects an embedding model to the hosted NVIDIA API", async () => {
-		await openNimForm(/^EMBED QA 4 /);
+		await openNimForm(/^EMBED QA 4$/);
 		fillField("Catalog Name", "Embed QA Test");
 		fillField("API Key", "test-only-key");
 		const payload = await submitConfiguration();
@@ -210,7 +219,7 @@ describe("NVIDIA NIM import", () => {
 	});
 
 	it("connects a reranking model to its own hosted URL", async () => {
-		await openNimForm(/^Nemotron 3\.5 Rerank 8B /);
+		await openNimForm(/^Nemotron 3\.5 Rerank 8B$/);
 		fillField("Catalog Name", "Nemotron Rerank Test");
 		fillField("API Key", "test-only-key");
 		const payload = await submitConfiguration();
@@ -229,7 +238,7 @@ describe("NVIDIA NIM import", () => {
 	});
 
 	it("asks for the URL of any other reranking model", async () => {
-		await openNimForm(/^Other NVIDIA NIM Reranking Model /);
+		await openNimForm(/^Other NVIDIA NIM Reranking Model$/);
 		expect(
 			screen.getByLabelText("Reranking URL", { exact: false }),
 		).toHaveValue("");

@@ -1,5 +1,6 @@
 import type { HTMLAttributes } from "react";
-import { Avatar, AvatarFallback, AvatarImage, cn } from "@semoss/ui/next";
+import { Avatar, AvatarFallback, AvatarImage } from "@semoss/ui/avatar";
+import { cn } from "@semoss/ui/utils";
 import { buildInitials } from "@semoss/utility/text";
 import { useCatalogImageUrl } from "../hooks/use-catalog-image";
 import { getAppCatalogAvatarStyle } from "./icon-utils";
@@ -21,7 +22,10 @@ interface AppCatalogAvatarProps
 // Two letters fit every avatar size; a long name would otherwise overflow it.
 const MAX_INITIALS = 2;
 
-/** A themed project image with initials while loading, unavailable, or explicitly requested. */
+/**
+ * A themed project image with initials while loading, unavailable, or explicitly requested. It is
+ * square unless `className` rounds it, and the image and initials both follow that rounding.
+ */
 export const AppCatalogAvatar = ({
 	name,
 	mode = "image",
@@ -40,20 +44,26 @@ export const AppCatalogAvatar = ({
 	return (
 		<Avatar
 			key={src || "initials"}
-			asChild
-			className={cn("rounded-none font-semibold", className)}
+			// the caller's rounding clips the image too; Avatar's own parts are circles
+			className={cn(
+				"overflow-hidden rounded-none font-semibold",
+				className,
+			)}
+			render={<div aria-hidden="true" {...rest} />}
 		>
-			<div aria-hidden="true" {...rest}>
-				{src && (
-					<AvatarImage src={src} alt="" className="object-cover" />
-				)}
-				<AvatarFallback
-					className="rounded-none"
-					style={getAppCatalogAvatarStyle(label)}
-				>
-					{buildInitials(label, MAX_INITIALS)}
-				</AvatarFallback>
-			</div>
+			{src && (
+				<AvatarImage
+					src={src}
+					alt=""
+					className="rounded-none object-cover"
+				/>
+			)}
+			<AvatarFallback
+				className="rounded-none"
+				style={getAppCatalogAvatarStyle(label)}
+			>
+				{buildInitials(label, MAX_INITIALS)}
+			</AvatarFallback>
 		</Avatar>
 	);
 };

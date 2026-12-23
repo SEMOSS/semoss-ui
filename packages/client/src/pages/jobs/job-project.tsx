@@ -1,12 +1,7 @@
 import { useId } from "react";
 import { ProjectSelect } from "@semoss/shared";
-import {
-	Field,
-	FieldDescription,
-	FieldLabel,
-	FormField,
-	useFormContext,
-} from "@semoss/ui/next";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { FormField, useFormContext } from "@semoss/ui/form";
 import {
 	DEFAULT_JOB_GROUP,
 	NO_PROJECT_LABEL,

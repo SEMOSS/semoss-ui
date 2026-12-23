@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useDebouncedValue } from "@semoss/ui/next";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 import { getErrorMessage } from "@semoss/utility/error";
 
 /** How long typing pauses before a filter's choices are read again */

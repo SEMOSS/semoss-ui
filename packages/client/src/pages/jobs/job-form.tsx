@@ -1,19 +1,16 @@
 import type { ReactNode } from "react";
 import { editScheduledJob, type ScheduledJob, scheduleJob } from "@semoss/sdk";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
 	Form,
 	FormActions,
 	FormCheckbox,
-	H4,
-	Muted,
-	Separator,
-	toast,
 	useForm,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { Separator } from "@semoss/ui/separator";
+import { toast } from "@semoss/ui/toast";
+import { H4, Muted } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { useNavigate } from "@/hooks/useNavigate";
 import { JobDetails } from "./job-details";
@@ -77,7 +74,10 @@ export const JobForm = ({ job, copyOf }: JobFormProps) => {
 			});
 			return;
 		}
-		toast.success(job ? "Job updated" : "Job added");
+		toast.add({
+			type: "success",
+			title: job ? "Job updated" : "Job added",
+		});
 		navigate(JOBS_PATH);
 	};
 

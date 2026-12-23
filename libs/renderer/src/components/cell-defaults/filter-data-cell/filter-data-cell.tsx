@@ -9,15 +9,15 @@ import { computed } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import { usePixel } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Button,
-	Checkbox,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { useBlocks } from "../../../hooks";
 import {
 	ActionMessages,
@@ -130,7 +130,8 @@ export const FilterDataCell: CellComponent<FilterDataCellDef> = observer(
 					value: query,
 				},
 			});
-		}, [query]);
+		}, [query, state, cell.id, cell.query.id]);
+		// biome-ignore lint/correctness/useExhaustiveDependencies: selectedFrame must re-trigger the target-cell sync; handleTargetCellChange is redeclared each render
 		useEffect(() => {
 			if (doesFrameExist && targetCell.isExecuted !== undefined) {
 				handleTargetCellChange();
@@ -138,6 +139,7 @@ export const FilterDataCell: CellComponent<FilterDataCellDef> = observer(
 		}, [targetCell?.isExecuted, doesFrameExist, selectedFrame]);
 		const myDbs =
 			usePixel<{ app_id: string; app_name: string }[]>(`GetFrames();`);
+		// biome-ignore lint/correctness/useExhaustiveDependencies: parse the saved filter query once when frames load; handleFrame/parseQuery are redeclared each render and re-parsing would overwrite user edits
 		useEffect(() => {
 			if (myDbs.status !== "SUCCESS") {
 				return;
@@ -146,6 +148,7 @@ export const FilterDataCell: CellComponent<FilterDataCellDef> = observer(
 			const query = parseQuery(cell.parameters.filterQuery);
 			setRuleGroups(query);
 		}, [myDbs.status]);
+		// biome-ignore lint/correctness/useExhaustiveDependencies: framelist reload resets the selection to the saved frame name; the name itself must not re-trigger it
 		useEffect(() => {
 			setSelectedFrame(cell.parameters.frameName);
 		}, [framelist]);
@@ -651,7 +654,7 @@ export const FilterDataCell: CellComponent<FilterDataCellDef> = observer(
 			return (
 				<div
 					key={group.id}
-					className="relative m-2.5 border-2 border-border border-dashed p-2.5"
+					className="border-border relative m-2.5 border-2 border-dashed p-2.5"
 				>
 					<div className="flex w-full">
 						{/* Condition selector */}
@@ -768,6 +771,9 @@ export const FilterDataCell: CellComponent<FilterDataCellDef> = observer(
 															</Select>
 															{/* Operator Select */}
 															<Select
+																items={getOperatorsForField(
+																	rule.field,
+																)}
 																disabled={
 																	cell.isLoading
 																}
@@ -813,7 +819,7 @@ export const FilterDataCell: CellComponent<FilterDataCellDef> = observer(
 															</Select>
 															{/* Value multi-select via checkboxes in a dropdown */}
 															<div className="relative min-w-0 flex-1">
-																<div className="max-h-[120px] overflow-y-auto rounded-md border border-input px-3 py-2 text-sm">
+																<div className="border-input max-h-[120px] overflow-y-auto rounded-md border px-3 py-2 text-sm">
 																	{(
 																		valueOptionsMap[
 																			rule

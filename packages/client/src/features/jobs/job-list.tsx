@@ -1,14 +1,10 @@
 import { Pause, Play, Plus, Trash2 } from "lucide-react";
 import { type ReactElement, useState } from "react";
 import type { ScheduledJob, ScheduledJobProject } from "@semoss/sdk";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	cn,
-	Skeleton,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { cn } from "@semoss/ui/utils";
 import { TablePagination } from "@/components/ui/table-pagination/table-pagination";
 import { JobFilterBar } from "@/features/job-filters/job-filter-bar";
 import {

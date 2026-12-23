@@ -2,15 +2,11 @@ import { CloudUploadIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
-import {
-	Button,
-	cn,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import {
 	useWorkbench,
 	useWorkbenchCommands,
@@ -62,19 +58,24 @@ export const ProjectPublishButton: React.FC<ProjectPublishButtonProps> = ({
 			);
 			const error = getJavaCompileError(pixelReturn[0]?.output);
 			if (error) {
-				toast.error(t("compileFailed"), { description: error });
+				toast.add({
+					type: "error",
+					title: t("compileFailed"),
+					description: error,
+				});
 				return false;
 			}
 
-			toast.success(
-				branch
+			toast.add({
+				type: "success",
+				title: branch
 					? t("branchCompiled", { branch })
 					: "Successfully compiled",
-			);
+			});
 
 			return true;
 		} catch (e) {
-			toast.error(`Error: ${e}`);
+			toast.add({ type: "error", title: `Error: ${e}` });
 			return false;
 		} finally {
 			setIsLoading(false);
@@ -103,9 +104,9 @@ export const ProjectPublishButton: React.FC<ProjectPublishButtonProps> = ({
 			emit(WORKBENCH_EVENTS.APP_PUBLISHED, {
 				projectId: project.project_id,
 			});
-			toast.success("Successfully published");
+			toast.add({ type: "success", title: "Successfully published" });
 		} catch (e) {
-			toast.error(`Error: ${e}`);
+			toast.add({ type: "error", title: `Error: ${e}` });
 		} finally {
 			setIsLoading(false);
 		}
@@ -139,35 +140,37 @@ export const ProjectPublishButton: React.FC<ProjectPublishButtonProps> = ({
 	}
 
 	return (
-		<Tooltip disableHoverableContent={false}>
-			<TooltipTrigger asChild>
-				<span
-					className="inline-flex"
-					tabIndex={isLoading || branch ? 0 : undefined}
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<span
+						className="inline-flex"
+						tabIndex={isLoading || branch ? 0 : undefined}
+					/>
+				}
+			>
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					aria-label="Compile and publish the app"
+					data-testid="workbench-project-publish-button"
+					className={cn(
+						"text-muted-foreground border border-transparent",
+						WORKBENCH_STYLES.chromeButton,
+					)}
+					disabled={isLoading || Boolean(branch)}
+					onClick={() => {
+						void publish();
+					}}
 				>
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						aria-label="Compile and publish the app"
-						data-testid="workbench-project-publish-button"
-						className={cn(
-							"text-muted-foreground border border-transparent",
-							WORKBENCH_STYLES.chromeButton,
-						)}
-						disabled={isLoading || Boolean(branch)}
-						onClick={() => {
-							void publish();
-						}}
-					>
-						{isLoading ? (
-							<Spinner className={WORKBENCH_STYLES.chromeIcon} />
-						) : (
-							<CloudUploadIcon
-								className={WORKBENCH_STYLES.chromeIcon}
-							/>
-						)}
-					</Button>
-				</span>
+					{isLoading ? (
+						<Spinner className={WORKBENCH_STYLES.chromeIcon} />
+					) : (
+						<CloudUploadIcon
+							className={WORKBENCH_STYLES.chromeIcon}
+						/>
+					)}
+				</Button>
 			</TooltipTrigger>
 			<TooltipContent side="right">
 				{branch

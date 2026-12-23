@@ -1,13 +1,9 @@
 import { SlidersHorizontalIcon } from "lucide-react";
 import { useId } from "react";
-import {
-	Field,
-	FieldDescription,
-	FieldLabel,
-	ScrollArea,
-	Separator,
-	Textarea,
-} from "@semoss/ui/next";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { ScrollArea } from "@semoss/ui/scroll-area";
+import { Separator } from "@semoss/ui/separator";
+import { Textarea } from "@semoss/ui/textarea";
 import type { WorkbenchPanelConfig } from "@semoss/workbench";
 import { EngineBuiltinToolsField } from "@/components/engine";
 import { useModelChat } from "@/hooks";

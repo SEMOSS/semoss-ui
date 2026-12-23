@@ -5,9 +5,8 @@ import {
 	screen,
 	waitFor,
 } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import {
 	type ProjectRemote,
 	pullProjectBranch,
@@ -29,16 +28,7 @@ vi.mock("@semoss/i18n", () => ({
 vi.mock("@semoss/sdk/react", () => ({
 	useInsight: () => ({ insightId: "insight-1" }),
 }));
-vi.mock("@semoss/ui/next", async (original) => {
-	const Plain = ({ children }: { children?: ReactNode }) => <>{children}</>;
-	return {
-		...(await original<object>()),
-		Tooltip: Plain,
-		TooltipTrigger: Plain,
-		TooltipContent: () => null,
-		toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn() },
-	};
-});
+vi.mock("@semoss/ui/toast", () => ({ toast: { add: vi.fn() } }));
 
 const onChanged = vi.fn();
 const onRefresh = vi.fn();
@@ -83,7 +73,11 @@ describe("CodeRemoteControl", () => {
 		click("remote.pushLabel");
 		await waitFor(() => expect(onChanged).toHaveBeenCalled());
 		expect(pushProjectBranch).toHaveBeenCalledWith("insight-1", "p1::look");
-		expect(toast.success).toHaveBeenCalledWith("remote.pushed", undefined);
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "success",
+			title: "remote.pushed",
+			description: undefined,
+		});
 		expect(onChanged).toHaveBeenCalled();
 	});
 
@@ -92,7 +86,10 @@ describe("CodeRemoteControl", () => {
 		renderControl();
 		click("remote.pushLabel");
 		await waitFor(() =>
-			expect(toast.error).toHaveBeenCalledWith("Pull first"),
+			expect(toast.add).toHaveBeenCalledWith({
+				type: "error",
+				title: "Pull first",
+			}),
 		);
 		expect(onRefresh).toHaveBeenCalled();
 		expect(onChanged).not.toHaveBeenCalled();
@@ -110,7 +107,7 @@ describe("CodeRemoteControl", () => {
 		click("remote.pullLabel");
 		expect(await screen.findByText("a.html")).toBeTruthy();
 		expect(onChanged).not.toHaveBeenCalled();
-		expect(toast.success).not.toHaveBeenCalled();
+		expect(toast.add).not.toHaveBeenCalled();
 
 		click("remote.conflict.useServer");
 		await waitFor(() => expect(onChanged).toHaveBeenCalled());
@@ -119,7 +116,9 @@ describe("CodeRemoteControl", () => {
 			"p1::look",
 			true,
 		);
-		expect(toast.success).toHaveBeenCalledWith("remote.pulled", {
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "success",
+			title: "remote.pulled",
 			description: "remote.saved",
 		});
 	});

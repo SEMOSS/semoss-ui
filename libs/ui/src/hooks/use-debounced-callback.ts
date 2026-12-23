@@ -1,25 +1,20 @@
 import { useCallback, useEffect, useRef } from "react";
 
 /**
- * Debounce a callback
- * @param callback - new value
- * @param delay - delay timer
- * @returns debounced value
+ * A stable function that calls the latest `callback` once calls stop for `delay` ms. A pending
+ * call is cancelled on unmount.
  */
-// biome-ignore lint/suspicious/noExplicitAny: This is a generic function that can accept any callback type
-export function useDebouncedCallback<T extends (...args: any[]) => any>(
+export function useDebouncedCallback<T extends (...args: never[]) => unknown>(
 	callback: T,
 	delay: number,
 ): (...args: Parameters<T>) => void {
 	const timeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const callbackRef = useRef(callback);
 
-	// set whenever it changes
 	useEffect(() => {
 		callbackRef.current = callback;
 	}, [callback]);
 
-	// clear on unmount
 	useEffect(() => {
 		return () => {
 			if (timeoutRef.current) {

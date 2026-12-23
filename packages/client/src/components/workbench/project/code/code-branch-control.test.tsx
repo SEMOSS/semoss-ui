@@ -1,6 +1,6 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { createProjectBranch, setDefaultProjectBranch } from "@/api/git";
 import { GitBranchControl } from "@/components/git";
 import { CodeBranchControl } from "./code-branch-control";
@@ -61,7 +61,7 @@ vi.mock("@semoss/sdk/react", () => ({
 			: { branch: "main", detached: false },
 	}),
 }));
-vi.mock("@semoss/ui/next", () => ({ toast: { warning: vi.fn() } }));
+vi.mock("@semoss/ui/toast", () => ({ toast: { add: vi.fn() } }));
 vi.mock("@semoss/workbench", () => ({
 	WORKBENCH_STYLES: {},
 	useWorkbench: (selector: (value: unknown) => unknown) =>
@@ -166,7 +166,7 @@ describe("CodeBranchControl", () => {
 		expect(state.emit).toHaveBeenCalledWith("files:changed", {
 			scope: "APP:p1:",
 		});
-		expect(toast.warning).not.toHaveBeenCalled();
+		expect(toast.add).not.toHaveBeenCalled();
 	});
 
 	it("warns when the new default branch's Java does not compile", async () => {
@@ -181,7 +181,9 @@ describe("CodeBranchControl", () => {
 				.mock.lastCall?.[0].onConfirm();
 		});
 		expect(state.openBranch).toHaveBeenCalledWith(undefined);
-		expect(toast.warning).toHaveBeenCalledWith("compileFailed", {
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "warning",
+			title: "compileFailed",
 			description: "A.java:3 - ';' expected",
 		});
 	});

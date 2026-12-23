@@ -11,22 +11,20 @@ import {
 import { useState } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	Card,
-	cn,
-	H3,
-	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { H3, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { sanitizeErrorMessage } from "@/features/dashboard/dashboard-resource-status";
 import {
 	scanWhatNeedsMe,
@@ -163,26 +161,24 @@ function AskRow({
 					</Button>
 				) : ask.webLink ? (
 					<Button
-						asChild
 						size="icon-sm"
 						variant="ghost"
 						className="text-muted-foreground"
-					>
-						<a
-							href={ask.webLink}
-							target="_blank"
-							rel="noreferrer"
-							aria-label={
-								isChat
-									? `Open the chat in Teams: ${ask.subject}`
-									: `Open the email in Outlook: ${ask.subject}`
-							}
-						>
-							<ExternalLink
-								aria-hidden="true"
-								className="size-3.5"
+						nativeButton={false}
+						render={
+							<a
+								href={ask.webLink}
+								target="_blank"
+								rel="noreferrer"
+								aria-label={
+									isChat
+										? `Open the chat in Teams: ${ask.subject}`
+										: `Open the email in Outlook: ${ask.subject}`
+								}
 							/>
-						</a>
+						}
+					>
+						<ExternalLink aria-hidden="true" className="size-3.5" />
 					</Button>
 				) : null}
 				{isLinked ? null : (
@@ -281,9 +277,15 @@ export function WhatNeedsMeCard({
 				);
 			}
 			markWorkChanged();
-			toast.success("Added to Tasks", { description: ask.what });
+			toast.add({
+				type: "success",
+				title: "Added to Tasks",
+				description: ask.what,
+			});
 		} catch (cause) {
-			toast.error("Could not add this task.", {
+			toast.add({
+				type: "error",
+				title: "Could not add this task.",
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 		} finally {
@@ -321,10 +323,11 @@ export function WhatNeedsMeCard({
 
 	return (
 		<Card
-			className={cn(
-				"min-w-0 gap-3 overflow-hidden shadow-none",
-				compact ? "p-4" : "p-5",
-			)}
+			className={
+				compact
+					? "min-w-0 gap-3 overflow-hidden px-4"
+					: "min-w-0 gap-4 overflow-hidden px-(--card-spacing)"
+			}
 		>
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div className="min-w-0 space-y-0.5">
@@ -342,6 +345,12 @@ export function WhatNeedsMeCard({
 				</div>
 				<div className="flex items-center gap-2">
 					<Select
+						items={[
+							{ value: "1", label: "Last 24h" },
+							{ value: "2", label: "Last 2 days" },
+							{ value: "3", label: "Last 3 days" },
+							{ value: "7", label: "Last 7 days" },
+						]}
 						value={days}
 						onValueChange={setDays}
 						disabled={isScanning}
@@ -349,7 +358,7 @@ export function WhatNeedsMeCard({
 						<SelectTrigger
 							aria-label="How far back to read"
 							size="sm"
-							className="w-auto min-w-28"
+							className="w-37.5"
 						>
 							<SelectValue />
 						</SelectTrigger>
@@ -363,7 +372,7 @@ export function WhatNeedsMeCard({
 					<Button
 						type="button"
 						size="sm"
-						variant={result ? "outline" : "default"}
+						variant={result ? "secondary" : "default"}
 						disabled={isScanning}
 						onClick={() => void scan()}
 					>
@@ -389,7 +398,7 @@ export function WhatNeedsMeCard({
 					variant="destructive"
 					className="min-w-0 overflow-hidden"
 				>
-					<AlertDescription className="min-w-0 [overflow-wrap:anywhere] break-words">
+					<AlertDescription className="min-w-0 wrap-anywhere">
 						{sanitizeErrorMessage(error)}
 					</AlertDescription>
 				</Alert>
@@ -417,11 +426,13 @@ export function WhatNeedsMeCard({
 					) : null}
 					{inTasks.length > 0 ? (
 						<div className="border-t pt-2">
-							<button
+							<Button
 								type="button"
+								variant="ghost"
+								size="xs"
 								aria-expanded={showTracked}
 								onClick={() => setShowTracked((v) => !v)}
-								className="text-muted-foreground hover:text-foreground focus-visible:outline-ring flex items-center gap-1.5 rounded-sm py-1 text-xs focus-visible:outline-2"
+								className="text-muted-foreground -ms-2"
 							>
 								<Check
 									aria-hidden="true"
@@ -431,7 +442,7 @@ export function WhatNeedsMeCard({
 								<span aria-hidden="true">
 									{showTracked ? "(hide)" : "(show)"}
 								</span>
-							</button>
+							</Button>
 							{showTracked ? (
 								<ul
 									aria-label="Asks already in Tasks"

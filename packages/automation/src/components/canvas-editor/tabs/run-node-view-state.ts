@@ -39,7 +39,7 @@ export const RUN_NODE_VIEW_LABELS = {
 export const RUN_RESULTS_LAYOUT_CLASSES = {
 	root: "flex min-h-0 flex-1 flex-col overflow-hidden sm:flex-row",
 	navigation:
-		"max-h-48 w-full shrink-0 overflow-y-auto border-border border-b bg-muted/20 p-2 sm:max-h-none sm:w-56 sm:border-r sm:border-b-0",
+		"max-h-48 w-full shrink-0 overflow-y-auto border-border border-b bg-muted/20 p-2 sm:max-h-none sm:w-80 sm:border-r sm:border-b-0",
 	content: "min-w-0 flex-1 overflow-y-auto p-3",
 	scrollRegion:
 		"max-h-[28rem] overflow-auto rounded-md border focus-visible:outline-2 focus-visible:outline-ring",

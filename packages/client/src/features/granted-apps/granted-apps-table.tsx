@@ -4,23 +4,20 @@ import {
 	OWNERS_ONLY_LIMIT_REASON,
 	UsageLimitGuideButton,
 } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	H4,
-	Muted,
-	Spinner,
 	Table,
 	TableBody,
 	TableCell,
+	TableEmpty,
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H4, Muted } from "@semoss/ui/typography";
 import { capitalize } from "@semoss/utility/text";
 import { UsageLimitDialog } from "@/features/bulk-access-management/usage-limit-dialog";
 import { GrantEndDate } from "@/features/grants/grant-end-date";
@@ -149,8 +146,8 @@ export const GrantedAppsTable = ({
 					<AlertDescription>{changes.levelError}</AlertDescription>
 				</Alert>
 			) : null}
-			<div className="border-border rounded-xl border">
-				<div className="border-border bg-background flex flex-wrap items-start justify-between gap-4 rounded-t-xl border-b px-6 py-3">
+			<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
+				<div className="border-edge flex flex-wrap items-start justify-between gap-4 border-b px-6 py-3">
 					<div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
 						<div className="flex flex-wrap items-center gap-2">
 							<H4 id={headingId}>
@@ -159,6 +156,7 @@ export const GrantedAppsTable = ({
 							</H4>
 							{hasLimits ? (
 								<UsageLimitGuideButton
+									isIconOnly
 									section="rules"
 									viewer={{
 										canSetModelLimits:
@@ -190,27 +188,49 @@ export const GrantedAppsTable = ({
 						</Button>
 					) : null}
 				</div>
+				{/* column fractions line this table up with the others on the access control page and the last column takes the rest; below min-w-4xl the grid scrolls instead of squashing */}
 				<Table
-					className="bg-background rounded-b-xl"
 					aria-labelledby={headingId}
+					className="min-w-4xl table-fixed [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6"
 				>
 					<TableHeader>
 						<TableRow>
-							<TableHead className="pr-4 pl-6">
+							<TableHead className="w-17/40">
 								App or Agent
 							</TableHead>
-							<TableHead className="px-4">Permission</TableHead>
+							<TableHead
+								className={
+									hasLimits || hasEndDates || canChangeEngines
+										? "w-1/7"
+										: undefined
+								}
+							>
+								Permission
+							</TableHead>
 							{hasLimits ? (
-								<TableHead className="px-4">
+								<TableHead
+									className={
+										hasEndDates || canChangeEngines
+											? "w-1/7"
+											: undefined
+									}
+								>
 									Usage Limit
 								</TableHead>
 							) : null}
 							{hasEndDates ? (
-								<TableHead className="px-4">Ends</TableHead>
+								<TableHead
+									className={
+										canChangeEngines ? "w-1/7" : undefined
+									}
+								>
+									Ends
+								</TableHead>
 							) : null}
 							{canChangeEngines ? (
-								<TableHead className="w-px px-4 text-center whitespace-nowrap">
-									Actions
+								<TableHead className="text-end">
+									{/* the column has no visible label; screen readers still name it */}
+									<span className="sr-only">Actions</span>
 								</TableHead>
 							) : null}
 						</TableRow>
@@ -222,7 +242,7 @@ export const GrantedAppsTable = ({
 								const row = { target, grantee: app };
 								return (
 									<TableRow key={appId}>
-										<TableCell className="pr-4 pl-6">
+										<TableCell>
 											<GrantResource
 												type={app.subject.type}
 												id={appId}
@@ -230,7 +250,7 @@ export const GrantedAppsTable = ({
 												subtype={app.subject.subtype}
 											/>
 										</TableCell>
-										<TableCell className="px-4">
+										<TableCell>
 											<GrantLevelCell
 												resourceType={
 													target.resourceType
@@ -249,7 +269,7 @@ export const GrantedAppsTable = ({
 											/>
 										</TableCell>
 										{hasLimits ? (
-											<TableCell className="px-4 text-sm">
+											<TableCell>
 												<GrantUsageLimitCell
 													limit={
 														app.access.usageLimit
@@ -273,33 +293,37 @@ export const GrantedAppsTable = ({
 											</TableCell>
 										) : null}
 										{hasEndDates ? (
-											<TableCell className="px-4">
+											<TableCell>
 												<GrantEndDate
 													endDate={app.access.endDate}
 												/>
 											</TableCell>
 										) : null}
 										{canChangeEngines ? (
-											<TableCell className="px-4 text-center">
+											<TableCell className="text-end">
 												<Tooltip>
-													<TooltipTrigger asChild>
-														<Button
-															type="button"
-															variant="ghost"
-															size="icon-sm"
-															disabled={isBusy}
-															aria-label={`Remove access for ${name}`}
-															onClick={() =>
-																changes.openRemove(
-																	row,
-																)
-															}
-														>
-															<Trash2
-																className="size-4"
-																aria-hidden
+													<TooltipTrigger
+														render={
+															<Button
+																type="button"
+																variant="ghost"
+																size="icon-sm"
+																disabled={
+																	isBusy
+																}
+																aria-label={`Remove access for ${name}`}
+																onClick={() =>
+																	changes.openRemove(
+																		row,
+																	)
+																}
 															/>
-														</Button>
+														}
+													>
+														<Trash2
+															className="size-4"
+															aria-hidden
+														/>
 													</TooltipTrigger>
 													<TooltipContent>
 														Remove Access
@@ -311,21 +335,16 @@ export const GrantedAppsTable = ({
 								);
 							})
 						) : (
-							<TableRow>
-								<TableCell
-									colSpan={columnCount}
-									className="text-center"
-								>
-									{grants.isLoading ? (
-										<span className="text-muted-foreground flex items-center justify-center gap-2">
-											<Spinner />
-											Loading apps and agents...
-										</span>
-									) : grants.error ? null : (
-										"No apps or agents have access yet"
-									)}
-								</TableCell>
-							</TableRow>
+							<TableEmpty colSpan={columnCount}>
+								{grants.isLoading ? (
+									<>
+										<Spinner />
+										Loading apps and agents...
+									</>
+								) : grants.error ? null : (
+									"No apps or agents have access yet"
+								)}
+							</TableEmpty>
 						)}
 					</TableBody>
 				</Table>
@@ -391,12 +410,12 @@ export const GrantedAppsTable = ({
 					isRemoving={changes.isChanging}
 					onConfirm={changes.remove}
 					onCancel={changes.closeRemove}
-					onCloseAutoFocus={(event) => {
+					finalFocus={() => {
 						if (didRemoveRef.current) {
 							didRemoveRef.current = false;
-							event.preventDefault();
-							addButtonRef.current?.focus();
+							return addButtonRef.current;
 						}
+						return true;
 					}}
 				/>
 			) : null}

@@ -1,6 +1,6 @@
 import { useSessionPixel } from "@semoss/sdk/react";
 import type { Project } from "@semoss/shared";
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 
 /** The same catalog filters apply to the picker and the saved IDs. */
 export const MCP_APP_FILTERS = {

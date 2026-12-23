@@ -3,13 +3,12 @@ import { useId, useState } from "react";
 import { Link } from "react-router";
 import type { Role } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
+import { DialogFooter } from "@semoss/ui/dialog";
 import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
-	Checkbox,
-	DialogFooter,
 	Field,
 	FieldContent,
 	FieldDescription,
@@ -17,17 +16,19 @@ import {
 	FieldLabel,
 	FieldLegend,
 	FieldSet,
+} from "@semoss/ui/field";
+import {
 	Form,
 	FormField,
 	FormRadioGroup,
 	FormTextarea,
-	RadioGroupItem,
-	Spinner,
-	toast,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { RadioGroupItem } from "@semoss/ui/radio-group";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import type { CatalogDependencyAccess } from "@/api/catalog-dependencies";
 import { requestCatalogAccess } from "@/api/user-access";
@@ -217,11 +218,13 @@ export const CatalogAccessRequestForm = ({
 			});
 			return;
 		}
-		toast.success(
-			picked.length === 1
-				? "Access requested. Its owners will be notified."
-				: `${picked.length} access requests sent. Their owners will be notified.`,
-		);
+		toast.add({
+			type: "success",
+			title:
+				picked.length === 1
+					? "Access requested. Its owners will be notified."
+					: `${picked.length} access requests sent. Their owners will be notified.`,
+		});
 		onClose(true);
 	};
 

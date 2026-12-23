@@ -8,7 +8,9 @@ import {
 	useState,
 } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { cn, Popover, PopoverAnchor, PopoverContent, z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
+import { Popover, PopoverContent } from "@semoss/ui/popover";
+import { cn } from "@semoss/ui/utils";
 import { PersonAvatar } from "@/features/collaboration/components/person-avatar";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import type { InsightActions } from "@/lib/pixel";
@@ -262,73 +264,76 @@ export function MicrosoftPeopleAutocomplete({
 	return (
 		<Popover
 			open={open}
-			onOpenChange={(next) => (next ? setRequested(true) : close())}
+			onOpenChange={(next, details) => {
+				if (next) return setRequested(true);
+				// a press in the compose field keeps the list; the field's own blur closes it
+				if (
+					details.reason === "outside-press" &&
+					details.event.target instanceof Node &&
+					anchor.current?.contains(details.event.target)
+				)
+					return details.cancel();
+				close();
+			}}
 		>
-			<PopoverAnchor asChild>
-				<div ref={anchor} className="flex min-w-20 flex-1">
-					{renderInput({
-						role: "combobox",
-						"aria-autocomplete": "list",
-						"aria-expanded": open,
-						"aria-controls": open ? listId : undefined,
-						"aria-activedescendant":
-							selected >= 0 ? `${listId}-${selected}` : undefined,
-						onFocus: () => setRequested(true),
-						onBlur: close,
-						onChange: () => {
+			<div ref={anchor} className="flex min-w-20 flex-1">
+				{renderInput({
+					role: "combobox",
+					"aria-autocomplete": "list",
+					"aria-expanded": open,
+					"aria-controls": open ? listId : undefined,
+					"aria-activedescendant":
+						selected >= 0 ? `${listId}-${selected}` : undefined,
+					onFocus: () => setRequested(true),
+					onBlur: close,
+					onChange: () => {
+						setRequested(true);
+						setActive(undefined);
+					},
+					onKeyDown: (event) => {
+						if (
+							event.nativeEvent.isComposing ||
+							event.metaKey ||
+							event.ctrlKey ||
+							event.altKey
+						)
+							return;
+						if (
+							event.key === "ArrowDown" ||
+							event.key === "ArrowUp"
+						) {
+							event.preventDefault();
 							setRequested(true);
-							setActive(undefined);
-						},
-						onKeyDown: (event) => {
-							if (
-								event.nativeEvent.isComposing ||
-								event.metaKey ||
-								event.ctrlKey ||
-								event.altKey
-							)
-								return;
-							if (
-								event.key === "ArrowDown" ||
-								event.key === "ArrowUp"
-							) {
-								event.preventDefault();
-								setRequested(true);
-								if (!options.length) return;
-								const next =
-									event.key === "ArrowDown"
-										? (selected + 1) % options.length
-										: selected <= 0
-											? options.length - 1
-											: selected - 1;
-								setActive(options[next].key);
-								document
-									.getElementById(`${listId}-${next}`)
-									?.scrollIntoView({ block: "nearest" });
-							} else if (open && event.key === "Escape") {
-								event.preventDefault();
-								event.stopPropagation();
-								close();
-							} else if (selected >= 0 && event.key === "Enter") {
-								event.preventDefault();
-								event.stopPropagation();
-								choose(options[selected]);
-							}
-						},
-					})}
-				</div>
-			</PopoverAnchor>
+							if (!options.length) return;
+							const next =
+								event.key === "ArrowDown"
+									? (selected + 1) % options.length
+									: selected <= 0
+										? options.length - 1
+										: selected - 1;
+							setActive(options[next].key);
+							document
+								.getElementById(`${listId}-${next}`)
+								?.scrollIntoView({ block: "nearest" });
+						} else if (open && event.key === "Escape") {
+							event.preventDefault();
+							event.stopPropagation();
+							close();
+						} else if (selected >= 0 && event.key === "Enter") {
+							event.preventDefault();
+							event.stopPropagation();
+							choose(options[selected]);
+						}
+					},
+				})}
+			</div>
+			{/* focus stays in the compose field, which drives the list with aria-activedescendant */}
 			<PopoverContent
+				anchor={anchor}
 				align="start"
-				className="max-h-[min(24rem,var(--radix-popover-content-available-height))] w-88 max-w-(--radix-popover-content-available-width) overflow-y-auto p-1"
-				onOpenAutoFocus={(event) => event.preventDefault()}
-				onCloseAutoFocus={(event) => event.preventDefault()}
-				onInteractOutside={(event) => {
-					if (
-						event.target instanceof Node &&
-						anchor.current?.contains(event.target)
-					)
-						event.preventDefault();
-				}}
+				initialFocus={false}
+				finalFocus={false}
+				className="max-h-96 w-88 max-w-(--available-width) gap-0 overflow-y-auto p-1"
 			>
 				<div
 					id={listId}
@@ -344,7 +349,7 @@ export function MicrosoftPeopleAutocomplete({
 						<div role="group" aria-label={label} key={label}>
 							{onSelectChat && (
 								<div
-									className="text-muted-foreground px-3 py-1 text-xs"
+									className="text-muted-foreground px-2 py-1 text-xs font-medium"
 									aria-hidden="true"
 								>
 									{label}
@@ -359,8 +364,8 @@ export function MicrosoftPeopleAutocomplete({
 									tabIndex={-1}
 									aria-selected={active === option.key}
 									className={cn(
-										"hover:bg-accent flex w-full items-center gap-2 rounded-sm px-3 py-2 text-start text-sm",
-										active === option.key && "bg-accent",
+										"hover:bg-muted flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-start text-sm",
+										active === option.key && "bg-muted",
 									)}
 									onMouseDown={(event) =>
 										event.preventDefault()
@@ -404,7 +409,7 @@ export function MicrosoftPeopleAutocomplete({
 					))}
 				</div>
 				{(options.length === 0 || directoryMatch?.failed) && (
-					<output className="text-muted-foreground block px-3 py-2 text-sm">
+					<output className="text-muted-foreground block px-2 py-1.5 text-sm">
 						{directoryMatch?.failed
 							? t("responseShare.directoryUnavailable")
 							: searchDirectory && !directoryMatch

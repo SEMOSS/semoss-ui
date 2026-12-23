@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
+import { usePlatformTheme } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "@semoss/ui/card";
+import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -13,22 +19,21 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-	H2,
-	H3,
-	Input,
-	Label,
-	P,
+} from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Switch,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Switch } from "@semoss/ui/switch";
+import { H3, P } from "@semoss/ui/typography";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { SignatureFrame } from "@/features/connectors/components/draft-look";
 import { sanitizeDraftHtml } from "@/features/email/email-html";
-import { useBrand } from "@/lib/brand";
 import { personaPath } from "@/lib/workspace-paths";
 import {
 	createDraftFolder,
@@ -92,12 +97,10 @@ export function EmailSettings() {
 	const chosenListed = folders.some((folder) => folder.id === draftFolderId);
 	return (
 		<section className="min-w-0" aria-labelledby={`${fieldId}-title`}>
-			<Card className="gap-5 p-5 shadow-none">
-				<header className="space-y-2 border-b pb-4">
-					<H2 id={`${fieldId}-title`} className="text-xl font-medium">
-						Email
-					</H2>
-					<P className="text-muted-foreground text-base">
+			<Card>
+				<CardHeader className="border-b">
+					<CardTitle id={`${fieldId}-title`}>Email</CardTitle>
+					<CardDescription>
 						How drafts look and where they are left in Outlook.
 						Nothing is sent until you send it. How you write is
 						under{" "}
@@ -108,83 +111,113 @@ export function EmailSettings() {
 							Your Style
 						</Link>
 						.
-					</P>
-				</header>
-				<DraftLook isLive={isLive} />
-				<div className="border-border space-y-2 border-t pt-5">
-					<Label htmlFor={`${fieldId}-folder`}>Draft folder</Label>
-					<Select
-						value={draftFolderId || DEFAULT_FOLDER}
-						disabled={!isLive}
-						onValueChange={(value) =>
-							choose(
-								value === DEFAULT_FOLDER
-									? null
-									: (folders.find(
-											(folder) => folder.id === value,
-										) ?? null),
-							)
-						}
-					>
-						<SelectTrigger
-							id={`${fieldId}-folder`}
-							className="max-w-md"
-						>
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							<SelectItem value={DEFAULT_FOLDER}>
-								Drafts (Outlook default)
-							</SelectItem>
-							{draftFolderId && !chosenListed && (
-								<SelectItem value={draftFolderId}>
-									{draftFolderName || "Chosen folder"}
-								</SelectItem>
-							)}
-							{folders.map((folder) => (
-								<SelectItem key={folder.id} value={folder.id}>
-									{folder.path}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-					{!isLive && (
-						<P className="text-muted-foreground text-sm">
-							Connect your Microsoft account to choose a folder.
-						</P>
-					)}
-					<div className="flex flex-wrap gap-2 pt-1">
-						<NewFolderDialog
+					</CardDescription>
+				</CardHeader>
+				<CardContent>
+					<DraftLook isLive={isLive} />
+					<div className="border-border space-y-2 border-t pt-5">
+						<Label htmlFor={`${fieldId}-folder`}>
+							Draft folder
+						</Label>
+						<Select
+							value={draftFolderId || DEFAULT_FOLDER}
+							items={[
+								{
+									value: DEFAULT_FOLDER,
+									label: "Drafts (Outlook default)",
+								},
+								...(draftFolderId && !chosenListed
+									? [
+											{
+												value: draftFolderId,
+												label:
+													draftFolderName ||
+													"Chosen folder",
+											},
+										]
+									: []),
+								...folders.map((folder) => ({
+									value: folder.id,
+									label: folder.path,
+								})),
+							]}
 							disabled={!isLive}
-							onCreated={(folder) => {
-								setFolders((current) =>
-									current.some((f) => f.id === folder.id)
-										? current
-										: [...current, folder],
-								);
-								choose(folder);
-							}}
-						/>
-						<Button
-							type="button"
-							variant="ghost"
-							disabled={!isLive || isLoading}
-							onClick={() => void load()}
+							onValueChange={(value) =>
+								choose(
+									value === DEFAULT_FOLDER
+										? null
+										: (folders.find(
+												(folder) => folder.id === value,
+											) ?? null),
+								)
+							}
 						>
-							{isLoading ? "Refreshing..." : "Refresh folders"}
-						</Button>
+							<SelectTrigger
+								id={`${fieldId}-folder`}
+								className="max-w-md"
+							>
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								<SelectItem value={DEFAULT_FOLDER}>
+									Drafts (Outlook default)
+								</SelectItem>
+								{draftFolderId && !chosenListed && (
+									<SelectItem value={draftFolderId}>
+										{draftFolderName || "Chosen folder"}
+									</SelectItem>
+								)}
+								{folders.map((folder) => (
+									<SelectItem
+										key={folder.id}
+										value={folder.id}
+									>
+										{folder.path}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+						{!isLive && (
+							<P className="text-muted-foreground text-sm">
+								Connect your Microsoft account to choose a
+								folder.
+							</P>
+						)}
+						<div className="flex flex-wrap gap-2 pt-1">
+							<NewFolderDialog
+								disabled={!isLive}
+								onCreated={(folder) => {
+									setFolders((current) =>
+										current.some((f) => f.id === folder.id)
+											? current
+											: [...current, folder],
+									);
+									choose(folder);
+								}}
+							/>
+							<Button
+								type="button"
+								variant="ghost"
+								disabled={!isLive || isLoading}
+								onClick={() => void load()}
+							>
+								{isLoading
+									? "Refreshing..."
+									: "Refresh folders"}
+							</Button>
+						</div>
 					</div>
-				</div>
-				{error && (
-					<Alert variant="destructive">
-						<AlertDescription>{error}</AlertDescription>
-					</Alert>
-				)}
-				<P className="text-muted-foreground text-sm">
-					New drafts, replies and forwards are moved there when they
-					are saved. If the folder is deleted in Outlook, drafts stay
-					in Drafts.
-				</P>
+					{error && (
+						<Alert variant="destructive">
+							<AlertDescription>{error}</AlertDescription>
+						</Alert>
+					)}
+					<P className="text-muted-foreground text-sm">
+						New drafts, replies and forwards are moved there when
+						they are saved. If the folder is deleted in Outlook,
+						drafts stay in Drafts.
+					</P>
+				</CardContent>
 			</Card>
 		</section>
 	);
@@ -265,6 +298,10 @@ function DraftLook({ isLive }: { isLive: boolean }) {
 					<Label htmlFor={`${fieldId}-font`}>Font</Label>
 					<Select
 						value={draftFont}
+						items={fonts.map((font) => ({
+							value: font,
+							label: font,
+						}))}
 						onValueChange={(value) =>
 							dispatch({
 								type: "settings.save",
@@ -290,6 +327,10 @@ function DraftLook({ isLive }: { isLive: boolean }) {
 					<Label htmlFor={`${fieldId}-size`}>Size</Label>
 					<Select
 						value={String(draftFontSize)}
+						items={sizes.map((size) => ({
+							value: String(size),
+							label: `${size} pt`,
+						}))}
 						onValueChange={(value) =>
 							dispatch({
 								type: "settings.save",
@@ -334,7 +375,7 @@ function DraftLook({ isLive }: { isLive: boolean }) {
 						html={draftSignatureHtml}
 						font={draftFont}
 						size={draftFontSize}
-						className="h-40 w-full max-w-md rounded-md border bg-white"
+						className="h-40 w-full max-w-md rounded-md border"
 					/>
 				) : (
 					<P className="text-muted-foreground text-sm">
@@ -420,10 +461,8 @@ function PasteSignatureDialog({
 				setHasContent(false);
 			}}
 		>
-			<DialogTrigger asChild>
-				<Button type="button" variant="outline">
-					Paste my signature
-				</Button>
+			<DialogTrigger render={<Button type="button" variant="outline" />}>
+				Paste my signature
 			</DialogTrigger>
 			<DialogContent>
 				<DialogHeader>
@@ -446,7 +485,7 @@ function PasteSignatureDialog({
 					onInput={() =>
 						setHasContent(Boolean(box.current?.textContent?.trim()))
 					}
-					className="focus-visible:ring-ring min-h-32 rounded-md border bg-white p-3 text-black outline-none focus-visible:ring-2"
+					className="focus-visible:ring-ring bg-background text-foreground min-h-32 rounded-md border p-3 outline-none focus-visible:ring-2"
 				/>
 				<DialogFooter>
 					<Button
@@ -473,7 +512,7 @@ function NewFolderDialog({
 	onCreated: (folder: DraftFolder) => void;
 }) {
 	const { actions } = useInsight();
-	const { draftFolderName } = useBrand();
+	const { draftFolderName } = usePlatformTheme<"collaboration">().email;
 	const fieldId = useId();
 	const [isOpen, setIsOpen] = useState(false);
 	const [name, setName] = useState(draftFolderName);
@@ -505,10 +544,16 @@ function NewFolderDialog({
 				if (next) setError("");
 			}}
 		>
-			<DialogTrigger asChild>
-				<Button type="button" variant="outline" disabled={disabled}>
-					Create a folder
-				</Button>
+			<DialogTrigger
+				render={
+					<Button
+						type="button"
+						variant="outline"
+						disabled={disabled}
+					/>
+				}
+			>
+				Create a folder
 			</DialogTrigger>
 			<DialogContent aria-busy={isBusy}>
 				<DialogHeader>

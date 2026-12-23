@@ -1,5 +1,6 @@
 import { type RefObject, useState } from "react";
-import { Dialog, DialogContent, Sheet, SheetContent } from "@semoss/ui/next";
+import { Dialog, DialogContent } from "@semoss/ui/dialog";
+import { Sheet, SheetContent } from "@semoss/ui/sheet";
 import {
 	RoomSettingsForm,
 	type RoomSettingsFormProps,
@@ -42,16 +43,7 @@ export function RoomSettingsDialog({
 						: "overflow-hidden sm:max-w-2xl"
 				}
 				showCloseButton={!isSubmitting}
-				onEscapeKeyDown={(event) => {
-					if (isSubmitting) event.preventDefault();
-				}}
-				onInteractOutside={(event) => {
-					if (isSubmitting) event.preventDefault();
-				}}
-				onCloseAutoFocus={(event) => {
-					event.preventDefault();
-					returnFocusRef.current?.focus();
-				}}
+				finalFocus={returnFocusRef}
 			>
 				<RoomSettingsForm
 					{...settings}

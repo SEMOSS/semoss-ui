@@ -31,7 +31,8 @@ component use [build-component](./build-component.skill.md); for a dock panel us
 5. Add hooks (`use-<prefix>-<what>.ts`) that orchestrate the model, `api/`, and any store. Shared
    state goes in a `StoreState` store ([add-store](./add-store.skill.md)).
 6. Add components (`<prefix>-<what>.tsx`) that only render and wire events, built from
-   `@semoss/ui/next`. Forms follow [build-form](./build-form.skill.md).
+   `@semoss/ui` components imported by path (`@semoss/ui/button`). Forms follow
+   [build-form](./build-form.skill.md).
 7. Add or update the route: a thin `<name>.page.tsx` under `pages/` and the `<name>.routes.tsx`
    entry, lazy-loaded where the router does so.
 8. Put every user-facing string through i18n

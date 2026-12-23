@@ -4,11 +4,6 @@ import {
 } from "@/components/import/shared/import-form.constants";
 import type { FormField } from "../shared/import-form.types";
 
-const CHECK_ENGINE_NAME_PIXEL = 'META | CheckEngineName ( "[VALUE]") ;';
-
-const CHECK_ENGINE_NAME_MESSAGE =
-	"This Catalog name has already been used, please try another.";
-
 export function dbDriverField(value: string): FormField {
 	return {
 		key: "dbDriver",
@@ -38,10 +33,6 @@ export const COMMON_FILE_GENERAL_FIELDS: FormField[] = [
 		required: true,
 		rules: {
 			pattern: CATALOG_NAME_PATTERN_RULE,
-			custom: {
-				value: CHECK_ENGINE_NAME_PIXEL,
-				message: CHECK_ENGINE_NAME_MESSAGE,
-			},
 		},
 	},
 	{
@@ -81,10 +72,6 @@ export const COMMON_JDBC_GENERAL_FIELDS: FormField[] = [
 		category: "General",
 		rules: {
 			pattern: CATALOG_NAME_PATTERN_RULE,
-			custom: {
-				value: CHECK_ENGINE_NAME_PIXEL,
-				message: CHECK_ENGINE_NAME_MESSAGE,
-			},
 		},
 	},
 	{

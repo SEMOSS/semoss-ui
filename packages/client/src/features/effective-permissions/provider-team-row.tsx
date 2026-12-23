@@ -1,11 +1,8 @@
 import { Info, UsersRound } from "lucide-react";
 import type { UnlistedTeam } from "@semoss/sdk";
-import {
-	getUsageSourceLabel,
-	LoginTypeLabel,
-	ModelUsageLimitRules,
-} from "@semoss/shared";
-import { Avatar, TableCell, TableRow } from "@semoss/ui/next";
+import { getUsageSourceLabel, ModelUsageLimitRules } from "@semoss/shared";
+import { Avatar } from "@semoss/ui/avatar";
+import { TableCell, TableRow } from "@semoss/ui/table";
 import { getLevelLabel } from "@/features/bulk-access-management/permission-batch";
 import { useTeamTypeName } from "@/features/team-type/use-team-type-name";
 
@@ -33,14 +30,14 @@ export const ProviderTeamRow = ({
 	const providerName = useTeamTypeName(team.type);
 
 	return (
-		<TableRow className="bg-muted/30">
-			<TableCell className="pl-6">
+		<TableRow>
+			<TableCell>
 				<div className="flex items-center gap-2">
-					<Avatar className="items-center justify-center bg-muted text-muted-foreground">
+					<Avatar className="bg-muted text-muted-foreground items-center justify-center">
 						<UsersRound className="size-4" aria-hidden />
 					</Avatar>
 					<span className="flex min-w-0 flex-col">
-						<span className="truncate font-semibold text-sm">
+						<span className="truncate text-sm font-medium">
 							{team.id}
 						</span>
 						<span className="text-muted-foreground text-xs">
@@ -50,17 +47,11 @@ export const ProviderTeamRow = ({
 				</div>
 			</TableCell>
 			<TableCell>
-				<LoginTypeLabel
-					type={team.type}
-					name={providerName}
-					className="text-sm"
-				/>
+				<span className="text-sm">{providerName}</span>
 			</TableCell>
-			<TableCell className="font-medium">
-				{getLevelLabel(team.level)}
-			</TableCell>
+			<TableCell>{getLevelLabel(team.level)}</TableCell>
 			<TableCell className="min-w-56 whitespace-normal">
-				<span className="flex items-start gap-1.5 text-muted-foreground text-sm">
+				<span className="text-muted-foreground flex items-start gap-1.5 text-sm">
 					<Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
 					Everyone in this {providerName} group gets this access. Its
 					members are managed in {providerName}, so they cannot be
@@ -69,7 +60,7 @@ export const ProviderTeamRow = ({
 			</TableCell>
 			{isModel ? (
 				<>
-					<TableCell className="min-w-40 whitespace-normal text-sm">
+					<TableCell className="min-w-40 whitespace-normal">
 						{team.usageLimit ? (
 							getUsageSourceLabel("TEAM", team.id)
 						) : (
@@ -78,7 +69,7 @@ export const ProviderTeamRow = ({
 							</span>
 						)}
 					</TableCell>
-					<TableCell className="min-w-52 whitespace-normal text-sm">
+					<TableCell className="min-w-52 whitespace-normal">
 						<ModelUsageLimitRules
 							limit={team.usageLimit}
 							source="TEAM"

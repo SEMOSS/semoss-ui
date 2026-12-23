@@ -9,15 +9,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AgentRunDelivery } from "@semoss/sdk";
 import { ChatWaitingMessages } from "@semoss/shared";
 import {
-	Button,
-	cn,
-	Spinner,
-	Textarea,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+	Attachment,
+	AttachmentAction,
+	AttachmentActions,
+	AttachmentContent,
+	AttachmentMedia,
+	AttachmentTitle,
+} from "@semoss/ui/attachment";
+import { Button } from "@semoss/ui/button";
+import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupTextarea,
+} from "@semoss/ui/input-group";
+import { Spinner } from "@semoss/ui/spinner";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { useStoreSelector } from "@semoss/utility/react/use-store-selector";
 import { useAssistant } from "@/hooks/use-assistant";
 import type { SlashSuggestion } from "@/stores/assistant";
@@ -52,9 +61,9 @@ interface PendingFileStripProps {
 }
 
 /**
- * Strip of pending attachments above the textarea: image files render as
- * thumbnails with a hover remove button, other files render as chips.
- * Renders nothing when no files are queued.
+ * Strip of pending attachments above the textarea: one `Attachment` chip per
+ * file, with a thumbnail for images and a remove button. Renders nothing when
+ * no files are queued.
  *
  * @name PendingFileStrip
  * @param files - Pending attachments queued in the composer.
@@ -70,51 +79,40 @@ const PendingFileStrip = ({
 	if (files.length === 0) return null;
 
 	return (
-		<div className="flex flex-wrap items-center gap-2 px-3 pt-3">
-			{files.map((attachment) =>
-				attachment.previewUrl ? (
-					<div
-						key={attachment.id}
-						className="group border-border relative size-12 shrink-0 overflow-hidden rounded-md border"
-						title={attachment.file.name}
+		<div className="flex w-full flex-wrap items-center gap-2 px-3 pt-3">
+			{files.map((attachment) => (
+				<Attachment
+					key={attachment.id}
+					size="sm"
+					className="max-w-56 min-w-0"
+					title={attachment.file.name}
+				>
+					<AttachmentMedia
+						variant={attachment.previewUrl ? "image" : "icon"}
 					>
-						<img
-							src={attachment.previewUrl}
-							alt={attachment.file.name}
-							className="h-full w-full object-cover"
-						/>
-						<button
-							type="button"
-							disabled={disabled}
-							onClick={() => onRemove(attachment.id)}
-							aria-label={`Remove ${attachment.file.name}`}
-							className="border-border bg-background text-foreground absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full border opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-						>
-							<XIcon className="size-3" />
-						</button>
-					</div>
-				) : (
-					<span
-						key={attachment.id}
-						className="border-border bg-background/70 inline-flex max-w-48 items-center gap-1 rounded-sm border px-2 py-1 text-xs"
-						title={attachment.file.name}
-					>
-						<PaperclipIcon className="size-3 shrink-0" />
-						<span className="min-w-0 truncate">
+						{attachment.previewUrl ? (
+							// decorative: the chip's title names the file
+							<img src={attachment.previewUrl} alt="" />
+						) : (
+							<PaperclipIcon aria-hidden="true" />
+						)}
+					</AttachmentMedia>
+					<AttachmentContent>
+						<AttachmentTitle>
 							{attachment.file.name}
-						</span>
-						<button
-							type="button"
+						</AttachmentTitle>
+					</AttachmentContent>
+					<AttachmentActions>
+						<AttachmentAction
 							disabled={disabled}
 							onClick={() => onRemove(attachment.id)}
 							aria-label={`Remove ${attachment.file.name}`}
-							className="text-muted-foreground hover:text-foreground shrink-0"
 						>
-							<XIcon className="size-3" />
-						</button>
-					</span>
-				),
-			)}
+							<XIcon aria-hidden="true" />
+						</AttachmentAction>
+					</AttachmentActions>
+				</Attachment>
+			))}
 		</div>
 	);
 };
@@ -223,7 +221,10 @@ export const AssistantComposer = () => {
 			(file) => file.size > MAX_FILE_SIZE_BYTES,
 		);
 		if (oversized.length > 0) {
-			toast.error("Each file must be 10 MB or smaller.");
+			toast.add({
+				type: "error",
+				title: "Each file must be 10 MB or smaller.",
+			});
 		}
 
 		const accepted = selected.filter(
@@ -232,11 +233,17 @@ export const AssistantComposer = () => {
 		setFiles((current) => {
 			const remaining = MAX_ATTACHMENTS - current.length;
 			if (remaining <= 0) {
-				toast.error(`You can attach up to ${MAX_ATTACHMENTS} files.`);
+				toast.add({
+					type: "error",
+					title: `You can attach up to ${MAX_ATTACHMENTS} files.`,
+				});
 				return current;
 			}
 			if (accepted.length > remaining) {
-				toast.error(`You can attach up to ${MAX_ATTACHMENTS} files.`);
+				toast.add({
+					type: "error",
+					title: `You can attach up to ${MAX_ATTACHMENTS} files.`,
+				});
 			}
 			return [
 				...current,
@@ -399,7 +406,7 @@ export const AssistantComposer = () => {
 	return (
 		<form
 			onSubmit={handleSubmit}
-			className="bg-background shrink-0 p-3 pt-1"
+			className="shrink-0 p-3 pt-1"
 			onDragOver={(event) => {
 				if (event.dataTransfer.types.includes("Files")) {
 					event.preventDefault();
@@ -431,18 +438,28 @@ export const AssistantComposer = () => {
 				onRemoved={() => textareaRef.current?.focus()}
 				className="pb-2"
 			/>
-			<div
+			<input
+				ref={fileInputRef}
+				type="file"
+				multiple
+				onChange={handleFileSelection}
+				className="hidden"
+				aria-label="Attach files"
+			/>
+			<InputGroup
 				className={cn(
-					"border-input bg-card focus-within:border-ring focus-within:ring-ring/50 relative flex w-full flex-col overflow-hidden rounded-md border transition-[color,box-shadow] focus-within:ring-[3px]",
-					isDraggingFiles &&
-						"border-primary bg-primary/5 ring-primary/20 ring-[3px]",
+					// a file held over the box, as the file dropzone shows it
+					isDraggingFiles && "border-ring ring-ring ring-2",
 				)}
 			>
 				{isMenuOpen ? (
 					<div
 						role="listbox"
 						aria-label="Slash commands"
-						className="border-border bg-popover absolute bottom-full left-0 z-20 mb-2 w-72 max-w-full overflow-hidden rounded-md border py-1 shadow-md"
+						className={cn(
+							surfaceVariants({ material: "popover" }),
+							"absolute bottom-full left-0 z-20 mb-2 w-72 max-w-full overflow-hidden rounded-2xl p-1",
+						)}
 					>
 						{suggestions.map((suggestion, index) => (
 							<button
@@ -451,7 +468,7 @@ export const AssistantComposer = () => {
 								aria-selected={index === suggestionIndex}
 								key={suggestion.label}
 								className={cn(
-									"flex w-full items-baseline gap-2 px-3 py-1.5 text-left text-xs",
+									"flex w-full items-baseline gap-2 rounded-xl px-3 py-1.5 text-left text-xs",
 									index === suggestionIndex && "bg-accent",
 								)}
 								onMouseEnter={() => setSuggestionIndex(index)}
@@ -459,7 +476,7 @@ export const AssistantComposer = () => {
 								onMouseDown={(event) => event.preventDefault()}
 								onClick={() => acceptSuggestion(suggestion)}
 							>
-								<span className="shrink-0 font-mono font-medium">
+								<span className="shrink-0 font-mono">
 									{suggestion.label}
 								</span>
 								<span className="text-muted-foreground min-w-0 flex-1 truncate">
@@ -476,7 +493,7 @@ export const AssistantComposer = () => {
 					disabled={isSubmitting}
 				/>
 
-				<Textarea
+				<InputGroupTextarea
 					ref={textareaRef}
 					value={draft}
 					aria-label="Message the assistant"
@@ -487,47 +504,39 @@ export const AssistantComposer = () => {
 					onChange={(event) => setDraft(event.target.value)}
 					onKeyDown={handleKeyDown}
 					onPaste={handlePaste}
-					className="bg-card max-h-56 min-h-24 w-full resize-none rounded-md border-0 px-4 py-3 shadow-none focus-visible:ring-0"
+					className="max-h-56 min-h-24 w-full px-3 py-3"
 				/>
 
-				<div className="bg-card flex items-center gap-2 p-2">
-					<input
-						ref={fileInputRef}
-						type="file"
-						multiple
-						onChange={handleFileSelection}
-						className="hidden"
-						aria-label="Attach files"
-					/>
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<span
-								className="inline-flex"
-								tabIndex={
-									isComposerDisabled ||
-									isSubmitting ||
-									files.length >= MAX_ATTACHMENTS
-										? 0
-										: undefined
-								}
-							>
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									disabled={
+				<InputGroupAddon align="block-end" className="gap-2">
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<span
+									className="inline-flex"
+									tabIndex={
 										isComposerDisabled ||
 										isSubmitting ||
 										files.length >= MAX_ATTACHMENTS
+											? 0
+											: undefined
 									}
-									onClick={() =>
-										fileInputRef.current?.click()
-									}
-									aria-label="Attach files"
-								>
-									<PaperclipIcon />
-								</Button>
-							</span>
+								/>
+							}
+						>
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								disabled={
+									isComposerDisabled ||
+									isSubmitting ||
+									files.length >= MAX_ATTACHMENTS
+								}
+								onClick={() => fileInputRef.current?.click()}
+								aria-label="Attach files"
+							>
+								<PaperclipIcon />
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent>
 							{isComposerDisabled ||
@@ -547,29 +556,31 @@ export const AssistantComposer = () => {
 					<div className="min-w-0 flex-1" />
 
 					{isWorking ? (
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<span
-									className="inline-flex"
-									tabIndex={
-										isSendDisabled || isComposerDisabled
-											? 0
-											: undefined
-									}
-								>
-									<Button
-										type="button"
-										size="sm"
-										variant="outline"
-										disabled={
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<span
+										className="inline-flex"
+										tabIndex={
 											isSendDisabled || isComposerDisabled
+												? 0
+												: undefined
 										}
-										onClick={() => void handleSend("after")}
-										aria-keyshortcuts="Alt+Enter"
-									>
-										Send After
-									</Button>
-								</span>
+									/>
+								}
+							>
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									disabled={
+										isSendDisabled || isComposerDisabled
+									}
+									onClick={() => void handleSend("after")}
+									aria-keyshortcuts="Alt+Enter"
+								>
+									Send After
+								</Button>
 							</TooltipTrigger>
 							<TooltipContent>
 								Send when the assistant finishes (Alt+Enter)
@@ -578,27 +589,29 @@ export const AssistantComposer = () => {
 					) : null}
 
 					{activeRunId ? (
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<span
-									className="inline-flex"
-									tabIndex={isStopping ? 0 : undefined}
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<span
+										className="inline-flex"
+										tabIndex={isStopping ? 0 : undefined}
+									/>
+								}
+							>
+								<Button
+									type="button"
+									size="icon-sm"
+									variant="outline"
+									disabled={isStopping}
+									onClick={() => void handleStop()}
+									aria-label="Stop run"
 								>
-									<Button
-										type="button"
-										size="icon-sm"
-										variant="outline"
-										disabled={isStopping}
-										onClick={() => void handleStop()}
-										aria-label="Stop run"
-									>
-										{isStopping ? (
-											<Spinner className="size-4" />
-										) : (
-											<SquareIcon className="fill-current" />
-										)}
-									</Button>
-								</span>
+									{isStopping ? (
+										<Spinner className="size-4" />
+									) : (
+										<SquareIcon className="fill-current" />
+									)}
+								</Button>
 							</TooltipTrigger>
 							<TooltipContent>
 								{isStopping
@@ -609,31 +622,33 @@ export const AssistantComposer = () => {
 					) : null}
 
 					{isWorking ? (
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<span
-									className="inline-flex"
-									tabIndex={
-										isSendDisabled || isComposerDisabled
-											? 0
-											: undefined
-									}
-								>
-									<Button
-										type="submit"
-										size="icon-sm"
-										disabled={
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<span
+										className="inline-flex"
+										tabIndex={
 											isSendDisabled || isComposerDisabled
+												? 0
+												: undefined
 										}
-										aria-label="Send message"
-									>
-										{isQueuing ? (
-											<Spinner className="size-4" />
-										) : (
-											<SendIcon />
-										)}
-									</Button>
-								</span>
+									/>
+								}
+							>
+								<Button
+									type="submit"
+									size="icon-sm"
+									disabled={
+										isSendDisabled || isComposerDisabled
+									}
+									aria-label="Send message"
+								>
+									{isQueuing ? (
+										<Spinner className="size-4" />
+									) : (
+										<SendIcon />
+									)}
+								</Button>
 							</TooltipTrigger>
 							<TooltipContent>
 								Send now. The assistant reads it at its next
@@ -654,8 +669,8 @@ export const AssistantComposer = () => {
 							)}
 						</Button>
 					)}
-				</div>
-			</div>
+				</InputGroupAddon>
+			</InputGroup>
 		</form>
 	);
 };

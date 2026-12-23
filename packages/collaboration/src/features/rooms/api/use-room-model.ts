@@ -1,6 +1,6 @@
 import { usePixel } from "@semoss/sdk/react";
 import type { Engine } from "@semoss/shared";
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 
 const engineSchema = z.object({
 	engine_id: z.string(),

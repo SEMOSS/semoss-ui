@@ -1,7 +1,7 @@
 import { Bot, DoorOpen, FileText, MessagesSquare } from "lucide-react";
 import { type CSSProperties, useEffect, useState } from "react";
 import { ConnectorBrandIcon } from "@semoss/shared";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import type { Channel } from "@/features/collaboration/state/collaboration.types";
 import { PhaseRow } from "@/features/onboarding/onboarding-ui";
 import "./room-loading.css";
@@ -52,16 +52,16 @@ export function RoomLoading({ step, subject, channel }: RoomLoadingProps) {
 			icon: brand ? (
 				<ConnectorBrandIcon brand={brand} className="size-5" />
 			) : (
-				<MessagesSquare className="size-5 text-primary" />
+				<MessagesSquare className="text-primary size-5" />
 			),
 		},
-		{ id: "agent", icon: <Bot className="size-5 text-primary" /> },
-		{ id: "files", icon: <FileText className="size-5 text-primary" /> },
+		{ id: "agent", icon: <Bot className="text-primary size-5" /> },
+		{ id: "files", icon: <FileText className="text-primary size-5" /> },
 	];
 	const landed = step ?? 0;
 	return (
 		<div
-			className="room-loading relative flex min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6"
+			className="room-loading relative flex min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4 md:p-6"
 			style={
 				{ "--room-loading-t": `${-scene.elapsed}ms` } as CSSProperties
 			}
@@ -72,32 +72,29 @@ export function RoomLoading({ step, subject, channel }: RoomLoadingProps) {
 					aria-hidden="true"
 					className="room-loading-stage relative h-56 w-72 shrink-0"
 				>
-					<div className="room-loading-aura absolute inset-0 m-auto size-48 rounded-full bg-conic from-primary via-chart-2 to-primary opacity-40 blur-2xl dark:opacity-50" />
+					<div className="room-loading-aura from-primary via-chart-2 to-primary absolute inset-0 m-auto size-48 rounded-full bg-conic opacity-40 blur-2xl dark:opacity-50" />
 					<div className="room-loading-plane absolute inset-0">
 						{RIPPLE_DELAYS.map((delay) => (
 							<span
 								key={delay}
-								className="room-loading-ripple absolute inset-0 m-auto size-56 rounded-full border-2 border-primary/40"
+								className="room-loading-ripple border-primary/40 absolute inset-0 m-auto size-56 rounded-full border-2"
 								style={
 									{ "--ripple-delay": delay } as CSSProperties
 								}
 							/>
 						))}
-						<span className="absolute inset-0 m-auto size-56 rounded-full border border-primary/25" />
-						<span className="room-loading-drift absolute inset-0 m-auto size-72 rounded-full border border-primary/20 border-dashed" />
+						<span className="border-primary/25 absolute inset-0 m-auto size-56 rounded-full border" />
+						<span className="room-loading-drift border-primary/20 absolute inset-0 m-auto size-72 rounded-full border border-dashed" />
 						<div className="room-loading-tile absolute inset-0 m-auto size-24">
 							<div
 								key={landed}
 								className={cn(
-									"relative grid size-full place-items-center rounded-3xl bg-primary text-primary-foreground shadow-primary/30 shadow-xl ring-1 ring-primary-foreground/20 ring-inset",
+									"bg-primary text-primary-foreground shadow-primary/30 ring-primary-foreground/20 relative grid size-full place-items-center rounded-3xl shadow-xl ring-1 ring-inset",
 									landed > 0 && "room-loading-absorb",
 								)}
 							>
-								<span className="absolute inset-0 rounded-3xl bg-radial-[at_30%_20%] from-primary-foreground/45 to-65% to-transparent" />
-								<DoorOpen
-									className="relative size-10"
-									strokeWidth={1.5}
-								/>
+								<span className="from-primary-foreground/45 absolute inset-0 rounded-3xl bg-radial-[at_30%_20%] to-transparent to-65%" />
+								<DoorOpen className="relative size-10" />
 							</div>
 						</div>
 						{marks.map((mark, index) => (
@@ -120,7 +117,7 @@ export function RoomLoading({ step, subject, channel }: RoomLoadingProps) {
 									}
 								>
 									<div className="room-loading-chip size-10">
-										<span className="room-loading-bubble grid size-10 place-items-center rounded-full bg-card shadow-md ring-1 ring-border">
+										<span className="room-loading-bubble bg-card ring-border grid size-10 place-items-center rounded-full shadow-md ring-1">
 											{mark.icon}
 										</span>
 									</div>
@@ -132,11 +129,11 @@ export function RoomLoading({ step, subject, channel }: RoomLoadingProps) {
 				{/* reserves the checklist's height, so the scene holds still when a thread hands over to its room */}
 				<div className="flex min-h-40 max-w-md flex-col items-center gap-5 text-center">
 					<output className="flex flex-col items-center gap-2">
-						<span className="font-display font-medium text-3xl leading-tight">
+						<span className="text-3xl leading-tight font-medium">
 							Opening room
 						</span>
 						{subject && (
-							<span className="line-clamp-2 break-words text-muted-foreground text-sm">
+							<span className="text-muted-foreground line-clamp-2 text-sm break-words">
 								{subject}
 								{brand &&
 									` · from ${brand === "outlook" ? "Outlook" : "Teams"}`}

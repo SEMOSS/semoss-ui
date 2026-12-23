@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import { Env } from "@semoss/sdk/react";
-import { useTheme } from "@semoss/ui/next";
+import { useTheme } from "@semoss/ui/theme-provider";
 
 interface CodeRendererProps {
 	/** Id of the app to render */

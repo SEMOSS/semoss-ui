@@ -6,7 +6,10 @@ import {
 	type QueuedAgentRun,
 } from "@semoss/sdk";
 import { useAgentQueue } from "@semoss/sdk/react";
-import { Button, cn } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Item, ItemActions, ItemContent } from "@semoss/ui/item";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 
 /** How long a removal that did not happen stays written out. */
 const FAILURE_VISIBLE_MS = 10000;
@@ -107,7 +110,7 @@ export const ChatWaitingMessages = ({
 				>
 					<h3
 						id={`${id}-title`}
-						className="text-muted-foreground px-1 text-xs font-medium"
+						className="text-foreground px-1 text-xs font-medium"
 					>
 						{t("queue.title")}
 					</h3>
@@ -119,57 +122,60 @@ export const ChatWaitingMessages = ({
 							);
 							const textId = `${id}-${message.runId}`;
 							return (
-								<li
+								<Item
 									key={message.runId}
-									className="bg-card flex items-start gap-2 rounded-lg border px-3 py-2"
+									variant="outline"
+									size="sm"
+									render={<li />}
 								>
 									<span
 										aria-hidden="true"
 										className={cn(
-											"mt-1.5 size-2 shrink-0 rounded-full",
+											"size-2 shrink-0 rounded-full",
 											state === "STALLED"
 												? "bg-destructive"
 												: "bg-primary animate-pulse",
 										)}
 									/>
-									<div className="flex min-w-0 flex-1 flex-col gap-0.5">
+									<ItemContent className="gap-0.5">
 										<p
 											id={textId}
 											className="line-clamp-2 text-sm break-words whitespace-pre-wrap"
 										>
 											{toPlainText(message)}
 										</p>
-										<p
+										<Muted
 											className={cn(
-												"text-xs",
-												state === "STALLED"
-													? "text-destructive"
-													: "text-muted-foreground",
+												state === "STALLED" &&
+													"text-destructive",
 											)}
 										>
 											{t(`queue.state.${state}`, names)}
-										</p>
-									</div>
-									<Button
-										type="button"
-										variant="ghost"
-										size="sm"
-										aria-label={t("queue.removeLabel")}
-										aria-describedby={textId}
-										disabled={state === "REMOVING"}
-										onClick={() => {
-											void queue
-												.remove(message.runId)
-												.then((isRemoved) => {
-													if (isRemoved) {
-														onRemoved?.();
-													}
-												});
-										}}
-									>
-										{t("queue.remove")}
-									</Button>
-								</li>
+										</Muted>
+									</ItemContent>
+									<ItemActions>
+										<Button
+											type="button"
+											variant="ghost"
+											size="sm"
+											className="pointer-coarse:min-h-11"
+											aria-label={t("queue.removeLabel")}
+											aria-describedby={textId}
+											disabled={state === "REMOVING"}
+											onClick={() => {
+												void queue
+													.remove(message.runId)
+													.then((isRemoved) => {
+														if (isRemoved) {
+															onRemoved?.();
+														}
+													});
+											}}
+										>
+											{t("queue.remove")}
+										</Button>
+									</ItemActions>
+								</Item>
 							);
 						})}
 					</ul>

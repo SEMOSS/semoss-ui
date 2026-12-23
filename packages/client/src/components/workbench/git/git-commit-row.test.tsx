@@ -2,7 +2,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FILE_PANEL_EVENTS } from "@semoss/panels";
 import { runPixel } from "@semoss/sdk";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { GitCommitRow } from "@/components/git";
 import { WORKBENCH_EVENTS } from "@/stores/workbench";
 import { GitCommitRowAdapter } from "./git-commit-row";
@@ -15,7 +15,7 @@ vi.mock("@semoss/sdk/react", () => ({
 	useInsight: () => ({ insightId: "insight-1" }),
 	usePixel: () => ({ data: [], status: "SUCCESS" }),
 }));
-vi.mock("@semoss/ui/next", () => ({ toast: { warning: vi.fn() } }));
+vi.mock("@semoss/ui/toast", () => ({ toast: { add: vi.fn() } }));
 vi.mock("@semoss/panels", () => ({
 	FILE_PANEL_TYPES: {},
 	FILE_PANEL_EVENTS: { FILES_CHANGED: "files:changed" },
@@ -110,7 +110,10 @@ describe("Git commit restore in the workbench", () => {
 		expect(emit.mock.calls).toEqual([
 			[FILE_PANEL_EVENTS.FILES_CHANGED, { scope: "resource-scope" }],
 		]);
-		expect(toast.warning).toHaveBeenCalledWith(warning);
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "warning",
+			title: warning,
+		});
 	});
 
 	it("refreshes engine files without publishing an app", async () => {

@@ -61,7 +61,7 @@ Dependencies point inward, toward stable policy. Inner code never imports outer 
   | Model | Types, rules, invariants, pure transforms | Other model files, `@semoss/utility` | React, SDK, browser APIs |
   | Hooks | Use cases: orchestration, state, workflows | Model, `api/`, stores, SDK React hooks | JSX |
   | `api/` | Gateways: SDK transport, validation, mapping to the model | `@semoss/sdk`, model | React, components |
-  | Components | Humble presenters: render and wire events | Hooks, model types, `@semoss/ui/next` | SDK calls, business branching |
+  | Components | Humble presenters: render and wire events | Hooks, model types, `@semoss/ui/<file>` | SDK calls, business branching |
   | Pages | Thin route shells composing features | Features | Feature logic |
 
   `features/bulk-access-management/permission-batch.ts` (pure model) with
@@ -137,7 +137,7 @@ Dependencies point inward, toward stable policy. Inner code never imports outer 
 ## Exports and Imports
 
 - Keep curated package and public subpath entry points. Cross-package code imports from public
-  paths (`@semoss/ui/next`, `@semoss/sdk/react`), never another package's `src/`.
+  paths (`@semoss/ui/button`, `@semoss/sdk/react`), never another package's `src/`.
 - Within a package, import from the defining file, not internal barrels or the package's own
   public barrel. Do not create an `index.ts` in every folder.
 - Preserve compatibility export chains used by untouched code; prefer direct re-exports when

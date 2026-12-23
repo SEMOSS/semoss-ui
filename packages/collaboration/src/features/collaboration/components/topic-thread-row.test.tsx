@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
-import { TooltipProvider } from "@semoss/ui/next";
+import { TooltipProvider } from "@semoss/ui/tooltip";
 import { createInitialCollaborationState } from "../state/collaboration.fixtures";
 import type { Thread } from "../state/collaboration.types";
 import {

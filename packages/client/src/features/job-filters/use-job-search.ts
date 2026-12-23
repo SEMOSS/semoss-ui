@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useDebouncedValue } from "@semoss/ui/next";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 
 /**
  * The search a list reads with. Typing is sent once it stops, not on every

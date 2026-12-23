@@ -1,4 +1,4 @@
-import type { FieldValues } from "@semoss/ui/next";
+import type { FieldValues } from "@semoss/ui/form";
 import {
 	type FormAutosave,
 	type FormAutosaveOptions,

@@ -1,7 +1,12 @@
 import { GitBranchIcon, ServerIcon } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type ChangeEvent, type FormEvent, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button, Input, Label, Spinner, toast } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { PasswordInput } from "@semoss/ui/password-input";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	connectGitServer,
@@ -38,15 +43,23 @@ export const GitServerCard = ({
 			setForm(EMPTY);
 			onChange(next);
 			if (next.tokenKept) {
-				toast.warning(t("server.tokenKept"));
+				toast.add({ type: "warning", title: t("server.tokenKept") });
 			} else {
-				toast.success(
-					t(next.linked ? "server.connected" : "server.disconnected"),
-				);
+				toast.add({
+					type: "success",
+					title: t(
+						next.linked
+							? "server.connected"
+							: "server.disconnected",
+					),
+				});
 			}
 		} catch (error) {
 			console.error(error);
-			toast.error(getErrorMessage(error, t("server.failed")));
+			toast.add({
+				type: "error",
+				title: getErrorMessage(error, t("server.failed")),
+			});
 		} finally {
 			setIsSaving(false);
 		}
@@ -98,13 +111,13 @@ export const GitServerCard = ({
 			required: true,
 		},
 		{ name: "username" as const, type: "text", required: false },
-		{ name: "token" as const, type: "password", required: true },
+		{ name: "token" as const, required: true },
 	];
 
 	return (
 		<form
 			onSubmit={connect}
-			className="bg-card flex flex-col gap-4 rounded-lg border p-4"
+			className="bg-card flex flex-col gap-3.5 rounded-lg border p-4"
 		>
 			<div className="flex flex-col gap-1">
 				<span className="flex items-center gap-2 font-medium">
@@ -117,23 +130,30 @@ export const GitServerCard = ({
 					})}
 				</p>
 			</div>
-			{fields.map(({ name, ...field }) => (
-				<div key={name} className="flex flex-col gap-1.5">
-					<Label htmlFor={`git-server-${name}`}>
-						{t(`server.${name}`)}
-					</Label>
-					<Input
-						{...field}
-						id={`git-server-${name}`}
-						autoComplete="off"
-						value={form[name]}
-						disabled={isSaving}
-						onChange={(event) =>
-							setForm({ ...form, [name]: event.target.value })
-						}
-					/>
-				</div>
-			))}
+			{fields.map(({ name, ...field }) => {
+				const props = {
+					...field,
+					id: `git-server-${name}`,
+					value: form[name],
+					disabled: isSaving,
+					onChange: (event: ChangeEvent<HTMLInputElement>) =>
+						setForm({ ...form, [name]: event.target.value }),
+				};
+				return (
+					<div key={name} className="flex flex-col gap-1.5">
+						<Label htmlFor={props.id}>{t(`server.${name}`)}</Label>
+						{name === "token" ? (
+							// the browser must not offer the person's own password
+							<PasswordInput
+								{...props}
+								autoComplete="new-password"
+							/>
+						) : (
+							<Input {...props} autoComplete="off" />
+						)}
+					</div>
+				);
+			})}
 			<p className="text-muted-foreground text-sm">
 				{t("server.tokenHint")}
 			</p>

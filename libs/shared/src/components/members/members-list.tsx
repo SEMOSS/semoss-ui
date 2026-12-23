@@ -1,4 +1,11 @@
-import { ChevronDown, Pencil, Trash2 } from "lucide-react";
+import {
+	ChevronLeft,
+	ChevronRight,
+	ChevronsLeft,
+	ChevronsRight,
+	Pencil,
+	Trash2,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
 	editEngineUserPermissions,
@@ -11,35 +18,41 @@ import {
 	removeEngineUserPermissions,
 	removeProjectUserPermissions,
 } from "@semoss/sdk";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Button,
-	Checkbox,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogTitle,
-	DropdownMenu,
-	DropdownMenuCheckboxItem,
-	DropdownMenuContent,
-	DropdownMenuRadioGroup,
-	DropdownMenuTrigger,
-	Muted,
+} from "@semoss/ui/dialog";
+import { PaginationPageSize } from "@semoss/ui/pagination";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import {
 	Table,
 	TableBody,
+	TableCaption,
 	TableCell,
+	TableEmpty,
 	TableHead,
 	TableHeader,
 	TableRow,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
+import { getLoginTypeName } from "../../features/login/login-type-names.constants";
 import { useIsCurrentLogin } from "../../hooks/use-is-current-login";
-import { LoginTypeLabel } from "../login-type-label";
 import { toExplicitUsageLimit } from "../model-usage-limit/model-usage-limit-format";
 import { ModelUsageLimitRules } from "../model-usage-limit/model-usage-limit-rules";
 import { OWNERS_END_LIMITED_ACCESS_REASON } from "../model-usage-limit/usage-limit-labels";
-import { returnAccessType } from "./common";
 import { PersonIdentity } from "./person-identity";
 
 /** A member as the members endpoints list them */
@@ -69,6 +82,9 @@ export interface MemberUser {
 	usage_limit?: ModelUsageLimit | null;
 }
 
+/** Page sizes, the same as the other paged access tables */
+const ROWS_PER_PAGE_OPTIONS = [50, 100, 200];
+
 /** Keys a member row by its login: a person is listed once for each login with access */
 const memberKey = (user: MemberUser): string => `${user.type}:${user.id}`;
 
@@ -78,6 +94,15 @@ const ACCESS_LEVEL_LABELS: Readonly<Record<string, string>> = {
 	EDIT: "Editor",
 	READ_ONLY: "Read-Only",
 };
+
+/** The levels a member can hold, in the order the permission select lists them */
+const ACCESS_LEVELS: readonly Role[] = ["READ_ONLY", "EDIT", "OWNER"];
+
+/** The permission select's options */
+const MEMBER_ACCESS_LEVELS = ACCESS_LEVELS.map((level) => ({
+	value: level,
+	label: ACCESS_LEVEL_LABELS[level],
+}));
 
 /**
  * @param permission - an access level, such as READ_ONLY
@@ -151,8 +176,9 @@ interface MembersListProps {
 
 /**
  * The members of a project or engine, or of a host's `source`, with each
- * person's login and, for a project or engine, their access level. Loads more
- * as it scrolls, and asks before removing anyone.
+ * person's login and, for a project or engine, their access level. Its endpoints
+ * read a page at a time, so it pages under the table like the other paged
+ * tables, and asks before removing anyone.
  */
 export const MembersList = ({
 	id,
@@ -176,87 +202,48 @@ export const MembersList = ({
 	const [userData, setUserData] = useState<MemberUser[]>([]);
 	const [totalMembers, setTotalMembers] = useState<number>(0);
 	const [refreshData, setRefreshData] = useState<number>(0);
-	const [offset, setOffset] = useState<number>(0);
+	const [page, setPage] = useState(0);
+	const [rowsPerPage, setRowsPerPage] = useState(ROWS_PER_PAGE_OPTIONS[0]);
 	const [usersToDelete, setUsersToDelete] = useState<MemberUser[]>([]);
 	const [userDataLoading, setUserDataLoading] = useState<boolean>(false);
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [isDeleting, setIsDeleting] = useState(false);
 	const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
-	const membersListId = `members-table-list-container-${isAddMember ? "add-member" : "default"}`;
-	const apiCallTriggerId = `triggerAPICall-${isAddMember ? "add-member" : "default"}`;
-	const isFetchingRef = useRef(false);
 	const fetchVersionRef = useRef(0);
-	const canLoadMoreRef = useRef(false);
-	// set while a reset moves a paged list back to its first page
-	const isResettingRef = useRef(false);
+	const offset = page * rowsPerPage;
 
-	// Reset to page 0, with nothing selected, whenever identity, source or search changes
+	// a new member list, source or search starts again on the first page; set
+	// during render so the read below never asks for the old offset first
+	const [query, setQuery] = useState({ id, type, search, source });
+	if (
+		query.id !== id ||
+		query.type !== type ||
+		query.search !== search ||
+		query.source !== source
+	) {
+		setQuery({ id, type, search, source });
+		setPage(0);
+	}
+
+	// Delete Selected only acts on the rows shown, so a new page drops the selection
 	// biome-ignore lint/correctness/useExhaustiveDependencies: intentional reset
 	useEffect(() => {
-		// the offset only resets on the next render, so the read waits for it
-		if (offset !== 0) {
-			isResettingRef.current = true;
-		}
-		setOffset(0);
-		setUserData([]);
-		setTotalMembers(0);
 		setSelectedKeys(new Set());
-		canLoadMoreRef.current = false;
-		isFetchingRef.current = false;
-	}, [id, type, search, refreshData, source]);
-
-	// Set up intersection observer once; refs keep guards current
-	// biome-ignore lint/correctness/useExhaustiveDependencies: intentional mount-only setup
-	useEffect(() => {
-		const root = document.getElementById(membersListId);
-		const trigger = document.getElementById(apiCallTriggerId);
-		if (!trigger) return;
-		const observer = new IntersectionObserver(
-			(entries) => {
-				if (
-					entries[0].isIntersecting &&
-					canLoadMoreRef.current &&
-					!isFetchingRef.current
-				) {
-					isFetchingRef.current = true;
-					setOffset((prev) => prev + 50);
-				}
-			},
-			{ root, threshold: 1.0 },
-		);
-		observer.observe(trigger);
-		return () => observer.disconnect();
-	}, []);
+	}, [id, type, search, source, page, rowsPerPage, refreshData]);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: intentional
 	useEffect(() => {
-		if (isResettingRef.current) {
-			if (offset !== 0) {
-				// a read at the old offset would be thrown away, so skip it and
-				// drop any read still in flight for the old query
-				fetchVersionRef.current++;
-				return;
-			}
-			isResettingRef.current = false;
-		}
+		// a newer read replaces this one, so a slow page never lands over a later one
 		const version = ++fetchVersionRef.current;
 		async function fetchUserData() {
-			isFetchingRef.current = true;
 			setUserDataLoading(true);
 			setLoadError(null);
 			const isProject = type === "PROJECT" || type === "WORKSPACE";
 			try {
 				if (source) {
-					const data = await source.load(search, 50, offset);
+					const data = await source.load(search, rowsPerPage, offset);
 					if (fetchVersionRef.current !== version) return;
-					setUserData((prev) =>
-						offset === 0
-							? data.members
-							: [...prev, ...data.members],
-					);
-					setTotalMembers(data.total);
-					canLoadMoreRef.current =
-						offset + data.members.length < data.total;
+					showPage(data.members, data.total);
 					return;
 				}
 				if (!id) return;
@@ -266,7 +253,7 @@ export const MembersList = ({
 							adminMode,
 							search || undefined,
 							undefined,
-							50,
+							rowsPerPage,
 							offset,
 						)
 					: getEngineUsers(
@@ -274,17 +261,14 @@ export const MembersList = ({
 							adminMode,
 							search || undefined,
 							undefined,
-							50,
+							rowsPerPage,
 							offset,
 						));
 				if (fetchVersionRef.current !== version) return;
-				const page = (data.members || []) as unknown as MemberUser[];
-				const total = data.totalMembers || 0;
-				setUserData((prev) =>
-					offset === 0 ? page : [...prev, ...page],
+				showPage(
+					(data.members || []) as unknown as MemberUser[],
+					data.totalMembers || 0,
 				);
-				setTotalMembers(total);
-				canLoadMoreRef.current = offset + page.length < total;
 			} catch (error) {
 				if (fetchVersionRef.current !== version) return;
 				console.error("Error fetching user data:", error);
@@ -295,13 +279,21 @@ export const MembersList = ({
 					),
 				);
 			} finally {
-				isFetchingRef.current = false;
 				if (fetchVersionRef.current === version)
 					setUserDataLoading(false);
 			}
 		}
+		/** Shows a page, or steps back when a removal emptied a later one */
+		function showPage(members: MemberUser[], total: number) {
+			if (members.length === 0 && total > 0 && page > 0) {
+				setPage(Math.max(0, Math.ceil(total / rowsPerPage) - 1));
+				return;
+			}
+			setUserData(members);
+			setTotalMembers(total);
+		}
 		fetchUserData();
-	}, [id, type, search, refreshData, offset, adminMode, source]);
+	}, [id, type, search, refreshData, page, rowsPerPage, adminMode, source]);
 
 	useEffect(() => {
 		if (refreshList) {
@@ -325,7 +317,10 @@ export const MembersList = ({
 			? editProjectUserPermissions(id, [payload], adminMode)
 			: editEngineUserPermissions(id, [payload], adminMode)
 		).catch((error: Error) => {
-			toast.error(error?.message || "Error updating user permission.");
+			toast.add({
+				type: "error",
+				title: error?.message || "Error updating user permission.",
+			});
 			return false;
 		});
 		if (success) {
@@ -334,7 +329,10 @@ export const MembersList = ({
 					memberKey(u) === memberKey(user) ? { ...u, permission } : u,
 				),
 			);
-			toast.success("User permission updated successfully.");
+			toast.add({
+				type: "success",
+				title: "User permission updated successfully.",
+			});
 		}
 	};
 
@@ -357,15 +355,18 @@ export const MembersList = ({
 				: removeEngineUserPermissions(id ?? "", people, adminMode)
 		)
 			.then(() => {
-				toast.success(
-					`Selected ${memberLabel.toLowerCase()}s have been deleted successfully.`,
-				);
+				toast.add({
+					type: "success",
+					title: `Selected ${memberLabel.toLowerCase()}s have been deleted successfully.`,
+				});
 			})
 			.catch((error: Error) => {
-				toast.error(
-					error?.message ||
+				toast.add({
+					type: "error",
+					title:
+						error?.message ||
 						`There was an error deleting the selected ${memberLabel.toLowerCase()}s.`,
-				);
+				});
 			})
 			.finally(() => {
 				setIsDeleting(false);
@@ -412,7 +413,7 @@ export const MembersList = ({
 	const colCount =
 		(type === "MODEL" ? 4 : 3) -
 		(hasPermissions ? 0 : 1) +
-		(showSelectionAndActions ? 2 : 0) +
+		(showSelectionAndActions ? 1 : 0) +
 		1;
 
 	function toggleSelectAll() {
@@ -433,9 +434,15 @@ export const MembersList = ({
 		});
 	}
 
+	const totalPages = Math.max(1, Math.ceil(totalMembers / rowsPerPage));
+	const isFirstPage = page <= 0;
+	const isLastPage = page >= totalPages - 1;
+	const startRow = totalMembers > 0 ? offset + 1 : 0;
+	const endRow = offset + userData.length;
+
 	return (
 		<>
-			<div className="flex h-full w-full flex-col" id={membersListId}>
+			<div className="flex h-full w-full flex-col">
 				{showSelectionAndActions && selectedKeys.size > 0 && (
 					<div className="border-destructive/30 bg-destructive/5 flex items-center justify-between border px-3 py-2">
 						<span className="text-sm font-medium">
@@ -458,41 +465,58 @@ export const MembersList = ({
 						</Button>
 					</div>
 				)}
-				<div className="max-h-[400px] w-full overflow-y-auto">
-					<Table wrapperClassName="overflow-x-auto">
-						<TableHeader className="bg-background sticky top-0 z-10">
+				{/* a long page scrolls inside the kit's table container, which scrolls sideways already; sticky rows would show the rows through the glass, so the pager sits under the box instead */}
+				<div className="w-full [&>[data-slot=table-container]]:max-h-100">
+					{/* column fractions line this table up with the others on the access control page and the last column takes the rest; below min-w-4xl the grid scrolls instead of squashing */}
+					<Table className="min-w-4xl table-fixed [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6">
+						<TableHeader>
 							<TableRow>
-								{showSelectionAndActions && (
-									<TableHead className="w-10">
-										<Checkbox
-											checked={
-												allSelected
-													? true
-													: someSelected
-														? "indeterminate"
-														: false
-											}
-											onCheckedChange={toggleSelectAll}
-											aria-label="Select all"
-										/>
+								<TableHead className="w-3/10">
+									{/* the select box sits in the name column so the columns line up with the other tables' */}
+									<div className="flex items-center gap-3">
+										{showSelectionAndActions ? (
+											<Checkbox
+												checked={allSelected}
+												indeterminate={
+													someSelected && !allSelected
+												}
+												onCheckedChange={
+													toggleSelectAll
+												}
+												aria-label="Select all"
+											/>
+										) : null}
+										Name
+									</div>
+								</TableHead>
+								<TableHead className="w-1/8">
+									Login Type
+								</TableHead>
+								{hasPermissions && (
+									<TableHead className="w-1/7">
+										Permission
 									</TableHead>
 								)}
-								<TableHead>Name</TableHead>
-								<TableHead>Login Type</TableHead>
-								{hasPermissions && (
-									<TableHead>Permission</TableHead>
-								)}
 								{type === "MODEL" && (
-									<TableHead>Usage Limit</TableHead>
+									<TableHead className="w-1/7">
+										Usage Limit
+									</TableHead>
 								)}
-								<TableHead>
+								<TableHead
+									className={
+										showSelectionAndActions
+											? "w-1/7"
+											: undefined
+									}
+								>
 									{hasPermissions
 										? "Permission Date"
 										: "Date Added"}
 								</TableHead>
 								{showSelectionAndActions && (
-									<TableHead className="w-px whitespace-nowrap">
-										Actions
+									<TableHead>
+										{/* the column has no visible label; screen readers still name it */}
+										<span className="sr-only">Actions</span>
 									</TableHead>
 								)}
 							</TableRow>
@@ -515,45 +539,53 @@ export const MembersList = ({
 												: undefined
 										}
 									>
-										{showSelectionAndActions && (
-											<TableCell className="w-10">
-												<Checkbox
-													checked={selectedKeys.has(
-														memberKey(user),
-													)}
-													disabled={!canRemove(user)}
-													onCheckedChange={() =>
-														toggleSelectUser(user)
-													}
-													aria-label={`Select ${user.name}`}
-												/>
-											</TableCell>
-										)}
 										<TableCell>
-											{/* the login the session is signed in with, or the
-											host's user id when the login type is not known */}
-											<PersonIdentity
-												name={user.name}
-												type={user.type}
-												id={user.id}
-												email={user.email}
-												isCurrentLogin={
-													user.type
-														? isCurrentLogin(
-																user.type,
-																user.id,
+											<div className="flex min-w-0 items-center gap-3">
+												{showSelectionAndActions ? (
+													<Checkbox
+														checked={selectedKeys.has(
+															memberKey(user),
+														)}
+														disabled={
+															!canRemove(user)
+														}
+														onCheckedChange={() =>
+															toggleSelectUser(
+																user,
 															)
-														: user.id ===
-															currentUserId
-												}
-											/>
+														}
+														aria-label={`Select ${user.name}`}
+													/>
+												) : null}
+												{/* the login the session is signed in with, or the
+												host's user id when the login type is not known */}
+												<PersonIdentity
+													name={user.name}
+													type={user.type}
+													id={user.id}
+													email={user.email}
+													// one detail line, so every row keeps one height
+													isCompact
+													isCurrentLogin={
+														user.type
+															? isCurrentLogin(
+																	user.type,
+																	user.id,
+																)
+															: user.id ===
+																currentUserId
+													}
+												/>
+											</div>
 										</TableCell>
 										<TableCell>
 											{user.type ? (
-												<LoginTypeLabel
-													type={user.type}
-													className="text-sm"
-												/>
+												// the avatar's badge carries the login's logo, so the name stands alone here
+												<span className="text-sm">
+													{getLoginTypeName(
+														user.type,
+													)}
+												</span>
 											) : (
 												<span className="text-sm">
 													-
@@ -569,103 +601,117 @@ export const MembersList = ({
 														)}
 													</span>
 												) : (
-													<DropdownMenu>
-														<DropdownMenuTrigger
-															asChild
-															disabled={
-																!canEditMembers ||
-																(user.permission ===
-																	"OWNER" &&
-																	!canActOnOwners)
+													<Select
+														items={
+															MEMBER_ACCESS_LEVELS
+														}
+														value={user.permission}
+														disabled={
+															!canEditMembers ||
+															(user.permission ===
+																"OWNER" &&
+																!canActOnOwners)
+														}
+														onValueChange={(
+															value,
+														) => {
+															const level =
+																ACCESS_LEVELS.find(
+																	(item) =>
+																		item ===
+																		value,
+																);
+															if (
+																level &&
+																level !==
+																	user.permission
+															) {
+																updateUserPermission(
+																	user,
+																	level,
+																);
 															}
+														}}
+													>
+														<SelectTrigger
+															size="sm"
+															className="w-36"
+															aria-label={`Permission for ${user.name}`}
 														>
-															<Button
-																type="button"
-																variant="outline"
-																size="default"
-																className="w-32"
-																disabled={
-																	!canEditMembers ||
-																	(user.permission ===
-																		"OWNER" &&
-																		!canActOnOwners)
-																}
-															>
-																<span>
-																	{getAccessLevelLabel(
-																		user.permission,
-																	)}
-																</span>
-																<ChevronDown className="ms-auto h-4 w-4" />
-															</Button>
-														</DropdownMenuTrigger>
-														<DropdownMenuContent>
-															<DropdownMenuRadioGroup>
-																<DropdownMenuCheckboxItem
-																	checked={
-																		returnAccessType(
-																			user.permission,
-																		) ===
-																		"Viewer"
-																	}
-																	onCheckedChange={() =>
-																		updateUserPermission(
-																			user,
-																			"READ_ONLY",
-																		)
-																	}
-																>
-																	Read-Only
-																</DropdownMenuCheckboxItem>
-																<DropdownMenuCheckboxItem
-																	checked={
-																		returnAccessType(
-																			user.permission,
-																		) ===
-																		"Editor"
-																	}
-																	onCheckedChange={() =>
-																		updateUserPermission(
-																			user,
-																			"EDIT",
-																		)
-																	}
-																>
-																	Editor
-																</DropdownMenuCheckboxItem>
-																{canShowOwnerOption && (
-																	<DropdownMenuCheckboxItem
-																		checked={
-																			returnAccessType(
-																				user.permission,
-																			) ===
-																			"Owner"
+															<SelectValue />
+														</SelectTrigger>
+														<SelectContent>
+															{MEMBER_ACCESS_LEVELS.map(
+																(option) => (
+																	<SelectItem
+																		key={
+																			option.value
 																		}
-																		onCheckedChange={() =>
-																			updateUserPermission(
-																				user,
-																				"OWNER",
-																			)
+																		value={
+																			option.value
+																		}
+																		// only owners and admins make someone an author
+																		disabled={
+																			option.value ===
+																				"OWNER" &&
+																			!canShowOwnerOption
 																		}
 																	>
-																		Author
-																	</DropdownMenuCheckboxItem>
-																)}
-															</DropdownMenuRadioGroup>
-														</DropdownMenuContent>
-													</DropdownMenu>
+																		{
+																			option.label
+																		}
+																	</SelectItem>
+																),
+															)}
+														</SelectContent>
+													</Select>
 												)}
 											</TableCell>
 										)}
 										{type === "MODEL" && (
-											<TableCell className="min-w-52 text-sm whitespace-normal">
-												<ModelUsageLimitRules
-													limit={user.usage_limit}
-													source="DIRECT"
-												/>
+											<TableCell className="min-w-52 whitespace-normal">
+												{hasPermissions &&
+												showSelectionAndActions &&
+												onEdit ? (
+													// the limit opens the member's edit dialog, where it is changed
+													<Button
+														type="button"
+														variant="ghost"
+														size="sm"
+														className="group -ms-2 h-auto max-w-full justify-start gap-2 px-2 py-1 whitespace-normal"
+														disabled={
+															!canEditMembers ||
+															(user.permission ===
+																"OWNER" &&
+																!canActOnOwners)
+														}
+														onClick={() =>
+															onEdit(user)
+														}
+													>
+														<span className="sr-only">
+															{`Usage limit for ${user.name}: `}
+														</span>
+														<ModelUsageLimitRules
+															limit={
+																user.usage_limit
+															}
+															source="DIRECT"
+														/>
+														<Pencil
+															className="text-muted-foreground group-hover:text-foreground size-3.5 shrink-0"
+															aria-hidden
+														/>
+													</Button>
+												) : (
+													<ModelUsageLimitRules
+														limit={user.usage_limit}
+														source="DIRECT"
+													/>
+												)}
 											</TableCell>
 										)}
-										<TableCell>
+										<TableCell className="max-w-32 whitespace-normal">
 											<span className="text-muted-foreground text-sm">
 												{user.date_added ?? "-"}
 											</span>
@@ -677,32 +723,11 @@ export const MembersList = ({
 										</TableCell>
 										{showSelectionAndActions && (
 											<TableCell>
-												<div className="flex items-center gap-1">
-													{hasPermissions && (
-														<Button
-															type="button"
-															variant="outline"
-															size="icon-sm"
-															className="border-none"
-															aria-label={`Edit ${user.name}`}
-															disabled={
-																!canEditMembers ||
-																(user.permission ===
-																	"OWNER" &&
-																	!canActOnOwners)
-															}
-															onClick={() =>
-																onEdit?.(user)
-															}
-														>
-															<Pencil className="h-4 w-4" />
-														</Button>
-													)}
+												<div className="flex items-center justify-end gap-1">
 													<Button
 														type="button"
-														variant="outline"
+														variant="ghost"
 														size="icon-sm"
-														className="border-none"
 														aria-label={`Delete ${user.name}`}
 														disabled={
 															!canRemove(user)
@@ -724,63 +749,110 @@ export const MembersList = ({
 									</TableRow>
 								))
 							) : userDataLoading ? (
-								<TableRow>
-									<TableCell
-										colSpan={colCount}
-										className="text-center"
-									>
-										Loading...
-									</TableCell>
-								</TableRow>
+								<TableEmpty colSpan={colCount}>
+									<Spinner />
+									Loading...
+								</TableEmpty>
 							) : loadError ? (
-								<TableRow>
-									<TableCell colSpan={colCount}>
-										<div className="flex flex-col items-center gap-2 py-2 text-center">
-											<span className="text-destructive text-sm">
-												{loadError}
-											</span>
-											<Button
-												type="button"
-												variant="outline"
-												size="sm"
-												onClick={() =>
-													setRefreshData(
-														(prev) => prev + 1,
-													)
-												}
-											>
-												Try Again
-											</Button>
-										</div>
-									</TableCell>
-								</TableRow>
+								<TableEmpty colSpan={colCount}>
+									<div className="flex flex-col items-center gap-2">
+										<span className="text-destructive">
+											{loadError}
+										</span>
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											onClick={() =>
+												setRefreshData(
+													(prev) => prev + 1,
+												)
+											}
+										>
+											Try Again
+										</Button>
+									</div>
+								</TableEmpty>
 							) : (
-								<TableRow>
-									<TableCell
-										colSpan={colCount}
-										className="text-center"
-									>
-										<Muted>
-											No {memberLabel.toLowerCase()}s
-											found
-										</Muted>
-									</TableCell>
-								</TableRow>
+								<TableEmpty colSpan={colCount}>
+									No {memberLabel.toLowerCase()}s found
+								</TableEmpty>
 							)}
-							<tr id={apiCallTriggerId} />
 						</TableBody>
+						{/* the pager gives the count, so the caption only carries the owners' note */}
+						{hasLimitedMembersToKeep ? (
+							<TableCaption>
+								{`${OWNERS_END_LIMITED_ACCESS_REASON}.`}
+							</TableCaption>
+						) : null}
 					</Table>
 				</div>
-				{hasLimitedMembersToKeep ? (
-					<p className="text-muted-foreground mt-2 text-xs">
-						{OWNERS_END_LIMITED_ACCESS_REASON}.
-					</p>
-				) : null}
-				<p className="text-muted-foreground mt-2 text-end text-sm">
-					{userData.length} of {totalMembers}{" "}
-					{memberLabel.toLowerCase()}
-					{totalMembers === 1 ? "" : "s"}
-				</p>
+				{/* the same pager as the client's TablePagination, which this library cannot import, under the scroll box so it stays in view */}
+				<div className="border-edge border-t px-6 py-2 font-medium">
+					<div className="text-muted-foreground flex flex-wrap items-center justify-between gap-3 text-xs">
+						{/* the page size reads like the outline page buttons beside it, clear over the card, and is named for screen readers only */}
+						<PaginationPageSize
+							className="[&_[data-slot=select-trigger]]:border-border [&_[data-slot=select-trigger]]:hover:bg-accent [&_[data-slot=select-trigger]]:backdrop-filter-none gap-0 [&_[data-slot=select-trigger]]:h-7 [&_[data-slot=select-trigger]]:bg-transparent [&_[data-slot=select-trigger]]:shadow-none"
+							label={
+								<span className="sr-only">Rows Per Page</span>
+							}
+							options={ROWS_PER_PAGE_OPTIONS}
+							value={rowsPerPage}
+							onValueChange={(value) => {
+								setRowsPerPage(value);
+								setPage(0);
+							}}
+							disabled={userDataLoading}
+						/>
+						<div className="flex items-center gap-3">
+							<span aria-live="polite">
+								{startRow}-{endRow} of {totalMembers}
+							</span>
+							<div className="flex items-center gap-1">
+								<Button
+									type="button"
+									variant="outline"
+									size="icon-sm"
+									aria-label="First page"
+									disabled={userDataLoading || isFirstPage}
+									onClick={() => setPage(0)}
+								>
+									<ChevronsLeft aria-hidden />
+								</Button>
+								<Button
+									type="button"
+									variant="outline"
+									size="icon-sm"
+									aria-label="Previous page"
+									disabled={userDataLoading || isFirstPage}
+									onClick={() => setPage(page - 1)}
+								>
+									<ChevronLeft aria-hidden />
+								</Button>
+								<Button
+									type="button"
+									variant="outline"
+									size="icon-sm"
+									aria-label="Next page"
+									disabled={userDataLoading || isLastPage}
+									onClick={() => setPage(page + 1)}
+								>
+									<ChevronRight aria-hidden />
+								</Button>
+								<Button
+									type="button"
+									variant="outline"
+									size="icon-sm"
+									aria-label="Last page"
+									disabled={userDataLoading || isLastPage}
+									onClick={() => setPage(totalPages - 1)}
+								>
+									<ChevronsRight aria-hidden />
+								</Button>
+							</div>
+						</div>
+					</div>
+				</div>
 			</div>
 			<Dialog
 				open={usersToDelete.length > 0}

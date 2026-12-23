@@ -1,13 +1,9 @@
 import { AlertCircleIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Muted,
-	Spinner,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Spinner } from "@semoss/ui/spinner";
+import { Muted } from "@semoss/ui/typography";
 import type { DatabaseUploadMode } from "./database-upload-target";
 
 /** Props for {@link DatabaseUploadProgress}. */

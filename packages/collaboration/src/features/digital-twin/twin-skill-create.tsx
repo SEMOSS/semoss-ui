@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
+import { CatalogNewFormInput } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -11,13 +11,9 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-	Form,
-	FormInput,
-	FormTextarea,
-	Spinner,
-	useForm,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Form, FormTextarea, useForm, zodResolver } from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
 import type { CatalogSkill } from "@/features/routines/custom-routine-schema";
 import {
 	createTwinSkill,
@@ -66,26 +62,22 @@ export function TwinSkillCreate({ disabled, onCreated }: TwinSkillCreateProps) {
 	};
 	return (
 		<Dialog open={isOpen} onOpenChange={handleOpenChange}>
-			<DialogTrigger asChild>
-				<Button
-					type="button"
-					size="sm"
-					variant="outline"
-					disabled={disabled}
-					className="pointer-coarse:min-h-11"
-				>
-					Create skill
-				</Button>
+			<DialogTrigger
+				render={
+					<Button
+						type="button"
+						size="sm"
+						variant="outline"
+						disabled={disabled}
+						className="pointer-coarse:min-h-11"
+					/>
+				}
+			>
+				Create skill
 			</DialogTrigger>
 			<DialogContent
 				className="max-h-dvh overflow-y-auto sm:max-w-2xl"
 				showCloseButton={!isSubmitting}
-				onEscapeKeyDown={(event) => {
-					if (isSubmitting) event.preventDefault();
-				}}
-				onInteractOutside={(event) => {
-					if (isSubmitting) event.preventDefault();
-				}}
 				// Portalled form events still bubble to the twin's form in the React tree.
 				onSubmit={(event) => event.stopPropagation()}
 			>
@@ -103,7 +95,8 @@ export function TwinSkillCreate({ disabled, onCreated }: TwinSkillCreateProps) {
 					aria-busy={isSubmitting}
 					className="flex min-w-0 flex-col gap-4"
 				>
-					<FormInput
+					<CatalogNewFormInput
+						kind="project"
 						name="name"
 						label="Skill name (required)"
 						required

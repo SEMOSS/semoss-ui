@@ -78,9 +78,10 @@
 		"event_one": "{{count}} événement",
 		"event_other": "{{count}} événements",
 		"groupMeta": "{{latency}}ms · {{tokens}} jetons",
-		"rowsPerPage": "Lignes par page :",
+		"rowsPerPage": "Lignes par page",
 		"pageRange": "{{first}} - {{last}} sur {{total}}",
-		"showingResults": "Affichage de {{shown}} sur {{total}} résultats"
+		"previousPage": "Page précédente",
+		"nextPage": "Page suivante"
 	},
 	"timeline": {
 		"title": "Historique des événements",

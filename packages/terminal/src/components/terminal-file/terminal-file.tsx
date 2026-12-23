@@ -7,14 +7,15 @@ import {
 	useFileBuffer,
 	useFilePanel,
 } from "@semoss/panels";
-import { CodeEditor, toast } from "@semoss/ui/next";
+import { CodeEditor } from "@semoss/ui/code-editor";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import type { WorkbenchPanelId } from "@semoss/workbench";
 import { useWorkbench } from "@semoss/workbench";
 import { Logo } from "../../assets/logos";
 import type { ConsoleContext } from "../../types";
 import { modeKey } from "../../utility/file-mode";
 import { useTerminal } from "../terminal/terminal-context";
-import { Tooltip } from "../tooltip";
 
 type Ext = "pixel" | "r" | "py" | "shell";
 
@@ -166,7 +167,9 @@ export const TerminalFile = ({
 		// we can't infer a mode for. Running would be a no-op, so prompt the
 		// user to pick Pixel / R / Python / Shell from the toolbar instead.
 		if (!ext) {
-			toast.warning(t("noMode.title"), {
+			toast.add({
+				type: "warning",
+				title: t("noMode.title"),
 				description: t("noMode.description", {
 					name: config.baseName,
 				}),
@@ -200,7 +203,9 @@ export const TerminalFile = ({
 		// them to un-maximize. (A maximized REPL is fine; output is
 		// front-and-center there.)
 		if (maximizedTabsetId && maximizedTabsetId === ownTabsetId) {
-			toast.info(t("maximizedToast.title"), {
+			toast.add({
+				type: "info",
+				title: t("maximizedToast.title"),
 				description: t("maximizedToast.description"),
 			});
 		}
@@ -218,7 +223,7 @@ export const TerminalFile = ({
 	if (panel.readGate) return panel.readGate;
 
 	return (
-		<div className="flex h-full flex-col bg-background">
+		<div className="bg-background flex h-full flex-col">
 			<div className="relative min-h-0 flex-1">
 				<CodeEditor
 					className="size-full"
@@ -241,8 +246,8 @@ export const TerminalFile = ({
 					// to the wrong scope or execute against the wrong Python
 					// environment, so we fence it off until the user switches
 					// back.
-					<div className="absolute inset-0 z-10 flex items-center justify-center bg-background/80 backdrop-blur-[1px]">
-						<div className="max-w-sm rounded-md border border-amber-400/60 bg-amber-100/80 px-4 py-3 text-amber-900 text-sm shadow-sm dark:border-amber-500/40 dark:bg-amber-950/60 dark:text-amber-200">
+					<div className="bg-background/80 absolute inset-0 z-10 flex items-center justify-center">
+						<div className="border-warning/40 bg-warning/10 text-foreground max-w-sm rounded-md border px-4 py-3 text-sm shadow-sm">
 							<div className="mb-1 font-semibold">
 								{t("scopeChanged.title")}
 							</div>
@@ -263,8 +268,8 @@ export const TerminalFile = ({
 				)}
 			</div>
 
-			<div className="flex h-10 items-center gap-2 border-border border-t bg-muted px-2">
-				<div className="ml-auto inline-flex overflow-hidden rounded border border-border">
+			<div className="border-border bg-muted flex h-10 items-center gap-2 border-t px-2">
+				<div className="border-border ml-auto inline-flex overflow-hidden rounded border">
 					{(
 						[
 							["pixel", "Pixel"],
@@ -273,42 +278,48 @@ export const TerminalFile = ({
 							["shell", "Shell"],
 						] as const
 					).map(([extOpt, label]) => (
-						<Tooltip
-							key={extOpt}
-							label={t("context.switchTo", { context: label })}
-						>
-							<button
-								type="button"
-								className={`flex items-center justify-center border-border border-r px-2 py-1 last:border-r-0 disabled:opacity-40 ${
-									ext === extOpt
-										? "bg-primary/15 text-primary"
-										: "bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-								}`}
-								onClick={() => setExt(extOpt)}
-								disabled={!active}
+						<Tooltip key={extOpt}>
+							<TooltipTrigger
+								render={
+									<button
+										type="button"
+										className={`border-border flex items-center justify-center border-r px-2 py-1 last:border-r-0 disabled:opacity-40 ${
+											ext === extOpt
+												? "bg-primary/15 text-primary"
+												: "bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+										}`}
+										onClick={() => setExt(extOpt)}
+										disabled={!active}
+									/>
+								}
 							>
 								<Logo name={extOpt} className="h-4 w-4" />
-							</button>
+							</TooltipTrigger>
+							<TooltipContent>
+								{t("context.switchTo", { context: label })}
+							</TooltipContent>
 						</Tooltip>
 					))}
 				</div>
 
-				<Tooltip
-					label={
-						active
-							? t("run.tooltipActive")
-							: t("run.tooltipInactive")
-					}
-					align="end"
-				>
-					<button
-						type="button"
-						className="rounded bg-primary px-3 py-1 text-primary-foreground text-sm hover:bg-primary/90 disabled:opacity-40"
-						onClick={runFile}
-						disabled={!active}
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<button
+								type="button"
+								className="bg-primary text-primary-foreground hover:bg-primary/90 rounded px-3 py-1 text-sm disabled:opacity-40"
+								onClick={runFile}
+								disabled={!active}
+							/>
+						}
 					>
 						{t("run.button")}
-					</button>
+					</TooltipTrigger>
+					<TooltipContent align="end">
+						{active
+							? t("run.tooltipActive")
+							: t("run.tooltipInactive")}
+					</TooltipContent>
 				</Tooltip>
 			</div>
 		</div>

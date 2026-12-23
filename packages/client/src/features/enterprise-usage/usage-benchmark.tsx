@@ -1,14 +1,14 @@
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Form,
 	FormInput,
 	FormSelect,
-	Muted,
-	SelectItem,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { SelectItem } from "@semoss/ui/select";
+import { Muted } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	comparisonUsageFilters,
@@ -29,6 +29,13 @@ const UNEQUAL_LENGTH_NOTES = [
 	"Distinct Counts Are Shown Without Percentage Changes.",
 	"Charts Align At Day 1 And Show Both Full Periods; Gaps Mark Days Outside A Period.",
 ] as const;
+
+/** The periods the current one can be compared with. */
+const BENCHMARK_MODES: { value: Benchmark["mode"]; label: string }[] = [
+	{ value: "previous-period", label: "Previous Period (Same Length)" },
+	{ value: "previous-year", label: "Same Period Last Year" },
+	{ value: "custom", label: "Custom Date Range" },
+];
 
 interface UsageBenchmarkProps {
 	/** Applied benchmark and current report scope. */
@@ -77,27 +84,26 @@ export function UsageBenchmark({
 	const isUnequal = currentDays !== benchmarkDays;
 	return (
 		<section
-			className="space-y-2 rounded-md border bg-muted/30 p-3"
+			className="flex flex-wrap items-end gap-x-4 gap-y-2"
 			aria-label="Comparison Benchmark"
 		>
 			<Form
 				form={form}
 				onSubmit={onApply}
-				className="flex flex-wrap items-end gap-2"
+				className="w-full flex-row flex-wrap items-end gap-2 sm:w-auto"
 				noValidate
 			>
 				<FormSelect
 					name="mode"
 					label="Compare Against"
-					className="w-full sm:w-64"
+					items={BENCHMARK_MODES}
+					className="w-full sm:w-72"
 				>
-					<SelectItem value="previous-period">
-						Previous Period (Same Length)
-					</SelectItem>
-					<SelectItem value="previous-year">
-						Same Period Last Year
-					</SelectItem>
-					<SelectItem value="custom">Custom Date Range</SelectItem>
+					{BENCHMARK_MODES.map((mode) => (
+						<SelectItem key={mode.value} value={mode.value}>
+							{mode.label}
+						</SelectItem>
+					))}
 				</FormSelect>
 				{isCustom && (
 					<>
@@ -117,17 +123,17 @@ export function UsageBenchmark({
 						/>
 					</>
 				)}
-				<Button type="submit" variant="outline" size="sm">
+				<Button type="submit" variant="outline">
 					Apply Comparison
 				</Button>
 			</Form>
-			<div className="flex flex-wrap items-center gap-1">
-				<Muted className="text-xs">
+			<div className="flex min-h-8 min-w-0 items-center gap-1">
+				<Muted>
 					Current: {filters.from} - {filters.to} ({currentDays} Days)
 					| Benchmark: {applied.from} - {applied.to} ({benchmarkDays}{" "}
 					Days)
 					{isUnequal
-						? " | Unequal Lengths, Compared As Daily Averages"
+						? " | Unequal lengths, compared as daily averages"
 						: ""}
 				</Muted>
 				<UsageNotes

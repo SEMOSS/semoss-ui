@@ -1,22 +1,24 @@
 import { type RefObject, useId } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	Form,
 	FormInput,
 	FormSelect,
 	FormTextarea,
-	SelectItem,
-	toast,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { SelectItem } from "@semoss/ui/select";
+import { toast } from "@semoss/ui/toast";
 import type { Topic } from "../state/collaboration.types";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 
@@ -27,6 +29,17 @@ const schema = z.object({
 	kind: z.enum(["client", "internal", "event", "personal"]),
 	accountId: z.string(),
 });
+
+/** What a topic can be about, as the Kind choices. */
+const TOPIC_KINDS: {
+	value: z.infer<typeof schema>["kind"];
+	label: string;
+}[] = [
+	{ value: "internal", label: "Internal" },
+	{ value: "client", label: "Client" },
+	{ value: "event", label: "Event" },
+	{ value: "personal", label: "Personal" },
+];
 
 /** Creates or edits a topic in the current session. */
 export function TopicEditor({
@@ -53,6 +66,13 @@ export function TopicEditor({
 		},
 	});
 	const errorId = useId();
+	const accountOptions = [
+		{ value: "none", label: "No account" },
+		...state.accounts.map((account) => ({
+			value: account.id,
+			label: account.name,
+		})),
+	];
 	return (
 		<Dialog
 			open
@@ -62,10 +82,7 @@ export function TopicEditor({
 		>
 			<DialogContent
 				className="max-h-dvh overflow-y-auto"
-				onCloseAutoFocus={(event) => {
-					event.preventDefault();
-					returnFocusRef.current?.focus();
-				}}
+				finalFocus={() => returnFocusRef.current}
 			>
 				<DialogHeader>
 					<DialogTitle>
@@ -101,11 +118,13 @@ export function TopicEditor({
 								values.description !== topic.description ||
 								accountId !== topic.accountId)
 						)
-							toast.success("Topic saved", {
+							toast.add({
+								type: "success",
+								title: "Topic saved",
 								description:
 									"Other conversations may fit it now.",
-								action: {
-									label: "Find conversations",
+								actionProps: {
+									children: "Find conversations",
 									onClick: onFindConversations,
 								},
 							});
@@ -130,17 +149,21 @@ export function TopicEditor({
 						{form.formState.errors.short?.message}
 					</span>
 					<FormTextarea name="description" label="Description" />
-					<FormSelect name="kind" label="Kind">
-						<SelectItem value="internal">Internal</SelectItem>
-						<SelectItem value="client">Client</SelectItem>
-						<SelectItem value="event">Event</SelectItem>
-						<SelectItem value="personal">Personal</SelectItem>
+					<FormSelect name="kind" label="Kind" items={TOPIC_KINDS}>
+						{TOPIC_KINDS.map((kind) => (
+							<SelectItem key={kind.value} value={kind.value}>
+								{kind.label}
+							</SelectItem>
+						))}
 					</FormSelect>
-					<FormSelect name="accountId" label="Account">
-						<SelectItem value="none">No account</SelectItem>
-						{state.accounts.map((account) => (
-							<SelectItem key={account.id} value={account.id}>
-								{account.name}
+					<FormSelect
+						name="accountId"
+						label="Account"
+						items={accountOptions}
+					>
+						{accountOptions.map((option) => (
+							<SelectItem key={option.value} value={option.value}>
+								{option.label}
 							</SelectItem>
 						))}
 					</FormSelect>

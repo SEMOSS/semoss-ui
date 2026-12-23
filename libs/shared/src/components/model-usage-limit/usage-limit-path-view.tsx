@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { UsageLimitPath } from "@semoss/sdk";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import {
 	CEILINGS_INTRO,
 	LIMIT_APPLIED_BY_INTRO,

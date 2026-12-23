@@ -164,7 +164,6 @@
 		"chat": "Discussion",
 		"workspace": "Espace de travail",
 		"toolsLocked": "Les outils ne peuvent pas être modifiés pendant une réponse.",
-		"toolsHint": "Les sélections s’appliquent à votre prochain message.",
 		"moreActions": "Autres actions",
 		"prompts": "Prompts",
 		"removeFile": "Retirer {{name}}",

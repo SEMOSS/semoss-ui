@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
-import { Muted } from "@semoss/ui/next";
-import { ErrorState } from "@/components/common/error-state";
+import { ErrorState } from "@semoss/shared";
+import { Muted } from "@semoss/ui/typography";
 import { useNavigate } from "@/hooks/useNavigate";
 
 /**

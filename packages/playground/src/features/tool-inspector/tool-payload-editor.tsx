@@ -1,6 +1,9 @@
 import { type ComponentRef, type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { CodeEditor, toast } from "@semoss/ui/next";
+import { CodeEditor } from "@semoss/ui/code-editor";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { toast } from "@semoss/ui/toast";
+import { cn } from "@semoss/ui/utils";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import { ToolPayloadToolbar } from "./tool-payload-toolbar";
 
@@ -27,12 +30,19 @@ export const ToolPayloadEditor = ({
 	const [ready, setReady] = useState(false);
 	const copy = () =>
 		copyTextToClipboard(text, {
-			onSuccess: () => toast.success(t("inspector.copied")),
-			onError: () => toast.error(t("inspector.copyFailed")),
+			onSuccess: () =>
+				toast.add({ type: "success", title: t("inspector.copied") }),
+			onError: () =>
+				toast.add({ type: "error", title: t("inspector.copyFailed") }),
 		});
 
 	return (
-		<div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-md border bg-background">
+		<div
+			className={cn(
+				surfaceVariants({ material: "control" }),
+				"flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl group-data-[variant=inline]/inspector:rounded-xl",
+			)}
+		>
 			<ToolPayloadToolbar
 				text={text}
 				onFind={() =>
@@ -58,6 +68,8 @@ export const ToolPayloadEditor = ({
 					code={text}
 					language={language}
 					disabled
+					// the payload card around the toolbar is the one frame
+					frameClassName="rounded-none border-0"
 					options={{
 						ariaLabel: label,
 						domReadOnly: true,

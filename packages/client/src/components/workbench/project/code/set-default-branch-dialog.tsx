@@ -1,16 +1,16 @@
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 
 interface SetDefaultBranchDialogProps {
@@ -37,11 +37,17 @@ export const SetDefaultBranchDialog = ({
 		setIsSaving(true);
 		try {
 			await onConfirm();
-			toast.success(t("setDefault.success", { branch }));
+			toast.add({
+				type: "success",
+				title: t("setDefault.success", { branch }),
+			});
 			onOpenChange(false);
 		} catch (error) {
 			console.error(error);
-			toast.error(getErrorMessage(error, t("setDefault.failed")));
+			toast.add({
+				type: "error",
+				title: getErrorMessage(error, t("setDefault.failed")),
+			});
 		} finally {
 			setIsSaving(false);
 		}

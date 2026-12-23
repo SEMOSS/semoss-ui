@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import type { AgentConfiguration } from "../types/agent";
 
 /** Catalog types a workspace resource can have, per `IEngine.CATALOG_TYPE`. */

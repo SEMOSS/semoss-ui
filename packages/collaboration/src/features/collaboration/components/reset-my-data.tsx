@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -11,7 +10,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
 import { resetMyData } from "@/features/onboarding/onboarding-api";
 
 /** Wipes the owner's Collaboration data after confirmation and starts onboarding again. */
@@ -46,19 +45,10 @@ export function ResetMyData() {
 				}
 			}}
 		>
-			<DialogTrigger asChild>
-				<Button variant="outline">Reset my data</Button>
+			<DialogTrigger render={<Button variant="outline" />}>
+				Reset my data
 			</DialogTrigger>
-			<DialogContent
-				aria-busy={isBusy}
-				showCloseButton={!isBusy}
-				onEscapeKeyDown={(event) => {
-					if (isBusy) event.preventDefault();
-				}}
-				onInteractOutside={(event) => {
-					if (isBusy) event.preventDefault();
-				}}
-			>
+			<DialogContent aria-busy={isBusy} showCloseButton={!isBusy}>
 				<DialogHeader>
 					<DialogTitle>Reset all of your data?</DialogTitle>
 					<DialogDescription>

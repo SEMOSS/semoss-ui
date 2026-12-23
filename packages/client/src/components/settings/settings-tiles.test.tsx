@@ -15,8 +15,7 @@ const mocks = vi.hoisted(() => ({
 	setProjectCustomLogin: vi.fn(),
 	setProjectGlobal: vi.fn(),
 	setProjectVisiblity: vi.fn(),
-	toastSuccess: vi.fn(),
-	toastError: vi.fn(),
+	toastAdd: vi.fn(),
 }));
 
 vi.mock("@semoss/sdk/react", () => ({
@@ -24,9 +23,9 @@ vi.mock("@semoss/sdk/react", () => ({
 	useSession: (select: (state: { canPerform: () => boolean }) => unknown) =>
 		select({ canPerform: () => true }),
 }));
-vi.mock("@semoss/ui/next", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/ui/next")>()),
-	toast: { success: mocks.toastSuccess, error: mocks.toastError },
+vi.mock("@semoss/ui/toast", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/ui/toast")>()),
+	toast: { add: mocks.toastAdd },
 }));
 vi.mock("@/api/projects", () => ({
 	setProjectCustomLogin: mocks.setProjectCustomLogin,
@@ -100,9 +99,10 @@ describe("SettingsTiles custom login page", () => {
 			"p1",
 			true,
 		);
-		expect(mocks.toastSuccess).toHaveBeenCalledWith(
-			"Login App now shows its own login page to signed out visitors",
-		);
+		expect(mocks.toastAdd).toHaveBeenCalledWith({
+			type: "success",
+			title: "Login App now shows its own login page to signed out visitors",
+		});
 	});
 
 	it("turns it off as an admin in admin mode", async () => {
@@ -145,7 +145,11 @@ describe("SettingsTiles custom login page", () => {
 
 		fireEvent.click(screen.getByRole("switch", { name: SWITCH_NAME }));
 
-		await waitFor(() => expect(mocks.toastError).toHaveBeenCalled());
+		await waitFor(() =>
+			expect(mocks.toastAdd).toHaveBeenCalledWith(
+				expect.objectContaining({ type: "error" }),
+			),
+		);
 		expect(
 			await screen.findByRole("switch", { name: SWITCH_NAME }),
 		).not.toBeChecked();

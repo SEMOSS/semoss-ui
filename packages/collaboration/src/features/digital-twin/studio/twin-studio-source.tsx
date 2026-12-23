@@ -5,17 +5,13 @@ import {
 	CATALOG_IMAGE_ACCEPT,
 	getCatalogImageValidationError,
 } from "@semoss/sdk";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	H3,
-	Label,
-	Spinner,
-	Switch,
-	ToggleGroup,
-	ToggleGroupItem,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Label } from "@semoss/ui/label";
+import { Spinner } from "@semoss/ui/spinner";
+import { Switch } from "@semoss/ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { H4, P } from "@semoss/ui/typography";
 import { encodeTwinImage } from "../api/main-twin";
 import { TwinStudioActions } from "./twin-studio-actions";
 import { type Mood, moods } from "./twin-studio-model";
@@ -84,10 +80,8 @@ export function TwinStudioSource({
 			/>
 			<div className="flex min-w-0 flex-col justify-center gap-3 px-4 py-3 @xl/studio:gap-5 @xl/studio:p-6 @3xl/studio:p-8">
 				<div className="space-y-2">
-					<H3 className="font-display text-2xl font-medium tracking-tight @xl/studio:text-3xl">
-						{t("start")}
-					</H3>
-					<p className="text-muted-foreground text-sm" role="status">
+					<H4>{t("start")}</H4>
+					<P className="text-muted-foreground" role="status">
 						{t(
 							invent
 								? "imagine"
@@ -95,7 +89,7 @@ export function TwinStudioSource({
 									? "noPhoto"
 									: "reference",
 						)}
-					</p>
+					</P>
 				</div>
 				<div className="flex flex-col gap-1">
 					<div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -114,7 +108,7 @@ export function TwinStudioSource({
 						<Button
 							type="button"
 							variant="outline"
-							className="h-auto min-h-11 max-w-full whitespace-normal"
+							className="h-auto min-h-8 max-w-full whitespace-normal pointer-coarse:min-h-11"
 							disabled={isReading}
 							onClick={() => upload.current?.click()}
 						>
@@ -130,7 +124,7 @@ export function TwinStudioSource({
 								type="button"
 								variant="link"
 								disabled={isReading}
-								className="h-auto min-h-11 max-w-full px-1 whitespace-normal"
+								className="h-auto min-h-8 max-w-full px-1 whitespace-normal pointer-coarse:min-h-11"
 								onClick={() => {
 									draft.setPhoto(undefined);
 									setInvent(false);
@@ -148,8 +142,9 @@ export function TwinStudioSource({
 					)}
 					<Label
 						htmlFor={inventId}
-						className="min-h-11 cursor-pointer gap-3"
+						className="cursor-pointer justify-between gap-3 pointer-coarse:min-h-11"
 					>
+						{t("invent")}
 						<Switch
 							id={inventId}
 							checked={invent}
@@ -159,19 +154,17 @@ export function TwinStudioSource({
 								setBadPhoto(false);
 							}}
 						/>
-						{t("invent")}
 					</Label>
 				</div>
 				<div className="flex flex-col gap-3">
 					<Label>{t("mood")}</Label>
 					<ToggleGroup
-						type="single"
 						variant="outline"
 						aria-label={t("mood")}
-						value={mood}
+						value={[mood]}
 						spacing={2}
 						className="grid w-full grid-cols-2"
-						onValueChange={(value) => {
+						onValueChange={([value]) => {
 							const selected = moods.find((key) => key === value);
 							if (selected) setMood(selected);
 						}}
@@ -180,16 +173,11 @@ export function TwinStudioSource({
 							<ToggleGroupItem
 								key={item}
 								value={item}
-								className="data-[state=on]:border-primary data-[state=on]:bg-primary/5 h-auto flex-col items-start gap-1 px-3 py-2 text-start whitespace-normal"
+								className="h-auto flex-col items-start gap-1 px-3 py-2 text-start whitespace-normal"
 							>
 								<span className="flex w-full items-center justify-between gap-2">
 									{t(item)}
-									{item === mood && (
-										<Check
-											aria-hidden
-											className="text-primary"
-										/>
-									)}
+									{item === mood && <Check aria-hidden />}
 								</span>
 								<span className="text-muted-foreground text-xs font-normal">
 									{t(`${item}Hint`)}
@@ -198,9 +186,9 @@ export function TwinStudioSource({
 						))}
 					</ToggleGroup>
 					{suggestion && (
-						<p className="text-muted-foreground text-sm">
+						<P className="text-muted-foreground">
 							{t("suggestion", { mood: t(suggestion) })}
-						</p>
+						</P>
 					)}
 				</div>
 				<TwinStudioActions>
@@ -208,7 +196,7 @@ export function TwinStudioSource({
 						<Button
 							type="button"
 							variant="ghost"
-							className="min-h-11"
+							className="pointer-coarse:min-h-11"
 							onClick={draft.back}
 						>
 							<ArrowLeft aria-hidden className="rtl:rotate-180" />
@@ -217,7 +205,7 @@ export function TwinStudioSource({
 					)}
 					<Button
 						type="button"
-						className="h-auto min-h-11 flex-1 whitespace-normal"
+						className="h-auto min-h-8 flex-1 whitespace-normal pointer-coarse:min-h-11"
 						disabled={
 							isReading || (!invent && (missing || badPhoto))
 						}

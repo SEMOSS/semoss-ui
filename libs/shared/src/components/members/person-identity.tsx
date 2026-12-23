@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { useIsCurrentLogin } from "../../hooks/use-is-current-login";
 import { MemberAvatar } from "./member-avatar";
 
@@ -65,7 +65,7 @@ export const PersonIdentity = ({
 				<span className="flex min-w-0 items-center gap-1.5">
 					<span
 						className={cn(
-							"truncate font-medium text-sm",
+							"truncate text-sm font-medium",
 							nameClassName,
 						)}
 						title={name}

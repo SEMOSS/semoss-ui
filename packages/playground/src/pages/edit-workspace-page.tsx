@@ -3,22 +3,24 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useTranslation } from "@semoss/i18n";
+import { getResourceNameError } from "@semoss/sdk";
 import { useConfig, useSessionPixel } from "@semoss/sdk/react";
 import {
 	AgentForm,
 	type AgentFormValues,
 	type AgentWorkspace,
+	AppCatalogAvatar,
+	ImportActions,
+	ImportHeader,
 	MembersTable,
 	toAgentFormValues,
 	toAgentPromptTitles,
 } from "@semoss/shared";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { H2 } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { useChat } from "@/hooks/use-chat";
 import { useRoot } from "@/hooks/use-root";
@@ -51,6 +53,7 @@ export const EditWorkspacePage = observer(() => {
 	const [formValues, setFormValues] = useState<AgentFormValues | null>(null);
 	const [isSaving, setIsSaving] = useState(false);
 	const [saveError, setSaveError] = useState<string | null>(null);
+	const [hasTriedSave, setHasTriedSave] = useState(false);
 	const seededWorkspace = useRef<string | null>(null);
 
 	const getWorkspace = useSessionPixel<
@@ -58,11 +61,12 @@ export const EditWorkspacePage = observer(() => {
 	>(workspaceId ? `GetWorkspace(workspaceId=["${workspaceId}"]);` : "", {
 		data: null,
 		onError: (_d, e) => {
-			toast.error(
-				t("workspace:edit.failedToLoad", {
+			toast.add({
+				type: "error",
+				title: t("workspace:edit.failedToLoad", {
 					error: getErrorMessage(e, "Unknown error"),
 				}),
-			);
+			});
 		},
 	});
 
@@ -108,9 +112,9 @@ export const EditWorkspacePage = observer(() => {
 		return (
 			<div className="@container relative h-full w-full overflow-hidden">
 				<div className="mx-auto flex h-full w-full max-w-5xl flex-col gap-8 px-4 pt-8 pb-4 @md:px-6 @3xl:px-12">
-					<h1 className="text-2xl font-semibold">
+					<H2 className="text-2xl">
 						{t("workspace:edit.errorTitle")}
-					</h1>
+					</H2>
 					<p className="text-muted-foreground text-base">
 						{t("workspace:edit.errorDescription")}
 					</p>
@@ -133,9 +137,16 @@ export const EditWorkspacePage = observer(() => {
 		navigate(`/agent/${workspaceId}`);
 	};
 
+	// the agent is saved with the name trimmed
+	const nameError = hasTriedSave
+		? getResourceNameError(formValues.name.trim())
+		: null;
+
 	const handleSave = async () => {
 		const name = formValues.name.trim();
 		if (isSaving || !name) return;
+		setHasTriedSave(true);
+		if (getResourceNameError(name)) return;
 		setIsSaving(true);
 		setSaveError(null);
 		try {
@@ -158,39 +169,18 @@ export const EditWorkspacePage = observer(() => {
 
 	return (
 		<div className="@container h-full w-full overflow-y-auto">
-			<div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6">
-				{/* Sticky header so Save/Cancel stay reachable while scrolling */}
-				<div className="bg-background sticky top-0 z-20 -mx-4 -mt-6 flex flex-wrap items-center gap-3 border-b px-4 py-4 sm:-mx-6 sm:px-6">
-					<div className="min-w-0 flex-1">
-						<div className="text-foreground text-2xl leading-tight font-semibold">
-							{t("workspace:edit.title")}
-						</div>
-						<div className="text-muted-foreground text-sm">
-							{t("workspace:edit.subtitle")}
-						</div>
-					</div>
-					<div className="flex shrink-0 items-center gap-2">
-						<Button
-							type="button"
-							variant="outline"
-							onClick={handleCancel}
-							disabled={isSaving}
-							data-testid="workspace-edit-page--cancel-btn"
-						>
-							{t("common:buttons.cancel")}
-						</Button>
-						<Button
-							type="button"
-							onClick={handleSave}
-							disabled={
-								isSaving || !formValues.name.trim() || !isDirty
-							}
-							data-testid="workspace-edit-page--save-btn"
-						>
-							{t("workspace:actions.save")}
-						</Button>
-					</div>
-				</div>
+			<div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6 sm:px-6">
+				<ImportHeader
+					media={
+						<AppCatalogAvatar
+							projectId={workspaceId}
+							name={getWorkspace.data.name}
+							className="size-full text-sm"
+						/>
+					}
+					title={t("workspace:edit.title")}
+					description={t("workspace:edit.subtitle")}
+				/>
 
 				{saveError && (
 					<Alert variant="destructive">
@@ -208,14 +198,37 @@ export const EditWorkspacePage = observer(() => {
 					defaultTools={getWorkspace.data.default_tools ?? []}
 					workspaceId={workspaceId}
 					links={getPlaygroundAgentLinks(
-						featureFlags?.showPlatformLinks,
+						featureFlags.showPlatformLinks,
 					)}
 					showName
-					enableKnowledgeMCP={featureFlags?.enableKnowledgeMCP}
-					showSystemTools={featureFlags?.showSystemTools}
-					showSystemSkills={featureFlags?.showSystemSkills}
+					nameError={nameError}
+					enableKnowledgeMCP={featureFlags.enableKnowledgeMCP}
+					showSystemTools={featureFlags.showSystemTools}
+					showSystemSkills={featureFlags.showSystemSkills}
 					className="p-0"
 				/>
+
+				<ImportActions>
+					<Button
+						type="button"
+						variant="outline"
+						onClick={handleCancel}
+						disabled={isSaving}
+						data-testid="workspace-edit-page--cancel-btn"
+					>
+						{t("common:buttons.cancel")}
+					</Button>
+					<Button
+						type="button"
+						onClick={handleSave}
+						disabled={
+							isSaving || !formValues.name.trim() || !isDirty
+						}
+						data-testid="workspace-edit-page--save-btn"
+					>
+						{t("workspace:actions.save")}
+					</Button>
+				</ImportActions>
 
 				{/* Members (saved per action, not with the form) */}
 				<section className="flex flex-col gap-3">

@@ -13,14 +13,11 @@ import {
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
-	Alert,
-	AlertDescription,
-	Button,
-	Form,
-	H2,
-	useForm,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/accordion";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Form, useForm, zodResolver } from "@semoss/ui/form";
+import { H2 } from "@semoss/ui/typography";
 import type { CatalogSkill } from "@/features/routines/custom-routine-schema";
 import { type FormAutosave, useFormAutosave } from "@/lib/use-form-autosave";
 import {
@@ -78,6 +75,7 @@ function profileKey({ image, ...fields }: TwinProfile): string {
 	});
 }
 
+/** What the page needs of the form's autosave: write the draft now, and know if one is waiting. */
 export type TwinSaveControl = Pick<
 	FormAutosave<TwinProfile>,
 	"flush" | "hasUnsavedChanges"
@@ -258,7 +256,7 @@ export function TwinProfileForm({
 						</Alert>
 					)}
 					<Accordion
-						type="multiple"
+						multiple
 						value={expanded}
 						onValueChange={setExpanded}
 						className="bg-card text-card-foreground rounded-xl border px-4 @lg/profile:px-5"
@@ -300,8 +298,7 @@ export function TwinProfileForm({
 									</AccordionTrigger>
 									{/* Keep generated portraits and drafts when an editor is folded. */}
 									<AccordionContent
-										forceMount
-										hidden={!expanded.includes(group)}
+										keepMounted
 										className="min-w-0 pt-2 pb-5"
 									>
 										{group === "abilities" &&

@@ -1,17 +1,16 @@
 import { useId, useState } from "react";
 import { Link, useParams } from "react-router";
+import { Button } from "@semoss/ui/button";
+import { Label } from "@semoss/ui/label";
 import {
-	Button,
-	Label,
-	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Small,
-	Switch,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Switch } from "@semoss/ui/switch";
+import { P, Small } from "@semoss/ui/typography";
 import { dateLabel } from "../date-label";
 import { selectTopicIgnores } from "../state/collaboration.selectors";
 import { isFollowed } from "../state/collaboration.types";
@@ -297,12 +296,16 @@ export function PersonDetail() {
 								Add topic
 							</Label>
 							<Select
+								items={available.map((topic) => ({
+									value: topic.id,
+									label: topic.short,
+								}))}
 								value={topicToAdd}
 								onValueChange={setTopicToAdd}
 							>
 								<SelectTrigger
 									id={`${fieldId}-person-add-topic`}
-									className="h-9 w-full sm:w-auto"
+									className="w-full sm:w-auto"
 								>
 									<SelectValue placeholder="Choose a topic" />
 								</SelectTrigger>

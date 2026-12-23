@@ -1,45 +1,39 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_PLATFORM_THEME, type PlaygroundTheme } from "@semoss/shared";
 import { canChooseAgentMode } from "@/features/conversation/agent-mode-choice";
 import { useRoot } from "@/hooks/use-root";
-import { InitializedLayout } from "./initialized-layout";
+import { RootLayout } from "./root-layout";
 
-const sdk = vi.hoisted(() => ({
-	status: "AUTHENTICATED" as string,
-	theme: null as Record<string, unknown> | null,
-}));
-vi.mock("@semoss/sdk/react", () => ({
-	useConfig: <T,>(selector: (state: { theme: unknown }) => T) =>
-		selector({ theme: sdk.theme }),
-	useSession: <T,>(selector: (state: { status: string }) => T) =>
-		selector({ status: sdk.status }),
-}));
-vi.mock("@semoss/i18n", () => ({
-	useTranslation: () => ({ t: (key: string) => key }),
+const mocks = vi.hoisted(() => ({ theme: null as unknown }));
+
+vi.mock("@semoss/shared", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/shared")>()),
+	usePlatformTheme: () => ({ raw: mocks.theme }),
 }));
 afterEach(() => {
 	cleanup();
-	sdk.status = "AUTHENTICATED";
-	sdk.theme = null;
+	mocks.theme = null;
 });
 
 function RootConsumer() {
 	const { root } = useRoot();
 	return (
 		<>
-			<h1>{root.theme.name || "Default Playground"}</h1>
+			<h1>{root.theme.brand.name}</h1>
 			<output>
-				{String(canChooseAgentMode(root.theme.featureFlags))}
+				{String(canChooseAgentMode(root.theme.chat.agentMode))}
 			</output>
 		</>
 	);
 }
 
-function renderPlayground() {
+function renderPlayground(theme: PlaygroundTheme) {
+	mocks.theme = theme;
 	const router = createMemoryRouter([
 		{
-			element: <InitializedLayout />,
+			element: <RootLayout />,
 			children: [{ path: "/", element: <RootConsumer /> }],
 		},
 	]);
@@ -47,43 +41,30 @@ function renderPlayground() {
 }
 
 describe("Playground initialization", () => {
-	it("mounts its provider using defaults when no custom theme exists", () => {
-		renderPlayground();
-		expect(screen.getByRole("heading")).toBeVisible();
-		expect(screen.getByRole("status")).toHaveTextContent("false");
-	});
-	it("uses defaults when the server theme has no playground entry", () => {
-		sdk.theme = { client: { name: "Client" } };
-		renderPlayground();
+	it("mounts its provider using the default theme", () => {
+		renderPlayground(DEFAULT_PLATFORM_THEME.playground);
 		expect(
-			screen.queryByRole("heading", { name: "Client" }),
-		).not.toBeInTheDocument();
+			screen.getByRole("heading", {
+				name: DEFAULT_PLATFORM_THEME.playground.brand.name,
+			}),
+		).toBeVisible();
 		expect(screen.getByRole("status")).toHaveTextContent("false");
 	});
 	it("applies the configured Playground theme and agent mode choice", () => {
-		sdk.theme = {
-			playground: {
+		renderPlayground({
+			...DEFAULT_PLATFORM_THEME.playground,
+			brand: {
+				...DEFAULT_PLATFORM_THEME.playground.brand,
 				name: "Team Playground",
-				featureFlags: { enableAgentHarness: true },
 			},
-		};
-		renderPlayground();
+			chat: {
+				...DEFAULT_PLATFORM_THEME.playground.chat,
+				agentMode: "choice",
+			},
+		});
 		expect(
 			screen.getByRole("heading", { name: "Team Playground" }),
 		).toBeVisible();
 		expect(screen.getByRole("status")).toHaveTextContent("true");
 	});
-	it("waits for the session before rendering any route", () => {
-		sdk.status = "INITIALIZING";
-		renderPlayground();
-		expect(screen.queryByRole("heading")).not.toBeInTheDocument();
-	});
-	it.each(["UNAUTHENTICATED", "AUTHENTICATED", "ERROR"])(
-		"renders the routes once the session is %s",
-		(status) => {
-			sdk.status = status;
-			renderPlayground();
-			expect(screen.getByRole("heading")).toBeVisible();
-		},
-	);
 });

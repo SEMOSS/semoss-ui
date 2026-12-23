@@ -1,15 +1,12 @@
 import { ImageOff, RefreshCw, RotateCcw } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	cn,
-	H3,
-	Skeleton,
-	Spinner,
-} from "@semoss/ui/next";
+import { Alert, AlertAction, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Spinner } from "@semoss/ui/spinner";
+import { H4, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { TwinStudioActions } from "./twin-studio-actions";
 import { TwinStudioStage } from "./twin-studio-stage";
 import { useTwinScenes } from "./use-twin-scenes";
@@ -87,12 +84,10 @@ export function TwinStudioGallery({
 				{studio && (
 					<>
 						<div className="space-y-2">
-							<H3 className="font-display text-2xl font-medium tracking-tight @xl/studio:text-3xl">
-								{t("gallery")}
-							</H3>
-							<p className="text-muted-foreground text-sm">
+							<H4>{t("gallery")}</H4>
+							<P className="text-muted-foreground">
 								{t("galleryHint")}
-							</p>
+							</P>
 						</div>
 						<div className="grid grid-cols-2 gap-2">
 							{gallery
@@ -102,7 +97,7 @@ export function TwinStudioGallery({
 										type="button"
 										key={label}
 										variant="outline"
-										className="aria-pressed:border-primary aria-pressed:bg-primary/5 h-auto min-h-14 flex-wrap gap-2 p-2 whitespace-normal"
+										className="aria-pressed:bg-accent h-auto min-h-14 flex-wrap gap-2 p-2 whitespace-normal"
 										aria-pressed={selected === index}
 										onClick={() => setSelected(index)}
 									>
@@ -136,7 +131,7 @@ export function TwinStudioGallery({
 											className={cn(
 												"bg-muted aspect-video w-full rounded-lg object-contain",
 												selected === index + 2 &&
-													"ring-primary ring-offset-background ring-2 ring-offset-2",
+													"ring-ring ring-offset-background ring-2 ring-offset-2",
 											)}
 											src={image}
 											alt=""
@@ -172,7 +167,7 @@ export function TwinStudioGallery({
 						{!reconnecting && (canRegenerate || redrawing) && (
 							<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
 								{redrawing ? (
-									<output className="text-muted-foreground flex min-h-11 items-center gap-2 text-sm">
+									<output className="text-muted-foreground flex items-center gap-2 text-sm pointer-coarse:min-h-11">
 										<Spinner
 											aria-hidden
 											className="shrink-0"
@@ -186,7 +181,7 @@ export function TwinStudioGallery({
 										type="button"
 										variant="outline"
 										size="sm"
-										className="h-auto min-h-11 max-w-full whitespace-normal"
+										className="h-auto min-h-8 max-w-full whitespace-normal pointer-coarse:min-h-11"
 										disabled={starting}
 										aria-describedby={hint}
 										onClick={() => {
@@ -235,7 +230,7 @@ export function TwinStudioGallery({
 							<Button
 								type="button"
 								variant="outline"
-								className="h-auto min-h-11 whitespace-normal"
+								className="h-auto min-h-8 whitespace-normal pointer-coarse:min-h-11"
 								onClick={() => void retry()}
 								disabled={starting}
 							>
@@ -253,29 +248,30 @@ export function TwinStudioGallery({
 					<Alert variant="destructive">
 						<AlertDescription>
 							{t(error ?? "loadError")}
-							{(error === "loadError" || studio === null) && (
+						</AlertDescription>
+						{(error === "loadError" || studio === null) && (
+							<AlertAction>
 								<Button
 									type="button"
 									variant="outline"
+									size="sm"
 									onClick={reload}
 								>
 									{t("retry")}
 								</Button>
-							)}
-						</AlertDescription>
+							</AlertAction>
+						)}
 					</Alert>
 				)}
 				{!canGenerate && (
-					<p className="text-muted-foreground text-sm">
-						{t("disabled")}
-					</p>
+					<P className="text-muted-foreground">{t("disabled")}</P>
 				)}
 				<TwinStudioActions>
 					{canGenerate && !loading && (
 						<Button
 							type="button"
 							variant="outline"
-							className="h-auto min-h-11 whitespace-normal"
+							className="h-auto min-h-8 whitespace-normal pointer-coarse:min-h-11"
 							onClick={onNew}
 						>
 							{t("new")}
@@ -283,7 +279,7 @@ export function TwinStudioGallery({
 					)}
 					<Button
 						type="button"
-						className="min-h-11"
+						className="pointer-coarse:min-h-11"
 						onClick={onClose}
 					>
 						{t("done")}

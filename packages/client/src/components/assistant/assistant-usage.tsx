@@ -1,9 +1,5 @@
-import {
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { useAssistant } from "@/hooks/use-assistant";
 
 /**
@@ -48,14 +44,16 @@ export const AssistantUsage = () => {
 		: [];
 
 	return (
-		<Tooltip disableHoverableContent={false}>
-			<TooltipTrigger asChild>
-				<span className="flex items-center gap-1 text-muted-foreground text-xs tabular-nums">
-					{isLoadingUsage ? <Spinner className="size-3" /> : null}
-					{usage
-						? `${formatTokenCount(usage.contextTokens)} context`
-						: "Updating context…"}
-				</span>
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<span className="text-muted-foreground flex items-center gap-1 text-xs tabular-nums" />
+				}
+			>
+				{isLoadingUsage ? <Spinner className="size-3" /> : null}
+				{usage
+					? `${formatTokenCount(usage.contextTokens)} context`
+					: "Updating context…"}
 			</TooltipTrigger>
 			{usage ? (
 				<TooltipContent side="top" align="end" className="w-60">

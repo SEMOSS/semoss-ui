@@ -2,10 +2,11 @@ import {
 	RESOURCE_NAME_PATTERN,
 	RESOURCE_NAME_PATTERN_MESSAGE,
 } from "@semoss/sdk";
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import type { CatalogSkill } from "@/features/routines/custom-routine-schema";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 
+/** What a new skill takes: a name the server accepts, a description, and its instructions. */
 export const twinSkillSchema = z.object({
 	name: z
 		.string()
@@ -17,6 +18,7 @@ export const twinSkillSchema = z.object({
 	content: z.string().trim().min(1, "Instructions are required"),
 });
 
+/** The values of the create-skill form. */
 export type TwinSkillValues = z.infer<typeof twinSkillSchema>;
 
 /** Read the complete saved instructions, with the server enforcing view access. */

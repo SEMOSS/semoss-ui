@@ -10,7 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { I18nBuilder, playgroundResources } from "@semoss/i18n";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { TwinContents } from "./twin-contents";
 import { TwinKnowledgeStep } from "./twin-knowledge-step";
 
@@ -67,7 +67,7 @@ beforeAll(async () => {
 	await new I18nBuilder(playgroundResources, { lockToEnglish: true }).ready;
 });
 beforeEach(() => {
-	vi.spyOn(toast, "success").mockImplementation(() => "");
+	vi.spyOn(toast, "add").mockImplementation(() => "");
 	sdk.actions.run.mockReset().mockImplementation(async (pixel: string) => {
 		if (pixel.startsWith("MyProjects"))
 			return reply([{ project_id: "twin", project_name: "Assistant" }]);
@@ -138,10 +138,11 @@ it("reviews the full team, warns about an unreadable channel, and copies only ne
 			pixel.includes('"drive:rates":"finance"'),
 		),
 	).toBe(true);
-	expect(toast.success).toHaveBeenCalledExactlyOnceWith(
-		"Added 3 files to this persona.",
-		{ description: undefined },
-	);
+	expect(toast.add).toHaveBeenCalledExactlyOnceWith({
+		type: "success",
+		title: "Added 3 files to this persona.",
+		description: undefined,
+	});
 
 	await openTeam(user);
 	await user.click(await screen.findByRole("option", { name: "General" }));

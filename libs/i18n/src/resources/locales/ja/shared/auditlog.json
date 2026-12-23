@@ -78,9 +78,10 @@
 		"event_one": "{{count}} 件のイベント",
 		"event_other": "{{count}} 件のイベント",
 		"groupMeta": "{{latency}}ms · {{tokens}} トークン",
-		"rowsPerPage": "ページあたりの行数:",
+		"rowsPerPage": "ページあたりの行数",
 		"pageRange": "{{total}} 件中 {{first}} - {{last}}",
-		"showingResults": "{{total}} 件中 {{shown}} 件の結果を表示"
+		"previousPage": "前のページ",
+		"nextPage": "次のページ"
 	},
 	"timeline": {
 		"title": "イベント履歴",

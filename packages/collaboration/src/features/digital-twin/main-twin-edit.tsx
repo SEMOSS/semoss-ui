@@ -2,20 +2,18 @@ import { useId, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { getCatalogImageValidationError } from "@semoss/sdk";
 import { useInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Form,
 	FormActions,
 	FormInput,
-	H2,
-	P,
-	toast,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { toast } from "@semoss/ui/toast";
+import { H3, P } from "@semoss/ui/typography";
 import { personPhotoUrl } from "@/features/collaboration/api/person-photo";
 import { mapMainTwin } from "@/features/collaboration/live/live-state";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
@@ -96,7 +94,7 @@ export function MainTwinEdit({ onClose }: { onClose: () => void }) {
 		}
 		const mainTwin = mapMainTwin(saved, twin.agentId);
 		if (mainTwin) dispatch({ type: "main-twin.server", mainTwin });
-		toast.success("Digital Twin saved");
+		toast.add({ type: "success", title: "Digital Twin saved" });
 		onClose();
 	};
 
@@ -114,15 +112,15 @@ export function MainTwinEdit({ onClose }: { onClose: () => void }) {
 			}}
 		>
 			<div className="space-y-1">
-				<H2
+				<H3
 					id={titleId}
 					ref={title}
 					tabIndex={-1}
-					className="text-lg font-semibold tracking-tight outline-none"
+					className="outline-none"
 				>
 					Name and Picture
-				</H2>
-				<P className="text-muted-foreground text-sm">
+				</H3>
+				<P className="text-muted-foreground">
 					What your Digital Twin is called and how it looks. Only you
 					see them.
 				</P>

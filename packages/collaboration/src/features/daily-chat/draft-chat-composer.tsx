@@ -1,4 +1,6 @@
-import { Alert, AlertDescription, Button, Spinner } from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
 import { useChatAgent } from "@/features/digital-twin/use-main-twin";
 import { optimizePrompt } from "@/features/rooms/api/optimize-prompt";
 import { RoomComposer } from "@/features/rooms/components/room-composer";
@@ -109,7 +111,6 @@ export function DraftChatComposer({
 						: undefined
 				}
 				starterPrompts={starterPrompts}
-				surfaceClassName={isHero ? "shadow-lg" : undefined}
 				// the hero's longer placeholder wraps on a phone, so it keeps the full height there
 				inputClassName={
 					isHero ? "sm:min-h-14" : isCompact ? "min-h-10" : undefined

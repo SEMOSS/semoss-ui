@@ -4,7 +4,7 @@ import {
 	forwardRef,
 	type JSX,
 } from "react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 
 interface SectionHeaderProps extends ComponentPropsWithRef<"div"> {
 	actions?: React.ReactNode;
@@ -25,7 +25,7 @@ const _SectionHeader = (
 			)}
 			{...otherProps}
 		>
-			<h6 className="font-semibold text-base">{children}</h6>
+			<h6 className="text-base font-semibold">{children}</h6>
 			{actions}
 		</div>
 	);
