@@ -5,7 +5,7 @@ import { CollaborationHeaderLayoutContext } from "@/features/collaboration/compo
 import { roomWorkbenchTriggerId } from "../room-workbench-trigger-id";
 import type { RoomViewProps } from "../types/room";
 import { RoomHeader } from "./room-header";
-import { RoomThread } from "./room-thread";
+import { RoomThread, type TimelineNote } from "./room-thread";
 
 interface RoomConversationProps {
 	agent: AgentConfiguration;
@@ -32,6 +32,8 @@ interface RoomConversationProps {
 	/** That line in full and what the agent can reach, in the title's details. */
 	headerAgentDetails?: ReactNode;
 	transcriptActions?: ReactNode;
+	/** Lines about the chat, each shown where it happened. */
+	timelineNotes?: readonly TimelineNote[];
 	status: ReactNode;
 	composer: ReactNode;
 	/** Keep the editor mounted as the welcome screen becomes a conversation. */
@@ -59,6 +61,7 @@ export function RoomConversation({
 	headerAgentLine,
 	headerAgentDetails,
 	transcriptActions,
+	timelineNotes,
 	status,
 	composer,
 	isLanding = false,
@@ -113,6 +116,7 @@ export function RoomConversation({
 					resumeSignal={resumeSignal}
 					phase={phase}
 					hasObservationIssue={hasObservationIssue}
+					notes={timelineNotes}
 				>
 					{transcriptActions}
 				</RoomThread>

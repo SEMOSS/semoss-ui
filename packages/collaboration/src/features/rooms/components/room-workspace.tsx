@@ -31,6 +31,8 @@ import {
 import { getTwinKind } from "@/features/digital-twin/api/twin-kind";
 import { useChatAgent } from "@/features/digital-twin/use-main-twin";
 import { useTwinRead } from "@/features/digital-twin/use-twin-read";
+import { LearnedLine } from "@/features/learning/learned-line";
+import { useChatLearning } from "@/features/learning/use-chat-learning";
 import { roomFileLinks } from "@/features/messages/utils/room-file-link";
 import { connectorPanelActions } from "@/features/room-connectors/connector-panel-actions";
 import { useRoomConnectors } from "@/features/room-connectors/room-connectors.context";
@@ -263,6 +265,7 @@ export function RoomWorkspace({
 		if (file) openFile(file.path, file.name);
 	}, [showToolWorkbench, session.id, openFile]);
 	const [resumeSignal, setResumeSignal] = useState(0);
+	const learning = useChatLearning(session.id);
 	// Local memory commands do not enter RoomSession's submission lifecycle.
 	const isLocalMemoryDraft = Boolean(
 		memorySession &&
@@ -425,6 +428,16 @@ export function RoomWorkspace({
 						thread={thread}
 						isLoadingHistory={isLoadingHistory}
 						resumeSignal={resumeSignal}
+						timelineNotes={learning.changes.map((change) => ({
+							id: change.id,
+							at: change.createdAt,
+							node: (
+								<LearnedLine
+									change={change}
+									onChange={learning.update}
+								/>
+							),
+						}))}
 						phase={phase}
 						hasObservationIssue={Boolean(transportError)}
 						isToolWorkbenchOpen={isToolWorkbenchOpen}
