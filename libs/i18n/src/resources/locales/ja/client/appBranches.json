@@ -3,7 +3,9 @@
 	"defaultBadge": "デフォルト",
 	"createDescription": "{{branch}} から作成します。アプリは変わりません。",
 	"publishDisabled": "公開できるのはデフォルトブランチだけです。{{branch}} は別に保存されます。",
-	"previewNotice": "このプレビューは公開済みのアプリです。{{branch}} の変更は表示されません。",
+	"previewNotice": "{{branch}} のプレビューです。閲覧者には引き続き公開済みのアプリが表示されます。",
+	"openPreview": "新しいタブで開く",
+	"branchBuilt": "{{branch}} をビルドし、プレビューを更新しました。",
 	"setDefault": {
 		"action": "デフォルトに設定",
 		"title": "{{branch}} をデフォルトブランチにしますか?",

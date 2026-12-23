@@ -3,7 +3,9 @@
 	"defaultBadge": "Default",
 	"createDescription": "Starts from {{branch}}. The app does not change.",
 	"publishDisabled": "Only the default branch can be published. {{branch}} is saved separately.",
-	"previewNotice": "This preview shows the published app, not your changes on {{branch}}.",
+	"previewNotice": "Preview of {{branch}}. Viewers still get the published app.",
+	"openPreview": "Open in new tab",
+	"branchBuilt": "{{branch}} is built and its preview is updated.",
 	"setDefault": {
 		"action": "Set as Default",
 		"title": "Make {{branch}} the default branch?",

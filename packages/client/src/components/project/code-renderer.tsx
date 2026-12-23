@@ -5,13 +5,29 @@ import { useTheme } from "@semoss/ui/next";
 interface CodeRendererProps {
 	/** Id of the app to render */
 	appId: string;
+	/** Show this branch's own pages instead of the published ones */
+	branch?: string;
 }
+
+/**
+ * The address an app's pages are served from.
+ *
+ * @param appId - Id of the app.
+ * @param branch - A branch to preview, which only editors can open.
+ * @return The published app's address, or the branch's preview.
+ */
+export const getAppPagesUrl = (appId: string, branch?: string): string => {
+	const preview = branch
+		? `/branches/${branch.split("/").map(encodeURIComponent).join("/")}`
+		: "";
+	return `${Env.MODULE}/public_home/${appId}${preview}/portals/`;
+};
 
 /**
  * Render an app based on an id
  */
 export const CodeRenderer = (props: CodeRendererProps) => {
-	const { appId } = props;
+	const { appId, branch } = props;
 	const iframeRef = useRef<HTMLIFrameElement | null>(null);
 	const { resolvedTheme } = useTheme();
 
@@ -53,7 +69,7 @@ export const CodeRenderer = (props: CodeRendererProps) => {
 		<iframe
 			ref={iframeRef}
 			className="h-full w-full flex-1 border-none"
-			src={`${Env.MODULE}/public_home/${appId}/portals/`}
+			src={getAppPagesUrl(appId, branch)}
 			data-test={`iframe--${appId}`}
 			title={`App ${appId}`}
 			onLoad={syncEmbeddedTheme}

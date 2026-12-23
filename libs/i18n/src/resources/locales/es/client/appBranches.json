@@ -3,7 +3,9 @@
 	"defaultBadge": "Predeterminada",
 	"createDescription": "Parte de {{branch}}. La app no cambia.",
 	"publishDisabled": "Solo se puede publicar la rama predeterminada. {{branch}} se guarda por separado.",
-	"previewNotice": "Esta vista previa muestra la app publicada, no tus cambios en {{branch}}.",
+	"previewNotice": "Vista previa de {{branch}}. Los lectores siguen viendo la app publicada.",
+	"openPreview": "Abrir en una pestaña nueva",
+	"branchBuilt": "{{branch}} se ha compilado y su vista previa está actualizada.",
 	"setDefault": {
 		"action": "Establecer como predeterminada",
 		"title": "¿Convertir {{branch}} en la rama predeterminada?",

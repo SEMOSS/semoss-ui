@@ -3,7 +3,9 @@
 	"defaultBadge": "افتراضي",
 	"createDescription": "يبدأ من {{branch}}. لا يتغير التطبيق.",
 	"publishDisabled": "يمكن نشر الفرع الافتراضي فقط. يُحفظ {{branch}} بشكل منفصل.",
-	"previewNotice": "تعرض هذه المعاينة التطبيق المنشور، وليس تغييراتك على {{branch}}.",
+	"previewNotice": "معاينة {{branch}}. لا يزال المشاهدون يرون التطبيق المنشور.",
+	"openPreview": "فتح في علامة تبويب جديدة",
+	"branchBuilt": "تم بناء {{branch}} وتحديث معاينته.",
 	"setDefault": {
 		"action": "تعيين كافتراضي",
 		"title": "هل تريد جعل {{branch}} الفرع الافتراضي؟",

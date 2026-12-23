@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo } from "react";
+import { useTranslation } from "@semoss/i18n";
 import { FILE_PANEL_COMPONENTS } from "@semoss/panels";
 import type { Role } from "@semoss/sdk";
 import { Session, useInsight } from "@semoss/sdk/react";
@@ -193,6 +194,7 @@ export const CodeWorkbench: React.FC = () => {
 	const emit = useWorkbench((s) => s.events.actions.emit);
 	const { project, permission } = useProject();
 	const insight = useInsight();
+	const { t } = useTranslation("appBranches");
 	const codeBranch = useCodeBranch();
 	const { branch } = codeBranch;
 	useReconcileCodeBranch(codeBranch);
@@ -237,7 +239,6 @@ export const CodeWorkbench: React.FC = () => {
 			filesChanged(run, runs);
 
 			if (
-				!branch &&
 				runTreeTools(run, runs).some((tool) =>
 					PUBLISH_TOOL_RE.test(tool.name),
 				)
@@ -249,7 +250,7 @@ export const CodeWorkbench: React.FC = () => {
 				window.setTimeout(announcePublished, 500);
 			}
 		},
-		[announcePublished, branch, filesChanged],
+		[announcePublished, filesChanged],
 	);
 
 	// Manual "rebuild the app" from the assistant header — the same full compile +
@@ -259,14 +260,26 @@ export const CodeWorkbench: React.FC = () => {
 		if (readOnly) {
 			return;
 		}
+		// on a branch this builds its preview and publishes nothing
 		await insight.actions.run(
-			`BuildAndPublishApp(project='${project.project_id}');`,
+			`BuildAndPublishApp(project=${JSON.stringify(getAppSpace(project.project_id, branch))});`,
 		);
 		// No delay needed here: the pixel is awaited, so the publish has
 		// already settled by the time this returns.
 		announcePublished();
-		toast.success("App rebuilt and published.");
-	}, [readOnly, insight.actions, project.project_id, announcePublished]);
+		toast.success(
+			branch
+				? t("branchBuilt", { branch })
+				: "App rebuilt and published.",
+		);
+	}, [
+		readOnly,
+		insight.actions,
+		project.project_id,
+		branch,
+		announcePublished,
+		t,
+	]);
 
 	const assistantStore = useAssistantStore(workbenchId);
 
@@ -293,7 +306,7 @@ export const CodeWorkbench: React.FC = () => {
 			runParams: { project: getAppSpace(project.project_id, branch) },
 			permissionMode: readOnly ? null : "acceptEdits",
 			onRunCompleted: handleRunCompleted,
-			onRebuild: readOnly || branch ? undefined : handleRebuild,
+			onRebuild: readOnly ? undefined : handleRebuild,
 		});
 	}, [
 		assistantStore,

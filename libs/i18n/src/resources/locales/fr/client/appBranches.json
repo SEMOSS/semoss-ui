@@ -3,7 +3,9 @@
 	"defaultBadge": "Par défaut",
 	"createDescription": "Part de {{branch}}. L'app ne change pas.",
 	"publishDisabled": "Seule la branche par défaut peut être publiée. {{branch}} est enregistrée séparément.",
-	"previewNotice": "Cet aperçu montre l'app publiée, pas vos modifications sur {{branch}}.",
+	"previewNotice": "Aperçu de {{branch}}. Les lecteurs voient toujours l'app publiée.",
+	"openPreview": "Ouvrir dans un nouvel onglet",
+	"branchBuilt": "{{branch}} est compilée et son aperçu est à jour.",
 	"setDefault": {
 		"action": "Définir par défaut",
 		"title": "Faire de {{branch}} la branche par défaut ?",

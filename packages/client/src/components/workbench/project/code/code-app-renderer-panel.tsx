@@ -1,5 +1,10 @@
 import { PanelsTopLeftIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
+import {
+	FILE_PANEL_EVENTS,
+	type FilesChangedEvent,
+	getFilePanelScope,
+} from "@semoss/panels";
 import type {
 	WorkbenchComponent,
 	WorkbenchPanelConfig,
@@ -10,6 +15,7 @@ import {
 	useWorkbenchPanel,
 } from "@semoss/workbench";
 import { CodeRenderer } from "@/components/project";
+import { getAppPagesUrl } from "@/components/project/code-renderer";
 import { useProject } from "@/hooks";
 import { WORKBENCH_EVENTS } from "@/stores/workbench";
 import { CodeAppRendererRefreshControl } from "./code-app-renderer-refresh-control";
@@ -39,20 +45,41 @@ const CodeAppRendererPanelContent: WorkbenchComponent = ({ id }) => {
 		setValue((count = 0) => count + 1);
 	});
 
+	// A branch's preview is served from its files, so it is out of date as soon
+	// as one of them is saved, by the user or by the assistant.
+	const scope = getFilePanelScope({
+		type: "APP",
+		app: project.project_id,
+		branch,
+	});
+	const refreshBranch = (changed: Pick<FilesChangedEvent, "scope">) => {
+		if (branch && changed.scope === scope) {
+			setValue((count = 0) => count + 1);
+		}
+	};
+	useWorkbenchEvent(FILE_PANEL_EVENTS.FILE_SAVED, refreshBranch);
+	useWorkbenchEvent(FILE_PANEL_EVENTS.FILES_CHANGED, refreshBranch);
+
 	return (
 		<div className="bg-background text-foreground flex h-full w-full flex-col overflow-hidden">
 			{branch ? (
-				<p
-					role="status"
-					className="border-border bg-muted text-muted-foreground border-b px-3 py-2 text-xs"
-				>
-					{t("previewNotice", { branch })}
-				</p>
+				<div className="border-border bg-muted text-muted-foreground flex items-center justify-between gap-3 border-b px-3 py-2 text-xs">
+					<p role="status">{t("previewNotice", { branch })}</p>
+					<a
+						href={getAppPagesUrl(project.project_id, branch)}
+						target="_blank"
+						rel="noreferrer"
+						className="text-primary shrink-0 hover:underline"
+					>
+						{t("openPreview")}
+					</a>
+				</div>
 			) : null}
 			<div className="min-h-0 flex-1">
 				<CodeRenderer
 					appId={project.project_id}
-					key={`project.project_id--${value ?? 0}`}
+					branch={branch}
+					key={`${branch ?? ""}--${value ?? 0}`}
 				/>
 			</div>
 		</div>

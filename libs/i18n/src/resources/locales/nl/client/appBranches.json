@@ -3,7 +3,9 @@
 	"defaultBadge": "Standaard",
 	"createDescription": "Begint bij {{branch}}. De app verandert niet.",
 	"publishDisabled": "Alleen de standaardbranch kan worden gepubliceerd. {{branch}} wordt apart opgeslagen.",
-	"previewNotice": "Dit voorbeeld toont de gepubliceerde app, niet je wijzigingen op {{branch}}.",
+	"previewNotice": "Voorbeeld van {{branch}}. Kijkers zien nog steeds de gepubliceerde app.",
+	"openPreview": "Openen in nieuw tabblad",
+	"branchBuilt": "{{branch}} is gebouwd en het voorbeeld is bijgewerkt.",
 	"setDefault": {
 		"action": "Als standaard instellen",
 		"title": "{{branch}} de standaardbranch maken?",
