@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { useSearchParams } from "react-router";
 import { Button } from "@semoss/ui/button";
 import { Card } from "@semoss/ui/card";
 import {
@@ -23,6 +24,7 @@ import { Switch } from "@semoss/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { Textarea } from "@semoss/ui/textarea";
 import { P, Small } from "@semoss/ui/typography";
+import { LearnedHistory } from "@/features/learning/learned-history";
 import type { Memory } from "../state/collaboration.types";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 import { isListed, MEMORY_MAX_CHARS, refLabel } from "../state/memory";
@@ -70,6 +72,8 @@ export function BrainMemory() {
 	const { state, dispatch } = useCollaborationSession();
 	const [filter, setFilter] = useState<Filter>("all");
 	const [query, setQuery] = useState("");
+	const [search, setSearch] = useSearchParams();
+	const isHistory = search.get("view") === "learned";
 	const listed = state.memories.filter(isListed);
 	const words = query.trim().toLowerCase();
 	const shown = listed
@@ -142,7 +146,8 @@ export function BrainMemory() {
 							Shortly after you write in a chat, your Digital Twin
 							saves what is worth keeping and updates what it
 							learned before. It asks in Review before changing a
-							memory you wrote or confirmed.
+							memory you wrote or confirmed. What it learned lists
+							each change, with Undo.
 						</Small>
 					</Section>
 					<Section title="How memory works" variant="card">
@@ -166,58 +171,103 @@ export function BrainMemory() {
 			asideTitle="Memory settings"
 		>
 			<Card className="gap-0 p-0">
-				<div className="space-y-4 border-b p-4 md:px-6">
-					<NewMemoryForm />
-				</div>
-				<div className="space-y-3 border-b p-4 md:px-6">
-					<Label htmlFor={`${fieldId}-search`} className="sr-only">
-						Search memories
-					</Label>
-					<Input
-						id={`${fieldId}-search`}
-						type="search"
-						placeholder="Search memories"
-						value={query}
-						onChange={(event) => setQuery(event.target.value)}
-					/>
+				<div className="border-b p-4 md:px-6">
 					<Tabs
-						value={filter}
-						onValueChange={(value) => setFilter(value as Filter)}
+						value={isHistory ? "learned" : "memories"}
+						onValueChange={(view) =>
+							setSearch(view === "learned" ? { view } : {}, {
+								replace: true,
+							})
+						}
 					>
 						<TabsList
 							variant="line"
 							className="w-full flex-wrap justify-start"
 						>
-							{FILTERS.map(({ id, label }) => (
-								<TabsTrigger
-									key={id}
-									value={id}
-									className="flex-none pointer-coarse:min-h-11"
-								>
-									{label} (
-									{
-										listed.filter((item) =>
-											matches(item, id),
-										).length
-									}
-									)
-								</TabsTrigger>
-							))}
+							<TabsTrigger
+								value="memories"
+								className="flex-none pointer-coarse:min-h-11"
+							>
+								Memories
+							</TabsTrigger>
+							<TabsTrigger
+								value="learned"
+								className="flex-none pointer-coarse:min-h-11"
+							>
+								What it learned
+							</TabsTrigger>
 						</TabsList>
 					</Tabs>
 				</div>
-				<div className="px-4 md:px-6">
-					{shown.map((item) => (
-						<MemoryRow key={item.id} memory={item} allowPin />
-					))}
-					{!shown.length && (
-						<P className="text-muted-foreground py-6 text-sm">
-							{listed.length
-								? "No memory matches."
-								: "No memories yet. Tell your Digital Twin something lasting in a thread, or add one above."}
-						</P>
-					)}
-				</div>
+				{isHistory ? (
+					<LearnedHistory />
+				) : (
+					<>
+						<div className="space-y-4 border-b p-4 md:px-6">
+							<NewMemoryForm />
+						</div>
+						<div className="space-y-3 border-b p-4 md:px-6">
+							<Label
+								htmlFor={`${fieldId}-search`}
+								className="sr-only"
+							>
+								Search memories
+							</Label>
+							<Input
+								id={`${fieldId}-search`}
+								type="search"
+								placeholder="Search memories"
+								value={query}
+								onChange={(event) =>
+									setQuery(event.target.value)
+								}
+							/>
+							<Tabs
+								value={filter}
+								onValueChange={(value) =>
+									setFilter(value as Filter)
+								}
+							>
+								<TabsList
+									variant="line"
+									className="w-full flex-wrap justify-start"
+								>
+									{FILTERS.map(({ id, label }) => (
+										<TabsTrigger
+											key={id}
+											value={id}
+											className="flex-none pointer-coarse:min-h-11"
+										>
+											{label} (
+											{
+												listed.filter((item) =>
+													matches(item, id),
+												).length
+											}
+											)
+										</TabsTrigger>
+									))}
+								</TabsList>
+							</Tabs>
+						</div>
+						<div className="px-4 md:px-6">
+							{shown.map((item) => (
+								<MemoryRow
+									key={item.id}
+									memory={item}
+									allowPin
+								/>
+							))}
+							{!shown.length && (
+								<P className="text-muted-foreground py-6 text-sm">
+									{listed.length
+										? "No memory matches."
+										: "No memories yet. Tell your Digital Twin something lasting in a thread, or add one above."}
+								</P>
+							)}
+						</div>
+					</>
+				)}
 			</Card>
 		</CollaborationSurface>
 	);

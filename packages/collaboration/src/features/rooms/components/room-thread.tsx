@@ -22,6 +22,30 @@ import { RoomEmailContext } from "@/features/room-email/room-email.context";
 import { ToolWorkbenchContext } from "@/features/tools/tool-workbench.context";
 import { RoomSourceWelcome } from "./room-source-welcome";
 
+/** A line about the chat, placed where it happened. */
+export interface TimelineNote {
+	id: string;
+	/** ISO time; the note follows the last message sent before it. */
+	at?: string | null;
+	node: ReactNode;
+}
+
+/** For each note, the index of the entry it follows: the last when the times cannot say. */
+export function notePositions(
+	notes: readonly TimelineNote[],
+	entries: readonly { createdAt?: string }[],
+): number[] {
+	return notes.map(({ at }) => {
+		const time = at ? Date.parse(at) : Number.NaN;
+		if (Number.isNaN(time)) return entries.length - 1;
+		let before = -1;
+		entries.forEach(({ createdAt }, index) => {
+			if (createdAt && Date.parse(createdAt) <= time) before = index;
+		});
+		return before < 0 ? entries.length - 1 : before;
+	});
+}
+
 /** Scrollable Playground-style transcript with loading and empty states. */
 export function RoomThread({
 	agent,
@@ -32,6 +56,7 @@ export function RoomThread({
 	resumeSignal = 0,
 	phase = null,
 	hasObservationIssue = false,
+	notes = [],
 	children,
 }: {
 	agent: AgentConfiguration;
@@ -43,6 +68,7 @@ export function RoomThread({
 	resumeSignal?: number;
 	phase?: PlaygroundTurnPhase | null;
 	hasObservationIssue?: boolean;
+	notes?: readonly TimelineNote[];
 	/** Source-thread actions stay alongside the shared room transcript. */
 	children?: ReactNode;
 }) {
@@ -53,6 +79,7 @@ export function RoomThread({
 		? agent.config_json.greeting?.trim()
 		: "";
 	const entries = presentMessages(thread, workbench?.tools);
+	const positions = notePositions(notes, entries);
 	const latestMessage = thread.at(-1);
 	const liveMessage = latestMessage?.live ? latestMessage : undefined;
 	const activityMessage: ConversationMessage = {
@@ -135,7 +162,10 @@ export function RoomThread({
 							</EmptyView>
 						))}
 					{entries.map(
-						({ message, parts, createdAt, dateSeparator }) => {
+						(
+							{ message, parts, createdAt, dateSeparator },
+							index,
+						) => {
 							return (
 								<Fragment key={message.id}>
 									{dateSeparator && (
@@ -162,6 +192,14 @@ export function RoomThread({
 										agentImage={agentImage}
 										createdAt={createdAt}
 									/>
+									{notes
+										.filter(
+											(_, note) =>
+												positions[note] === index,
+										)
+										.map(({ id, node }) => (
+											<Fragment key={id}>{node}</Fragment>
+										))}
 								</Fragment>
 							);
 						},

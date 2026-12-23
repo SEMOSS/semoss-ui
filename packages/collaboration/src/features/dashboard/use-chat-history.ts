@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
 import { z } from "@semoss/ui/form";
-import { saveRoomName } from "@/features/rooms/api/create-room";
+import { savePinnedRoom, saveRoomName } from "@/features/rooms/api/create-room";
 import {
 	listRoomsPage,
 	ROOM_HISTORY_CHANGED,
@@ -15,6 +15,9 @@ export interface ChatHistory {
 	/** Saves the name, then shows it in the list and any open chat; rejects when the save fails. */
 	renameRoom: (roomId: string, roomName: string) => Promise<void>;
 	closeError: string;
+	/** Pins or unpins the chat at once and puts it back, with `pinError` set, when the save fails. */
+	setRoomPinned: (roomId: string, pinned: boolean) => Promise<void>;
+	pinError: string;
 	isLoading: boolean;
 	error: string;
 	hasMore: boolean;
@@ -33,6 +36,7 @@ export function useChatHistory(
 		readClosedRoomIds(storageKey),
 	);
 	const [closeError, setCloseError] = useState("");
+	const [pinError, setPinError] = useState("");
 	const setRoomClosed = (roomId: string, isClosed: boolean): boolean => {
 		const saved = readClosedRoomIds(storageKey);
 		const next = isClosed
@@ -75,9 +79,12 @@ export function useChatHistory(
 			setIsLoading(true);
 			setError("");
 			try {
+				// last activity, so chatting in an old room moves it up; pinned chats lead
 				const page = await listRoomsPage(
 					actions,
 					reset ? 0 : offset.current,
+					undefined,
+					"dateUpdated",
 				);
 				if (token !== epoch.current) return;
 				// a page read before a delete landed can still list the deleted chats
@@ -153,13 +160,27 @@ export function useChatHistory(
 						dateCreated: z.string().optional(),
 					})
 					.safeParse(event.detail);
+				// the event's date is when the chat moved, so an older chat keeps its own creation date and its pin
 				if (row.success)
-					setRooms((current) => [
-						row.data,
-						...current.filter(
-							(room) => room.roomId !== row.data.roomId,
-						),
-					]);
+					setRooms((current) => {
+						const known = current.find(
+							(room) => room.roomId === row.data.roomId,
+						);
+						return [
+							{
+								...known,
+								roomId: row.data.roomId,
+								roomName: row.data.roomName ?? known?.roomName,
+								modelId: row.data.modelId ?? known?.modelId,
+								dateCreated:
+									known?.dateCreated ?? row.data.dateCreated,
+								dateUpdated: row.data.dateCreated,
+							},
+							...current.filter(
+								(room) => room.roomId !== row.data.roomId,
+							),
+						];
+					});
 			}
 			refresh();
 		};
@@ -195,12 +216,39 @@ export function useChatHistory(
 			)
 			.catch(() => undefined);
 	};
+	const setRoomPinned = async (
+		roomId: string,
+		pinned: boolean,
+	): Promise<void> => {
+		const setPin = (value: boolean) =>
+			setRooms((current) =>
+				current.map((room) =>
+					room.roomId === roomId ? { ...room, pinned: value } : room,
+				),
+			);
+		setPinError("");
+		setPin(pinned);
+		try {
+			await savePinnedRoom(actions, roomId, pinned);
+			// the server order puts pinned chats first
+			refresh();
+		} catch {
+			setPin(!pinned);
+			setPinError(
+				pinned
+					? "Could not pin the chat. Try again."
+					: "Could not unpin the chat. Try again.",
+			);
+		}
+	};
 	return {
 		rooms,
 		closedRoomIds,
 		setRoomClosed,
 		renameRoom,
 		closeError,
+		setRoomPinned,
+		pinError,
 		isLoading,
 		error,
 		hasMore,
