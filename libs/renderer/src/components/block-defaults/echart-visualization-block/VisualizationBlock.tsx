@@ -71,6 +71,10 @@ export const VisualizationBlock: BlockComponent = observer(
 
 		const elementRef = useRef<HTMLDivElement>(null);
 		const timeoutRef = useRef<ReturnType<typeof setTimeout>>(null);
+		const optionKey =
+			typeof data.option === "string"
+				? data.option
+				: JSON.stringify(data.option ?? null);
 
 		// biome-ignore lint/correctness/useExhaustiveDependencies: intentional mount-only effect
 		useEffect(() => {
@@ -78,6 +82,17 @@ export const VisualizationBlock: BlockComponent = observer(
 				listeners.preProcess();
 			}
 		}, []);
+
+		// Drop a queued frame write when the option changes underneath it.
+		// biome-ignore lint/correctness/useExhaustiveDependencies: cancel only when the option value changes
+		useEffect(() => {
+			return () => {
+				if (timeoutRef.current) {
+					clearTimeout(timeoutRef.current);
+					timeoutRef.current = null;
+				}
+			};
+		}, [optionKey]);
 
 		// biome-ignore lint/correctness/noUnusedFunctionParameters: path required for type safety
 		//biome-ignore lint/suspicious/noExplicitAny: data and path's value can't be predicted
@@ -152,7 +167,7 @@ export const VisualizationBlock: BlockComponent = observer(
 			return (
 				<div
 					{...attrs}
-					className="max-h-[80%] min-h-[50%] min-w-[50%] max-w-[80%]"
+					className="max-h-[80%] min-h-[50%] max-w-[80%] min-w-[50%]"
 				>
 					Add JSON to render your visualization
 				</div>
@@ -166,7 +181,7 @@ export const VisualizationBlock: BlockComponent = observer(
 						{...attrs}
 						style={{ ...updatedDataStyle }}
 						ref={elementRef}
-						className="max-h-[80%] min-h-[50%] min-w-[50%] max-w-[80%]"
+						className="max-h-[80%] min-h-[50%] max-w-[80%] min-w-[50%]"
 					>
 						{renderVariant()}
 					</div>
@@ -175,7 +190,7 @@ export const VisualizationBlock: BlockComponent = observer(
 				return (
 					<div
 						{...attrs}
-						className="max-h-[80%] min-h-[50%] min-w-[50%] max-w-[80%] text-destructive"
+						className="text-destructive max-h-[80%] min-h-[50%] max-w-[80%] min-w-[50%]"
 					>
 						There was an issue parsing your JSON.
 					</div>

@@ -4,7 +4,7 @@ import {
 	type EchartVisualizationBlockDef,
 	VisualizationBlock,
 } from "../../components/block-defaults/echart-visualization-block";
-import { useBlock } from "../../hooks";
+import { useBlock, useBlocks } from "../../hooks";
 import * as useFrameHook from "../../hooks/useFrame";
 import { render, renderHook } from "../utils";
 
@@ -406,16 +406,10 @@ describe("BarChart Block Component", () => {
 			},
 		};
 
-		const { result } = renderHook(
-			() =>
-				useBlock<EchartVisualizationBlockDef>(
-					blockIds.barChartInvalidJson,
-				),
-			{
-				blocks,
-				renderEngineId: blockIds.barChartInvalidJson,
-			},
-		);
+		const { result } = renderHook(() => useBlocks().state, {
+			blocks,
+			renderEngineId: blockIds.barChartInvalidJson,
+		});
 
 		expect(
 			screen.getByText("There was an issue parsing your JSON."),
@@ -428,7 +422,68 @@ describe("BarChart Block Component", () => {
 				screen.getByText("There was an issue parsing your JSON."),
 			).toBeInTheDocument();
 		});
-		expect(result.current.data.option).toBe("{invalid json}");
+		expect(
+			result.current.getBlock(blockIds.barChartInvalidJson)?.data.option,
+		).toBe("{invalid json}");
+	});
+
+	it("does not let a queued frame write replace newer invalid JSON", async () => {
+		vi.spyOn(useFrameHook, "useFrame").mockReturnValue({
+			isLoading: false,
+			data: {
+				headers: ["Item", "Sales"],
+				values: [
+					["A", 1],
+					["B", 2],
+				],
+			},
+			count: 2,
+			error: undefined,
+			filter: vi.fn().mockResolvedValue(true),
+			unfilter: vi.fn().mockResolvedValue(true),
+		});
+
+		const blocks = {
+			barChart: {
+				...mockBarChartBlocks.barChart,
+				data: {
+					...mockBarChartBlocks.barChart.data,
+					option: {
+						...mockBarChartBlocks.barChart.data.option,
+					},
+				},
+			},
+		};
+
+		const { result } = renderHook(
+			() => ({
+				block: useBlock<EchartVisualizationBlockDef>(blockIds.barChart),
+				state: useBlocks().state,
+			}),
+			{
+				blocks,
+				renderEngineId: blockIds.barChart,
+			},
+		);
+
+		result.current.block.setData("option", "{invalid json}", true);
+
+		await waitFor(() => {
+			expect(
+				screen.getByText("There was an issue parsing your JSON."),
+			).toBeInTheDocument();
+		});
+
+		await vi.advanceTimersByTimeAsync(400);
+
+		await waitFor(() => {
+			expect(
+				screen.getByText("There was an issue parsing your JSON."),
+			).toBeInTheDocument();
+		});
+		expect(
+			result.current.state.getBlock(blockIds.barChart)?.data.option,
+		).toBe("{invalid json}");
 	});
 
 	it("should handle string option parsing correctly", () => {
