@@ -227,21 +227,29 @@ export const Bar = observer(({ id, updateJson }: BarProps) => {
 		[frameData.data.values],
 	);
 
-	const plottedXAxis = () =>
-		resultData?.xAxis?.data ? resultData.xAxis : data.option.xAxis;
+	const filterColumn = () =>
+		data.option.xAxis?.pixelvalue?.[0] ?? frameData.data?.headers?.[0];
+
+	const categoryValue = (index: number) => {
+		const frameRow = frameData.data?.values?.[index];
+		if (frameRow) {
+			return frameRow[0];
+		}
+		const item = data.option.xAxis?.data?.[index];
+		return typeof item === "object" &&
+			item !== null &&
+			Object.hasOwn(item, "value")
+			? item.value
+			: item;
+	};
 
 	//on events object for getting and processing events with chart
 	const onClickChart = {
 		//when contextmenu event is raised, default context menu made hidden, and custom component is shown
 		contextmenu: (params) => {
 			if (params.data) {
-				const xAxis = plottedXAxis();
-				const xAxisName = xAxis.pixelvalue[0];
-				const xAxisValue =
-					typeof xAxis.data[params.dataIndex] === "object" &&
-					Object.hasOwn(xAxis.data[params.dataIndex], "value")
-						? xAxis.data[params.dataIndex].value
-						: xAxis.data[params.dataIndex];
+				const xAxisName = filterColumn();
+				const xAxisValue = categoryValue(params.dataIndex);
 				setContextMenu(
 					contextMenu === null
 						? {
@@ -265,10 +273,12 @@ export const Bar = observer(({ id, updateJson }: BarProps) => {
 		//After brushing in bar chart, this event will be triggered to filter the selected data
 		brushend: (params) => {
 			const _batch = params.batch;
-			const xAxisName = plottedXAxis().pixelvalue[0];
+			const xAxisName = filterColumn();
 			const xAxisValue = chartOperationData.current.brushSelected.map(
 				(item) =>
-					typeof item === "object" && Object.hasOwn(item, "value")
+					typeof item === "object" &&
+					item !== null &&
+					Object.hasOwn(item, "value")
 						? item.value
 						: item,
 			);
@@ -283,10 +293,10 @@ export const Bar = observer(({ id, updateJson }: BarProps) => {
 				const firstBatch = batch[0];
 				const selectedData = firstBatch.selected;
 				const firstSelectedData = selectedData[0] || [];
-				const xAxisData = plottedXAxis().data.filter((_item, index) =>
-					firstSelectedData.dataIndex.includes(index),
-				);
-				chartOperationData.current.brushSelected = xAxisData;
+				chartOperationData.current.brushSelected =
+					firstSelectedData.dataIndex.map((index: number) =>
+						categoryValue(index),
+					);
 			}
 		},
 	};

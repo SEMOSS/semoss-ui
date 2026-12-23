@@ -13,6 +13,7 @@ const chartEvents: {
 	current: {
 		brushselected?: (params: unknown) => void;
 		brushend?: (params: unknown) => void;
+		contextmenu?: (params: unknown) => void;
 	} | null;
 } = { current: null };
 
@@ -23,6 +24,7 @@ vi.mock("echarts-for-react", () => ({
 		onEvents?: {
 			brushselected?: (params: unknown) => void;
 			brushend?: (params: unknown) => void;
+			contextmenu?: (params: unknown) => void;
 		};
 	}) => {
 		chartEvents.current = onEvents ?? null;
@@ -888,6 +890,72 @@ describe("BarChart Block Component", () => {
 		const storedOption = result.current.getBlock(blockIds.barChart)?.data
 			.option as { title?: { text?: string } } | undefined;
 		expect(storedOption?.title?.text).toBe("{{chartTitle}}");
+		unmount();
+	});
+
+	it("filters brushed and right-clicked bars from the original frame values", async () => {
+		const filter = vi.fn().mockResolvedValue(true);
+		vi.spyOn(useFrameHook, "useFrame").mockReturnValue({
+			isLoading: false,
+			data: {
+				headers: ["Item", "Sales"],
+				values: [
+					[1.234, 10],
+					["Widget A", 20],
+				],
+			},
+			count: 2,
+			error: undefined,
+			filter,
+			unfilter: vi.fn().mockResolvedValue(true),
+		});
+
+		const option = {
+			...mockBarChartBlocks.barChart.data.option,
+			customSettings: { toolsUpdated: true },
+			xAxis: {
+				type: "category",
+				name: "Item",
+				pixelvalue: ["Item"],
+				data: [1.234, "Widget A"],
+			},
+			yAxis: { type: "value", name: ["Sales"] },
+			series: [{ name: "Sales", type: "bar", data: [10, 20] }],
+		};
+		const blocks = {
+			barChart: {
+				...mockBarChartBlocks.barChart,
+				data: {
+					...mockBarChartBlocks.barChart.data,
+					option,
+				},
+			},
+		};
+
+		const { unmount } = renderHook(() => useBlocks().state, {
+			blocks,
+			renderEngineId: blockIds.barChart,
+		});
+
+		chartEvents.current?.brushselected?.({
+			batch: [{ selected: [{ dataIndex: [0] }] }],
+		});
+		chartEvents.current?.brushend?.({ batch: [] });
+		expect(filter).toHaveBeenCalledWith("SetFrameFilter(Item==[1.234])");
+
+		expect(() =>
+			chartEvents.current?.contextmenu?.({
+				data: {},
+				dataIndex: 1,
+				event: {
+					event: {
+						clientX: 0,
+						clientY: 0,
+						preventDefault: vi.fn(),
+					},
+				},
+			}),
+		).not.toThrow();
 		unmount();
 	});
 
