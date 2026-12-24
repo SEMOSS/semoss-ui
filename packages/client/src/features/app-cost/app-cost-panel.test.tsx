@@ -51,6 +51,12 @@ describe("AppCostPanel", () => {
 		serve(ownedBody());
 		mount();
 		expect(await screen.findByText("Fast model")).toBeInTheDocument();
+		// the chart's table is behind a button that looks like one, not a caption
+		const toggle = screen.getAllByRole("button", {
+			name: "Daily Values",
+		})[0];
+		expect(toggle).toHaveAttribute("aria-expanded", "false");
+		expect(toggle?.querySelector("svg")).not.toBeNull();
 		// the resource table has its own heading, not the chart's "Daily Values" button
 		expect(
 			screen.getByRole("heading", { name: "Resources" }),

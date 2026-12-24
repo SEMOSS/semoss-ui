@@ -6,6 +6,7 @@ import {
 } from "echarts/components";
 import { type EChartsCoreOption, init, use } from "echarts/core";
 import { SVGRenderer } from "echarts/renderers";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useRef } from "react";
 import {
 	Button,
@@ -189,8 +190,12 @@ export function CloudTrendChart({
 			/>
 			<Collapsible>
 				<CollapsibleTrigger asChild>
-					<Button variant="ghost" size="sm">
+					<Button variant="outline" size="sm" className="group">
 						Daily Values
+						<ChevronDown
+							aria-hidden="true"
+							className="transition-transform group-data-[state=open]:rotate-180"
+						/>
 					</Button>
 				</CollapsibleTrigger>
 				<CollapsibleContent>
