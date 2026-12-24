@@ -27,7 +27,6 @@ import {
 } from "@semoss/ui/dialog";
 import { Spinner } from "@semoss/ui/spinner";
 import { toast } from "@semoss/ui/toast";
-import { type GitServerConnection, getGitServer } from "@/api/git";
 import {
 	buildInstallAppUrl,
 	disconnectProject,
@@ -44,7 +43,6 @@ import {
 	setProjectBranch,
 } from "@/api/github";
 import { useProject } from "@/hooks/use-project";
-import { GitServerCard } from "./app-detail-tabs/git-server-card";
 import { GithubBranchSelect } from "./app-detail-tabs/github-branch-select";
 import { GithubInstallationPicker } from "./app-detail-tabs/github-installation-picker";
 import { GithubRepoPicker } from "./app-detail-tabs/github-repo-picker";
@@ -79,9 +77,6 @@ export const AppGithubPage = () => {
 	);
 	const [isLinkLoading, setIsLinkLoading] = useState(true);
 	const [available, setAvailable] = useState<boolean | null>(null);
-	const [gitServer, setGitServer] = useState<GitServerConnection | null>(
-		null,
-	);
 	const [isConnectOpen, setIsConnectOpen] = useState(false);
 	const [isChangeOpen, setIsChangeOpen] = useState(false);
 	const [isDisconnectOpen, setIsDisconnectOpen] = useState(false);
@@ -118,22 +113,6 @@ export const AppGithubPage = () => {
 					setIsLinkLoading(false);
 				}
 			});
-		return () => {
-			cancelled = true;
-		};
-	}, [appId]);
-
-	// A Git server other than GitHub, which an app has instead of a GitHub link.
-	useEffect(() => {
-		let cancelled = false;
-		getGitServer(appId)
-			.then((next) => {
-				if (!cancelled) {
-					setGitServer(next);
-				}
-			})
-			// only owners can read it, and GitHub works without it
-			.catch(() => undefined);
 		return () => {
 			cancelled = true;
 		};
@@ -367,15 +346,6 @@ export const AppGithubPage = () => {
 		}
 	};
 
-	const gitServerCard =
-		gitServer && (gitServer.linked || gitServer.available) ? (
-			<GitServerCard
-				projectId={appId}
-				connection={gitServer}
-				onChange={setGitServer}
-			/>
-		) : null;
-
 	return (
 		<div className="flex w-full flex-col gap-4">
 			<div className="flex flex-col gap-1">
@@ -388,9 +358,7 @@ export const AppGithubPage = () => {
 				</p>
 			</div>
 
-			{gitServer?.linked ? (
-				gitServerCard
-			) : isLinkLoading ? (
+			{isLinkLoading ? (
 				<div className="text-muted-foreground flex items-center gap-2 py-6 text-sm">
 					<Spinner className="size-4" />
 					<span>{t("project.loading")}</span>
@@ -620,10 +588,6 @@ export const AppGithubPage = () => {
 					</div>
 				</div>
 			)}
-
-			{gitServer?.linked || isLinkLoading || link?.linked
-				? null
-				: gitServerCard}
 
 			<Dialog
 				open={isConnectOpen}

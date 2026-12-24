@@ -43,37 +43,5 @@
 			"description": "Rien n'a encore été supprimé. Vous perdriez {{commits}} commit(s) et {{files}} fichier(s) non validé(s).",
 			"action": "Supprimer quand même"
 		}
-	},
-	"remote": {
-		"pushLabel": "Envoyer {{branch}} vers {{name}}",
-		"pullLabel": "Récupérer {{branch}} depuis {{name}}",
-		"pushed": "{{branch}} est envoyée vers {{name}}",
-		"pulled": "{{branch}} est à jour avec {{name}}",
-		"upToDate": "{{branch}} est déjà à jour",
-		"saved": "Votre version est conservée sur {{branch}}",
-		"pushFailed": "Échec de l'envoi",
-		"pullFailed": "Échec de la récupération",
-		"conflict": {
-			"title": "Les deux côtés ont modifié ces fichiers",
-			"description": "Rien n'a été récupéré. Vous pouvez prendre la version de {{branch}} du serveur Git. La vôtre est alors conservée sur sa propre branche.",
-			"keep": "Garder la mienne",
-			"useServer": "Utiliser celle du serveur"
-		}
-	},
-	"server": {
-		"title": "Serveur Git",
-		"description": "Connectez cette application à un dépôt sur un serveur Git. Autorisés ici : {{hosts}}",
-		"url": "Adresse du dépôt",
-		"username": "Nom d'utilisateur (facultatif)",
-		"token": "Jeton d'accès",
-		"tokenHint": "Utilisez un jeton créé pour cette application seulement, avec accès en lecture et écriture à ce dépôt. Il va dans le coffre de secrets et n'est plus affiché.",
-		"connect": "Connecter",
-		"disconnect": "Déconnecter",
-		"repository": "Dépôt connecté",
-		"linkedHint": "Envoyez et récupérez à côté du menu des branches dans l'éditeur de code.",
-		"connected": "L'application est connectée",
-		"disconnected": "L'application est déconnectée",
-		"tokenKept": "Déconnectée, mais le jeton n'a pas pu être supprimé du coffre de secrets. Révoquez-le sur le serveur Git.",
-		"failed": "Impossible de modifier la connexion"
 	}
 }

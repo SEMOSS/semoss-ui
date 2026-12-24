@@ -43,37 +43,5 @@
 			"description": "Aún no se eliminó nada. Perderías {{commits}} commit(s) y {{files}} archivo(s) sin confirmar.",
 			"action": "Eliminar de todos modos"
 		}
-	},
-	"remote": {
-		"pushLabel": "Enviar {{branch}} a {{name}}",
-		"pullLabel": "Traer {{branch}} de {{name}}",
-		"pushed": "{{branch}} se envió a {{name}}",
-		"pulled": "{{branch}} tiene lo último de {{name}}",
-		"upToDate": "{{branch}} ya está al día",
-		"saved": "Tu versión se conserva en {{branch}}",
-		"pushFailed": "No se pudo enviar",
-		"pullFailed": "No se pudo traer",
-		"conflict": {
-			"title": "Ambos lados cambiaron estos archivos",
-			"description": "No se trajo nada. Puedes usar la versión de {{branch}} del servidor Git. La tuya se conserva en una rama propia.",
-			"keep": "Conservar la mía",
-			"useServer": "Usar la del servidor"
-		}
-	},
-	"server": {
-		"title": "Servidor Git",
-		"description": "Conecta esta aplicación a un repositorio de un servidor Git. Permitidos aquí: {{hosts}}",
-		"url": "Dirección del repositorio",
-		"username": "Nombre de usuario (opcional)",
-		"token": "Token de acceso",
-		"tokenHint": "Usa un token creado solo para esta aplicación, con acceso de lectura y escritura a este repositorio. Se guarda en el almacén de secretos y no se vuelve a mostrar.",
-		"connect": "Conectar",
-		"disconnect": "Desconectar",
-		"repository": "Repositorio conectado",
-		"linkedHint": "Envía y trae cambios junto al menú de ramas del editor de código.",
-		"connected": "La aplicación está conectada",
-		"disconnected": "La aplicación está desconectada",
-		"tokenKept": "Desconectada, pero el token no se pudo borrar del almacén de secretos. Revócalo en el servidor Git.",
-		"failed": "No se pudo cambiar la conexión"
 	}
 }

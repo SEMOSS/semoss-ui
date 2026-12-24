@@ -43,37 +43,5 @@
 			"description": "まだ何も削除していません。{{commits}} 件のコミットと、コミットしていない {{files}} 件のファイルが失われます。",
 			"action": "それでも削除"
 		}
-	},
-	"remote": {
-		"pushLabel": "{{branch}} を {{name}} に送信",
-		"pullLabel": "{{branch}} を {{name}} から取得",
-		"pushed": "{{branch}} を {{name}} にプッシュしました",
-		"pulled": "{{branch}} は {{name}} の最新の状態です",
-		"upToDate": "{{branch}} はすでに最新です",
-		"saved": "あなたの版は {{branch}} に保存されています",
-		"pushFailed": "プッシュできませんでした",
-		"pullFailed": "プルできませんでした",
-		"conflict": {
-			"title": "両方でこれらのファイルが変更されています",
-			"description": "何も取得していません。Git サーバーの {{branch}} の版を使うことができます。その場合、あなたの版は別のブランチに保存されます。",
-			"keep": "自分の版を残す",
-			"useServer": "サーバーの版を使う"
-		}
-	},
-	"server": {
-		"title": "Git サーバー",
-		"description": "このアプリを Git サーバーのリポジトリに接続します。許可されているサーバー: {{hosts}}",
-		"url": "リポジトリのアドレス",
-		"username": "ユーザー名（任意）",
-		"token": "アクセストークン",
-		"tokenHint": "このアプリ専用に作成し、このリポジトリの読み取りと書き込みができるトークンを使ってください。シークレットストアに保存され、再表示されません。",
-		"connect": "接続",
-		"disconnect": "切断",
-		"repository": "接続中のリポジトリ",
-		"linkedHint": "コードエディターのブランチメニューの横でプッシュとプルができます。",
-		"connected": "アプリを接続しました",
-		"disconnected": "アプリを切断しました",
-		"tokenKept": "切断しましたが、トークンをシークレットストアから削除できませんでした。Git サーバーで失効させてください。",
-		"failed": "接続を変更できませんでした"
 	}
 }

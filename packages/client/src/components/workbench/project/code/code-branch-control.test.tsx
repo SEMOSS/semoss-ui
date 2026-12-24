@@ -17,10 +17,9 @@ const { state } = vi.hoisted(() => ({
 	state: {
 		branch: undefined as string | undefined,
 		permission: "OWNER",
-		linked: false,
+		repo: undefined as string | undefined,
 		openBranch: vi.fn(),
 		emit: vi.fn(),
-		refreshed: vi.fn(),
 	},
 }));
 
@@ -31,7 +30,6 @@ vi.mock("@/api/git", () => ({
 	setDefaultProjectBranch: vi.fn(async () => ({})),
 }));
 vi.mock("@/components/git", () => ({ GitBranchControl: vi.fn(() => null) }));
-vi.mock("./code-remote-control", () => ({ CodeRemoteControl: () => null }));
 vi.mock("./set-default-branch-dialog", () => ({
 	SetDefaultBranchDialog: vi.fn(() => null),
 }));
@@ -64,7 +62,7 @@ vi.mock("@semoss/sdk/react", () => ({
 	useInsight: () => ({ insightId: "insight-1" }),
 	usePixel: (pixel: string) => ({
 		status: "SUCCESS",
-		refresh: () => state.refreshed(pixel),
+		refresh: vi.fn(),
 		data: pixel.startsWith("ProjectGitBranches")
 			? {
 					branches: [
@@ -74,8 +72,8 @@ vi.mock("@semoss/sdk/react", () => ({
 						{ name: "origin/feature/x", remote: true },
 					],
 				}
-			: pixel.startsWith("ProjectGitRemote")
-				? { linked: state.linked }
+			: pixel.startsWith("ProjectInfo")
+				? { gh_repoFullName: state.repo }
 				: { branch: "main", detached: false },
 	}),
 }));
@@ -107,7 +105,7 @@ describe("CodeBranchControl", () => {
 		vi.clearAllMocks();
 		state.branch = undefined;
 		state.permission = "OWNER";
-		state.linked = false;
+		state.repo = undefined;
 	});
 	afterEach(cleanup);
 
@@ -158,14 +156,6 @@ describe("CodeBranchControl", () => {
 		expect(renderControl().onSetDefault).toBeDefined();
 		state.permission = "EDIT";
 		expect(renderControl().onSetDefault).toBeUndefined();
-	});
-
-	it("reads the Git server again on refresh", () => {
-		state.branch = "new-look";
-		renderControl().onRefresh();
-		expect(state.refreshed).toHaveBeenCalledWith(
-			'ProjectGitRemote(project=["p1::new-look"]);',
-		);
 	});
 
 	it("re-reads the default files after an author changes the default", async () => {
@@ -219,9 +209,9 @@ describe("CodeBranchControl", () => {
 		expect(renderControl().onDelete).toBeUndefined();
 	});
 
-	it("leaves merging to the Git server of an app that has one", () => {
+	it("leaves merging to GitHub for an app linked to a repository", () => {
 		state.branch = "new-look";
-		state.linked = true;
+		state.repo = "team/app";
 		expect(renderControl().onMerge).toBeUndefined();
 		expect(renderControl().onDelete).toBeDefined();
 	});

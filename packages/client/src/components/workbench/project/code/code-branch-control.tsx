@@ -14,7 +14,6 @@ import {
 	createProjectBranch,
 	deleteProjectBranch,
 	mergeProjectBranch,
-	type ProjectRemote,
 	setDefaultProjectBranch,
 } from "@/api/git";
 import type { GitBranches, GitStatus } from "@/components/git";
@@ -23,10 +22,8 @@ import {
 	type GitPanelScopeParams,
 	gitFileScope,
 	gitResourceArgument,
-	gitResourceId,
 } from "../../git/git-panel.types";
 import { getJavaCompileError } from "../java-compile-error";
-import { CodeRemoteControl } from "./code-remote-control";
 import { DeleteBranchDialog } from "./delete-branch-dialog";
 import { MergeBranchDialog } from "./merge-branch-dialog";
 import { SetDefaultBranchDialog } from "./set-default-branch-dialog";
@@ -63,18 +60,13 @@ export const CodeBranchControl: FC<WorkbenchPanelProps> = ({ id }) => {
 			: "",
 	);
 	const defaultBranch = status.data?.branch ?? undefined;
-	const openSpace = gitResourceId({ ...project, branch });
-	const remote = usePixel<ProjectRemote>(
-		readOnly
-			? ""
-			: `ProjectGitRemote(project=[${JSON.stringify(openSpace)}]);`,
+	// an app linked to a GitHub repository merges its branches there
+	const info = usePixel<{ gh_repoFullName?: string }>(
+		readOnly ? "" : `ProjectInfo(project=[${JSON.stringify(config.id)}]);`,
 	);
 
 	const refresh = () => {
 		status.refresh();
-		if (!readOnly) {
-			remote.refresh();
-		}
 		setValue((revision = 0) => revision + 1);
 	};
 
@@ -151,28 +143,8 @@ export const CodeBranchControl: FC<WorkbenchPanelProps> = ({ id }) => {
 		return result;
 	};
 
-	/** Re-read the open branch after the server's commits came in. */
-	const handleRemoteChanged = () => {
-		emit(FILE_PANEL_EVENTS.FILES_CHANGED, {
-			scope: gitFileScope({ ...project, branch }),
-		});
-		refresh();
-	};
-	const openName = branch ?? defaultBranch;
-
 	return (
 		<>
-			{!readOnly && openName ? (
-				<CodeRemoteControl
-					key={openSpace}
-					space={openSpace}
-					remote={remote.data ?? undefined}
-					onRefresh={() => remote.refresh()}
-					branch={openName}
-					onChanged={handleRemoteChanged}
-					buttonClassName={WORKBENCH_STYLES.chromeSelect}
-				/>
-			) : null}
 			<GitBranchControl
 				status={status.data}
 				branches={branches.data}
@@ -191,8 +163,10 @@ export const CodeBranchControl: FC<WorkbenchPanelProps> = ({ id }) => {
 					branch && isOwner ? () => setDialog("default") : undefined
 				}
 				onMerge={
-					// an app with a Git server merges there
-					branch && !readOnly && remote.data?.linked === false
+					branch &&
+					!readOnly &&
+					info.data &&
+					!info.data.gh_repoFullName
 						? () => setDialog("merge")
 						: undefined
 				}
