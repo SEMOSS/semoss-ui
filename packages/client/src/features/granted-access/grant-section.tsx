@@ -63,9 +63,9 @@ const toRow = (grant: GranteePermission): GrantRow => ({
  * the page's search; its title counts what matches. Each row reads "this app,
  * agent or engine can use this engine or project", with its level and what the
  * level allows, a model's usage limit and the end date. A row's `canChange`
- * (the target's owners, and admin mode) lets the user change its level or its
- * limit in place, or take it away after a confirmation; everyone else sees it
- * read-only.
+ * (the target's owners, and admin mode) lets the user change its level, its
+ * limit or its end date in place, or take it away after a confirmation;
+ * everyone else sees it read-only.
  */
 export const GrantSection = ({
 	grantKind,
@@ -100,15 +100,16 @@ export const GrantSection = ({
 
 	const shown = grants ?? [];
 	const hasLimits = shown.some((grant) => grant.target.type === "MODEL");
-	const hasEndDates = shown.some((grant) => grant.access.endDate);
 	const canChangeAny = shown.some((grant) => grant.canChange);
+	const shouldShowEndDates =
+		canChangeAny || shown.some((grant) => grant.access.endDate);
 	const isBusy = changes.isChanging || isLoading;
 	const firstShown = offset + 1;
 	const lastShown = offset + shown.length;
 	const columnCount =
 		3 +
 		(hasLimits ? 1 : 0) +
-		(hasEndDates ? 1 : 0) +
+		(shouldShowEndDates ? 1 : 0) +
 		(canChangeAny ? 1 : 0);
 	const limitSource = grantee.kind === "PROJECT" ? "APP" : "ENGINE";
 	const { limitRow, removeRow } = changes;
@@ -190,7 +191,9 @@ export const GrantSection = ({
 							{hasLimits ? (
 								<TableHead>Usage Limit</TableHead>
 							) : null}
-							{hasEndDates ? <TableHead>Ends</TableHead> : null}
+							{shouldShowEndDates ? (
+								<TableHead>End Date</TableHead>
+							) : null}
 							{canChangeAny ? (
 								<TableHead className="w-px text-center">
 									Actions
@@ -270,11 +273,22 @@ export const GrantSection = ({
 												/>
 											</TableCell>
 										) : null}
-										{hasEndDates ? (
+										{shouldShowEndDates ? (
 											<TableCell>
 												<GrantEndDate
+													name={pair}
 													endDate={
 														grant.access.endDate
+													}
+													disabled={isBusy}
+													onSave={
+														grant.canChange
+															? (endDate) =>
+																	changes.saveEndDate(
+																		row,
+																		endDate,
+																	)
+															: undefined
 													}
 												/>
 											</TableCell>

@@ -543,7 +543,8 @@ export const ServiceAccountsTable = (props: ServiceAccountsTableProps) => {
 												{account.username || "-"}
 											</TableCell>
 											<TableCell>
-												<div className="flex items-center gap-2">
+												{/* the first icon lines up with the header */}
+												<div className="-ms-1.5 flex items-center gap-2">
 													<Button
 														variant="ghost"
 														size="icon-sm"

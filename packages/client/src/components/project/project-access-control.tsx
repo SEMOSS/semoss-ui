@@ -1,8 +1,6 @@
-import { ListChecks } from "lucide-react";
-import { Link, useLocation } from "react-router";
+import { useLocation } from "react-router";
 import { useConfig } from "@semoss/sdk/react";
-import { MembersTable } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
+import { MembersTable, PermissionsGuideButton } from "@semoss/shared";
 import { H2 } from "@semoss/ui/typography";
 import { PendingMembersTable } from "@/components/settings/pending-members-table";
 import { SettingsTiles } from "@/components/settings/settings-tiles";
@@ -13,8 +11,8 @@ import {
 	type AccessControlView,
 	getAccessControlPath,
 } from "@/features/bulk-access-management/access-control-path";
+import { AccessViewLinks } from "@/features/bulk-access-management/access-view-links";
 import { BulkAccessManagement } from "@/features/bulk-access-management/bulk-access-management";
-import { BulkAccessManagementCard } from "@/features/bulk-access-management/bulk-access-management-card";
 import { EffectivePermissions } from "@/features/effective-permissions/effective-permissions";
 import { GrantedAppsTable } from "@/features/granted-apps/granted-apps-table";
 import { useProject } from "@/hooks/use-project";
@@ -84,21 +82,19 @@ export const ProjectAccessControl = ({
 						<H2 className="text-xl font-medium">
 							Member Permissions
 						</H2>
-						{view === "MEMBERS" && canOpenViews ? (
-							<Button
-								render={
-									<Link
-										to={`${accessControlPath}/effective-permissions`}
+						{view === "MEMBERS" ? (
+							<div className="flex flex-wrap items-center gap-2">
+								<PermissionsGuideButton
+									// on a line of its own under the title, its icon starts where the title does
+									className="max-sm:-ms-2.5"
+								/>
+								{canOpenViews ? (
+									<AccessViewLinks
+										accessControlPath={accessControlPath}
+										noun="app"
 									/>
-								}
-								nativeButton={false}
-								role="link"
-								variant="outline"
-								size="sm"
-							>
-								<ListChecks className="size-4" aria-hidden />
-								Effective Permissions
-							</Button>
+								) : null}
+							</div>
 						) : null}
 					</div>
 					{view !== "MEMBERS" && !canEditAccess ? (
@@ -130,12 +126,6 @@ export const ProjectAccessControl = ({
 						/>
 					) : (
 						<div className="flex flex-col gap-6">
-							{canOpenViews ? (
-								<BulkAccessManagementCard
-									to={`${accessControlPath}/bulk-access-management`}
-									noun="app"
-								/>
-							) : null}
 							<PendingMembersTable
 								type="PROJECT"
 								id={project.project_id}

@@ -17,11 +17,6 @@ interface UsageLimitEditButtonProps {
 	disabled?: boolean;
 	/** Classes for the button, such as a wider limit than a table cell's */
 	className?: string;
-	/**
-	 * `ghost` (the default) keeps it quiet in a table row; `outline` frames it
-	 * as a button where it stands alone, as on the Model Usage Limits card
-	 */
-	variant?: "ghost" | "outline";
 	/** Called to open the limit */
 	onClick: () => void;
 }
@@ -30,23 +25,25 @@ interface UsageLimitEditButtonProps {
  * A usage limit's summary as the button that opens it, with a pencil so it
  * reads as something to change. Used wherever a limit is changed in place: the
  * rows of Bulk Access Management, the Teams table on a model and the Model
- * Usage Limits card. Its accessible name is its visible text, after the
- * context, so a screen reader hears what was there before a change too.
+ * Usage Limits card. The summary lines up with the column's header or the text
+ * above it, whatever the button's padding. Its accessible name is its visible
+ * text, after the context, so a screen reader hears what was there before a
+ * change too.
  */
 export const UsageLimitEditButton = ({
 	context,
 	children,
 	disabled = false,
 	className,
-	variant = "ghost",
 	onClick,
 }: UsageLimitEditButtonProps) => (
 	<Button
 		type="button"
-		variant={variant}
+		variant="ghost"
 		size="sm"
 		className={cn(
-			"group h-auto max-w-64 justify-start gap-2 px-2 py-1 whitespace-normal",
+			// pulled back by its padding, so its text lines up with what is above it
+			"group -ms-2.5 h-auto max-w-64 justify-start gap-2 py-1 whitespace-normal",
 			className,
 		)}
 		disabled={disabled}

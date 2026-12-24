@@ -4,6 +4,7 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,7 +13,9 @@ import {
 	type ModelUsageLimit,
 	type ResourcePermissions,
 	savePermissionBatches,
+	setGranteePermission,
 } from "@semoss/sdk";
+import { getEndDayField, pickEndDay } from "@semoss/shared/testing-end-day";
 import type { Grantee } from "@/features/grants/grants";
 import { GrantedAppsTable } from "./granted-apps-table";
 
@@ -20,6 +23,7 @@ vi.mock("@semoss/sdk", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk")>()),
 	getResourcePermissions: vi.fn(),
 	savePermissionBatches: vi.fn(),
+	setGranteePermission: vi.fn(),
 }));
 
 /** 5,000 tokens a day for the app, and 100 a day for each of its users */
@@ -134,14 +138,55 @@ const pickOption = (option: HTMLElement): void => {
 	fireEvent.click(option);
 };
 
+/** The end of 2099 where the viewer is, as an end date is sent */
+const LAST_OF_2099 = new Date(2099, 11, 31, 23, 59, 59).toISOString();
+
+/** The table row of a permission, by the name of the one given it */
+const getRow = (name: string): HTMLElement => {
+	const row = screen.getByText(name).closest("tr");
+	if (!row) {
+		throw new Error(`${name} is not in a row`);
+	}
+	return row;
+};
+
+/** The button that sets or changes when a permission ends; its text is its i18n key */
+const getEndDate = (name: string) =>
+	within(getRow(name)).getByRole("button", { name: /^endDate/ });
+
+const openEndDate = (name: string) => fireEvent.click(getEndDate(name));
+
+const getEndDayButton = () => getEndDayField("endDate.label");
+
+/** Picks a day in the open form, or clears it for "", and saves it */
+const saveEndDay = async (day: string) => {
+	if (day) {
+		await pickEndDay(getEndDayButton(), day);
+	} else {
+		fireEvent.click(screen.getByRole("button", { name: /^endDate.clear/ }));
+	}
+	fireEvent.click(screen.getByRole("button", { name: "endDate.save" }));
+};
+
+/** The headings of a table's columns, in the order they are shown */
+const getColumns = (table: HTMLElement = screen.getByRole("table")) =>
+	within(table)
+		.getAllByRole("columnheader")
+		.map((header) => header.textContent?.trim());
+
 describe("GrantedAppsTable", () => {
 	beforeEach(() => {
+		// only the clock is faked, so promises and timers still run; the calendar
+		// opens on the month of today
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date(2099, 11, 20, 12));
 		vi.mocked(getResourcePermissions)
 			.mockReset()
 			.mockResolvedValue(permissionsWith([INTAKE, REPORTS]));
 		vi.mocked(savePermissionBatches)
 			.mockReset()
 			.mockResolvedValue({ targets: 1, changes: 1 });
+		vi.mocked(setGranteePermission).mockReset().mockResolvedValue(true);
 		Element.prototype.scrollIntoView = vi.fn();
 		vi.stubGlobal(
 			"ResizeObserver",
@@ -156,6 +201,7 @@ describe("GrantedAppsTable", () => {
 	afterEach(() => {
 		cleanup();
 		vi.unstubAllGlobals();
+		vi.useRealTimers();
 	});
 
 	it("reads the engine's apps and shows them to someone who cannot change them, with nothing to change", async () => {
@@ -219,6 +265,47 @@ describe("GrantedAppsTable", () => {
 		).toBeEnabled();
 	});
 
+	it("explains its own permissions behind an info button, and leaves the whole guide to the page", async () => {
+		renderTable({ isModel: true });
+		await screen.findByText("Intake Form");
+
+		expect(
+			screen.queryByText(/Read-Only lets them read/),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /^How / }),
+		).not.toBeInTheDocument();
+
+		const name = "About Apps and Agents That Can Use This Engine";
+		fireEvent.click(screen.getByRole("button", { name }));
+
+		const info = await screen.findByRole("dialog", { name });
+		expect(
+			within(info).getByText(/agents whose runs, can use this engine/),
+		).toBeInTheDocument();
+		expect(
+			within(info).getByText(/^Read-Only lets them read/),
+		).toBeInTheDocument();
+		expect(
+			within(info).getByText(/^A usage limit caps the calls/),
+		).toBeInTheDocument();
+	});
+
+	it("says there are none yet beside the title, with no table, and keeps Add App or Agent", async () => {
+		vi.mocked(getResourcePermissions).mockResolvedValue(
+			permissionsWith([]),
+		);
+		renderTable();
+
+		expect(
+			await screen.findByText("No apps or agents have access yet"),
+		).toBeInTheDocument();
+		expect(screen.queryByRole("table")).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Add App or Agent" }),
+		).toBeInTheDocument();
+	});
+
 	it("offers an owner Add App, each level and Remove Access", async () => {
 		renderTable();
 
@@ -234,9 +321,9 @@ describe("GrantedAppsTable", () => {
 		).toBeEnabled();
 	});
 
-	it("has a Usage Limit column only on a model, and an Ends column only when an app has an end date", async () => {
+	it("shows someone who cannot change them a Usage Limit column only on a model, and an End Date column only when an app has one", async () => {
 		vi.mocked(getResourcePermissions).mockResolvedValue(
-			permissionsWith([REPORTS]),
+			permissionsWith([REPORTS], false),
 		);
 		const view = renderTable();
 
@@ -245,12 +332,12 @@ describe("GrantedAppsTable", () => {
 			screen.queryByRole("columnheader", { name: "Usage Limit" }),
 		).not.toBeInTheDocument();
 		expect(
-			screen.queryByRole("columnheader", { name: "Ends" }),
+			screen.queryByRole("columnheader", { name: "End Date" }),
 		).not.toBeInTheDocument();
 
 		view.unmount();
 		vi.mocked(getResourcePermissions).mockResolvedValue(
-			permissionsWith([INTAKE, REPORTS]),
+			permissionsWith([INTAKE, REPORTS], false),
 		);
 		renderTable({ isModel: true });
 
@@ -259,13 +346,139 @@ describe("GrantedAppsTable", () => {
 			screen.getByRole("columnheader", { name: "Usage Limit" }),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("columnheader", { name: "Ends" }),
+			screen.getByRole("columnheader", { name: "End Date" }),
 		).toBeInTheDocument();
 		expect(screen.getByText(/tokens a day shared/)).toBeInTheDocument();
 		expect(
 			screen.getByText(/tokens a day for each user/),
 		).toBeInTheDocument();
-		expect(screen.getByText("No end date")).toBeInTheDocument();
+		expect(
+			within(getRow("Intake Form")).getByText("endDate.until"),
+		).toBeInTheDocument();
+		expect(
+			within(getRow("Reports")).getByText("No End Date"),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /^endDate/ }),
+		).not.toBeInTheDocument();
+	});
+
+	it("lets an owner set the end date of each permission, with none set yet", async () => {
+		vi.mocked(getResourcePermissions).mockResolvedValue(
+			permissionsWith([REPORTS]),
+		);
+		renderTable();
+
+		expect(await screen.findByText("Reports")).toBeInTheDocument();
+		expect(getColumns()).toEqual([
+			"App or Agent",
+			"Permission",
+			"End Date",
+			"Actions",
+		]);
+		expect(getEndDate("Reports")).toHaveAccessibleName("endDate.setFor");
+	});
+
+	it.each([
+		{ isModel: true, admin: false, id: "model-1" },
+		{ isModel: false, admin: true, id: "engine-1" },
+	])(
+		"saves an end date alone on $id, admin mode $admin, then reads the list again",
+		async ({ isModel, admin, id }) => {
+			vi.mocked(getResourcePermissions)
+				.mockResolvedValueOnce(permissionsWith([INTAKE, REPORTS]))
+				.mockResolvedValue(
+					permissionsWith([
+						INTAKE,
+						{
+							...REPORTS,
+							access: {
+								...REPORTS.access,
+								endDate: LAST_OF_2099,
+							},
+						},
+					]),
+				);
+			renderTable({ isModel, admin });
+			await screen.findByText("Reports");
+
+			openEndDate("Reports");
+			await saveEndDay("2099-12-31");
+
+			await waitFor(() =>
+				expect(getResourcePermissions).toHaveBeenCalledTimes(2),
+			);
+			// neither the level nor the usage limit is sent, so both stay
+			expect(setGranteePermission).toHaveBeenCalledExactlyOnceWith(
+				{ resourceType: "ENGINE", id },
+				REPORTS.subject,
+				{ endDate: LAST_OF_2099 },
+				admin,
+			);
+			expect(savePermissionBatches).not.toHaveBeenCalled();
+			await waitFor(() =>
+				expect(getEndDate("Reports")).toHaveAccessibleName(
+					"endDate.editFor",
+				),
+			);
+		},
+	);
+
+	it("takes an end date away when its day is cleared", async () => {
+		renderTable();
+		await screen.findByText("Intake Form");
+
+		openEndDate("Intake Form");
+		await saveEndDay("");
+
+		await waitFor(() =>
+			expect(setGranteePermission).toHaveBeenCalledExactlyOnceWith(
+				{ resourceType: "ENGINE", id: "engine-1" },
+				INTAKE.subject,
+				{ endDate: null },
+				false,
+			),
+		);
+	});
+
+	it("shows why an end date was refused in its form, which stays open", async () => {
+		vi.mocked(setGranteePermission).mockRejectedValue(
+			new Error("Only this engine's owners can change who can use it"),
+		);
+		renderTable();
+		await screen.findByText("Reports");
+
+		openEndDate("Reports");
+		await saveEndDay("2099-12-31");
+
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			"Only this engine's owners can change who can use it",
+		);
+		expect(getEndDayButton()).toHaveTextContent("Dec 31, 2099");
+		expect(getResourcePermissions).toHaveBeenCalledTimes(1);
+	});
+
+	it("holds other changes while an end date is saved, since a level and a limit are saved with it", async () => {
+		let finishSave: (isSaved: boolean) => void = () => {};
+		vi.mocked(setGranteePermission).mockReturnValue(
+			new Promise((resolve) => {
+				finishSave = resolve;
+			}),
+		);
+		renderTable();
+		await screen.findByText("Reports");
+		const level = getLevel("Intake Form");
+		const otherEndDate = getEndDate("Intake Form");
+		expect(level).toBeEnabled();
+
+		openEndDate("Reports");
+		await saveEndDay("2099-12-31");
+		await waitFor(() => expect(level).toBeDisabled());
+		expect(otherEndDate).toHaveAttribute("aria-disabled", "true");
+
+		finishSave(true);
+		await waitFor(() => expect(level).toBeEnabled());
+		expect(otherEndDate).toHaveAttribute("aria-disabled", "false");
 	});
 
 	it("shows an app's limit read-only to someone who cannot set it", async () => {
@@ -317,11 +530,7 @@ describe("GrantedAppsTable", () => {
 								id: "app1",
 								type: "PROJECT",
 							},
-							to: {
-								level: "EDIT",
-								endDate: "2027-01-01T00:00:00Z",
-								usageLimit: APP_LIMIT,
-							},
+							to: { level: "EDIT" },
 						},
 					],
 				},
@@ -457,10 +666,7 @@ describe("GrantedAppsTable", () => {
 								id: "app1",
 								type: "PROJECT",
 							},
-							to: {
-								level: "READ_ONLY",
-								endDate: "2027-01-01T00:00:00Z",
-							},
+							to: { usageLimit: null },
 						},
 					],
 				},
@@ -541,9 +747,22 @@ describe("GrantedAppsTable", () => {
 				name: "Apps and Agents That Can Use This Skill",
 			}),
 		).toBeInTheDocument();
+		fireEvent.click(
+			screen.getByRole("button", {
+				name: "About Apps and Agents That Can Use This Skill",
+			}),
+		);
 		expect(
-			screen.getByText(/such as an agent loading a skill/),
+			await screen.findByText(/such as an agent loading a skill/),
 		).toBeInTheDocument();
+		fireEvent.keyDown(document.activeElement ?? document.body, {
+			key: "Escape",
+		});
+		await waitFor(() =>
+			expect(
+				screen.queryByText(/such as an agent loading a skill/),
+			).not.toBeInTheDocument(),
+		);
 		expect(getResourcePermissions).toHaveBeenCalledExactlyOnceWith(
 			{ resourceType: "PROJECT", id: "skill1" },
 			false,

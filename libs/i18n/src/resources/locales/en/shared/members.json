@@ -30,7 +30,7 @@
 	},
 	"usageLimit": {
 		"title": "Usage Limit",
-		"titleForSelected": "Usage Limit (for all selected people)",
+		"titleForSelected": "Usage Limit (for All Selected People)",
 		"modes": {
 			"label": "Limit",
 			"notDefined": "No Limit Defined",
@@ -107,6 +107,30 @@
 		"costAcrossModelsNote": "Models without known prices are not counted by cost rules. Add a token rule to cover them.",
 		"teamTotalTokensNote": "Cost is the natural measure for a total across models, since tokens from different models are not alike.",
 		"windowsNote": "Minute and hour rules slide. Day, week, month and year rules start again at the start of each calendar day, week, month or year in UTC."
+	},
+	"endDate": {
+		"label": "End Date",
+		"labelForSelected": "End Date (for All Selected People)",
+		"hint": "Access lasts through this day. Leave it blank for access that never ends.",
+		"authorHint": "An Author's access never ends.",
+		"none": "No End Date",
+		"never": "Never Ends",
+		"until": "Until {{date}}",
+		"set": "Set End Date",
+		"setFor": "Set End Date for {{name}}",
+		"editFor": "Edit End Date for {{name}}",
+		"clear": "Clear",
+		"today": "Today",
+		"save": "Save",
+		"setDay": "Set",
+		"saving": "Saving...",
+		"saved": "End date saved.",
+		"removed": "End date removed.",
+		"errors": {
+			"past": "Choose today or a later day.",
+			"author": "An Author's access never ends. Clear the end date or choose another level.",
+			"saveFailed": "Could not save the end date."
+		}
 	},
 	"footer": {
 		"add": "Add",

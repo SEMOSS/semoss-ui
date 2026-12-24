@@ -1,8 +1,8 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 import {
+	getAccessTableColumns,
 	OWNERS_ONLY_LIMIT_REASON,
-	UsageLimitGuideButton,
 } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
@@ -11,19 +11,18 @@ import {
 	Table,
 	TableBody,
 	TableCell,
-	TableEmpty,
 	TableHead,
 	TableHeader,
 	TableRow,
 } from "@semoss/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { H4, Muted } from "@semoss/ui/typography";
 import { capitalize } from "@semoss/utility/text";
 import { UsageLimitDialog } from "@/features/bulk-access-management/usage-limit-dialog";
+import { GrantCardHeader } from "@/features/grants/grant-card-header";
 import { GrantEndDate } from "@/features/grants/grant-end-date";
 import { GrantLevelCell } from "@/features/grants/grant-level-cell";
 import {
-	describeGrantLevels,
+	GRANT_LEVEL_SENTENCES,
 	getTargetNoun,
 } from "@/features/grants/grant-levels";
 import { GrantResource } from "@/features/grants/grant-resource";
@@ -34,6 +33,10 @@ import { RemoveGrantDialog } from "@/features/grants/remove-grant-dialog";
 import { useGrantChanges } from "@/features/grants/use-grant-changes";
 import { useResourceGrants } from "@/features/grants/use-resource-grants";
 import { AddGrantedAppsDialog } from "./add-granted-apps-dialog";
+
+/** What a model's App Limits cap, after what its permissions are */
+const APP_LIMIT_INFO =
+	"A usage limit caps the calls an app or agent makes to this model for people whose only way to it is that app or agent.";
 
 /** Props for {@link GrantedAppsTable}. */
 export interface GrantedAppsTableProps {
@@ -59,10 +62,10 @@ export interface GrantedAppsTableProps {
  * apps whose custom reactors, and the agents whose runs, can use it for people
  * who have no access to it themselves, such as an agent given a skill. Its
  * editors and owners see the list, and so do admins in admin mode. Its owners
- * can add apps and agents, change a level between Read-Only and Editor, and
- * take access away, and on a model set the usage limit, shared by the app or
- * agent or for each of its users. Where only admins give access, an owner
- * outside admin mode cannot add one. Every change is one permission batch
+ * can add apps and agents, change a level between Read-Only and Editor, set
+ * the day access ends, and take access away, and on a model set the usage
+ * limit, shared by the app or agent or for each of its users. Where only admins
+ * give access, an owner outside admin mode cannot add one. Every change is
  * saved at once, and the list is read again after it. What the user may
  * change, and whether a model has known prices, come from the target's
  * permissions, so the controls follow the backend.
@@ -97,16 +100,14 @@ export const GrantedAppsTable = ({
 
 	const canAddApps = canChangeEngines && !grants.addsAreAdminOnly;
 	const hasLimits = target.resourceType === "ENGINE" && type === "MODEL";
+	const columns = getAccessTableColumns(hasLimits);
 	const noun = getTargetNoun(target.resourceType, type);
 	const isCostAvailable = grants.costLimitsAvailable;
 	const canChangeLimit = canChangeEngines && grants.canChangeModelLimits;
-	const hasEndDates = apps?.some((app) => app.access.endDate) ?? false;
+	const shouldShowEndDates =
+		canChangeEngines || (apps?.some((app) => app.access.endDate) ?? false);
 	const isBusy = changes.isChanging || grants.isLoading;
-	const columnCount =
-		2 +
-		(hasLimits ? 1 : 0) +
-		(hasEndDates ? 1 : 0) +
-		(canChangeEngines ? 1 : 0);
+	const hasApps = apps !== null && apps.length > 0;
 	const removeRow = changes.removeRow;
 	const limitRow = changes.limitRow;
 
@@ -147,97 +148,97 @@ export const GrantedAppsTable = ({
 				</Alert>
 			) : null}
 			<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
-				<div className="border-edge flex flex-wrap items-start justify-between gap-4 border-b px-6 py-3">
-					<div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
-						<div className="flex flex-wrap items-center gap-2">
-							<H4 id={headingId}>
-								Apps and Agents That Can Use This{" "}
-								{capitalize(noun)}
-							</H4>
-							{hasLimits ? (
-								<UsageLimitGuideButton
-									isIconOnly
-									section="rules"
-									viewer={{
-										canSetModelLimits:
-											grants.canChangeModelLimits,
-										isAdminMode: admin,
-									}}
-								/>
-							) : null}
-						</div>
-						<Muted className="font-normal">
-							Apps whose custom reactors, and agents whose runs,
-							can use this {noun}, even for people with no access
-							to it. {describeGrantLevels(target.resourceType)}
-						</Muted>
-					</div>
-					{canAddApps ? (
-						<Button
-							ref={addButtonRef}
-							type="button"
-							size="sm"
-							className="shrink-0"
-							onClick={() => {
-								setAddDialogKey((key) => key + 1);
-								setIsAddOpen(true);
-							}}
-						>
-							<Plus className="size-4" aria-hidden />
-							Add App or Agent
-						</Button>
-					) : null}
-				</div>
-				{/* column fractions line this table up with the others on the access control page and the last column takes the rest; below min-w-4xl the grid scrolls instead of squashing */}
-				<Table
-					aria-labelledby={headingId}
-					className="min-w-4xl table-fixed [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6"
-				>
-					<TableHeader>
-						<TableRow>
-							<TableHead className="w-17/40">
-								App or Agent
-							</TableHead>
-							<TableHead
-								className={
-									hasLimits || hasEndDates || canChangeEngines
-										? "w-1/7"
-										: undefined
-								}
+				<GrantCardHeader
+					titleId={headingId}
+					title={`Apps and Agents That Can Use This ${capitalize(noun)}`}
+					info={[
+						`Apps whose custom reactors, and agents whose runs, can use this ${noun}, even for people with no access to it.`,
+						...GRANT_LEVEL_SENTENCES[target.resourceType],
+						...(hasLimits ? [APP_LIMIT_INFO] : []),
+					]}
+					status={
+						hasApps ? null : grants.isLoading ? (
+							<>
+								<Spinner />
+								Loading apps and agents...
+							</>
+						) : grants.error ? null : (
+							"No apps or agents have access yet"
+						)
+					}
+					action={
+						canAddApps ? (
+							<Button
+								ref={addButtonRef}
+								type="button"
+								size="sm"
+								className="shrink-0"
+								onClick={() => {
+									setAddDialogKey((key) => key + 1);
+									setIsAddOpen(true);
+								}}
 							>
-								Permission
-							</TableHead>
-							{hasLimits ? (
+								<Plus className="size-4" aria-hidden />
+								Add App or Agent
+							</Button>
+						) : null
+					}
+				/>
+				{hasApps ? (
+					// the shared widths line this table up with the others on the access control page; below min-w-5xl the grid scrolls instead of squashing
+					<Table
+						aria-labelledby={headingId}
+						className="min-w-5xl table-fixed [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6"
+					>
+						<TableHeader>
+							<TableRow>
+								<TableHead className={columns.item}>
+									App or Agent
+								</TableHead>
 								<TableHead
 									className={
-										hasEndDates || canChangeEngines
-											? "w-1/7"
+										hasLimits ||
+										shouldShowEndDates ||
+										canChangeEngines
+											? columns.permission
 											: undefined
 									}
 								>
-									Usage Limit
+									Permission
 								</TableHead>
-							) : null}
-							{hasEndDates ? (
-								<TableHead
-									className={
-										canChangeEngines ? "w-1/7" : undefined
-									}
-								>
-									Ends
-								</TableHead>
-							) : null}
-							{canChangeEngines ? (
-								<TableHead className="text-end">
-									{/* the column has no visible label; screen readers still name it */}
-									<span className="sr-only">Actions</span>
-								</TableHead>
-							) : null}
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{apps && apps.length > 0 ? (
-							apps.map((app) => {
+								{hasLimits ? (
+									<TableHead
+										className={
+											shouldShowEndDates ||
+											canChangeEngines
+												? columns.usageLimit
+												: undefined
+										}
+									>
+										Usage Limit
+									</TableHead>
+								) : null}
+								{shouldShowEndDates ? (
+									<TableHead
+										className={
+											canChangeEngines
+												? columns.date
+												: undefined
+										}
+									>
+										End Date
+									</TableHead>
+								) : null}
+								{canChangeEngines ? (
+									<TableHead className="text-end">
+										{/* the column has no visible label; screen readers still name it */}
+										<span className="sr-only">Actions</span>
+									</TableHead>
+								) : null}
+							</TableRow>
+						</TableHeader>
+						<TableBody>
+							{apps.map((app) => {
 								const { id: appId, name } = app.subject;
 								const row = { target, grantee: app };
 								return (
@@ -292,10 +293,21 @@ export const GrantedAppsTable = ({
 												/>
 											</TableCell>
 										) : null}
-										{hasEndDates ? (
+										{shouldShowEndDates ? (
 											<TableCell>
 												<GrantEndDate
+													name={name}
 													endDate={app.access.endDate}
+													disabled={isBusy}
+													onSave={
+														canChangeEngines
+															? (endDate) =>
+																	changes.saveEndDate(
+																		row,
+																		endDate,
+																	)
+															: undefined
+													}
 												/>
 											</TableCell>
 										) : null}
@@ -333,21 +345,10 @@ export const GrantedAppsTable = ({
 										) : null}
 									</TableRow>
 								);
-							})
-						) : (
-							<TableEmpty colSpan={columnCount}>
-								{grants.isLoading ? (
-									<>
-										<Spinner />
-										Loading apps and agents...
-									</>
-								) : grants.error ? null : (
-									"No apps or agents have access yet"
-								)}
-							</TableEmpty>
-						)}
-					</TableBody>
-				</Table>
+							})}
+						</TableBody>
+					</Table>
+				) : null}
 			</div>
 
 			{canChangeEngines ? (

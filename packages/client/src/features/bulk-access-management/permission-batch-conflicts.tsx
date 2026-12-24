@@ -16,14 +16,14 @@ import { type BatchConflict, getLevelLabel } from "./permission-batch";
 /**
  * @param grant - a grant, or null for none
  * @param isNew - whether the batch does not have the person yet
- * @returns a short description, such as "Editor, until Dec 31, 2026, 10,000 tokens a day"
+ * @returns a short description, such as "Editor, Until Dec 31, 2026, 10,000 tokens a day"
  */
 const describeGrant = (
 	grant: PermissionGrant | null,
 	isNew = false,
 ): string => {
 	if (!grant) {
-		return isNew ? "Not added" : "Removed in your changes";
+		return isNew ? "Not Added" : "Removed in Your Changes";
 	}
 	const endDate = formatLocalDateTime(
 		grant.endDate ?? undefined,
@@ -32,7 +32,7 @@ const describeGrant = (
 	// a model's people can differ only in their usage limits
 	return [
 		getLevelLabel(grant.level),
-		endDate ? `until ${endDate}` : null,
+		endDate ? `Until ${endDate}` : null,
 		grant.usageLimit ? describeModelUsageLimit(grant.usageLimit) : null,
 	]
 		.filter(Boolean)

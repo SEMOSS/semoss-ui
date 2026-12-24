@@ -105,6 +105,23 @@ describe("toGrantBatches", () => {
 		]);
 	});
 
+	it("gives every pair the same end date, on a model or not", () => {
+		const { batches } = toGrantBatches(
+			[SKILL, MODEL],
+			[AGENT],
+			"READ_ONLY",
+			null,
+			"2030-12-31T23:59:59.000Z",
+		);
+
+		expect(
+			batches.flatMap((batch) => batch.changes.map(({ to }) => to)),
+		).toEqual([
+			{ level: "READ_ONLY", endDate: "2030-12-31T23:59:59.000Z" },
+			{ level: "READ_ONLY", endDate: "2030-12-31T23:59:59.000Z" },
+		]);
+	});
+
 	it("leaves out a target paired with itself, and a target with nothing left", () => {
 		const { batches, leftOut } = toGrantBatches(
 			[AGENT],

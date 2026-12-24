@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { type AccessPerson, getTeamPeople, type TeamRole } from "@semoss/sdk";
+import { getTeamPeople, type TeamPerson, type TeamRole } from "@semoss/sdk";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	countTeamChanges,
@@ -7,6 +7,7 @@ import {
 	NO_TEAM_EDITS,
 	type TeamEdits,
 	type TeamPeopleByRole,
+	withEndDate,
 	withoutPeople,
 	withoutSettledChanges,
 } from "./team-changes";
@@ -36,12 +37,22 @@ interface UseTeamChangesResult {
 	/** How many changes are staged, to both lists */
 	changeCount: number;
 	/**
-	 * Adds people who are not in the list yet, and undoes the staged removal of
-	 * anyone in it; returns how many changed
+	 * Adds people who are not in the list yet, each until their end date, and
+	 * undoes the staged removal of anyone in it, who then stays until the end date
+	 * given or, without one, as long as now; returns how many changed
 	 */
-	addPeople: (role: TeamRole, people: AccessPerson[]) => number;
-	/** Stages removing someone from the list */
-	removePerson: (role: TeamRole, person: AccessPerson) => void;
+	addPeople: (role: TeamRole, people: TeamPerson[]) => number;
+	/** Stages removing someone from the list, in place of a new end date */
+	removePerson: (role: TeamRole, person: TeamPerson) => void;
+	/**
+	 * Stages when a member's membership ends, or null for never, for someone in
+	 * the list or someone the changes add
+	 */
+	setEndDate: (
+		role: TeamRole,
+		person: TeamPerson,
+		endDate: string | null,
+	) => void;
 	/** Drops the staged changes to the list for these people */
 	undoPeople: (role: TeamRole, keys: string[]) => void;
 	/** Drops every staged change */
@@ -121,15 +132,17 @@ export const useTeamChanges = (
 		};
 	}, [groupId, admin, refreshCount]);
 
-	const addPeople = (role: TeamRole, added: AccessPerson[]): number => {
-		const currentKeys = new Set(people[role].map(getTeamPersonKey));
+	const addPeople = (role: TeamRole, added: TeamPerson[]): number => {
+		const currentByKey = new Map(
+			people[role].map((person) => [getTeamPersonKey(person), person]),
+		);
 		// people in the list whose removal is staged stay instead
-		const kept = added
-			.map(getTeamPersonKey)
-			.filter((key) => edits[role].removals.has(key));
+		const kept = added.filter((person) =>
+			edits[role].removals.has(getTeamPersonKey(person)),
+		);
 		const newPeople = added.filter((person) => {
 			const key = getTeamPersonKey(person);
-			return !currentKeys.has(key) && !edits[role].adds.has(key);
+			return !currentByKey.has(key) && !edits[role].adds.has(key);
 		});
 		if (newPeople.length > 0 || kept.length > 0) {
 			setEdits((prev) => {
@@ -137,22 +150,43 @@ export const useTeamChanges = (
 				for (const person of newPeople) {
 					adds.set(getTeamPersonKey(person), person);
 				}
-				const removals = new Set(prev[role].removals);
-				for (const key of kept) {
-					removals.delete(key);
+				let next = withoutPeople(
+					{ ...prev[role], adds },
+					kept.map(getTeamPersonKey),
+				);
+				for (const person of kept) {
+					const current = currentByKey.get(getTeamPersonKey(person));
+					if (current && person.endDate) {
+						next = withEndDate(next, current, person.endDate);
+					}
 				}
-				return { ...prev, [role]: { adds, removals } };
+				return { ...prev, [role]: next };
 			});
 		}
 		return newPeople.length + kept.length;
 	};
 
-	const removePerson = (role: TeamRole, person: AccessPerson) => {
+	const removePerson = (role: TeamRole, person: TeamPerson) => {
 		setEdits((prev) => {
-			const removals = new Set(prev[role].removals);
-			removals.add(getTeamPersonKey(person));
-			return { ...prev, [role]: { ...prev[role], removals } };
+			const key = getTeamPersonKey(person);
+			// a new end date means nothing for someone who is removed
+			const next = withoutPeople(prev[role], [key]);
+			return {
+				...prev,
+				[role]: { ...next, removals: new Set(next.removals).add(key) },
+			};
 		});
+	};
+
+	const setEndDate = (
+		role: TeamRole,
+		person: TeamPerson,
+		endDate: string | null,
+	) => {
+		setEdits((prev) => ({
+			...prev,
+			[role]: withEndDate(prev[role], person, endDate),
+		}));
 	};
 
 	const undoPeople = (role: TeamRole, keys: string[]) => {
@@ -189,6 +223,7 @@ export const useTeamChanges = (
 		changeCount: countTeamChanges(edits),
 		addPeople,
 		removePerson,
+		setEndDate,
 		undoPeople,
 		discard,
 		refresh,

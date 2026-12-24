@@ -26,13 +26,19 @@ export const GRANT_LEVEL_OPTIONS: readonly {
 export const DEFAULT_GRANT_LEVEL: GrantLevel = "READ_ONLY";
 
 /**
- * What each level lets the one given it do, in the sentences a person reads
- * before picking a level
+ * What each level lets the one given it do, a sentence each, as a person reads
+ * them before picking a level
  */
-const LEVEL_SENTENCES: Readonly<Record<GrantTargetType, string>> = {
-	ENGINE: "Read-Only lets them read from the engine: query it, ask a model or embed with it, list and download its files, and search a vector database. Editor also lets them write to it, upload and delete its files and documents, and use its connection.",
-	PROJECT:
+export const GRANT_LEVEL_SENTENCES: Readonly<
+	Record<GrantTargetType, readonly string[]>
+> = {
+	ENGINE: [
+		"Read-Only lets them read from the engine: query it, ask a model or embed with it, list and download its files, and search a vector database.",
+		"Editor also lets them write to it, upload and delete its files and documents, and use its connection.",
+	],
+	PROJECT: [
 		"Read-Only lets them read the project: its files, insights and reactors, such as an agent loading a skill.",
+	],
 };
 
 /**
@@ -63,7 +69,7 @@ export const isGrantLevel = (level: string): level is GrantLevel =>
  * @returns what Read-Only and Editor let the one given them do there
  */
 export const describeGrantLevels = (resourceType: GrantTargetType): string =>
-	LEVEL_SENTENCES[resourceType];
+	GRANT_LEVEL_SENTENCES[resourceType].join(" ");
 
 /**
  * @param resourceType - what gives the permission

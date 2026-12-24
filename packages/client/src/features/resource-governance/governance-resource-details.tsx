@@ -1,6 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { useConfig } from "@semoss/sdk/react";
+import { PermissionsGuideButton } from "@semoss/shared";
 import { buttonVariants } from "@semoss/ui/button";
 import { surfaceVariants } from "@semoss/ui/surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
@@ -67,8 +68,9 @@ interface GovernanceResourceDetailsProps {
  * its effective permissions, a model's usage limits, and its requests,
  * visibility, audit trail and SMSS. The tab is kept in the address, so a link
  * opens it. Per the board it is one `rounded-3xl` card panel: a header with the 52px
- * icon, the name (`text-lg` 500), the mono id and a "Type · Created by · date" meta line, and an
- * outline Open, then a bare `sm` tab track, each divided by a `border` rule.
+ * icon, the name (`text-lg` 500), the mono id and a "Type · Created by · date" meta line, the
+ * guide to permissions and an outline Open, then a bare `sm` tab track, each divided by a
+ * `border` rule.
  */
 export const GovernanceResourceDetails = ({
 	entry,
@@ -142,18 +144,26 @@ export const GovernanceResourceDetails = ({
 						</Muted>
 					</div>
 				</div>
-				{pagePath ? (
-					<Link
-						to={pagePath}
-						target="_blank"
-						rel="noopener noreferrer"
-						aria-label={`Open ${name} (opens in a new tab)`}
-						className={buttonVariants({ variant: "outline" })}
-					>
-						<ExternalLink aria-hidden />
-						Open
-					</Link>
-				) : null}
+				<div className="flex flex-wrap items-center gap-2">
+					<PermissionsGuideButton
+						// on a line of its own under the name, its icon starts where the logo does
+						className="max-sm:-ms-2.5"
+						hasUsageLimits={isModel}
+						viewer={{ isAdminMode: true }}
+					/>
+					{pagePath ? (
+						<Link
+							to={pagePath}
+							target="_blank"
+							rel="noopener noreferrer"
+							aria-label={`Open ${name} (opens in a new tab)`}
+							className={buttonVariants({ variant: "outline" })}
+						>
+							<ExternalLink aria-hidden />
+							Open
+						</Link>
+					) : null}
+				</div>
 			</div>
 
 			<Tabs

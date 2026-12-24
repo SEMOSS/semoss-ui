@@ -64,6 +64,30 @@
 		"eachUserNote": "Les règles pour chaque utilisateur ne comptent que les appels auxquels s'applique la limite de cette application.",
 		"eachEngineUserNote": "Les règles pour chaque utilisateur ne comptent que les appels auxquels s'applique la limite de ce moteur."
 	},
+	"endDate": {
+		"label": "Date de fin",
+		"labelForSelected": "Date de fin (pour toutes les personnes sélectionnées)",
+		"hint": "L'accès dure jusqu'à la fin de ce jour. Laissez ce champ vide pour un accès sans fin.",
+		"authorHint": "L'accès d'un propriétaire n'a pas de fin.",
+		"none": "Aucune date de fin",
+		"never": "Sans fin",
+		"until": "Jusqu'au {{date}}",
+		"set": "Définir une date de fin",
+		"setFor": "Définir une date de fin pour {{name}}",
+		"editFor": "Modifier la date de fin de {{name}}",
+		"clear": "Effacer",
+		"today": "Aujourd'hui",
+		"save": "Enregistrer",
+		"setDay": "Définir",
+		"saving": "En cours...",
+		"saved": "Date de fin enregistrée.",
+		"removed": "Date de fin supprimée.",
+		"errors": {
+			"past": "Choisissez aujourd'hui ou un jour ultérieur.",
+			"author": "L'accès d'un propriétaire n'a pas de fin. Effacez la date de fin ou choisissez un autre niveau.",
+			"saveFailed": "Impossible d'enregistrer la date de fin."
+		}
+	},
 	"footer": {
 		"add": "Ajouter",
 		"addWithCount": "Ajouter ({{count}})"

@@ -99,8 +99,9 @@ interface EffectivePermissionsProps {
 	/** Its name */
 	name: string;
 	/**
-	 * Where its access page is, relative to this view; left out when the view
-	 * sits in a page, such as Resource Governance, with no back
+	 * Where its access page is, relative to this view. Left out when the view
+	 * sits in a page with no back, such as Resource Governance, whose header has
+	 * the guide to usage limits.
 	 */
 	backTo?: string;
 	/** Whether to read in admin mode; outside it an admin has only their own permissions */
@@ -217,7 +218,7 @@ export const EffectivePermissions = ({
 				backLabel="Back to Members"
 				actions={
 					<>
-						{isModel ? (
+						{isModel && backTo ? (
 							<UsageLimitGuideButton
 								viewer={
 									admin ? { isAdminMode: true } : undefined

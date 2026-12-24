@@ -869,6 +869,8 @@ export const FileTable = (props: FileTableProps) => {
 											variant="ghost"
 											size="xs"
 											onClick={createSortHandler(cell.id)}
+											// the label lines up with the cells under it
+											className="-ms-2"
 											data-testid={`sort-${cell.id}`}
 										>
 											{cell.label}
@@ -959,6 +961,8 @@ export const FileTable = (props: FileTableProps) => {
 																<Button
 																	variant="ghost"
 																	size="icon"
+																	// the icon lines up with the header
+																	className="-ms-2"
 																	onClick={() => {
 																		setDeleteFileModal(
 																			true,

@@ -178,8 +178,8 @@ const findPairProblem = (
 
 /**
  * Builds the permission batches that give every picked app, agent or engine
- * the level on every picked engine and project, one batch for each target, as
- * a target can be in only one. A model's grants carry the usage limit; nothing
+ * the level on every picked engine and project until the same end date, one
+ * batch for each target, as a target can be in only one. A model's grants carry the usage limit; nothing
  * else's does. Left out, with the reason: a target paired with itself, and an
  * engine paired with a project, since engines are given access on engines only.
  *
@@ -187,6 +187,7 @@ const findPairProblem = (
  * @param grantees - the apps, agents and engines given it
  * @param level - the level each one gets
  * @param usageLimit - the limit each one gets on each model, or null for no limit defined
+ * @param endDate - when each permission ends, as an ISO date and time, or null for never
  * @returns the batches and the pairs left out
  */
 export const toGrantBatches = (
@@ -194,6 +195,7 @@ export const toGrantBatches = (
 	grantees: readonly PickedResource[],
 	level: GrantLevel,
 	usageLimit: ModelUsageLimit | null,
+	endDate: string | null = null,
 ): GrantBatches => {
 	const batches: PermissionBatch[] = [];
 	const leftOut: LeftOutPair[] = [];
@@ -212,6 +214,7 @@ export const toGrantBatches = (
 					kept,
 					level,
 					target.type === "MODEL" ? usageLimit : null,
+					endDate,
 				),
 			);
 		}

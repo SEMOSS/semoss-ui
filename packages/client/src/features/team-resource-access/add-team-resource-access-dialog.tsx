@@ -2,7 +2,12 @@ import { Search, TriangleAlert } from "lucide-react";
 import { useId, useState } from "react";
 import type { Role } from "@semoss/sdk";
 import { useIteratorApi } from "@semoss/sdk/react";
-import { AppCatalogAvatar, EngineSubtypeIcon } from "@semoss/shared";
+import {
+	AccessEndDayField,
+	AppCatalogAvatar,
+	EngineSubtypeIcon,
+	useAccessEndDay,
+} from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
 import { Checkbox } from "@semoss/ui/checkbox";
@@ -66,7 +71,8 @@ interface AddTeamResourceAccessDialogProps {
 
 /**
  * Lets an admin give a team access to projects or engines it cannot use yet,
- * at one access level for everything picked.
+ * at one access level, and with one optional day the access ends, for everything
+ * picked.
  */
 export const AddTeamResourceAccessDialog = ({
 	open,
@@ -80,6 +86,7 @@ export const AddTeamResourceAccessDialog = ({
 	const debouncedSearch = useDebouncedValue(search.trim(), 300);
 	const [selected, setSelected] = useState<TeamResource[]>([]);
 	const [level, setLevel] = useState<Role>("READ_ONLY");
+	const endDayField = useAccessEndDay([level]);
 	const [listError, setListError] = useState<string | null>(null);
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const [isSubmitting, setIsSubmitting] = useState(false);
@@ -130,6 +137,7 @@ export const AddTeamResourceAccessDialog = ({
 		setSearch("");
 		setSelected([]);
 		setLevel("READ_ONLY");
+		endDayField.reset();
 		setSubmitError(null);
 		setHasAdded(false);
 	};
@@ -141,6 +149,9 @@ export const AddTeamResourceAccessDialog = ({
 	};
 
 	const handleSubmit = async () => {
+		if (!endDayField.checkDay()) {
+			return;
+		}
 		setIsSubmitting(true);
 		setSubmitError(null);
 		const failed: TeamResource[] = [];
@@ -152,6 +163,7 @@ export const AddTeamResourceAccessDialog = ({
 					group,
 					resource.id,
 					levelOption.id,
+					endDayField.endDate ?? undefined,
 				);
 			} catch (e) {
 				failed.push(resource);
@@ -348,6 +360,12 @@ export const AddTeamResourceAccessDialog = ({
 						</p>
 					) : null}
 				</div>
+
+				<AccessEndDayField
+					{...endDayField.fieldProps}
+					label="End Date"
+					disabled={isSubmitting}
+				/>
 
 				{submitError ? (
 					<Alert variant="destructive">

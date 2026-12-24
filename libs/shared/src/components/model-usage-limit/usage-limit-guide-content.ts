@@ -1,3 +1,4 @@
+import type { GuideEntry } from "../guide/guide-entries";
 import type { ModelUsageLimitSource } from "./model-usage-limit-format";
 import { getUsageSourceLabel } from "./usage-limit-labels";
 
@@ -47,7 +48,7 @@ export const USAGE_LIMIT_GUIDE_TITLE = "How Usage Limits Work";
 
 /** What the guide is, under its title */
 export const USAGE_LIMIT_GUIDE_DESCRIPTION =
-	"Which usage limit applies to a call, and who sets each one.";
+	"Which usage limit a call uses, and who sets each one.";
 
 /** Each section's title */
 export const USAGE_LIMIT_GUIDE_SECTION_TITLES: Readonly<
@@ -66,46 +67,46 @@ export const USAGE_LIMIT_GUIDE_SECTION_TITLES: Readonly<
 export const USAGE_LIMIT_GUIDE_SECTION_SUMMARIES: Readonly<
 	Record<UsageLimitGuideSection, string>
 > = {
-	order: "The ceilings, then the first limit defined",
-	modes: "What each choice in the limit editor does",
-	rules: "Measures, windows, and shared or each person",
-	teams: "Which team a call counts against",
-	who: "Owners, admins, and what editors can do",
-	setups: "The limits that reach common goals",
-	see: "Where to see how limits apply to someone",
+	order: "The totals, then the first limit that is set",
+	modes: "The three choices when you set a limit",
+	rules: "What is counted, for how long, and for whom",
+	teams: "Which team's limit a call uses",
+	who: "What owners, admins and editors can do",
+	setups: "How to reach common goals",
+	see: "Where to check one person's limits",
 };
 
 /** Who sets a limit, beside it */
 export const USAGE_LIMIT_SETTER_LABELS: Readonly<
 	Record<UsageLimitSetter, string>
 > = {
-	OWNERS: "Set by the model's owners",
-	ADMINS: "Set by admins",
+	OWNERS: "Set by Owners",
+	ADMINS: "Set by Admins",
 };
 
-/** What the ceilings are, also above the ceilings of a person's path */
+/** What the totals are, the ceilings of a call, also above the ones in a person's path */
 export const CEILINGS_INTRO =
-	"Checked on every call, whatever limit applies. A call must be within each one.";
+	"Caps on a whole model or a whole team. They are checked on top of the one limit a call uses.";
 
 /** How the limit applied is picked, also above the steps of a person's path */
 export const LIMIT_APPLIED_BY_INTRO =
-	"The first limit defined applies. Team limits are tried in order, and calls move on to the next team when one is used up.";
+	"A call uses the first limit that is set, from top to bottom. Someone in several teams moves to the next team when one runs out.";
 
-/** How a limit is picked, above the ceilings and the order */
+/** How a limit is picked, above the totals and the order */
 export const ORDER_INTRO =
-	"Every call is checked against the ceilings, then counts against one limit: the first one defined, in this order.";
+	"Each call is checked against the totals. Then it uses one limit: the first one that is set, in the order below.";
 
-/** What happens when no limit in the order is defined */
+/** What happens when no limit in the order is set */
 export const ORDER_NONE_DEFINED =
-	"When none of them is defined, no limit applies beyond the ceilings.";
+	"When none of these is set, only the totals apply.";
 
-/** The ceilings, in the order they are checked */
+/** The totals, the ceilings of a call, in the order they are checked */
 export const USAGE_LIMIT_CEILINGS: readonly UsageLimitGuideSource[] = [
 	{
 		source: "MODEL_TOTAL",
 		label: getUsageSourceLabel("MODEL_TOTAL"),
 		setBy: "OWNERS",
-		covers: "Every call to the model, from everyone together.",
+		covers: "Everyone's calls to the model, added together.",
 		setIn: "On the model's Access Control tab, in Model Usage Limits.",
 		skipped: null,
 	},
@@ -113,9 +114,10 @@ export const USAGE_LIMIT_CEILINGS: readonly UsageLimitGuideSource[] = [
 		source: "TEAM_TOTAL",
 		label: "Team Total",
 		setBy: "ADMINS",
-		covers: "Every call a team's limits apply to, on any model. When it is reached, calls move on to the person's next team.",
-		setIn: "On the team's page in Team Permissions, in admin settings.",
-		skipped: "Checked only on calls that count against the team.",
+		covers: "A team's calls on every model, added together. When it runs out, calls move to the person's next team.",
+		setIn: "On the team's page, in Team Permissions. The team's managers can see it in My Teams.",
+		skipped:
+			"Counts only calls that use one of the team's own limits. A model where the team has No Limit Defined does not count.",
 	},
 ];
 
@@ -125,43 +127,42 @@ export const USAGE_LIMIT_ORDER: readonly UsageLimitGuideSource[] = [
 		source: "DIRECT",
 		label: getUsageSourceLabel("DIRECT"),
 		setBy: "OWNERS",
-		covers: "A person's own grant on the model.",
+		covers: "One person's limit on this model.",
 		setIn: "On the model's Access Control tab: edit the member, or use Bulk Access Management.",
-		skipped:
-			"Skipped when the person has no grant of their own on the model.",
+		skipped: "Skipped when the person was not given access directly.",
 	},
 	{
 		source: "TEAM",
 		label: getUsageSourceLabel("TEAM"),
 		setBy: "OWNERS",
-		covers: "The grant of a team the person is in. With more than one, they are tried in order.",
+		covers: "The limit of a team the person is in, on this model.",
 		setIn: "On the model's Access Control tab, in Teams.",
 		skipped:
-			"Skipped when none of the person's teams has a grant on the model with a limit defined.",
+			"Skipped when none of the person's teams has a limit on this model.",
 	},
 	{
 		source: "APP",
 		label: getUsageSourceLabel("APP"),
 		setBy: "OWNERS",
-		covers: "The calls an app's custom reactors make to the model for people whose only way to it is the app: those with no grant of their own and none through a team.",
-		setIn: "On the model's Access Control tab, in Apps.",
+		covers: "Calls an app or agent makes for people who were not given access to the model. The app or agent needs its own permission on it.",
+		setIn: "On the model's Access Control tab, in Apps and Agents That Can Use This Engine.",
 		skipped:
-			"Skipped unless an app the model gives a permission to makes the call, and for a person with a grant of their own or a team's.",
+			"Skipped when the person was given access, directly or through a team.",
 	},
 	{
 		source: "ENGINE",
 		label: getUsageSourceLabel("ENGINE"),
 		setBy: "OWNERS",
-		covers: "The calls another engine's own code makes to the model, such as a vector database embedding or a guardrail asking its judge, for people whose only way to the model is that engine: those with no grant of their own and none through a team.",
-		setIn: "On the model's Access Control tab, in Engines.",
+		covers: "Calls another engine makes, such as a vector database or a guardrail, for people who were not given access to the model. The engine needs its own permission on it.",
+		setIn: "On the model's Access Control tab, in Engines That Can Use This Engine.",
 		skipped:
-			"Skipped unless an engine the model gives a permission to makes the call, and for a person with a grant of their own or a team's.",
+			"Skipped when the person was given access, directly or through a team.",
 	},
 	{
 		source: "PUBLIC",
 		label: getUsageSourceLabel("PUBLIC"),
 		setBy: "OWNERS",
-		covers: "Everyone using the model, while it is public.",
+		covers: "Everyone else, while the model is public.",
 		setIn: "On the model's Access Control tab, in Model Usage Limits.",
 		skipped: "Skipped when the model is not public.",
 	},
@@ -169,7 +170,7 @@ export const USAGE_LIMIT_ORDER: readonly UsageLimitGuideSource[] = [
 		source: "ALL_MODELS",
 		label: getUsageSourceLabel("ALL_MODELS"),
 		setBy: "ADMINS",
-		covers: "One person's limit on any model where nothing more specific applies.",
+		covers: "One person's calls on every model, added together.",
 		setIn: "On the member, in Member Settings.",
 		skipped: null,
 	},
@@ -177,70 +178,63 @@ export const USAGE_LIMIT_ORDER: readonly UsageLimitGuideSource[] = [
 		source: "PLATFORM",
 		label: getUsageSourceLabel("PLATFORM"),
 		setBy: "ADMINS",
-		covers: "Everyone with no other limit, on any model.",
-		setIn: "In Model Settings, in admin settings.",
+		covers: "Anyone with no other limit. It counts each person's calls on every model, added together.",
+		setIn: "On the Usage Limits tab of Configuration, in admin settings.",
 		skipped: null,
 	},
 ];
 
-/** A term and what it means, or a goal and how to reach it */
-export interface UsageLimitGuideEntry {
-	/** The term, or the goal */
-	term: string;
-	/** What it means, or how */
-	text: string;
-}
-
 /** The three ways a limit can be defined */
-export const USAGE_LIMIT_MODES: readonly UsageLimitGuideEntry[] = [
+export const USAGE_LIMIT_MODES: readonly GuideEntry[] = [
 	{
 		term: "No Limit Defined",
-		text: "This limit says nothing, so the next one in the order decides. It never lifts a limit further down: a team with No Limit Defined on a public model leaves its members on the Public Use Limit.",
+		text: "Nothing is set here, so the next limit in the order is used. It does not mean unlimited: on a public model, a team with No Limit Defined uses the Public Use Limit.",
 	},
 	{
 		term: "Unlimited",
-		text: "The search stops here, and the calls have no cap apart from the ceilings. The Model Total, the Team Total and the General Platform Limit cannot be Unlimited; leave them with No Limit Defined to have none.",
+		text: "No cap, and the limits further down are not used. Only the totals still apply. The Model Total, the Team Total and the General Platform Limit cannot be Unlimited; choose No Limit Defined for those.",
 	},
 	{
 		term: "Rules",
-		text: "The search stops here, and every rule applies: a call must be within all of them, so the first rule used up stops it.",
+		text: "One or more caps, such as 100,000 tokens a day. A call must fit in all of them.",
 	},
 ];
 
 /** What rules count, and how */
-export const USAGE_LIMIT_RULE_TERMS: readonly UsageLimitGuideEntry[] = [
+export const USAGE_LIMIT_RULE_TERMS: readonly GuideEntry[] = [
 	{
-		term: "Measures",
-		text: "Tokens count every token, in and out. Cost, in US dollars, is offered only on models with known prices; a cost rule across all models counts only the models that have them. Compute Time is the time the model spends answering, the measure for self-hosted models.",
+		term: "What Is Counted",
+		text: "Tokens: everything sent to the model and everything it answers. Cost: US dollars, for models with known prices; models without them add nothing. Compute Time: how long the model takes to answer, for models you host yourself.",
 	},
 	{
-		term: "Windows",
-		text: "From a minute to a year. Minute and hour rules slide, and can be longer, such as every 10 minutes or every 6 hours. Day, week, month and year rules start again at the start of each calendar day, week, month or year in UTC. Times are shown in your time zone.",
+		term: "For How Long",
+		text: "From a minute to a year. Minute and hour rules look back from now, such as over the last 10 minutes. Day, week, month and year rules start over with each new day, week, month or year in UTC. Times are shown in your time zone.",
 	},
 	{
-		term: "Shared or each person",
-		text: "A Team Limit's rules are Shared by the Team, one total for all its members together, or For Each Member, the same amount for each. The Public Use Limit's rules are Shared by All Public Use or For Each Person. An App Limit, which covers the calls an app's custom reactors make to the model for people whose only way to it is the app, has rules that are Shared by the App or For Each User. An Engine Limit, which covers the calls another engine's own code makes to the model for people whose only way to it is that engine, has rules that are Shared by the Engine or For Each User. A shared rule and a for each member rule together cap both the team and any one person; a for each member rule is a cap, not a share set aside. The Model Total and the Team Total are shared. Every other limit counts one person's own calls.",
+		term: "Shared or for Each Person",
+		text: "A shared rule adds up everyone's calls. A rule for each person gives everyone the same cap, which is not an amount set aside for them. Team, App, Engine and Public Use Limits can have both, to cap the group and any one person in it. The Model Total and the Team Total are always shared. Every other limit is for one person.",
 	},
 	{
-		term: "Never past a limit",
-		text: "Each call's answer is cut short to fit what its limits have left, so calls do not go past a token or cost limit. A call is refused when fewer than 256 tokens of answer would fit. Calls measured by Compute Time run to the end, so they can go past it.",
+		term: "Close to a Limit",
+		text: "Answers are cut short to fit what is left, so calls do not go past a token or cost limit. A call is refused when fewer than 256 tokens are left for the answer. Calls counted by Compute Time always finish, so they can go past the limit.",
 	},
 ];
 
 /** How Team Limits are tried when a person is in more than one team */
 export const USAGE_LIMIT_TEAM_RULES: readonly string[] = [
-	"When a person is in more than one team with a limit on the model, their calls count against one team at a time. Unlimited teams come first, then the team they got access through first: the later of when they joined the team and when the team got its grant.",
-	"When that team's limit or its Team Total is used up, calls move on to the next team. A call is refused only when every team is used up.",
-	"A call counts against one team only, and a call that counts against a person's Direct Limit counts against no team.",
-	"Teams from a login provider, such as Microsoft groups, work the same way. Their members are known only from each person's sign-in, so Effective Permissions cannot list who uses a provider team's shared total, and their order uses when the team got its grant.",
+	"Someone in several teams uses one team's limit at a time. Unlimited teams come first, then the team that gave them access first.",
+	"When that team's limit or its Team Total runs out, calls move to the next team. A call is refused only when every team has run out.",
+	"Each call counts against one team. A call that uses a person's Direct Limit counts against no team.",
+	"Teams from a login provider, such as Microsoft groups, work the same way. Their members are known only once each person signs in, so Effective Permissions cannot list everyone who shares the team's limit.",
 ];
 
 /** Who sets each limit, and what that means for everyone else */
 export const USAGE_LIMIT_WHO_RULES: readonly string[] = [
-	"A model's owners set its limits: Direct Limits, Team Limits, the Public Use Limit, App Limits, Engine Limits and the Model Total. Admins set the limits across all models: each person's User's Total Model Limit, Team Totals and the General Platform Limit. Admins in admin mode can also set any model's limits.",
-	"Editors add people and change the level of Read-Only and Editor people, and each person's limit stays as it is. They see every limit, but only owners can set usage limits, and only owners can end or shorten the access of someone with a usage limit, since the limit goes with it.",
-	"Nobody is exempt by role: owners and editors are limited like anyone else. An owner who wants no cap sets their own Direct Limit to Unlimited.",
-	"A limit belongs to the grant it is set on, so removing the grant removes its limit.",
+	"Owners set the limits on their model: Direct, Team, App, Engine and Public Use Limits, and the Model Total.",
+	"Admins set the limits that cover every model: each person's User's Total Model Limit, each team's Team Total, and the General Platform Limit. In admin mode they can also set any model's limits.",
+	"Editors can see a model's limits, not change them. They can still add people and change Read-Only and Editor access, and each person's limit stays as it is.",
+	"Only owners can remove or shorten the access of someone with a usage limit, since the limit goes away with the access.",
+	"Owners and editors have limits like everyone else. An owner who wants no cap can set their own Direct Limit to Unlimited.",
 ];
 
 /** What the viewer can set, when it is known */
@@ -250,60 +244,60 @@ export const USAGE_LIMIT_VIEWER_NOTES = {
 	/** For one of the model's owners */
 	owner: "You can set this model's limits.",
 	/** For anyone else who manages the model's access */
-	editor: "Only owners can set usage limits. You can see them, and the limits you can set are marked.",
+	editor: "Only owners can set this model's limits. You can see them.",
 } as const;
 
 /** What a viewer who can set a limit sees beside it */
-export const USAGE_LIMIT_CAN_SET_LABEL = "You can set this";
+export const USAGE_LIMIT_CAN_SET_LABEL = "You Can Set This";
 
 /** Common goals, and the limits that reach them */
-export const USAGE_LIMIT_SETUPS: readonly UsageLimitGuideEntry[] = [
+export const USAGE_LIMIT_SETUPS: readonly GuideEntry[] = [
 	{
-		term: "Exempt one person",
-		text: "Give them their own grant with an Unlimited Direct Limit.",
+		term: "No Cap for One Person",
+		text: "Give them access directly, with an Unlimited Direct Limit.",
 	},
 	{
-		term: "Give one person more or less than the Public Use Limit",
-		text: "Give them their own Read-Only grant with a Direct Limit.",
+		term: "A Different Limit for One Person",
+		text: "Give them Read-Only access directly, with a Direct Limit.",
 	},
 	{
-		term: "Exempt a team",
+		term: "No Cap for a Team",
 		text: "Set its Team Limit to Unlimited.",
 	},
 	{
-		term: "Give a team its own limit on a public model",
-		text: "Give the team a Read-Only grant with a Team Limit.",
+		term: "A Team's Own Limit on a Public Model",
+		text: "Give the team Read-Only access, with a Team Limit.",
 	},
 	{
-		term: "Add a team to a public model and keep the Public Use Limit",
-		text: "Give the team a grant with No Limit Defined.",
+		term: "A Team That Keeps the Public Use Limit",
+		text: "Give the team access, with No Limit Defined.",
 	},
 	{
-		term: "Let an app use a model for people with no access to it",
-		text: "Give the app a permission on the model, in Apps, with an App Limit: an amount shared by the app, an amount for each user, or both.",
+		term: "An App or Agent for People With No Access",
+		text: "Give it a permission on the model, in Apps and Agents That Can Use This Engine, with an App Limit.",
 	},
 	{
-		term: "Let an engine use a model, such as a guardrail's judge",
-		text: "Give the engine a permission on the model, in Engines, with an Engine Limit: an amount shared by the engine, an amount for each user, or both.",
+		term: "An Engine That Uses the Model, Such as a Guardrail",
+		text: "Give it a permission on the model, in Engines That Can Use This Engine, with an Engine Limit.",
 	},
 	{
-		term: "Cap the whole model, whoever uses it",
+		term: "A Cap on the Whole Model",
 		text: "Set a Model Total.",
 	},
 	{
-		term: "Cap a team across every model",
-		text: "An admin sets its Team Total.",
+		term: "A Cap on a Team Across Every Model",
+		text: "Give the team a Team Limit on each model, which can be Unlimited. Then an admin sets its Team Total.",
 	},
 	{
-		term: "Set a default for everyone",
+		term: "A Default for Everyone",
 		text: "An admin sets the General Platform Limit, and a User's Total Model Limit for anyone who needs a different one.",
 	},
 ];
 
 /** Where to see how limits apply to one person, for someone managing a model */
 export const USAGE_LIMIT_SEE_FOR_MANAGERS =
-	"Effective Permissions shows the limit applied to each person on a model. How Limits Apply, on a person's row, shows every step for that person, with what is used and when it resets.";
+	"Effective Permissions shows which limit each person uses on a model. Open How Limits Apply on a person's row to see every step, how much is used and when it resets.";
 
 /** Where to see how limits apply to the viewer's own calls */
 export const USAGE_LIMIT_SEE_FOR_SELF =
-	"Your Usage Limit, on a model's page, shows every limit that applies to your calls and the one they stop at. My Profile shows how much of your limit you have used on each model.";
+	"Your Usage Limit, on a model's page, shows the limits on your calls, how much is used and when they reset. My Profile shows how much you have used on each model.";

@@ -4,6 +4,7 @@ import type { AddMembersCandidate, MemberUser } from "@semoss/shared";
 import {
 	addTeamUser,
 	deleteTeamUser,
+	editTeamUserEndDate,
 	getNonTeamUsers,
 	getTeamUsers,
 	getTeamUsersCount,
@@ -15,6 +16,7 @@ vi.mock("@/api/teams", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/api/teams")>()),
 	addTeamUser: vi.fn(),
 	deleteTeamUser: vi.fn(),
+	editTeamUserEndDate: vi.fn(),
 	getNonTeamUsers: vi.fn(),
 	getTeamUsers: vi.fn(),
 	getTeamUsersCount: vi.fn(),
@@ -47,6 +49,7 @@ describe("useTeamMembersSource", () => {
 		vi.mocked(getNonTeamUsers).mockReset();
 		vi.mocked(addTeamUser).mockReset().mockResolvedValue(undefined);
 		vi.mocked(deleteTeamUser).mockReset().mockResolvedValue(undefined);
+		vi.mocked(editTeamUserEndDate).mockReset().mockResolvedValue(undefined);
 	});
 
 	it("keeps the same source while the team and endpoints stay the same", () => {
@@ -72,6 +75,7 @@ describe("useTeamMembersSource", () => {
 				name: "Ada Lovelace",
 				email: "ada@example.com",
 				dateadded: "2024-01-01",
+				enddate: "2026-12-31 23:59:59",
 			},
 			{ userid: "grace", type: "MICROSOFT", email: "grace@example.com" },
 			{ userid: "no-type" },
@@ -92,6 +96,7 @@ describe("useTeamMembersSource", () => {
 					permission_granted_by: "",
 					permission_granted_by_type: "",
 					date_added: "2024-01-01",
+					end_date: "2026-12-31 23:59:59",
 				},
 				{
 					id: "grace",
@@ -102,6 +107,7 @@ describe("useTeamMembersSource", () => {
 					permission_granted_by: "",
 					permission_granted_by_type: "",
 					date_added: "",
+					end_date: null,
 				},
 			],
 			total: 12,
@@ -179,6 +185,31 @@ describe("useTeamMembersSource", () => {
 		);
 	});
 
+	it.each([
+		["2026-12-31T23:59:59.000Z", true],
+		[null, false],
+	])(
+		"saves that a membership ends at %s with admin %s",
+		async (endDate, admin) => {
+			const { result } = renderHook(() =>
+				useTeamMembersSource("Sales", admin),
+			);
+
+			await result.current.saveEndDate?.(
+				member("ada", "Ada Lovelace"),
+				endDate,
+			);
+
+			expect(editTeamUserEndDate).toHaveBeenCalledExactlyOnceWith(
+				"Sales",
+				"NATIVE",
+				"ada",
+				endDate,
+				admin,
+			);
+		},
+	);
+
 	it("adds each person and names the failures by name, email, or id", async () => {
 		vi.mocked(addTeamUser)
 			.mockRejectedValueOnce(new Error("Forbidden"))
@@ -202,22 +233,28 @@ describe("useTeamMembersSource", () => {
 			"MICROSOFT",
 			"x1",
 			true,
+			undefined,
 		);
 	});
 
-	it("resolves when every person is added", async () => {
+	it("resolves when every person is added until the end date picked", async () => {
 		const { result } = renderHook(() =>
 			useTeamMembersSource("Sales", true),
 		);
 
 		await expect(
-			result.current.people.add([candidate("ada", "NATIVE")]),
+			result.current.people.add(
+				[candidate("ada", "NATIVE")],
+				"2026-12-31T23:59:59.000Z",
+			),
 		).resolves.toBeUndefined();
+		expect(result.current.people.asksForEndDate).toBe(true);
 		expect(addTeamUser).toHaveBeenCalledExactlyOnceWith(
 			"Sales",
 			"NATIVE",
 			"ada",
 			true,
+			"2026-12-31T23:59:59.000Z",
 		);
 	});
 

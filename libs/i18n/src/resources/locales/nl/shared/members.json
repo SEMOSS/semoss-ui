@@ -63,6 +63,30 @@
 		"eachUserNote": "Regels voor elke gebruiker tellen alleen de aanroepen waarop de limiet van deze app van toepassing is.",
 		"eachEngineUserNote": "Regels voor elke gebruiker tellen alleen de aanroepen waarop de limiet van deze engine van toepassing is."
 	},
+	"endDate": {
+		"label": "Einddatum",
+		"labelForSelected": "Einddatum (voor alle geselecteerde personen)",
+		"hint": "De toegang geldt tot en met deze dag. Laat dit leeg voor toegang die nooit eindigt.",
+		"authorHint": "De toegang van een eigenaar eindigt nooit.",
+		"none": "Geen einddatum",
+		"never": "Eindigt nooit",
+		"until": "Tot en met {{date}}",
+		"set": "Einddatum instellen",
+		"setFor": "Einddatum instellen voor {{name}}",
+		"editFor": "Einddatum bewerken voor {{name}}",
+		"clear": "Wissen",
+		"today": "Vandaag",
+		"save": "Opslaan",
+		"setDay": "Instellen",
+		"saving": "Opslaan...",
+		"saved": "Einddatum opgeslagen.",
+		"removed": "Einddatum verwijderd.",
+		"errors": {
+			"past": "Kies vandaag of een latere dag.",
+			"author": "De toegang van een eigenaar eindigt nooit. Wis de einddatum of kies een ander niveau.",
+			"saveFailed": "Kan de einddatum niet opslaan."
+		}
+	},
 	"footer": {
 		"add": "Toevoegen",
 		"addWithCount": "Toevoegen ({{count}})"
