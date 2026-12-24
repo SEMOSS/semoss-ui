@@ -51,6 +51,10 @@ describe("AppCostPanel", () => {
 		serve(ownedBody());
 		mount();
 		expect(await screen.findByText("Fast model")).toBeInTheDocument();
+		// the resource table has its own heading, not the chart's "Daily Values" button
+		expect(
+			screen.getByRole("heading", { name: "Resources" }),
+		).toBeInTheDocument();
 		expect(screen.getAllByText("Recorded Cost").length).toBeGreaterThan(0);
 		expect(screen.getAllByText("$0.005").length).toBeGreaterThan(0);
 		// nothing was estimated: unavailable, not $0.00
@@ -123,6 +127,13 @@ describe("AppCostPanel", () => {
 		expect(
 			await screen.findByText("Nothing Is Priced Yet"),
 		).toBeInTheDocument();
+		// one notice, not two: it carries the ask, and the "some operations" one stays away
+		expect(
+			screen.getByText(/Ask a SEMOSS administrator/),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByText("Some Operations Have No Price"),
+		).not.toBeInTheDocument();
 		expect(
 			screen.queryByLabelText("Recorded Cost By Day Chart"),
 		).toBeNull();

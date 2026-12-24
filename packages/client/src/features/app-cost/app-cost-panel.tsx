@@ -259,7 +259,7 @@ function Application({
 				{summary.start} To {last}. The Two Figures Are Separate And Are
 				Not Added Together.
 			</Muted>
-			{totals.unpricedEvents > 0 && (
+			{totals.unpricedEvents > 0 && (hasRecorded || hasEstimate) && (
 				<Alert>
 					<AlertTitle>Some Operations Have No Price</AlertTitle>
 					<AlertDescription>
@@ -289,6 +289,8 @@ function Application({
 					<AlertDescription>
 						This app was used, but none of its operations has a
 						recorded cost or a rate, so there is nothing to draw.
+						{totals.unpricedEvents > 0 &&
+							" Ask a SEMOSS administrator to set a rate for the resources listed below as having no price."}
 					</AlertDescription>
 				</Alert>
 			)}
@@ -317,51 +319,54 @@ function Application({
 				</div>
 			)}
 			{application.resources.length > 0 && (
-				<Table
-					wrapperClassName="overflow-visible"
-					className="text-xs [&_td]:py-1 [&_th]:h-8"
-				>
-					<TableHeader>
-						<TableRow>
-							<TableHead scope="col">Resource</TableHead>
-							<TableHead scope="col">Kind</TableHead>
-							<TableHead scope="col" className="text-right">
-								Operations
-							</TableHead>
-							<TableHead scope="col" className="text-right">
-								Recorded Cost
-							</TableHead>
-							<TableHead scope="col" className="text-right">
-								Usage Estimate
-							</TableHead>
-							<TableHead scope="col" className="text-right">
-								Without A Price
-							</TableHead>
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{application.resources.map((resource) => (
-							<TableRow
-								key={`${resource.kind}:${resource.resourceId ?? ""}`}
-							>
-								<TableCell>{resource.label}</TableCell>
-								<TableCell>{resource.kind}</TableCell>
-								<TableCell className="text-right tabular-nums">
-									{resource.events.toLocaleString()}
-								</TableCell>
-								<TableCell className="text-right tabular-nums">
-									{formatUsd(resource.recordedUsd)}
-								</TableCell>
-								<TableCell className="text-right tabular-nums">
-									{formatUsd(resource.estimatedUsd)}
-								</TableCell>
-								<TableCell className="text-right tabular-nums">
-									{resource.unpricedEvents.toLocaleString()}
-								</TableCell>
+				<div className="min-w-0 space-y-1">
+					<H4 className="text-sm">Resources</H4>
+					<Table
+						wrapperClassName="overflow-visible"
+						className="text-xs [&_td]:py-1 [&_th]:h-8"
+					>
+						<TableHeader>
+							<TableRow>
+								<TableHead scope="col">Resource</TableHead>
+								<TableHead scope="col">Kind</TableHead>
+								<TableHead scope="col" className="text-right">
+									Operations
+								</TableHead>
+								<TableHead scope="col" className="text-right">
+									Recorded Cost
+								</TableHead>
+								<TableHead scope="col" className="text-right">
+									Usage Estimate
+								</TableHead>
+								<TableHead scope="col" className="text-right">
+									Without A Price
+								</TableHead>
 							</TableRow>
-						))}
-					</TableBody>
-				</Table>
+						</TableHeader>
+						<TableBody>
+							{application.resources.map((resource) => (
+								<TableRow
+									key={`${resource.kind}:${resource.resourceId ?? ""}`}
+								>
+									<TableCell>{resource.label}</TableCell>
+									<TableCell>{resource.kind}</TableCell>
+									<TableCell className="text-right tabular-nums">
+										{resource.events.toLocaleString()}
+									</TableCell>
+									<TableCell className="text-right tabular-nums">
+										{formatUsd(resource.recordedUsd)}
+									</TableCell>
+									<TableCell className="text-right tabular-nums">
+										{formatUsd(resource.estimatedUsd)}
+									</TableCell>
+									<TableCell className="text-right tabular-nums">
+										{resource.unpricedEvents.toLocaleString()}
+									</TableCell>
+								</TableRow>
+							))}
+						</TableBody>
+					</Table>
+				</div>
 			)}
 			{application.resourcesTruncated && (
 				<Muted className="block text-xs">
