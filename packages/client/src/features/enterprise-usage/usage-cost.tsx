@@ -1,13 +1,18 @@
 import { ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle, Skeleton } from "@semoss/ui/next";
-import { costViewUrl, loadCostPlugin } from "./cost-plugin";
+import {
+	type CostSettings,
+	costViewUrl,
+	loadCostSettings,
+} from "./cost-plugin";
+import { CloudSummaryPanel } from "./usage-cloud-summary";
 
 type PluginState =
 	| { status: "loading" }
 	| { status: "off" }
 	| { status: "error"; message: string }
-	| { status: "ready"; origin: string };
+	| { status: "ready"; settings: CostSettings };
 
 /**
  * Cost by application and user, shown by the SEMOSS cost plugin inside a frame. The plugin
@@ -19,11 +24,13 @@ export function UsageCost() {
 
 	useEffect(() => {
 		const controller = new AbortController();
-		loadCostPlugin(controller.signal)
-			.then((origin) => {
+		loadCostSettings(controller.signal)
+			.then((settings) => {
 				if (controller.signal.aborted) return;
 				setState(
-					origin ? { status: "ready", origin } : { status: "off" },
+					settings
+						? { status: "ready", settings }
+						: { status: "off" },
 				);
 			})
 			.catch((error: unknown) => {
@@ -68,7 +75,17 @@ export function UsageCost() {
 			</Alert>
 		);
 	}
-	const src = costViewUrl(state.origin);
+	const { frame, apiPath } = state.settings;
+	return (
+		<div className="space-y-4">
+			{apiPath && <CloudSummaryPanel apiPath={apiPath} />}
+			{frame && <CostFrame origin={frame} />}
+		</div>
+	);
+}
+
+function CostFrame({ origin }: { origin: string }) {
+	const src = costViewUrl(origin);
 	return (
 		<div className="space-y-2">
 			<iframe

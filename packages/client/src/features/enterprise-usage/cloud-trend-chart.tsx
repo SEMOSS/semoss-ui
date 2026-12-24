@@ -1,0 +1,214 @@
+import { LineChart } from "echarts/charts";
+import {
+	AriaComponent,
+	GridComponent,
+	TooltipComponent,
+} from "echarts/components";
+import { type EChartsCoreOption, init, use } from "echarts/core";
+import { SVGRenderer } from "echarts/renderers";
+import { useEffect, useRef } from "react";
+import {
+	Button,
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+	readChartTokens,
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@semoss/ui/next";
+import type { CloudDay } from "./cost-summary";
+
+use([LineChart, GridComponent, TooltipComponent, AriaComponent, SVGRenderer]);
+
+const USD = new Intl.NumberFormat(undefined, {
+	style: "currency",
+	currency: "USD",
+});
+
+/** Dollars, or an explicit marker: a day nobody priced is unavailable, never $0.00. */
+export function formatUsd(value: number | null): string {
+	return value === null ? "Unavailable" : USD.format(value);
+}
+
+/** The words for a day, used by the tooltip, the chart's accessible name and the table. */
+export function describeDay(day: CloudDay): string {
+	const missing =
+		day.unpricedLines > 0
+			? ` (${day.unpricedLines} ${day.unpricedLines === 1 ? "line has" : "lines have"} no price and ${day.unpricedLines === 1 ? "is" : "are"} left out)`
+			: "";
+	return `${day.day}: ${formatUsd(day.knownUsd)}${missing}`;
+}
+
+interface CloudTrendChartProps {
+	/** Accessible name and table caption, such as "AWS Daily Estimate". */
+	title: string;
+	days: CloudDay[];
+	/** One of the five semantic chart colors. */
+	color: 1 | 2 | 3 | 4 | 5;
+}
+
+/**
+ * One cloud's daily estimate as a line. A day with no priced line is a gap in the line, not a
+ * drop to zero, and the same values are available as a table.
+ */
+export function CloudTrendChart({ title, days, color }: CloudTrendChartProps) {
+	const element = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		const node = element.current;
+		if (!node) return;
+		const instance = init(node, undefined, { renderer: "svg" });
+		const draw = () => {
+			const tokens = readChartTokens(node);
+			const options: EChartsCoreOption = {
+				animation: false,
+				textStyle: {
+					color: tokens.foreground,
+					fontFamily: tokens.fontFamily,
+				},
+				grid: {
+					left: 8,
+					right: 12,
+					top: 12,
+					bottom: 8,
+					containLabel: true,
+				},
+				xAxis: {
+					type: "category",
+					boundaryGap: false,
+					data: days.map((day) => day.day),
+					axisLabel: { color: tokens.muted, hideOverlap: true },
+					axisLine: { lineStyle: { color: tokens.border } },
+				},
+				yAxis: {
+					type: "value",
+					min: 0,
+					axisLabel: {
+						color: tokens.muted,
+						formatter: (value: number) =>
+							Intl.NumberFormat(undefined, {
+								style: "currency",
+								currency: "USD",
+								notation: "compact",
+							}).format(value),
+					},
+					splitLine: { lineStyle: { color: tokens.border } },
+				},
+				aria: {
+					enabled: true,
+					description: `${title}. Days with no priced usage are gaps, not zero. Daily values are available in the data table.`,
+				},
+				tooltip: {
+					trigger: "axis",
+					renderMode: "richText",
+					confine: true,
+					backgroundColor: tokens.background,
+					borderColor: tokens.border,
+					textStyle: { color: tokens.foreground },
+					axisPointer: { type: "line", snap: true },
+					formatter: (params: unknown) => {
+						const point: unknown = Array.isArray(params)
+							? params[0]
+							: params;
+						if (
+							!point ||
+							typeof point !== "object" ||
+							!("dataIndex" in point) ||
+							typeof point.dataIndex !== "number"
+						)
+							return "";
+						const day = days[point.dataIndex];
+						return day ? describeDay(day) : "";
+					},
+				},
+				series: [
+					{
+						name: title,
+						type: "line",
+						connectNulls: false,
+						showSymbol: days.length <= 31,
+						symbol: "circle",
+						symbolSize: 4,
+						lineStyle: {
+							color: tokens.colors[color - 1],
+							width: 2,
+						},
+						itemStyle: { color: tokens.colors[color - 1] },
+						data: days.map((day) => day.knownUsd),
+					},
+				],
+			};
+			instance.setOption(options, { notMerge: true });
+		};
+		draw();
+		const sizeObserver = new ResizeObserver(() => instance.resize());
+		sizeObserver.observe(node);
+		const themeObserver = new MutationObserver(draw);
+		themeObserver.observe(document.documentElement, {
+			attributes: true,
+			attributeFilter: ["class", "style"],
+		});
+		return () => {
+			themeObserver.disconnect();
+			sizeObserver.disconnect();
+			instance.dispose();
+		};
+	}, [days, title, color]);
+
+	return (
+		<div className="min-w-0 space-y-1">
+			<div
+				ref={element}
+				role="img"
+				className="h-44 w-full"
+				aria-label={`${title} Chart`}
+			/>
+			<Collapsible>
+				<CollapsibleTrigger asChild>
+					<Button variant="ghost" size="sm">
+						Daily Values
+					</Button>
+				</CollapsibleTrigger>
+				<CollapsibleContent>
+					<section
+						aria-label={`${title} Daily Values`}
+						// biome-ignore lint/a11y/noNoninteractiveTabindex: the bounded data table must support keyboard scrolling.
+						tabIndex={0}
+						className="focus-visible:outline-ring max-h-64 overflow-auto focus-visible:outline-2"
+					>
+						<Table
+							wrapperClassName="overflow-visible"
+							className="text-xs [&_td]:py-1 [&_th]:h-8"
+						>
+							<TableHeader>
+								<TableRow>
+									<TableHead scope="col">Date</TableHead>
+									<TableHead scope="col">Estimate</TableHead>
+									<TableHead scope="col">
+										Lines Without A Price
+									</TableHead>
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{days.map((day) => (
+									<TableRow key={day.day}>
+										<TableCell>{day.day}</TableCell>
+										<TableCell>
+											{formatUsd(day.knownUsd)}
+										</TableCell>
+										<TableCell>
+											{day.unpricedLines}
+										</TableCell>
+									</TableRow>
+								))}
+							</TableBody>
+						</Table>
+					</section>
+				</CollapsibleContent>
+			</Collapsible>
+		</div>
+	);
+}

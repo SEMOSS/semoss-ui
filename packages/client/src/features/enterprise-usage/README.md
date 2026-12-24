@@ -124,3 +124,17 @@ The add-on has its own sign-in (a SEMOSS username and password, held in a cookie
 
 The shared usage filters hide on this tab, since the framed page has its own dates.
 
+### Native cloud summary (same-origin proxy)
+
+When the deployment's reverse proxy sends a path on this app's own origin to the add-on, the tab also draws a cloud summary natively, with this app's components and ECharts, above the frame:
+
+```json
+{ "enabled": true, "url": "https://costs.example.com", "apiPath": "/cost/" }
+```
+
+`apiPath` (`cost-plugin.ts`) is a path on this origin: it starts with one `/`, holds only letters, digits and `/ _ . -`, and has no `..`, query or fragment. A trailing `/` is added. Either `url` or `apiPath` may be left out, but an enabled plugin needs one. With only `apiPath` there is no frame.
+
+The summary (`usage-cloud-summary.tsx`, `cloud-trend-chart.tsx`) is read with `GET {apiPath}platform/cloud/summary?start=…&end=…` (`cost-summary.ts`) and `credentials: "same-origin"`. Because the request stays on this origin there is no CORS and no second sign-in: the browser sends the SEMOSS session cookie, and the add-on asks SEMOSS who it is (a read, so the add-on may adopt the login). The cookie's `Path` must cover the proxy path, and only SEMOSS administrators receive data (403 otherwise, shown as a plain message). The last 7, 14 or 28 closed days (UTC, today excluded) are shown.
+
+It draws one card per cloud the add-on has turned on, each its own line chart, service table and notes. Clouds are separate figures on their own basis: nothing adds them together. A day with nothing priced is unavailable, not zero: the chart leaves a gap, the table says "Unavailable", and the tooltip says how many lines have no price. The response is checked field by field and anything unexpected is refused rather than guessed.
+
