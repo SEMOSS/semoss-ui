@@ -16,7 +16,7 @@ interface BrowserTask {
 	roomId: string;
 	sessionId: string;
 	insightId: string;
-	maxActions: number;
+	maxActions?: number;
 	signal: AbortSignal;
 	progress: (step: number) => void;
 	perform: (
@@ -25,106 +25,207 @@ interface BrowserTask {
 	) => Promise<AutomationHistoryEntry>;
 }
 
-/** Reserve a final observation after the last allowed action. */
+const HISTORY_WINDOW = 25;
+
+function repeatingScroll(views: string[], directions: number[]) {
+	const [a, b, c, d] = views.slice(-4);
+	if (views.length >= 3 && new Set(views.slice(-3)).size === 1) return true;
+	if (views.length >= 4 && a === c && b === d) return true;
+	const last = directions.slice(-6);
+	return (
+		last.length === 6 &&
+		last.every((v, i) => v !== 0 && (i === 0 || v === -last[i - 1]))
+	);
+}
+
+// A dispatched socket action can still take effect after we stop waiting.
+function waitForAction(
+	action: Promise<AutomationHistoryEntry>,
+	signal: AbortSignal,
+) {
+	return new Promise<AutomationHistoryEntry>((resolve, reject) => {
+		const stop = () => reject(signal.reason);
+		signal.addEventListener("abort", stop, { once: true });
+		action
+			.then(resolve, reject)
+			.finally(() => signal.removeEventListener("abort", stop));
+		if (signal.aborted) stop();
+	});
+}
+
+/** Observe after the last action and retain verified findings if the user stops early. */
 export async function runBrowserTask(task: BrowserTask) {
 	const history: AutomationHistoryEntry[] = [];
-	const limit = Math.min(25, Math.max(1, task.maxActions));
-	for (;;) {
-		task.signal.throwIfAborted();
-		const step = history.length + 1;
-		task.progress(Math.min(step, limit));
-		const args = {
-			engine: task.engine,
-			roomId: task.roomId,
-			sessionId: task.sessionId,
-			goal: task.goal,
-			history: JSON.stringify(history),
-			iteration: Math.min(step, limit),
-			maxIterations: limit,
-			limit: 20,
+	let steps = 0;
+	const limit =
+		task.maxActions === undefined
+			? undefined
+			: Math.max(1, task.maxActions);
+	const findings: string[] = [];
+	const views: string[] = [];
+	const directions: number[] = [];
+	let page: { url: unknown; title: unknown; tabId: unknown } | undefined;
+	let observedAt = 0;
+	let pending: { type: unknown; label: string } | undefined;
+	const timeout = AbortSignal.timeout(10 * 60_000);
+	const signal = AbortSignal.any([task.signal, timeout]);
+	function partial(status: string, summary: string) {
+		return {
+			status,
+			summary,
+			steps,
+			page,
+			observedAfterSteps: observedAt,
+			findings,
+			recentActions: history.slice(-5).map(({ type, label }) => ({
+				type,
+				label: label.slice(0, 120),
+			})),
+			...(pending ? { unconfirmedAction: pending } : {}),
+			...(pending || observedAt < steps
+				? {
+						warning:
+							"The last action may have taken effect. Its outcome has not been verified. Do not repeat it.",
+					}
+				: {}),
 		};
-		const pixel = Object.entries(args)
-			.map(([key, value]) => `${key}=${JSON.stringify(value)}`)
-			.join(", ");
-		const response = await runPixel<Record<string, unknown>>(
-			`PlanNextPlaywrightAction(${pixel});`,
-			task.insightId,
-			task.signal,
-		);
-		task.signal.throwIfAborted();
-		const plan = response.pixelReturn?.[0]?.output;
-		if (!isRecord(plan) || plan.success !== true) {
-			throw new Error(
-				isRecord(plan) && typeof plan.error === "string"
-					? plan.error
-					: "Browser planning failed.",
+	}
+	try {
+		for (;;) {
+			signal.throwIfAborted();
+			const step = steps + 1;
+			task.progress(steps);
+			const args = {
+				engine: task.engine,
+				roomId: task.roomId,
+				sessionId: task.sessionId,
+				goal: task.goal,
+				history: JSON.stringify(history),
+				iteration: limit === undefined ? step : Math.min(step, limit),
+				...(limit === undefined ? {} : { maxIterations: limit }),
+				limit: 20,
+			};
+			const pixel = Object.entries(args)
+				.map(([key, value]) => `${key}=${JSON.stringify(value)}`)
+				.join(", ");
+			const response = await runPixel<Record<string, unknown>>(
+				`PlanNextPlaywrightAction(${pixel});`,
+				task.insightId,
+				signal,
 			);
-		}
-		const reason = typeof plan.reason === "string" ? plan.reason : "";
-		const page = {
-			url: plan.pageUrl,
-			title: plan.pageTitle,
-			tabId: plan.tabId,
-		};
-		const result = { page, steps: history.length };
-		if (plan.goalReached === true) {
-			if (typeof plan.evidence !== "string" || !plan.evidence.trim()) {
+			signal.throwIfAborted();
+			const plan = response.pixelReturn?.[0]?.output;
+			if (!isRecord(plan) || plan.success !== true) {
+				throw new Error(
+					isRecord(plan) && typeof plan.error === "string"
+						? plan.error
+						: "Browser planning failed.",
+				);
+			}
+			const reason = typeof plan.reason === "string" ? plan.reason : "";
+			if (page?.url !== plan.pageUrl || page?.tabId !== plan.tabId) {
+				views.length = 0;
+				directions.length = 0;
+			}
+			page = {
+				url: plan.pageUrl,
+				title: plan.pageTitle,
+				tabId: plan.tabId,
+			};
+			observedAt = steps;
+			const evidence =
+				typeof plan.evidence === "string" ? plan.evidence.trim() : "";
+			if (evidence && !findings.includes(evidence)) {
+				findings.push(evidence);
+				if (findings.length > 8) findings.shift();
+			}
+			if (plan.goalReached === true) {
+				if (!evidence)
+					return {
+						...partial(
+							"uncertain",
+							"The planner could not confirm the outcome from visible page text. Check the page before repeating any action.",
+						),
+						plannerReport: reason,
+					};
 				return {
-					...result,
-					status: "uncertain",
-					summary:
-						"The planner could not confirm the outcome from visible page text. Check the page before repeating any action.",
-					plannerReport: reason,
+					page,
+					steps,
+					status: "completed",
+					summary: reason || "The browser reached the goal.",
+					evidence,
 				};
 			}
-			return {
-				...result,
-				status: "completed",
-				summary: reason || "The browser reached the goal.",
-				evidence: plan.evidence,
+			if (!isRecord(plan.action))
+				return partial(
+					"blocked",
+					reason || "No safe next action is available.",
+				);
+			if (limit !== undefined && steps >= limit)
+				return partial(
+					"limit_reached",
+					"The browser reached the selected step limit before completion could be confirmed.",
+				);
+			const action = plan.action;
+			if (action.isPassword === true)
+				return partial("blocked", "Take over the browser to sign in.");
+			if (action.type === "scroll") {
+				if (typeof plan.scrollTop === "number")
+					views.push(
+						JSON.stringify([
+							Math.round(plan.scrollTop),
+							plan.viewportKey,
+						]),
+					);
+				directions.push(Math.sign(Number(action.deltaY)));
+				if (views.length > 4) views.shift();
+				if (directions.length > 6) directions.shift();
+				if (repeatingScroll(views, directions))
+					return partial(
+						"blocked",
+						"Scrolling is repeating without progress.",
+					);
+			} else {
+				views.length = 0;
+				directions.length = 0;
+				if (
+					history.length >= 2 &&
+					history
+						.slice(-2)
+						.every(
+							(entry) =>
+								entry.pageUrl === plan.pageUrl &&
+								entry.type === action.type &&
+								entry.label === action.label &&
+								entry.value === action.value,
+						)
+				) {
+					return partial(
+						"blocked",
+						"The same action was repeated without progress.",
+					);
+				}
+			}
+			pending = {
+				type: action.type,
+				label:
+					typeof action.label === "string"
+						? action.label.slice(0, 120)
+						: "",
 			};
+			history.push(await waitForAction(task.perform(plan, step), signal));
+			steps++;
+			if (history.length > HISTORY_WINDOW) history.shift();
+			pending = undefined;
 		}
-		if (!isRecord(plan.action)) {
-			return {
-				...result,
-				status: "blocked",
-				summary: reason || "No safe next action is available.",
-			};
-		}
-		if (history.length >= limit) {
-			return {
-				...result,
-				status: "limit_reached",
-				summary:
-					"The action limit was reached before completion could be confirmed.",
-			};
-		}
-		const action = plan.action;
-		if (action.isPassword === true)
-			return {
-				...result,
-				status: "blocked",
-				summary: "Take over the browser to sign in.",
-			};
-		if (
-			action.type !== "scroll" &&
-			history.length >= 2 &&
-			history
-				.slice(-2)
-				.every(
-					(entry) =>
-						entry.pageUrl === plan.pageUrl &&
-						entry.type === action.type &&
-						entry.label === action.label &&
-						entry.value === action.value,
-				)
-		) {
-			return {
-				...result,
-				status: "blocked",
-				summary: "The same action was repeated without progress.",
-			};
-		}
-		history.push(await task.perform(plan, step));
+	} catch (error) {
+		if (signal.aborted && signal.reason === "user-stop")
+			return partial("stopped", "Task stopped by the user.");
+		if (timeout.aborted && signal.reason === timeout.reason)
+			return partial(
+				"timed_out",
+				"The task timed out before completion could be confirmed.",
+			);
+		throw error;
 	}
 }

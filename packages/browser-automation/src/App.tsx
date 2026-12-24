@@ -5,6 +5,7 @@ import {
 	Pause,
 	Play,
 	ScanLine,
+	Square,
 	X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -37,6 +38,7 @@ import type { BrowserSurfaceHost } from "./browser-surface-host";
 import { AutomationActionIndicator } from "./components/AutomationActionIndicator";
 import { AutomationControls } from "./components/AutomationControls";
 import { BrowserTabStrip } from "./components/BrowserTabStrip";
+import { BrowserTaskProgress } from "./components/BrowserTaskProgress";
 import { BrowserToolbar } from "./components/BrowserToolbar";
 import { BrowserViewer } from "./components/BrowserViewer";
 import { PlaybackCompleteDialog } from "./components/dialogs/PlaybackCompleteDialog";
@@ -289,9 +291,10 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 	const [automationGoalGenerationError, setAutomationGoalGenerationError] =
 		useState("");
 	const [automationMaxIterations, setAutomationMaxIterations] = useState(10);
+	const [stoppingTask, setStoppingTask] = useState(false);
 	const [automationProgress, setAutomationProgress] = useState<{
-		iteration: number;
-		maxIterations: number;
+		steps: number;
+		startedAt: number;
 	} | null>(null);
 	const [automationClickPos, setAutomationClickPos] = useState<{
 		localX: number;
@@ -2675,21 +2678,18 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 	);
 
 	const cancelGoalAutomation = useCallback(() => {
-		automationRun.current?.abort();
+		if (!automationRun.current || automationRun.current.signal.aborted)
+			return;
+		setStoppingTask(true);
+		automationRun.current.abort("user-stop");
 	}, []);
 
 	useEffect(() => () => automationRun.current?.abort(), []);
 	useEffect(() => {
 		if (!cancelled) return;
-		if (isTask) cancelGoalAutomation();
+		if (isTask) automationRun.current?.abort();
 		if (isMcpPlaybackMode) requestPlaybackPause("Playback stopped by chat");
-	}, [
-		cancelled,
-		isTask,
-		isMcpPlaybackMode,
-		cancelGoalAutomation,
-		requestPlaybackPause,
-	]);
+	}, [cancelled, isTask, isMcpPlaybackMode, requestPlaybackPause]);
 
 	const runGoalAutomation = useCallback(
 		async (chat = false) => {
@@ -2717,7 +2717,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 			automationRun.current = run;
 			setAutomationMode(false);
 			setIsGoalAutomationRunning(true);
-			const maxIterations = chat ? 12 : automationMaxIterations;
+			const startedAt = Date.now();
 			let result: Record<string, unknown>;
 			let status: "success" | "error" | "paused" = "success";
 			try {
@@ -2728,9 +2728,9 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 					insightId: effectiveInsightId,
 					engine: chat ? roomEngine || "" : automationModelId,
 					signal: run.signal,
-					maxActions: maxIterations,
-					progress: (iteration) =>
-						setAutomationProgress({ iteration, maxIterations }),
+					maxActions: chat ? undefined : automationMaxIterations,
+					progress: (steps) =>
+						setAutomationProgress({ steps, startedAt }),
 					perform: executePlannedAutomationAction,
 				});
 			} catch (error) {
@@ -2753,6 +2753,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 				if (automationRun.current === run) {
 					automationRun.current = null;
 					setIsGoalAutomationRunning(false);
+					setStoppingTask(false);
 					setAutomationProgress(null);
 				}
 			}
@@ -2899,12 +2900,30 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 						{isGoalAutomationRunning && (
 							<Button
 								size="sm"
-								variant="outline"
+								variant="ghost"
+								className="group/task text-muted-foreground relative rounded-full"
+								aria-label={
+									stoppingTask ? "Stopping task" : "Stop task"
+								}
+								title="Stop task"
+								disabled={stoppingTask}
 								onClick={cancelGoalAutomation}
 							>
-								<Spinner /> Stop task{" "}
-								{automationProgress?.iteration}/
-								{automationProgress?.maxIterations}
+								{stoppingTask ? (
+									<>
+										<Spinner /> Stopping…
+									</>
+								) : (
+									<>
+										<span className="inline-flex items-center gap-2 group-hover/task:invisible group-focus-visible/task:invisible">
+											<Spinner /> Task running
+										</span>
+										<span className="absolute hidden items-center gap-2 group-hover/task:inline-flex group-focus-visible/task:inline-flex">
+											<Square className="size-3 fill-current" />{" "}
+											Stop task
+										</span>
+									</>
+								)}
 							</Button>
 						)}
 						{panel !== "replay" &&
@@ -2948,6 +2967,11 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 								</Button>
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="end">
+								{automationProgress && (
+									<BrowserTaskProgress
+										{...automationProgress}
+									/>
+								)}
 								{!showStart && (
 									<>
 										{host &&
@@ -3118,8 +3142,8 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 								automationGoalGenerationError || undefined
 							}
 							progressLabel={
-								automationProgress
-									? `Step ${automationProgress.iteration}/${automationProgress.maxIterations}`
+								automationProgress && !isTask
+									? `Step ${Math.min(automationProgress.steps + 1, automationMaxIterations)}/${automationMaxIterations}`
 									: undefined
 							}
 							onToggle={() => {
