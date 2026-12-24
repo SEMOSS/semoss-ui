@@ -1,0 +1,9 @@
+{
+	"empty": {
+		"filteredTitle": "لا توجد {{items}} مطابقة",
+		"filteredDescription": "لا شيء يطابق البحث أو عوامل التصفية الحالية.",
+		"clearFilters": "مسح عوامل التصفية",
+		"title": "لا توجد {{items}} بعد",
+		"description": "لم تتم إضافة أي شيء هنا بعد."
+	}
+}

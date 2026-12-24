@@ -173,7 +173,12 @@ export const McpUsage = ({ id, name }: { id: string; name?: string }) => {
 						{/* The document variant's code block supplies the border, language
 						    label, and copy button; this wrapper only adds the vertical cap so
 						    a long snippet scrolls in place. */}
-						<div className="max-h-72 min-w-0 overflow-y-auto">
+						<section
+							className="max-h-72 min-w-0 overflow-auto"
+							aria-label={`${item.Label} example`}
+							// biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users need to scroll a long snippet.
+							tabIndex={0}
+						>
 							<Markdown
 								className="text-sm"
 								variant="document"
@@ -181,7 +186,7 @@ export const McpUsage = ({ id, name }: { id: string; name?: string }) => {
 							>
 								{item.code}
 							</Markdown>
-						</div>
+						</section>
 					</div>
 				</div>
 			))}

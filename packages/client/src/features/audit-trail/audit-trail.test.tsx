@@ -193,6 +193,33 @@ describe("Audit Trail settings", () => {
 		expect(mocks.usePixel.mock.lastCall?.[0]).not.toContain("actorId=");
 	});
 
+	it("searches the events on the page and says so when none match", () => {
+		mocks.usePixel.mockReturnValue({
+			status: "SUCCESS",
+			data: result(2),
+			refresh: mocks.refresh,
+		});
+		renderPage();
+		const search = screen.getByRole("textbox", {
+			name: "Search this page",
+		});
+		fireEvent.change(search, { target: { value: "event-1" } });
+		expect(
+			screen.queryByRole("button", {
+				name: "View details for event event-0",
+			}),
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("button", {
+				name: "View details for event event-1",
+			}),
+		).toBeInTheDocument();
+		fireEvent.change(search, { target: { value: "no such text" } });
+		expect(
+			screen.getByText("No events on this page match"),
+		).toBeInTheDocument();
+	});
+
 	it("shows all details as text and closes with Escape", async () => {
 		renderPage();
 		fireEvent.click(

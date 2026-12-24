@@ -178,6 +178,19 @@ export function auditText(value: unknown): string {
 }
 
 /**
+ * Whether an event's affected user is the person who acted, as on a sign-in.
+ * The table shows a dash then, so the same person is not named three times.
+ *
+ * @param event an audit event, as the backend returns it
+ */
+export function isSelfAction(
+	event: Readonly<Record<string, unknown>>,
+): boolean {
+	const actor = auditText(event.ACTOR_USER_ID);
+	return actor !== "" && actor === auditText(event.SUBJECT_USER_ID);
+}
+
+/**
  * The label of a stored audit value, such as an event type or a status.
  *
  * @param labels the labels of the field's values

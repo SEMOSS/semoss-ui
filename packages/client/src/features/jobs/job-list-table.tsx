@@ -25,7 +25,7 @@ import {
 	type JobAction,
 	NO_PROJECT_LABEL,
 } from "@/features/job-status/job-status";
-import { getTagBadgeStyle } from "@/utility/tags";
+import { getTagTone } from "@/utility/tags";
 import type { JobListOrder } from "./job-list-filter";
 import { JobListRowMenu } from "./job-list-row-menu";
 
@@ -248,9 +248,9 @@ export const JobListTable = ({
 										.map((tag) => (
 											<Badge
 												key={tag}
-												variant="secondary"
+												variant="tag"
+												tone={getTagTone(tag)}
 												className="max-w-full"
-												style={getTagBadgeStyle(tag)}
 											>
 												<span className="truncate">
 													{tag}
@@ -258,7 +258,7 @@ export const JobListTable = ({
 											</Badge>
 										))}
 									{job.tags.length > SHOWN_TAG_COUNT ? (
-										<Badge variant="outline">
+										<Badge variant="tag">
 											+{job.tags.length - SHOWN_TAG_COUNT}
 										</Badge>
 									) : null}

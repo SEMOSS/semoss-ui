@@ -8,6 +8,7 @@ import {
 } from "@semoss/sdk";
 import {
 	OWNERS_ONLY_LIMIT_REASON,
+	RelativeTime,
 	UsageLimitGuideButton,
 } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
@@ -557,7 +558,11 @@ export const TeamsTable = ({
 												/>
 											</TableCell>
 										) : null}
-										<TableCell>{team.dateAdded}</TableCell>
+										<TableCell>
+											<RelativeTime
+												value={team.dateAdded}
+											/>
+										</TableCell>
 										{hasActions ? (
 											<TableCell>
 												<div className="flex items-center justify-end gap-1">

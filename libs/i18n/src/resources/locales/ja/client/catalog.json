@@ -1,0 +1,9 @@
+{
+	"empty": {
+		"filteredTitle": "一致する{{items}}がありません",
+		"filteredDescription": "現在の検索またはフィルターに一致するものはありません。",
+		"clearFilters": "フィルターをクリア",
+		"title": "{{items}}はまだありません",
+		"description": "ここにはまだ何も追加されていません。"
+	}
+}

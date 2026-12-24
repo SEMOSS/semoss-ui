@@ -1,5 +1,5 @@
 import { useSessionInsight } from "@semoss/sdk/react";
-import { CatalogDescriptionSettings } from "@/components/catalog/catalog-description-settings";
+import { CatalogDescriptionSettings } from "@/features/catalog/catalog-description-settings";
 import { useProject } from "@/hooks/use-project";
 
 /** Settings section for a project's catalog description and About markdown. */

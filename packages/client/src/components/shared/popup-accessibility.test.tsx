@@ -25,7 +25,7 @@ import {
 } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import { Dialog, DialogContent } from "@semoss/ui/dialog";
-import { CatalogGridItem } from "../catalog/catalog-grid-item";
+import { CatalogGridItem } from "@/features/catalog/catalog-grid-item";
 import { LLMSelectDialog } from "../llms/llm-select-dialog";
 
 vi.mock("@semoss/i18n", () => ({
@@ -33,7 +33,6 @@ vi.mock("@semoss/i18n", () => ({
 }));
 vi.mock("@/utility", () => ({
 	formatToDataTestId: (text: string) => text,
-	getTagBadgeStyle: () => ({}),
 }));
 
 const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;

@@ -3,7 +3,8 @@
 		"success": "成功",
 		"failed": "失敗",
 		"event": "イベント",
-		"noLogs": "利用可能なログがありません。"
+		"noLogs": "利用可能なログがありません。",
+		"noLogsHint": "さらに表示するには、日付範囲を広げるか、フィルターをクリアしてください。"
 	},
 	"filter": {
 		"searchPlaceholder": "ログを検索...",

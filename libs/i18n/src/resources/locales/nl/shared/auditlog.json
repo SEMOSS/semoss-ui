@@ -3,7 +3,8 @@
 		"success": "Geslaagd",
 		"failed": "Mislukt",
 		"event": "Gebeurtenis",
-		"noLogs": "Geen logboeken beschikbaar."
+		"noLogs": "Geen logboeken beschikbaar.",
+		"noLogsHint": "Vergroot het datumbereik of wis een filter om meer te zien."
 	},
 	"filter": {
 		"searchPlaceholder": "Logboeken zoeken...",

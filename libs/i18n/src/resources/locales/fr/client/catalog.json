@@ -1,0 +1,9 @@
+{
+	"empty": {
+		"filteredTitle": "Aucun Résultat pour {{items}}",
+		"filteredDescription": "Rien ne correspond à la recherche ou aux filtres actuels.",
+		"clearFilters": "Effacer les Filtres",
+		"title": "Pas Encore de {{items}}",
+		"description": "Rien n'a encore été ajouté ici."
+	}
+}

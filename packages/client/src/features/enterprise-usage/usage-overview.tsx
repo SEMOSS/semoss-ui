@@ -506,7 +506,8 @@ export function UsageOverview({
 								{
 									key: "FAILED",
 									label: "Failed Events",
-									color: 5,
+									// orange, not violet: chart-5 sits too close to the blue Events line
+									color: 2,
 								},
 							]}
 							selectedRange={selectedRange}

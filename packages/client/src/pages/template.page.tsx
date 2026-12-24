@@ -6,15 +6,15 @@ import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
 import { Spinner } from "@semoss/ui/spinner";
 import { Muted, P } from "@semoss/ui/typography";
-import { CatalogFilterBox } from "@/components/catalog/catalog-filter-box";
-import { CatalogGrid } from "@/components/catalog/catalog-grid";
-import { CatalogLayout } from "@/components/catalog/catalog-layout";
-import { CatalogSearchBar } from "@/components/catalog/catalog-search-bar";
 import { CloneProjectDialog } from "@/components/project/clone-project-dialog";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
 import { TemplateCard } from "@/components/templates/template-card";
 import { TYPE_TO_ROUTE } from "@/constants";
+import { CatalogFilterBox } from "@/features/catalog/catalog-filter-box";
+import { CatalogGrid } from "@/features/catalog/catalog-grid";
+import { CatalogLayout } from "@/features/catalog/catalog-layout";
+import { CatalogSearchBar } from "@/features/catalog/catalog-search-bar";
 
 /**
  * Template Catalog Landing Page

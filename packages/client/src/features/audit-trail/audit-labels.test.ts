@@ -4,6 +4,7 @@ import {
 	auditLabel,
 	describeAuditAction,
 	describeAuditEvent,
+	isSelfAction,
 	PERMISSION_EXPIRED_ACTION,
 } from "./audit-labels";
 
@@ -117,5 +118,20 @@ describe("audit labels", () => {
 			"Something New",
 		);
 		expect(auditLabel(AUDIT_STATUS_LABELS, null)).toBe("");
+	});
+});
+
+describe("isSelfAction", () => {
+	it("is true when the affected user is the actor", () => {
+		expect(
+			isSelfAction({ ACTOR_USER_ID: "u1", SUBJECT_USER_ID: "u1" }),
+		).toBe(true);
+	});
+
+	it("is false for another user or when ids are missing", () => {
+		expect(
+			isSelfAction({ ACTOR_USER_ID: "u1", SUBJECT_USER_ID: "u2" }),
+		).toBe(false);
+		expect(isSelfAction({})).toBe(false);
 	});
 });

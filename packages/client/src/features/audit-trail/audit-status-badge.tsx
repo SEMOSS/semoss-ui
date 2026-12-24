@@ -14,24 +14,34 @@ interface AuditStatusBadgeProps {
 	status: unknown;
 }
 
-/** How an event ended, as an icon in its status color beside the word. */
+/** The tinted status variant of each stored status; anything else is neutral. */
+const STATUS_VARIANTS: Readonly<
+	Record<string, "success" | "destructive" | "secondary">
+> = {
+	SUCCESS: "success",
+	DENIED: "destructive",
+	FAILURE: "destructive",
+	ERROR: "destructive",
+};
+
+/** How an event ended, as a status-tinted chip with an icon beside the word, so it reads apart from the outlined severity pill. */
 export function AuditStatusBadge({
 	status,
 }: AuditStatusBadgeProps): ReactElement {
 	const label = auditLabel(AUDIT_STATUS_LABELS, status) || "Unknown";
 	return (
-		<Badge variant="outline" className="gap-1">
+		<Badge
+			variant={STATUS_VARIANTS[String(status)] ?? "secondary"}
+			className="gap-1"
+		>
 			{status === "SUCCESS" ? (
-				<CircleCheck className="text-success size-3.5" aria-hidden />
+				<CircleCheck className="size-3.5" aria-hidden />
 			) : status === "DENIED" ? (
-				<ShieldX className="text-destructive size-3.5" aria-hidden />
+				<ShieldX className="size-3.5" aria-hidden />
 			) : status === "FAILURE" ? (
-				<CircleX className="text-destructive size-3.5" aria-hidden />
+				<CircleX className="size-3.5" aria-hidden />
 			) : status === "ERROR" ? (
-				<TriangleAlert
-					className="text-destructive size-3.5"
-					aria-hidden
-				/>
+				<TriangleAlert className="size-3.5" aria-hidden />
 			) : (
 				<CircleQuestionMark
 					className="text-muted-foreground size-3.5"

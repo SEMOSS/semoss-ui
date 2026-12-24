@@ -1,9 +1,22 @@
-import { ChevronLeft, ChevronRight, Download, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import {
+	ChevronLeft,
+	ChevronRight,
+	Download,
+	RefreshCw,
+	Search,
+} from "lucide-react";
+import { useMemo, useState } from "react";
+import { RelativeTime } from "@semoss/shared";
 import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
 import { Collapsible, CollapsibleContent } from "@semoss/ui/collapsible";
+import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupInput,
+} from "@semoss/ui/input-group";
 import { Skeleton } from "@semoss/ui/skeleton";
+import { Spinner } from "@semoss/ui/spinner";
 import {
 	Table,
 	TableBody,
@@ -14,6 +27,7 @@ import {
 	TableRow,
 } from "@semoss/ui/table";
 import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { H4, P } from "@semoss/ui/typography";
 import { downloadBlob } from "@semoss/utility/browser";
 import {
@@ -23,14 +37,13 @@ import {
 	type AuditTrailFilters,
 	EMPTY_AUDIT_FILTERS,
 	exportAuditEvents,
-	formatAuditTime,
 	toAuditCsv,
 } from "@/api/audit-trail";
 import { AuditEventDetails } from "./audit-event-details";
 import { AuditEventSummary } from "./audit-event-summary";
 import { AuditFilterToggle } from "./audit-filter-toggle";
 import { AuditIdentity } from "./audit-identity";
-import { auditText } from "./audit-labels";
+import { auditText, isSelfAction } from "./audit-labels";
 import { AuditSeverityBadge } from "./audit-severity-badge";
 import { AuditStatusBadge } from "./audit-status-badge";
 import { AuditTarget } from "./audit-target";
@@ -39,7 +52,7 @@ import { useAuditTrail } from "./use-audit-trail";
 
 /** The table's columns, in order; Details holds each event's details button */
 const COLUMNS = [
-	"Time (UTC)",
+	"Time",
 	"Event",
 	"Actor",
 	"Resource",
@@ -67,6 +80,19 @@ export const AuditTrail = () => {
 		setQuery({ filters: query.filters, page: 0 });
 		if (query.page === 0 && query.snapshot === undefined) refresh();
 	};
+	const [search, setSearch] = useState("");
+	// the audit API filters by field, not by free text, so the search narrows the page in view
+	const visibleEvents = useMemo(() => {
+		const needle = search.trim().toLowerCase();
+		if (needle === "") return events;
+		return events.filter((event) =>
+			Object.values(event).some(
+				(value) =>
+					(typeof value === "string" || typeof value === "number") &&
+					String(value).toLowerCase().includes(needle),
+			),
+		);
+	}, [events, search]);
 	const hasFilters = Object.values(query.filters).some(Boolean);
 	const activeFilterCount = Object.values(query.filters).filter(
 		Boolean,
@@ -114,50 +140,91 @@ export const AuditTrail = () => {
 		}
 	};
 	return (
-		<div className="flex w-full min-w-0 flex-col pb-8">
+		// the same card frame and header row as the Members table
+		<div className="bg-card border-edge flex w-full min-w-0 flex-col overflow-hidden rounded-3xl border shadow-xs">
 			<Collapsible open={filtersOpen} onOpenChange={setFiltersOpen}>
 				<div
 					role="toolbar"
 					aria-label="Audit table controls"
-					className="flex flex-wrap items-center justify-between gap-3 border-b py-3"
+					className="border-edge flex flex-wrap items-center justify-between gap-2 border-b px-6 py-3"
 				>
-					<AuditFilterToggle
-						open={filtersOpen}
-						activeFilterCount={activeFilterCount}
-					/>
-					<div className="flex gap-2">
-						<Button
-							type="button"
-							variant="outline"
-							disabled={
-								isLoading || isExporting || Boolean(error)
-							}
-							onClick={handleExport}
-						>
-							<Download className="size-4" aria-hidden="true" />
-							{isExporting ? "Exporting..." : "Export CSV"}
-						</Button>
-						<Button
-							type="button"
-							variant="outline"
-							size="icon"
-							aria-label="Refresh"
-							title="Refresh audit trail"
-							disabled={isLoading}
-							onClick={handleRefresh}
-						>
-							<RefreshCw className="size-4" aria-hidden="true" />
-						</Button>
+					<H4>Audit Events</H4>
+					<div className="flex flex-wrap items-center gap-2">
+						<InputGroup className="h-8 w-64">
+							<InputGroupInput
+								aria-label="Search this page"
+								placeholder="Search this page"
+								value={search}
+								onChange={(e) => setSearch(e.target.value)}
+							/>
+							<InputGroupAddon>
+								<Search />
+							</InputGroupAddon>
+						</InputGroup>
+						<AuditFilterToggle
+							open={filtersOpen}
+							activeFilterCount={activeFilterCount}
+						/>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										type="button"
+										variant="outline"
+										size="icon"
+										aria-label="Export CSV"
+										disabled={
+											isLoading ||
+											isExporting ||
+											Boolean(error)
+										}
+										onClick={handleExport}
+									/>
+								}
+							>
+								{isExporting ? (
+									<Spinner />
+								) : (
+									<Download
+										className="size-4"
+										aria-hidden="true"
+									/>
+								)}
+							</TooltipTrigger>
+							<TooltipContent>
+								{isExporting ? "Exporting..." : "Export CSV"}
+							</TooltipContent>
+						</Tooltip>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										type="button"
+										variant="outline"
+										size="icon"
+										aria-label="Refresh"
+										disabled={isLoading}
+										onClick={handleRefresh}
+									/>
+								}
+							>
+								<RefreshCw
+									className="size-4"
+									aria-hidden="true"
+								/>
+							</TooltipTrigger>
+							<TooltipContent>Refresh</TooltipContent>
+						</Tooltip>
 					</div>
 				</div>
 				<CollapsibleContent keepMounted>
-					<div className="border-b py-4">
+					<div className="border-edge border-b px-6 py-4">
 						<AuditTrailFilterForm onApply={handleApply} />
 					</div>
 				</CollapsibleContent>
 			</Collapsible>
 			{error ? (
-				<Alert variant="destructive">
+				<Alert variant="destructive" className="m-6 w-auto">
 					<AlertTitle>Unable to load the audit trail</AlertTitle>
 					<AlertDescription>
 						<P className="text-sm break-words">{error}</P>
@@ -179,19 +246,23 @@ export const AuditTrail = () => {
 						<Skeleton key={row} className="h-10 w-full" />
 					))}
 				</div>
-			) : events.length === 0 ? (
+			) : visibleEvents.length === 0 ? (
 				<div className="flex min-h-60 flex-col items-center justify-center gap-2 p-6 text-center">
 					<H4 className="text-base font-medium">
-						{hasFilters
-							? "No matching audit events"
-							: query.page > 0
-								? "No more audit events"
-								: "No audit events yet"}
+						{search.trim() !== ""
+							? "No events on this page match"
+							: hasFilters
+								? "No matching audit events"
+								: query.page > 0
+									? "No more audit events"
+									: "No audit events yet"}
 					</H4>
 					<P className="text-muted-foreground max-w-prose text-sm">
-						{hasFilters
-							? "Change or clear the filters to see more events."
-							: "Recorded sign-ins, permissions, and resource changes will appear here."}
+						{search.trim() !== ""
+							? "Clear the search, or move to another page, to see more events."
+							: hasFilters
+								? "Change or clear the filters to see more events."
+								: "Recorded sign-ins, permissions, and resource changes will appear here."}
 					</P>
 				</div>
 			) : (
@@ -201,10 +272,12 @@ export const AuditTrail = () => {
 					// biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users need to scroll the bounded results table.
 					tabIndex={0}
 				>
-					<Table className="min-w-max">
+					<Table className="min-w-max [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6">
 						<TableCaption className="sr-only">
 							Security and administrative audit events, newest
-							first. All times are UTC.
+							first. Times show as relative labels; the full local
+							time is in each tooltip, and an event's details show
+							UTC.
 						</TableCaption>
 						<TableHeader>
 							<TableRow>
@@ -224,10 +297,17 @@ export const AuditTrail = () => {
 							</TableRow>
 						</TableHeader>
 						<TableBody>
-							{events.map((event: AuditEvent) => (
+							{visibleEvents.map((event: AuditEvent) => (
 								<TableRow key={String(event.EVENT_ID)}>
 									<TableCell>
-										{formatAuditTime(event.EVENT_TIME)}
+										<RelativeTime
+											value={
+												event.EVENT_TIME as
+													| string
+													| number
+													| null
+											}
+										/>
 									</TableCell>
 									<TableCell className="max-w-56">
 										<AuditEventSummary event={event} />
@@ -250,18 +330,25 @@ export const AuditTrail = () => {
 										<AuditTarget event={event} />
 									</TableCell>
 									<TableCell className="max-w-64">
-										<AuditIdentity
-											id={auditText(
-												event.SUBJECT_USER_ID,
-											)}
-											type={auditText(
-												event.SUBJECT_USER_TYPE,
-											)}
-											name={auditText(
-												event.SUBJECT_USER_NAME,
-											)}
-											emptyLabel="-"
-										/>
+										{/* the actor acting on themselves is not repeated; the details dialog still names them */}
+										{isSelfAction(event) ? (
+											<span className="text-muted-foreground text-sm">
+												-
+											</span>
+										) : (
+											<AuditIdentity
+												id={auditText(
+													event.SUBJECT_USER_ID,
+												)}
+												type={auditText(
+													event.SUBJECT_USER_TYPE,
+												)}
+												name={auditText(
+													event.SUBJECT_USER_NAME,
+												)}
+												emptyLabel="-"
+											/>
+										)}
 									</TableCell>
 									<TableCell>
 										<AuditStatusBadge
@@ -282,7 +369,7 @@ export const AuditTrail = () => {
 					</Table>
 				</section>
 			)}
-			<footer className="flex flex-col gap-3 border-t py-3 sm:flex-row sm:items-center sm:justify-between">
+			<footer className="border-edge flex flex-col gap-3 border-t px-6 py-3 sm:flex-row sm:items-center sm:justify-between">
 				<output>
 					<P className="text-muted-foreground text-sm">
 						{isLoading

@@ -1,6 +1,7 @@
 import { Hammer, Wrench } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
 import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
 import {
@@ -11,9 +12,17 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@semoss/ui/dialog";
+import {
+	Empty,
+	EmptyContent,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyMedia,
+	EmptyTitle,
+} from "@semoss/ui/empty";
 import { Spinner } from "@semoss/ui/spinner";
 import { toast } from "@semoss/ui/toast";
-import { H4 } from "@semoss/ui/typography";
+import { H3, H4 } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { McpUsage } from "@/components/shared/mcp-usage";
 import { useEngine } from "@/hooks/useEngine";
@@ -141,9 +150,9 @@ export const EngineMcpUsagePage = () => {
 	return (
 		<div className="space-y-6">
 			{canGenerateMCP && (
-				<div className="bg-card border-edge flex flex-wrap items-center justify-between gap-3 rounded-3xl border p-4 shadow-xs">
+				<div className="flex flex-wrap items-center justify-between gap-3">
 					<div>
-						<H4>MCP Generation</H4>
+						<H3>MCP Generation</H3>
 						<p className="text-muted-foreground text-sm">
 							Generate default tools and connect to this engine as
 							an MCP server.
@@ -151,7 +160,6 @@ export const EngineMcpUsagePage = () => {
 					</div>
 					<Button
 						variant="outline"
-						size="lg"
 						onClick={() => setOpenGenerateMcpDialog(true)}
 						data-testid="make-mcp-btn"
 						disabled={generatingMCP}
@@ -206,9 +214,9 @@ export const EngineMcpUsagePage = () => {
 				</Dialog>
 			)}
 
-			<div className="bg-card border-edge rounded-3xl border p-6 shadow-xs">
-				<div className="mb-4">
-					<H4>Available Tools</H4>
+			<div className="flex flex-col gap-4">
+				<div>
+					<H3>Available Tools</H3>
 					<p className="text-muted-foreground text-sm">
 						These MCP tools are currently exposed by this engine.
 					</p>
@@ -222,30 +230,40 @@ export const EngineMcpUsagePage = () => {
 				)}
 
 				{!mcpToolsLoading && !!mcpToolsError && (
-					<div className="border-destructive/40 bg-destructive/5 rounded-xl border p-4">
-						<p className="text-destructive text-sm font-medium">
-							Unable to load tools
-						</p>
-						<p className="text-muted-foreground mt-1 text-sm">
-							{mcpToolsError}
-						</p>
-					</div>
+					<Alert variant="destructive">
+						<AlertTitle>Unable to load tools</AlertTitle>
+						<AlertDescription>{mcpToolsError}</AlertDescription>
+					</Alert>
 				)}
 
 				{!mcpToolsLoading &&
 					!mcpToolsError &&
 					mcpTools.length === 0 && (
-						<div className="border-input bg-secondary rounded-2xl border border-dashed p-8 text-center">
-							<div className="bg-muted mx-auto mb-3 flex size-10 items-center justify-center rounded-full">
-								<Wrench className="text-muted-foreground size-5" />
-							</div>
-							<p className="text-sm font-medium">
-								No tools available
-							</p>
-							<p className="text-muted-foreground mt-1 text-sm">
-								This engine does not currently expose MCP tools.
-							</p>
-						</div>
+						<Empty variant="border">
+							<EmptyHeader>
+								<EmptyMedia variant="icon">
+									<Wrench />
+								</EmptyMedia>
+								<EmptyTitle>No tools available</EmptyTitle>
+								<EmptyDescription>
+									This engine does not currently expose MCP
+									tools.
+								</EmptyDescription>
+							</EmptyHeader>
+							{canGenerateMCP ? (
+								<EmptyContent>
+									<Button
+										size="sm"
+										onClick={() =>
+											setOpenGenerateMcpDialog(true)
+										}
+										disabled={generatingMCP}
+									>
+										Generate MCP
+									</Button>
+								</EmptyContent>
+							) : null}
+						</Empty>
 					)}
 
 				{!mcpToolsLoading && !mcpToolsError && mcpTools.length > 0 && (
