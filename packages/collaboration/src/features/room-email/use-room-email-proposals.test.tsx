@@ -5,6 +5,7 @@ import {
 	sendEmailDraft,
 } from "@/features/connectors/api/microsoft";
 import type { ConversationMessage } from "@/features/messages/types/message";
+import type { AgentTurnSnapshot } from "@/features/rooms/api/agent-turn-controller";
 import { composeEmailPart } from "@/features/thread-assistant/compose-email.test-fixtures";
 import {
 	type SubmittedThreadContext,
@@ -70,6 +71,24 @@ function setup() {
 		},
 	};
 	return { base, completed, composer };
+}
+
+/** A run that wrote these messages and is now waiting for the owner to approve another tool. */
+function pausedTurn(messages: ConversationMessage[]): AgentTurnSnapshot {
+	return {
+		...idleEmailTurn(),
+		phase: "awaiting_approval",
+		isRunning: true,
+		messages,
+		pendingApprovals: [
+			{
+				toolId: "message-dana",
+				parentMessageId: messages[messages.length - 1]?.id ?? "",
+				toolName: "SendChatMessage",
+				arguments: { message: "The note is attached" },
+			},
+		],
+	};
 }
 
 it("adds files from all completed compose calls to the open email without replacing edits", async () => {
@@ -336,8 +355,8 @@ it("still adds a finished run's files, and says when their email is gone", async
 	expect(view.result.current).toContain("no longer open");
 });
 
-it("adds a paused send's files to its email before the owner approves it", async () => {
-	const { base, composer } = setup();
+it("adds the files of a run paused for an approval once the run finishes", async () => {
+	const { base, completed, composer } = setup();
 	const open = composer.requestEmailDraft({
 		id: "open-email",
 		mode: "new",
@@ -349,12 +368,11 @@ it("adds a paused send's files to its email before the owner approves it", async
 		{
 			id: "ask",
 			role: "user",
-			parts: [{ type: "text", text: "Attach and send" }],
+			parts: [{ type: "text", text: "Attach the note, then tell Dana" }],
 		},
 		{
 			id: "answer",
 			role: "assistant",
-			runStatus: "INPUT_REQUIRED",
 			parts: [
 				composeEmailPart(
 					{ openEmailId: "open-email", attachments: [noteFile.name] },
@@ -362,37 +380,21 @@ it("adds a paused send's files to its email before the owner approves it", async
 					"COMPLETED",
 					{ shown: true, attachments: [noteFile] },
 				),
-				{
-					type: "tool",
-					tool: {
-						id: "send",
-						parentMessageId: "answer",
-						name: "SendEmail",
-						title: "Send email",
-						status: "INPUT_REQUIRED",
-						arguments: { openEmailId: "open-email" },
-						metadata: { SMSS_MCP_UI: { component: "email-send" } },
-					},
-				},
 			],
 		},
 	];
-	const turn = {
-		...base.snapshot.turn,
-		phase: "awaiting_approval" as const,
-		isRunning: true,
-		messages,
-		pendingApprovals: [
-			{
-				toolId: "send",
-				parentMessageId: "answer",
-				toolName: "SendEmail",
-				arguments: { openEmailId: "open-email" },
-			},
-		],
-	};
-	renderHook(useRoomEmailProposals, {
-		initialProps: { ...base, loadAttachment, snapshot: { turn } },
+	const view = renderHook(useRoomEmailProposals, {
+		initialProps: {
+			...base,
+			loadAttachment,
+			snapshot: { turn: pausedTurn(messages) },
+		},
+	});
+	expect(loadAttachment).not.toHaveBeenCalled();
+	view.rerender({
+		...completed,
+		loadAttachment,
+		snapshot: { turn: { ...completed.snapshot.turn, messages } },
 	});
 	await vi.waitFor(() =>
 		expect(open.getSnapshot().values.files).toHaveLength(1),
@@ -1203,60 +1205,35 @@ it("does not turn a revision for a missing editor into a new email", () => {
 	expect(composer.getSnapshot().emailDrafts).toHaveLength(0);
 });
 
-it("reviews a completed revision before a paused send, without hydrating unrelated output", () => {
+it("changes the open email once a run paused for an approval finishes, not while it waits", () => {
 	const { completed, composer } = setup();
 	const thread = { ...completed.thread, source: undefined };
-	const draftId = composeDraftId("first-call");
 	const messages = revisionTurn({
-		id: draftId,
+		id: composeDraftId("first-call"),
 		to: "ryan@example.com",
 		cc: "",
 		subject: "Test",
 		body: "Hi Ryan",
 		bodyRevision: 0,
 	});
-	const last = messages[2];
-	last.runStatus = "INPUT_REQUIRED";
-	last.parts.push(
-		composeEmailPart(
-			{ to: "other@example.com", message: "Unrelated" },
-			"unrelated",
-		),
-	);
-	last.parts.push({
-		type: "tool",
-		tool: {
-			id: "send",
-			parentMessageId: last.id,
-			name: "SendEmail",
-			title: "Send email",
-			status: "INPUT_REQUIRED",
-			arguments: { openEmailId: draftId },
-			metadata: { SMSS_MCP_UI: { component: "email-send" } },
+	const view = renderHook(useRoomEmailProposals, {
+		initialProps: {
+			...completed,
+			thread,
+			snapshot: { turn: pausedTurn(messages) },
 		},
 	});
-	const turn = {
-		...completed.snapshot.turn,
-		phase: "awaiting_approval" as const,
-		isRunning: true,
-		messages,
-		pendingApprovals: [
-			{
-				toolId: "send",
-				parentMessageId: last.id,
-				toolName: "SendEmail",
-				arguments: { openEmailId: draftId },
-			},
-		],
-	};
-	renderHook(useRoomEmailProposals, {
-		initialProps: { ...completed, thread, snapshot: { turn } },
+	const drafts = composer.getSnapshot().emailDrafts;
+	expect(drafts).toHaveLength(1);
+	expect(drafts[0].getSnapshot().values.subject).toBe("Test");
+	view.rerender({
+		...completed,
+		thread,
+		snapshot: { turn: { ...completed.snapshot.turn, messages } },
 	});
 	expect(composer.getSnapshot().emailDrafts).toHaveLength(1);
-	expect(
-		composer.getSnapshot().emailDrafts[0].getSnapshot().values.body,
-	).toContain("hope you are well");
-	expect(composer.openEmailContext()).toBeUndefined();
+	expect(drafts[0].getSnapshot().values.subject).toBe("Hello");
+	expect(drafts[0].getSnapshot().values.body).toContain("hope you are well");
 });
 
 it("changes only the recipients of an open reply, and keeps them over the native defaults", () => {

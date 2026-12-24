@@ -76,7 +76,7 @@ it("keeps deletion separate from preview and prevents resubmitting or dismissing
 	expect(onOpen).not.toHaveBeenCalled();
 	const dialog = screen.getByRole("dialog");
 	const cancel = within(dialog).getByRole("button", { name: "Cancel" });
-	expect(cancel).toHaveFocus();
+	await waitFor(() => expect(cancel).toHaveFocus());
 	const confirm = within(dialog).getByRole("button", { name: "Delete" });
 	await user.dblClick(confirm);
 	await user.keyboard("{Escape}");

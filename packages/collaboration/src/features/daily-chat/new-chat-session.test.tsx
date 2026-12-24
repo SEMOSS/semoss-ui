@@ -1270,7 +1270,7 @@ it("locks the personal twin's app and web search defaults and saves only room to
 	await user.click(
 		screen.getByRole("button", { name: "Open composer actions" }),
 	);
-	await user.click(screen.getByRole("menuitem", { name: "Settings" }));
+	await user.click(await screen.findByRole("menuitem", { name: "Settings" }));
 	expect(await screen.findByText("Web Search MCP")).toBeVisible();
 	expect(screen.getByText("Jira")).toBeVisible();
 	expect(screen.getAllByText("From agent")).toHaveLength(2);

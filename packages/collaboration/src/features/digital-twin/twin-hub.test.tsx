@@ -347,7 +347,9 @@ it("expands the owned gallery and searches every twin and shared owner without c
 	expect(
 		screen.getByRole("heading", { name: "No matching personas" }),
 	).toBeVisible();
-	await user.click(screen.getByRole("button", { name: "Clear search" }));
+	await user.click(
+		screen.getByRole("button", { name: "Clear search and filter" }),
+	);
 	expect(search).toHaveFocus();
 	expect(
 		within(
