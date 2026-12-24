@@ -257,7 +257,8 @@ function Application({
 				{totals.events.toLocaleString()}{" "}
 				{totals.events === 1 ? "Operation" : "Operations"} From{" "}
 				{summary.start} To {last}. The Two Figures Are Separate And Are
-				Not Added Together.
+				Not Added Together. Only Completed Days Are Shown; Today's Usage
+				Appears After The Day Ends (UTC).
 			</Muted>
 			{totals.unpricedEvents > 0 && (hasRecorded || hasEstimate) && (
 				<Alert>
@@ -279,7 +280,9 @@ function Application({
 					<AlertTitle>No Usage In This Period</AlertTitle>
 					<AlertDescription>
 						Nobody used this app from {summary.start} to {last}, or
-						the usage has not been synced yet.
+						the usage has not been synced yet. Only completed days
+						are shown, so today's usage appears after the day ends
+						(UTC).
 					</AlertDescription>
 				</Alert>
 			)}

@@ -66,6 +66,10 @@ describe("AppCostPanel", () => {
 		// nothing was estimated: unavailable, not $0.00
 		expect(screen.getAllByText("Unavailable").length).toBeGreaterThan(0);
 		expect(screen.getByText(/Not Added Together/)).toBeInTheDocument();
+		// a test made today cannot be seen yet, and the page says why
+		expect(
+			screen.getByText(/Only Completed Days Are Shown/),
+		).toBeInTheDocument();
 		expect(screen.getByText("Fast model")).toBeInTheDocument();
 	});
 
