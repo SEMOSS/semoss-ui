@@ -26,7 +26,7 @@ export interface UsageLimitPathViewProps {
 
 /**
  * How usage limits apply to one person on one model, the same everywhere it
- * shows: the ceilings every call must be within, then each source in the order
+ * shows: the totals every call must be within, then each source in the order
  * it is tried, with each rule's use and when it resets in the browser's time
  * zone. The step the call stops at is highlighted: billed here, or reached when
  * it refuses the call.
@@ -52,7 +52,7 @@ export const UsageLimitPathView = ({
 		? `${whose} are refused: the ${getUsageSourceLabel(reached.limitType, reached.id)} has been reached.`
 		: billedLabel
 			? `The ${billedLabel} applies to ${isOwn ? "your" : "these"} calls.`
-			: `No limit applies to ${isOwn ? "your" : "these"} calls${path.ceilings.length > 0 ? " beyond the ceilings" : ""}.`;
+			: `No limit applies to ${isOwn ? "your" : "these"} calls${path.ceilings.length > 0 ? " apart from the totals" : ""}.`;
 	const notReachedNote = billedLabel
 		? `Not reached: the ${billedLabel} applies`
 		: "Not reached";
@@ -66,7 +66,7 @@ export const UsageLimitPathView = ({
 					className="flex flex-col gap-2"
 				>
 					<Heading id={ceilingsId} className={SECTION_TITLE_CLASS}>
-						Ceilings
+						Totals
 					</Heading>
 					<p className="text-muted-foreground text-xs">
 						{CEILINGS_INTRO}

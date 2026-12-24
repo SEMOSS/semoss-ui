@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { get, post } from "../utility";
 import {
+	addEngineUserPermissions,
 	addProjectUserPermissions,
+	editEngineUserPermissions,
+	editProjectUserPermissions,
 	getEngineUsers,
 	getEngineUsersNoCredentials,
 	getProjectUsersNoCredentials,
@@ -213,13 +216,15 @@ describe("getEngineUsers", () => {
 	});
 });
 
-describe("addProjectUserPermissions", () => {
-	const ANN = {
-		userid: "ann",
-		type: "NATIVE",
-		permission: "READ_ONLY",
-	} as const;
+const ANN = {
+	userid: "ann",
+	type: "NATIVE",
+	permission: "READ_ONLY",
+} as const;
 
+const END_DATE = "2026-12-31T23:59:59.000Z";
+
+describe("addProjectUserPermissions", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mockPost.mockResolvedValue({
@@ -239,12 +244,7 @@ describe("addProjectUserPermissions", () => {
 	});
 
 	it("sends when the access ends, to the user's or the admin's endpoint", async () => {
-		await addProjectUserPermissions(
-			"p1",
-			[ANN],
-			true,
-			"2026-12-31T23:59:59.000Z",
-		);
+		await addProjectUserPermissions("p1", [ANN], true, END_DATE);
 		expect(mockPost).toHaveBeenCalledExactlyOnceWith(
 			expect.stringContaining(
 				"/api/auth/admin/project/addProjectUserPermissions",
@@ -252,9 +252,93 @@ describe("addProjectUserPermissions", () => {
 			{
 				projectId: "p1",
 				userpermissions: [ANN],
-				endDate: "2026-12-31T23:59:59.000Z",
+				endDate: END_DATE,
 			},
 			{},
 		);
+	});
+});
+
+describe("addEngineUserPermissions", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		mockPost.mockResolvedValue({
+			data: { success: true },
+		} as unknown as Awaited<ReturnType<typeof post>>);
+	});
+
+	it("gives access with no end unless an end is passed", async () => {
+		expect(await addEngineUserPermissions("e1", [ANN])).toBe(true);
+		expect(mockPost).toHaveBeenCalledExactlyOnceWith(
+			expect.stringContaining(
+				"/api/auth/engine/addEngineUserPermissions",
+			),
+			{ engineId: "e1", userpermissions: [ANN] },
+			{},
+		);
+	});
+
+	it("sends when the access ends with each person", async () => {
+		await addEngineUserPermissions("e1", [ANN], true, END_DATE);
+		expect(mockPost).toHaveBeenCalledExactlyOnceWith(
+			expect.stringContaining(
+				"/api/auth/admin/engine/addEngineUserPermissions",
+			),
+			{
+				engineId: "e1",
+				userpermissions: [{ ...ANN, endDate: END_DATE }],
+			},
+			{},
+		);
+	});
+});
+
+describe("editing access", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		mockPost.mockResolvedValue({
+			data: { success: true },
+		} as unknown as Awaited<ReturnType<typeof post>>);
+	});
+
+	it("says nothing of an end date left out, so each person keeps theirs", async () => {
+		await editProjectUserPermissions("p1", [ANN]);
+		await editEngineUserPermissions("e1", [ANN]);
+
+		expect(mockPost.mock.calls.map(([, body]) => body)).toEqual([
+			{ projectId: "p1", userpermissions: [ANN] },
+			{ engineId: "e1", userpermissions: [ANN] },
+		]);
+	});
+
+	it.each([
+		{ endDate: END_DATE, sent: END_DATE },
+		// a form sends null as text, so no end is sent as a blank
+		{ endDate: null, sent: "" },
+	])("sends the end date $endDate as '$sent'", async ({ endDate, sent }) => {
+		await editProjectUserPermissions("p1", [ANN], false, endDate);
+		await editEngineUserPermissions("e1", [ANN], false, endDate);
+
+		expect(mockPost.mock.calls.map(([, body]) => body)).toEqual([
+			{ projectId: "p1", userpermissions: [ANN], endDate: sent },
+			{
+				engineId: "e1",
+				userpermissions: [{ ...ANN, endDate: sent }],
+			},
+		]);
+	});
+
+	it("sends an end date without a level, so each person keeps theirs", async () => {
+		const person = { userid: "ann", type: "NATIVE" };
+		await editProjectUserPermissions("p1", [person], false, END_DATE);
+		await editEngineUserPermissions("e1", [person], true, END_DATE);
+
+		expect(mockPost.mock.calls.map(([, body]) => body)).toStrictEqual([
+			{ projectId: "p1", userpermissions: [person], endDate: END_DATE },
+			{
+				engineId: "e1",
+				userpermissions: [{ ...person, endDate: END_DATE }],
+			},
+		]);
 	});
 });

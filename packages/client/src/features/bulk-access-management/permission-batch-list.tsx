@@ -30,11 +30,11 @@ import {
 } from "@semoss/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { formatLocalDateTime } from "@semoss/utility/date";
 import { TablePagination } from "@/components/ui/table-pagination/table-pagination";
 import { GROUP_ACCESS_LEVELS } from "@/features/group-access/group-access-levels";
 import { MODEL_LIMIT_NAMES } from "@/features/model-usage-limits/model-usage-limits";
 import { AccessIdentity } from "./access-identity";
+import { BatchEndDate } from "./batch-end-date";
 import {
 	type BatchEntry,
 	type BatchEntryStatus,
@@ -83,6 +83,8 @@ interface PermissionBatchListProps {
 	onSelectedKeysChange?: (keys: Set<string>) => void;
 	/** Called with an entry's new level */
 	onLevelChange: (entry: BatchEntry, level: AccessLevel) => void;
+	/** Called with when an entry's access is to end, or null for never */
+	onEndDateChange: (entry: BatchEntry, endDate: string | null) => void;
 	/** Called to take an entry's access away, or to drop a person or team the batch adds */
 	onRemove: (entry: BatchEntry) => void;
 	/** Called to put an entry back the way it is now */
@@ -99,8 +101,8 @@ interface PermissionBatchListProps {
 
 /**
  * The people and teams in a permission batch, with the access each has now and
- * after the batch is saved. The user changes levels and usage limits, takes
- * access away and undoes changes here; nothing is saved until the changes are
+ * after the batch is saved. The user changes levels, end dates and usage limits,
+ * takes access away and undoes changes here; nothing is saved until the changes are
  * reviewed. On a model, the model total and the public use limit are pinned at
  * the top, and rows can be picked to be given one usage limit together.
  */
@@ -113,6 +115,7 @@ export const PermissionBatchList = ({
 	selectedKeys,
 	onSelectedKeysChange,
 	onLevelChange,
+	onEndDateChange,
 	onRemove,
 	onRestore,
 	onEditLimit,
@@ -297,9 +300,9 @@ export const PermissionBatchList = ({
 							{showModelLimits ? (
 								<TableHead>Usage Limit</TableHead>
 							) : null}
-							<TableHead>Ends</TableHead>
-							{/* as narrow as its contents: the change and its action */}
-							<TableHead className="w-px">
+							<TableHead>End Date</TableHead>
+							{/* as wide as the longest change and its action, so the columns stay still when a row changes */}
+							<TableHead className="w-32">
 								<span className="sr-only">Change</span>
 							</TableHead>
 						</TableRow>
@@ -464,10 +467,6 @@ export const PermissionBatchList = ({
 									entry.person?.email ||
 									entry.subject.id;
 								const grant = entry.staged ?? entry.current;
-								const endDate = formatLocalDateTime(
-									grant?.endDate ?? undefined,
-									"MMM D, YYYY",
-								);
 								const limitSource: ModelUsageLimitSource =
 									entry.subject.category === "TEAM"
 										? "TEAM"
@@ -633,11 +632,20 @@ export const PermissionBatchList = ({
 											</TableCell>
 										) : null}
 										<TableCell>
-											{endDate ?? (
-												<span className="text-muted-foreground">
-													Never
-												</span>
-											)}
+											<BatchEndDate
+												entry={entry}
+												name={label}
+												allowedChanges={allowedChanges}
+												onChange={
+													canEdit
+														? (endDate) =>
+																onEndDateChange(
+																	entry,
+																	endDate,
+																)
+														: undefined
+												}
+											/>
 										</TableCell>
 										<TableCell>
 											<div className="flex items-center justify-end gap-2">

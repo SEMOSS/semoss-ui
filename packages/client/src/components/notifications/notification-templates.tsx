@@ -1,4 +1,5 @@
 import type * as React from "react";
+import { formatLocalDateTime } from "@semoss/utility/date";
 import { capitalize as capitalizeFirst } from "@semoss/utility/text";
 import { determineUserPermission } from "../app";
 import type { NotificationRecord, NotificationType } from "./types";
@@ -19,13 +20,83 @@ const FullStop = () => <Message>.</Message>;
 
 const isSafe = (v?: string | null) => (v === null || v === undefined ? "" : v);
 
+/** Whether a login, by its type and user id, is one the signed in user is signed in with */
+type IsCurrentLogin = (
+	type: string | null | undefined,
+	id: string | null | undefined,
+) => boolean;
+
+/** Notifications of access someone was given or whose level changed, which also say when it ends */
+const TYPES_WITH_ACCESS_END: readonly string[] = [
+	"USER_ADDITION",
+	"PERMISSION_CHANGE",
+	"REQUEST_APPROVAL",
+] satisfies NotificationType[];
+
+/**
+ * @param n - a notification
+ * @returns the day the person's access ends, such as "Dec 31, 2026", or
+ * null when it does not end
+ */
+const getEndDayText = (n: NotificationRecord): string | null =>
+	formatLocalDateTime(n.user_enddate ?? undefined, "MMM D, YYYY");
+
+/**
+ * @param n - a notification
+ * @returns a sentence that says when the access it is about ends, or null when
+ * it has nothing to say about it
+ */
+const getAccessEndSentence = (n: NotificationRecord): React.ReactNode => {
+	if (!TYPES_WITH_ACCESS_END.includes((n.notification_type || "").trim())) {
+		return null;
+	}
+	const endDayText = getEndDayText(n);
+	if (endDayText) {
+		return (
+			<>
+				<Message>Access ends on</Message> <Bold>{endDayText}</Bold>
+				<FullStop />
+			</>
+		);
+	}
+	// an empty end date is one the change removed
+	return n.user_enddate === "" ? (
+		<Message>Access no longer has an end date.</Message>
+	) : null;
+};
+
+/**
+ * What a notification says: what happened, and for access that was given or
+ * changed, when it ends
+ *
+ * @param n - the notification
+ * @param isCurrentLogin - whether a login is one of the signed in user's own
+ * @returns the message, or null for a type that has none
+ */
 export const getNotificationMessage = (
 	n: NotificationRecord,
-	isCurrentLogin: (
-		type: string | null | undefined,
-		id: string | null | undefined,
-	) => boolean,
-) => {
+	isCurrentLogin: IsCurrentLogin,
+): React.ReactNode => {
+	const event = getEventMessage(n, isCurrentLogin);
+	const accessEnd = getAccessEndSentence(n);
+	return event && accessEnd ? (
+		<>
+			{event} {accessEnd}
+		</>
+	) : (
+		event
+	);
+};
+
+/**
+ * @param n - the notification
+ * @param isCurrentLogin - whether a login is one of the signed in user's own
+ * @returns what happened, or null for a type that has no message
+ */
+const getEventMessage = (
+	n: NotificationRecord,
+	isCurrentLogin: IsCurrentLogin,
+): React.ReactNode => {
 	const type = (n.notification_type || "").trim() as NotificationType;
 	// the signed in user is the person a notification is about, or its author,
 	// when one of the session's logins is that person's id and login type
@@ -171,6 +242,37 @@ export const getNotificationMessage = (
 					<FullStop />
 				</>
 			);
+
+		case "END_DATE_CHANGE": {
+			const endDayText = getEndDayText(n);
+			const whose = isSelf ? <Message>your</Message> : member;
+			const changedBy = isAuthor ? <Message>you</Message> : by;
+			return (
+				<>
+					{endDayText ? (
+						<>
+							{isSelf ? <Message>Your</Message> : member}{" "}
+							<Message>access to</Message> {app}{" "}
+							<Message>was set to end on</Message>{" "}
+							<Bold>{endDayText}</Bold>
+						</>
+					) : (
+						<>
+							<Message>The end date of</Message> {whose}{" "}
+							<Message>access to</Message> {app}{" "}
+							<Message>was removed</Message>
+						</>
+					)}
+					{changedBy ? (
+						<>
+							{" "}
+							<Message>by</Message> {changedBy}
+						</>
+					) : null}
+					<FullStop />
+				</>
+			);
+		}
 
 		case "REQUEST_DENIAL":
 			if (isSelf) {

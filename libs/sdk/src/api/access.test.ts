@@ -12,6 +12,7 @@ import {
 	type PermissionBatch,
 	readModelUsageLimit,
 	savePermissionBatches,
+	setGranteePermission,
 	validatePermissionBatches,
 } from "./access";
 
@@ -730,6 +731,114 @@ describe("validatePermissionBatches and savePermissionBatches", () => {
 	});
 });
 
+describe("setGranteePermission", () => {
+	const AGENT = { id: "agent1", type: "PROJECT" } as const;
+	const END_DATE = "2030-12-31T23:59:59.000Z";
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		answerPost({ success: true });
+	});
+
+	it.each([
+		{
+			resourceType: "PROJECT",
+			admin: false,
+			path: "/api/auth/project/setProjectGranteePermission",
+			idField: "projectId",
+		},
+		{
+			resourceType: "PROJECT",
+			admin: true,
+			path: "/api/auth/admin/project/setProjectGranteePermission",
+			idField: "projectId",
+		},
+		{
+			resourceType: "ENGINE",
+			admin: false,
+			path: "/api/auth/engine/setEngineGranteePermission",
+			idField: "engineId",
+		},
+		{
+			resourceType: "ENGINE",
+			admin: true,
+			path: "/api/auth/admin/engine/setEngineGranteePermission",
+			idField: "engineId",
+		},
+	] as const)(
+		"sends a change on a $resourceType to its endpoint, admin mode $admin",
+		async ({ resourceType, admin, path, idField }) => {
+			await expect(
+				setGranteePermission(
+					{ resourceType, id: "t1" },
+					AGENT,
+					{ level: "EDIT", endDate: END_DATE },
+					admin,
+				),
+			).resolves.toBe(true);
+
+			expect(mockPost).toHaveBeenCalledExactlyOnceWith(
+				expect.stringMatching(new RegExp(`${path}$`)),
+				{
+					[idField]: "t1",
+					granteeEngineId: "agent1",
+					granteeEngineType: "PROJECT",
+					permission: "EDIT",
+					endDate: END_DATE,
+				},
+				{},
+			);
+		},
+	);
+
+	// what is not sent stays as it is, so a field must be missing and not blank
+	it.each([
+		{
+			change: { endDate: END_DATE },
+			sent: { endDate: END_DATE },
+			what: "an end date alone",
+		},
+		{
+			change: { endDate: null },
+			sent: { endDate: "" },
+			what: "no end date as a blank",
+		},
+		{
+			change: { level: "READ_ONLY" },
+			sent: { permission: "READ_ONLY" },
+			what: "a level alone",
+		},
+		{
+			change: { level: "EDIT", endDate: null },
+			sent: { permission: "EDIT", endDate: "" },
+			what: "a level and no end date",
+		},
+	] as const)("sends $what", async ({ change, sent }) => {
+		await setGranteePermission(
+			{ resourceType: "ENGINE", id: "e1" },
+			AGENT,
+			change,
+		);
+
+		expect(mockPost.mock.calls[0][1]).toStrictEqual({
+			engineId: "e1",
+			granteeEngineId: "agent1",
+			granteeEngineType: "PROJECT",
+			...sent,
+		});
+	});
+
+	it("rejects with the backend's reason when the change is refused", async () => {
+		mockPost.mockRejectedValueOnce(new Error("Only owners can do this"));
+
+		await expect(
+			setGranteePermission({ resourceType: "ENGINE", id: "e1" }, AGENT, {
+				endDate: null,
+			}),
+		).rejects.toThrow("Only owners can do this");
+	});
+});
+
 describe("getAllGranteePermissions", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -915,6 +1024,26 @@ describe("getPermissionsToCopy", () => {
 		expect(rows[0].source?.level).toBe("EDIT");
 		expect(rows[0].target).toBeNull();
 		expect(rows[0].inTarget).toBe(false);
+		expect(rows[0].sourceEndDate).toBeNull();
+	});
+
+	it("reads when a team's member leaves, who has no level", async () => {
+		answerGet([
+			{
+				subject: { id: "ada", type: "NATIVE", name: "Ada" },
+				source: { endDate: "2026-12-31T23:59:59Z" },
+				target: { endDate: null },
+				inTarget: true,
+			},
+		]);
+
+		const [row] = await getPermissionsToCopy(
+			{ resourceType: "TEAM", id: "Sales" },
+			{ resourceType: "TEAM", id: "Support" },
+		);
+
+		expect(row.source).toBeNull();
+		expect(row.sourceEndDate).toBe("2026-12-31T23:59:59Z");
 	});
 });
 
@@ -1390,9 +1519,13 @@ describe("getTeamPeople", () => {
 			people: [
 				{
 					subject: { id: "ada", type: "NATIVE", name: "Ada" },
-					access: null,
+					access: { endDate: "2026-12-31T23:59:59Z" },
 				},
-				{ subject: { id: "nobody" }, access: null },
+				{
+					subject: { id: "alan", type: "NATIVE", name: "Alan" },
+					access: { endDate: null },
+				},
+				{ subject: { id: "nobody" }, access: { endDate: null } },
 			],
 			teams: [],
 			allowedPermissionChanges: { canChangePeople: true },
@@ -1406,7 +1539,12 @@ describe("getTeamPeople", () => {
 		);
 		expect(url.searchParams.get("resourceType")).toBe("TEAM");
 		expect(url.searchParams.get("id")).toBe("Sales");
-		expect(members.people.map((member) => member.id)).toEqual(["ada"]);
+		expect(
+			members.people.map((member) => [member.id, member.endDate]),
+		).toEqual([
+			["ada", "2026-12-31T23:59:59Z"],
+			["alan", null],
+		]);
 		expect(members.canChange).toBe(true);
 	});
 
@@ -1429,7 +1567,9 @@ describe("getTeamPeople", () => {
 			"/api/auth/admin/permissionBatch/getPermissions",
 		);
 		expect(url.searchParams.get("resourceType")).toBe("TEAM_MANAGERS");
-		expect(managers.people.map((manager) => manager.id)).toEqual(["grace"]);
+		expect(
+			managers.people.map((manager) => [manager.id, manager.endDate]),
+		).toEqual([["grace", null]]);
 		expect(managers.canChange).toBe(false);
 	});
 });

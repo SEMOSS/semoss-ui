@@ -19,45 +19,24 @@ const SHARED_LIMIT: ModelUsageLimit = {
 const TEAM = { id: "Ops", type: "CUSTOM" };
 
 describe("toTeamLimitBatch", () => {
-	it("changes one team's limit on the model, keeping its level and end date", () => {
-		expect(
-			toTeamLimitBatch(
-				"m1",
-				TEAM,
-				{
-					level: "EDIT",
-					endDate: "2027-01-01T00:00:00Z",
-					usageLimit: null,
-				},
-				SHARED_LIMIT,
-			),
-		).toEqual({
+	it("changes one team's limit alone, so its level and end date stay as they are", () => {
+		expect(toTeamLimitBatch("m1", TEAM, SHARED_LIMIT)).toEqual({
 			target: { resourceType: "ENGINE", id: "m1" },
 			changes: [
 				{
 					action: "CHANGE",
 					subject: { category: "TEAM", id: "Ops", type: "CUSTOM" },
-					to: {
-						level: "EDIT",
-						endDate: "2027-01-01T00:00:00Z",
-						usageLimit: SHARED_LIMIT,
-					},
+					to: { usageLimit: SHARED_LIMIT },
 				},
 			],
 		});
 	});
 
-	it("leaves the limit out for no limit defined", () => {
-		const [change] = toTeamLimitBatch(
-			"m1",
-			TEAM,
-			{ level: "READ_ONLY", usageLimit: SHARED_LIMIT },
-			null,
-		).changes;
-		expect(change).toEqual({
+	it("removes the limit with null for no limit defined", () => {
+		expect(toTeamLimitBatch("m1", TEAM, null).changes[0]).toEqual({
 			action: "CHANGE",
 			subject: { category: "TEAM", id: "Ops", type: "CUSTOM" },
-			to: { level: "READ_ONLY", endDate: null },
+			to: { usageLimit: null },
 		});
 	});
 });

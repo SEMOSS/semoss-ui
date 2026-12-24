@@ -13,13 +13,16 @@ import {
 	getResourcePermissions,
 	type ResourcePermissions,
 	savePermissionBatches,
+	setGranteePermission,
 } from "@semoss/sdk";
+import { getEndDayField, pickEndDay } from "@semoss/shared/testing-end-day";
 import { AccessToEnginesTable } from "./access-to-engines-table";
 
 vi.mock("@semoss/sdk", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk")>()),
 	getResourcePermissions: vi.fn(),
 	savePermissionBatches: vi.fn(),
+	setGranteePermission: vi.fn(),
 }));
 
 // the Add dialog asks the config what only admins share; nothing is kept for them here
@@ -113,6 +116,31 @@ const renderTable = (
 const getLevel = (name: string) =>
 	screen.getByRole("combobox", { name: `Permission on ${name}` });
 
+/** The button that sets or changes when a permission ends; its text is its i18n key */
+const getEndDate = (name: string) => {
+	const row = screen.getByText(name).closest("tr");
+	if (!row) {
+		throw new Error(`No row for ${name}`);
+	}
+	return within(row).getByRole("button", { name: /^endDate/ });
+};
+
+/** The button that shows the day in the open form */
+const getEndDayButton = () => getEndDayField("endDate.label");
+
+/** Picks a day in the open form, or clears it for "", and saves it */
+const saveEndDay = async (day: string) => {
+	if (day) {
+		await pickEndDay(getEndDayButton(), day);
+	} else {
+		fireEvent.click(screen.getByRole("button", { name: /^endDate.clear/ }));
+	}
+	fireEvent.click(screen.getByRole("button", { name: "endDate.save" }));
+};
+
+/** The last moment of 2099 where the test runs, which is when that day's access ends */
+const LAST_OF_2099 = new Date(2099, 11, 31, 23, 59, 59).toISOString();
+
 /** Base UI picks a Select option on the full press, not on a bare click. */
 const pickOption = (option: HTMLElement): void => {
 	fireEvent.pointerDown(option, { pointerType: "mouse" });
@@ -122,14 +150,25 @@ const pickOption = (option: HTMLElement): void => {
 	fireEvent.click(option);
 };
 
+/** The headings of a table's columns, in the order they are shown */
+const getColumns = (table: HTMLElement = screen.getByRole("table")) =>
+	within(table)
+		.getAllByRole("columnheader")
+		.map((header) => header.textContent?.trim());
+
 describe("AccessToEnginesTable", () => {
 	beforeEach(() => {
+		// only the clock is faked, so promises and timers still run; the calendar
+		// opens on the month of today
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date(2099, 11, 20, 12));
 		vi.mocked(getResourcePermissions)
 			.mockReset()
 			.mockResolvedValue(permissionsWith([MODEL, DATABASE]));
 		vi.mocked(savePermissionBatches)
 			.mockReset()
 			.mockResolvedValue({ targets: 1, changes: 1 });
+		vi.mocked(setGranteePermission).mockReset().mockResolvedValue(true);
 		Element.prototype.scrollIntoView = vi.fn();
 		vi.stubGlobal(
 			"ResizeObserver",
@@ -144,6 +183,7 @@ describe("AccessToEnginesTable", () => {
 	afterEach(() => {
 		cleanup();
 		vi.unstubAllGlobals();
+		vi.useRealTimers();
 	});
 
 	it("lists the engines an app can use with their level, limit and end date, each linking to its catalog page", async () => {
@@ -173,7 +213,13 @@ describe("AccessToEnginesTable", () => {
 		expect(
 			screen.getByText("Reads and writes it, and uses its connection"),
 		).toBeInTheDocument();
-		expect(screen.getByText("No end date")).toBeInTheDocument();
+		// the model's permission ends, the database's does not, and neither is
+		// changed from here
+		expect(screen.getByText("endDate.until")).toBeInTheDocument();
+		expect(screen.getByText("No End Date")).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /^endDate/ }),
+		).not.toBeInTheDocument();
 		expect(
 			screen.getByRole("columnheader", { name: "Usage Limit" }),
 		).toBeInTheDocument();
@@ -184,7 +230,7 @@ describe("AccessToEnginesTable", () => {
 		);
 	});
 
-	it("names an engine's own list for it, reads it in admin mode when asked, and leaves out columns no engine needs", async () => {
+	it("names an engine's own list for it, reads it in admin mode when asked, and leaves out the Usage Limit column when none is a model", async () => {
 		vi.mocked(getResourcePermissions).mockResolvedValue(
 			permissionsWith([DATABASE]),
 		);
@@ -199,13 +245,35 @@ describe("AccessToEnginesTable", () => {
 		expect(
 			screen.queryByRole("columnheader", { name: "Usage Limit" }),
 		).not.toBeInTheDocument();
-		expect(
-			screen.queryByRole("columnheader", { name: "Ends" }),
-		).not.toBeInTheDocument();
+		// no permission ends yet, and an admin can set when one does
+		expect(getColumns()).toEqual([
+			"Engine or Project",
+			"Permission",
+			"End Date",
+			"Actions",
+		]);
+		expect(getEndDate("Orders Database")).toHaveAccessibleName(
+			"endDate.setFor",
+		);
 		expect(getResourcePermissions).toHaveBeenCalledExactlyOnceWith(
 			{ resourceType: "ENGINE", id: "vectors-1" },
 			true,
 		);
+	});
+
+	it("outside admin mode leaves out the Usage Limit and End Date columns when no row has one", async () => {
+		vi.mocked(getResourcePermissions).mockResolvedValue(
+			permissionsWith([DATABASE]),
+		);
+		renderTable("ENGINE");
+
+		expect(await screen.findByText("Orders Database")).toBeInTheDocument();
+		expect(
+			screen.queryByRole("columnheader", { name: "Usage Limit" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("columnheader", { name: "End Date" }),
+		).not.toBeInTheDocument();
 	});
 
 	it("outside admin mode is read-only, with nothing to add, change or remove", async () => {
@@ -264,7 +332,7 @@ describe("AccessToEnginesTable", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("in admin mode changes a level with a batch on the engine that gives it, keeping the limit and end date", async () => {
+	it("in admin mode changes the level alone with a batch on the engine that gives it", async () => {
 		renderTable("ENGINE", true);
 		await screen.findByText("Orders Model");
 
@@ -286,13 +354,60 @@ describe("AccessToEnginesTable", () => {
 								id: "vectors-1",
 								type: "VECTOR",
 							},
-							to: { ...MODEL.access, level: "EDIT" },
+							to: { level: "EDIT" },
 						},
 					],
 				},
 			],
 			true,
 		);
+	});
+
+	it.each([
+		{ name: "Orders Database", day: "2099-12-31", endDate: LAST_OF_2099 },
+		{ name: "Orders Model", day: "", endDate: null },
+	])(
+		"in admin mode saves the end date $endDate alone on the engine that gives the access, then reads the list again",
+		async ({ name, day, endDate }) => {
+			renderTable("ENGINE", true);
+			await screen.findByText(name);
+
+			fireEvent.click(getEndDate(name));
+			await saveEndDay(day);
+
+			await waitFor(() =>
+				expect(getResourcePermissions).toHaveBeenCalledTimes(2),
+			);
+			// neither the level nor the usage limit is sent, so both stay
+			expect(setGranteePermission).toHaveBeenCalledExactlyOnceWith(
+				(name === MODEL.target.name ? MODEL : DATABASE).target,
+				expect.objectContaining({
+					category: "ENGINE",
+					id: "vectors-1",
+					type: "VECTOR",
+				}),
+				{ endDate },
+				true,
+			);
+			expect(savePermissionBatches).not.toHaveBeenCalled();
+		},
+	);
+
+	it("in admin mode shows why an end date was refused in its form, which stays open", async () => {
+		vi.mocked(setGranteePermission).mockRejectedValue(
+			new Error("Orders Database no longer exists"),
+		);
+		renderTable("ENGINE", true);
+		await screen.findByText("Orders Database");
+
+		fireEvent.click(getEndDate("Orders Database"));
+		await saveEndDay("2099-12-31");
+
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			"Orders Database no longer exists",
+		);
+		expect(getEndDayButton()).toHaveTextContent("Dec 31, 2099");
+		expect(getResourcePermissions).toHaveBeenCalledTimes(1);
 	});
 
 	it("in admin mode takes access away after a confirmation", async () => {
@@ -335,6 +450,31 @@ describe("AccessToEnginesTable", () => {
 		);
 	});
 
+	it("explains its own permissions behind an info button, and leaves the whole guide to the page", async () => {
+		renderTable();
+		await screen.findByText("Orders Database");
+
+		expect(
+			screen.queryByText(/give this app a permission/),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /^How / }),
+		).not.toBeInTheDocument();
+
+		const name = "About What This App Can Use";
+		fireEvent.click(screen.getByRole("button", { name }));
+
+		const info = await screen.findByRole("dialog", { name });
+		expect(
+			within(info).getByText(/give this app a permission/),
+		).toBeInTheDocument();
+		expect(
+			within(info).getByText(
+				"Each one's owners change it on its Access Control tab.",
+			),
+		).toBeInTheDocument();
+	});
+
 	it("says when no engine gives the app a permission", async () => {
 		vi.mocked(getResourcePermissions).mockResolvedValue(
 			permissionsWith([]),
@@ -346,6 +486,7 @@ describe("AccessToEnginesTable", () => {
 				"No engine or project gives this app a permission yet",
 			),
 		).toBeInTheDocument();
+		expect(screen.queryByRole("table")).not.toBeInTheDocument();
 	});
 
 	it("shows why a read failed and reads again on Try Again", async () => {
@@ -403,7 +544,14 @@ describe("AccessToEnginesTable", () => {
 		expect(
 			screen.getByRole("heading", { name: "What This Agent Can Use" }),
 		).toBeInTheDocument();
-		expect(screen.getByText(/Its runs use each one/)).toBeInTheDocument();
+		fireEvent.click(
+			screen.getByRole("button", {
+				name: "About What This Agent Can Use",
+			}),
+		);
+		expect(
+			await screen.findByText(/Its runs use each one/),
+		).toBeInTheDocument();
 		expect(
 			screen.getByText("Reads its files, insights and reactors"),
 		).toBeInTheDocument();

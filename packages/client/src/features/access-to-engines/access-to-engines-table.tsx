@@ -1,6 +1,6 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import { UsageLimitGuideButton } from "@semoss/shared";
+import { getAccessTableColumns } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
 import { Spinner } from "@semoss/ui/spinner";
@@ -8,16 +8,15 @@ import {
 	Table,
 	TableBody,
 	TableCell,
-	TableEmpty,
 	TableHead,
 	TableHeader,
 	TableRow,
 } from "@semoss/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { H4, Muted } from "@semoss/ui/typography";
 import { capitalize } from "@semoss/utility/text";
 import { UsageLimitDialog } from "@/features/bulk-access-management/usage-limit-dialog";
 import { AddGrantedAccessDialog } from "@/features/granted-access/add-granted-access-dialog";
+import { GrantCardHeader } from "@/features/grants/grant-card-header";
 import { GrantEndDate } from "@/features/grants/grant-end-date";
 import { GrantLevelCell } from "@/features/grants/grant-level-cell";
 import { getTargetNoun } from "@/features/grants/grant-levels";
@@ -68,9 +67,10 @@ export interface AccessToEnginesTableProps {
  * In admin mode an admin changes the list in place, as an admin can change
  * what any engine or project gives: Add gives an app, an agent or an engine
  * access to more engines, or for an app or agent to more projects, and a row
- * changes its level, its usage limit on a model, or takes the access away. A
- * project of another type, such as a skill, uses nothing itself, so it has no
- * Add. Every change is saved at once, and the list is read again after it.
+ * changes its level, its usage limit on a model, the day it ends, or takes the
+ * access away. A project of another type, such as a skill, uses nothing itself,
+ * so it has no Add. Every change is saved at once, and the list is read again
+ * after it.
  */
 export const AccessToEnginesTable = ({
 	resourceType,
@@ -116,10 +116,11 @@ export const AccessToEnginesTable = ({
 	const hasLimits =
 		accessToEngines?.some((entry) => entry.target.type === "MODEL") ??
 		false;
-	const hasEndDates =
-		accessToEngines?.some((entry) => entry.access.endDate) ?? false;
-	const columnCount =
-		2 + (hasLimits ? 1 : 0) + (hasEndDates ? 1 : 0) + (canChange ? 1 : 0);
+	const columns = getAccessTableColumns(hasLimits);
+	const shouldShowEndDates =
+		canChange ||
+		(accessToEngines?.some((entry) => entry.access.endDate) ?? false);
+	const hasTargets = accessToEngines !== null && accessToEngines.length > 0;
 
 	return (
 		<div className="flex flex-col gap-4">
@@ -147,96 +148,103 @@ export const AccessToEnginesTable = ({
 				</Alert>
 			) : null}
 			<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
-				<div className="border-edge flex flex-wrap items-start justify-between gap-4 border-b px-6 py-3">
-					<div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
-						<div className="flex flex-wrap items-center gap-2">
-							<H4 id={headingId}>
-								What This {capitalize(noun)} Can Use
-							</H4>
-							{hasLimits ? (
-								<UsageLimitGuideButton
-									isIconOnly
-									section="rules"
-									viewer={{
-										canSetModelLimits: canChange,
-										isAdminMode: admin,
-									}}
-								/>
-							) : null}
-						</div>
-						<Muted className="font-normal">
-							Engines and projects that give this {noun} a
-							permission. {whoUsesIt}{" "}
-							{canChange
-								? "Each one's owners can also change it on its Access Control tab."
-								: "Each one's owners change it on its Access Control tab."}
-						</Muted>
-					</div>
-					{canAdd ? (
-						<Button
-							ref={addButtonRef}
-							type="button"
-							size="sm"
-							className="shrink-0"
-							aria-describedby={headingId}
-							onClick={() => {
-								setAddDialogKey((key) => key + 1);
-								setIsAddOpen(true);
-							}}
-						>
-							<Plus className="size-4" aria-hidden />
-							{isProject ? "Add Engine or Project" : "Add Engine"}
-						</Button>
-					) : null}
-				</div>
-				{/* column fractions line this table up with the others on the access control page and the last column takes the rest; below min-w-4xl the grid scrolls instead of squashing */}
-				<Table
-					aria-labelledby={headingId}
-					className="min-w-4xl table-fixed [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6"
-				>
-					<TableHeader>
-						<TableRow>
-							<TableHead className="w-17/40">
-								Engine or Project
-							</TableHead>
-							<TableHead
-								className={
-									hasLimits || hasEndDates || canChange
-										? "w-1/7"
-										: undefined
-								}
+				<GrantCardHeader
+					titleId={headingId}
+					title={`What This ${capitalize(noun)} Can Use`}
+					info={[
+						`Engines and projects that give this ${noun} a permission. ${whoUsesIt}`,
+						canChange
+							? "Each one's owners can also change it on its Access Control tab."
+							: "Each one's owners change it on its Access Control tab.",
+						...(hasLimits
+							? [
+									`A model's usage limit caps the calls this ${noun} makes to it for people with no other way to that model.`,
+								]
+							: []),
+					]}
+					status={
+						hasTargets ? null : isLoading ? (
+							<>
+								<Spinner />
+								Loading...
+							</>
+						) : error ? null : (
+							`No engine or project gives this ${noun} a permission yet`
+						)
+					}
+					action={
+						canAdd ? (
+							<Button
+								ref={addButtonRef}
+								type="button"
+								size="sm"
+								className="shrink-0"
+								aria-describedby={headingId}
+								onClick={() => {
+									setAddDialogKey((key) => key + 1);
+									setIsAddOpen(true);
+								}}
 							>
-								Permission
-							</TableHead>
-							{hasLimits ? (
+								<Plus className="size-4" aria-hidden />
+								{isProject
+									? "Add Engine or Project"
+									: "Add Engine"}
+							</Button>
+						) : null
+					}
+				/>
+				{hasTargets ? (
+					// the shared widths line this table up with the others on the access control page; below min-w-5xl the grid scrolls instead of squashing
+					<Table
+						aria-labelledby={headingId}
+						className="min-w-5xl table-fixed [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6"
+					>
+						<TableHeader>
+							<TableRow>
+								<TableHead className={columns.item}>
+									Engine or Project
+								</TableHead>
 								<TableHead
 									className={
-										hasEndDates || canChange
-											? "w-1/7"
+										hasLimits ||
+										shouldShowEndDates ||
+										canChange
+											? columns.permission
 											: undefined
 									}
 								>
-									Usage Limit
+									Permission
 								</TableHead>
-							) : null}
-							{hasEndDates ? (
-								<TableHead
-									className={canChange ? "w-1/7" : undefined}
-								>
-									Ends
-								</TableHead>
-							) : null}
-							{canChange ? (
-								<TableHead className="text-end">
-									{/* the column has no visible label; screen readers still name it */}
-									<span className="sr-only">Actions</span>
-								</TableHead>
-							) : null}
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{accessToEngines && accessToEngines.length > 0 ? (
-							accessToEngines.map(({ target, access }) => {
+								{hasLimits ? (
+									<TableHead
+										className={
+											shouldShowEndDates || canChange
+												? columns.usageLimit
+												: undefined
+										}
+									>
+										Usage Limit
+									</TableHead>
+								) : null}
+								{shouldShowEndDates ? (
+									<TableHead
+										className={
+											canChange ? columns.date : undefined
+										}
+									>
+										End Date
+									</TableHead>
+								) : null}
+								{canChange ? (
+									<TableHead className="text-end">
+										{/* the column has no visible label; screen readers still name it */}
+										<span className="sr-only">Actions</span>
+									</TableHead>
+								) : null}
+							</TableRow>
+						</TableHeader>
+						<TableBody>
+							{accessToEngines.map(({ target, access }) => {
 								const row: GrantRow | null = grantee
 									? {
 											target,
@@ -309,10 +317,21 @@ export const AccessToEnginesTable = ({
 												/>
 											</TableCell>
 										) : null}
-										{hasEndDates ? (
+										{shouldShowEndDates ? (
 											<TableCell>
 												<GrantEndDate
+													name={target.name}
 													endDate={access.endDate}
+													disabled={isBusy}
+													onSave={
+														row
+															? (endDate) =>
+																	changes.saveEndDate(
+																		row,
+																		endDate,
+																	)
+															: undefined
+													}
 												/>
 											</TableCell>
 										) : null}
@@ -350,21 +369,10 @@ export const AccessToEnginesTable = ({
 										) : null}
 									</TableRow>
 								);
-							})
-						) : (
-							<TableEmpty colSpan={columnCount}>
-								{isLoading ? (
-									<>
-										<Spinner />
-										Loading...
-									</>
-								) : error ? null : (
-									`No engine or project gives this ${noun} a permission yet`
-								)}
-							</TableEmpty>
-						)}
-					</TableBody>
-				</Table>
+							})}
+						</TableBody>
+					</Table>
+				) : null}
 			</div>
 
 			{grantee && canAdd ? (

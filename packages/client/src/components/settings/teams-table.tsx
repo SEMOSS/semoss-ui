@@ -7,9 +7,10 @@ import {
 	savePermissionBatches,
 } from "@semoss/sdk";
 import {
+	AccessEndDate,
+	getAccessTableColumns,
 	OWNERS_ONLY_LIMIT_REASON,
 	RelativeTime,
-	UsageLimitGuideButton,
 } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
@@ -49,6 +50,7 @@ import {
 	getGroupsWithAccessToProject,
 	removeGroupResourceAccess,
 } from "@/api/teams";
+import { InfoPopover } from "@/components/shared/info-popover";
 import { TablePagination } from "@/components/ui/table-pagination/table-pagination";
 import { UsageLimitDialog } from "@/features/bulk-access-management/usage-limit-dialog";
 import {
@@ -67,6 +69,7 @@ import {
 	getTeamLimitKey,
 	PUBLIC_TEAM_HINT,
 	TEAM_LIMIT_DESCRIPTION,
+	TEAM_LIMIT_INFO,
 	toTeamLimitBatch,
 } from "@/features/team-usage-limit/team-usage-limit";
 import { TeamUsageLimitCell } from "@/features/team-usage-limit/team-usage-limit-cell";
@@ -78,6 +81,7 @@ interface RawTeam {
 	TYPE: string;
 	PERMISSION: number | string;
 	DATEADDED: string;
+	ENDDATE: string | null;
 }
 
 interface TeamRow {
@@ -93,14 +97,16 @@ interface TeamRow {
 	permissionLabel: string;
 	/** When the access was given */
 	dateAdded: string;
+	/** When the access ends, in UTC, or null for never */
+	endDate: string | null;
 }
 
-/** The team whose usage limit is open, with its access when it was opened */
+/** The team whose usage limit is open, with its limit when it was opened */
 interface LimitEditing {
 	/** The team */
 	team: TeamRow;
-	/** Its access on the model, which the change carries forward */
-	grant: PermissionGrant;
+	/** Its limit on the model, or null for no limit defined */
+	usageLimit: ModelUsageLimit | null;
 }
 
 const parseGroupsResponse = (result: unknown) => {
@@ -160,9 +166,9 @@ interface TeamsTableProps {
 /**
  * Lists the teams that have access to a project or engine. Its owners and
  * editors can see who is in each custom team, and its owners can give more
- * teams access, change a team's access level, and take access away. On a
- * model, it shows each team's usage limit, which its owners can change; a
- * level change keeps the limit as it is.
+ * teams access, change a team's access level and the day its access ends, and
+ * take access away. On a model, it shows each team's usage limit, which its
+ * owners can change; a level or end date change keeps the limit as it is.
  */
 export const TeamsTable = ({
 	type,
@@ -191,6 +197,7 @@ export const TeamsTable = ({
 	const noun = TEAM_RESOURCE_NOUNS[type].singular;
 	const hasActions = canManage || canViewPeople;
 	const hasLimits = model !== undefined && type === "ENGINE";
+	const columns = getAccessTableColumns(hasLimits);
 	const teamLimits = useTeamUsageLimits(hasLimits ? id : null, admin);
 	const columnCount = 4 + (hasLimits ? 1 : 0) + (hasActions ? 1 : 0);
 	// the table's read says whether the model has known prices, so the add
@@ -265,6 +272,7 @@ export const TeamsTable = ({
 						permissionLabel:
 							level?.label ?? String(team.PERMISSION),
 						dateAdded: team.DATEADDED,
+						endDate: team.ENDDATE ?? null,
 					};
 				});
 				setTeams(mappedTeams);
@@ -310,7 +318,7 @@ export const TeamsTable = ({
 		const grant = getTeamGrant(team);
 		if (grant) {
 			setLimitDialogKey((key) => key + 1);
-			setLimitEditing({ team, grant });
+			setLimitEditing({ team, usageLimit: grant.usageLimit ?? null });
 		}
 	};
 
@@ -318,10 +326,10 @@ export const TeamsTable = ({
 		if (!limitEditing) {
 			return;
 		}
-		const { team, grant } = limitEditing;
+		const { team } = limitEditing;
 		// a refused change rejects, and the dialog shows the backend's reason
 		await savePermissionBatches(
-			[toTeamLimitBatch(id, team, grant, usageLimit)],
+			[toTeamLimitBatch(id, team, usageLimit)],
 			admin,
 		);
 		setLimitEditing(null);
@@ -341,7 +349,9 @@ export const TeamsTable = ({
 		}
 		setIsChanging(true);
 		try {
-			await editGroupResourceAccess(type, id, team, level.value);
+			await editGroupResourceAccess(type, id, team, {
+				permission: level.value,
+			});
 		} catch (e) {
 			toast.add({
 				type: "error",
@@ -355,8 +365,24 @@ export const TeamsTable = ({
 			type: "success",
 			title: `${team.id} now has ${level.label} access`,
 		});
-		// the team keeps its limit; its grant is read again for the next change
 		reloadTeams();
+	};
+
+	/** Saves when a team's access ends, or null for never; the team keeps its level */
+	const handleSaveEndDate = async (
+		team: TeamRow,
+		endDate: string | null,
+	): Promise<boolean> => {
+		// one change at a time, so each shows whether it was saved
+		setIsChanging(true);
+		try {
+			// a refused change rejects, and the form shows the backend's reason
+			await editGroupResourceAccess(type, id, team, { endDate });
+		} finally {
+			setIsChanging(false);
+		}
+		reloadTeams();
+		return true;
 	};
 
 	const handleRemove = async () => {
@@ -421,18 +447,16 @@ export const TeamsTable = ({
 			) : null}
 			<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
 				<div className="border-edge flex flex-wrap items-center justify-between gap-2 border-b px-6 py-3">
-					<div className="flex flex-wrap items-center gap-2">
+					<div className="flex flex-wrap items-center gap-1">
 						<H4>Teams</H4>
 						{hasLimits ? (
-							<UsageLimitGuideButton
-								isIconOnly
-								section="teams"
-								viewer={{
-									canSetModelLimits:
-										teamLimits.canChangeModelLimits,
-									isAdminMode: admin,
-								}}
-							/>
+							<InfoPopover subject="Teams">
+								<p>
+									Everyone in a team gets the team's
+									permission here.
+								</p>
+								<p>{TEAM_LIMIT_INFO}</p>
+							</InfoPopover>
 						) : null}
 					</div>
 					{canManage ? (
@@ -450,24 +474,28 @@ export const TeamsTable = ({
 				</div>
 				{/* a long page scrolls inside the kit's table container, which scrolls sideways already; sticky rows would show the rows through the glass, so the pager sits under the box instead */}
 				<div className="w-full [&>[data-slot=table-container]]:max-h-100">
-					{/* column fractions line this table up with the others on the access control page and the last column takes the rest; below min-w-4xl the grid scrolls instead of squashing */}
-					<Table className="min-w-4xl table-fixed [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6">
+					{/* the shared widths line this table up with the others on the access control page; below min-w-5xl the grid scrolls instead of squashing */}
+					<Table className="min-w-5xl table-fixed [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6">
 						<TableHeader>
 							<TableRow>
-								<TableHead className="w-3/10">Name</TableHead>
-								<TableHead className="w-1/8">
+								<TableHead className={columns.name}>
+									Name
+								</TableHead>
+								<TableHead className={columns.type}>
 									Members From
 								</TableHead>
-								<TableHead className="w-1/7">
+								<TableHead className={columns.permission}>
 									Permission
 								</TableHead>
 								{hasLimits ? (
-									<TableHead className="w-1/7">
+									<TableHead className={columns.usageLimit}>
 										Usage Limit
 									</TableHead>
 								) : null}
 								<TableHead
-									className={hasActions ? "w-1/7" : undefined}
+									className={
+										hasActions ? columns.date : undefined
+									}
 								>
 									Permission Date
 								</TableHead>
@@ -558,9 +586,32 @@ export const TeamsTable = ({
 												/>
 											</TableCell>
 										) : null}
-										<TableCell>
-											<RelativeTime
-												value={team.dateAdded}
+										<TableCell className="whitespace-normal">
+											<span dir="auto">
+												<RelativeTime
+													value={team.dateAdded}
+												/>
+											</span>
+											<AccessEndDate
+												name={team.id}
+												endDate={team.endDate}
+												isAuthor={
+													team.permission === "OWNER"
+												}
+												// after a save, the row shows the
+												// old day until it is read again
+												disabled={
+													isChanging || isLoading
+												}
+												onSave={
+													canManage && team.permission
+														? (endDate) =>
+																handleSaveEndDate(
+																	team,
+																	endDate,
+																)
+														: undefined
+												}
 											/>
 										</TableCell>
 										{hasActions ? (
@@ -709,7 +760,7 @@ export const TeamsTable = ({
 					title={`Usage Limit for ${limitEditing.team.id}`}
 					description={TEAM_LIMIT_DESCRIPTION}
 					source="TEAM"
-					defaultValue={limitEditing.grant.usageLimit ?? null}
+					defaultValue={limitEditing.usageLimit}
 					isCostAvailable={teamLimits.costLimitsAvailable}
 					notDefinedHint={
 						model?.isPublic ? PUBLIC_TEAM_HINT : undefined

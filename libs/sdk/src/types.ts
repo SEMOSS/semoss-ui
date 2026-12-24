@@ -18,6 +18,8 @@ export type Role = "OWNER" | "EDIT" | "READ_ONLY" | "DISCOVERABLE";
  */
 export interface User {
 	date_added?: string;
+	/** When the access ends, in UTC and without a zone, or null for no end */
+	end_date?: string | null;
 	name: string;
 	permission: Role;
 	id: string;
@@ -61,6 +63,15 @@ export interface PostUser {
 	 * limit the person has.
 	 */
 	usageLimit?: ModelUsageLimit | null;
+}
+
+/**
+ * A change to a person's access through the project and engine user endpoints:
+ * a new level, a new end date, which is passed beside the people, or both
+ */
+export interface PostUserChange extends Omit<PostUser, "permission"> {
+	/** The new access level; left out, the person keeps the level they have */
+	permission?: Role;
 }
 
 /**

@@ -219,6 +219,9 @@ export function ResourceAuditTrail({
 											<Button
 												size="xs"
 												variant="ghost"
+												// the label lines up with the cells under it, and
+												// the first button's focus ring stays inside the table
+												className="-ms-1 ps-1"
 												disabled={isLoading}
 												onClick={() =>
 													column.sort &&

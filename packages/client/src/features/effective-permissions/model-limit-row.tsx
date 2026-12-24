@@ -44,7 +44,7 @@ export const ModelLimitRow = ({
 			</TableCell>
 			<TableCell className="text-muted-foreground min-w-40 whitespace-normal">
 				{isTotal
-					? "A ceiling on every call to this model"
+					? "A cap on everyone's calls to this model"
 					: isPublic
 						? "This model is public"
 						: "Applies while this model is public"}

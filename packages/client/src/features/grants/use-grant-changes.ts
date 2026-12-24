@@ -3,6 +3,7 @@ import {
 	type AccessLevel,
 	type ModelUsageLimit,
 	savePermissionBatches,
+	setGranteePermission,
 } from "@semoss/sdk";
 import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
@@ -51,7 +52,7 @@ interface GrantChangesOptions {
 
 /** The state and actions of changing the permissions a table shows */
 interface GrantChanges {
-	/** Whether a level change or a removal is being saved */
+	/** Whether a level change, an end date or a removal is being saved */
 	isChanging: boolean;
 	/** Why the last level change was refused, or null */
 	levelError: string | null;
@@ -59,6 +60,12 @@ interface GrantChanges {
 	levelOf: (row: GrantRow) => AccessLevel;
 	/** Saves a level picked for a row, as one permission batch on its target */
 	changeLevel: (row: GrantRow, value: string) => Promise<void>;
+	/**
+	 * Saves when a row's permission ends, or null for never, and nothing else of
+	 * it; a refusal rejects, so the end date's form shows it and stays open
+	 * @returns whether it was saved
+	 */
+	saveEndDate: (row: GrantRow, endDate: string | null) => Promise<boolean>;
 	/** The row whose usage limit is being edited, or null */
 	limitRow: GrantRow | null;
 	/** A new key each time the limit dialog opens, so it starts from the row's limit */
@@ -96,11 +103,12 @@ const onTarget = (row: GrantRow, word: "to" | "on"): string =>
 	row.target.name ? ` ${word} ${row.target.name}` : "";
 
 /**
- * Changes the permissions a table of grants shows, each saved at once as one
- * permission batch on the row's target: a level picked in place, a model's
- * usage limit from its dialog, and taking a permission away after a
- * confirmation. A saved change shows a toast and calls `onSaved` to read the
- * rows again; a level picked shows in its row until then, so it never shows the
+ * Changes the permissions a table of grants shows, each saved at once: a level
+ * picked in place, a model's usage limit from its dialog, and taking a
+ * permission away after a confirmation, each as one permission batch on the
+ * row's target, and the end date on its own. A saved change is announced with a
+ * toast, an end date's by its own form, and calls `onSaved` to read the rows
+ * again; a level picked shows in its row until then, so it never shows the
  * level from before the save. A refused level change is kept in `levelError`
  * and the row goes back to its level; a refused removal is kept in
  * `removeError` and the confirmation stays open.
@@ -147,7 +155,7 @@ export const useGrantChanges = ({
 			try {
 				await savePermissionBatches(
 					[
-						toGranteeChangeBatch(row.target, row.grantee, {
+						toGranteeChangeBatch(row.target, row.grantee.subject, {
 							level: value,
 						}),
 					],
@@ -171,6 +179,25 @@ export const useGrantChanges = ({
 			});
 			handleSaved();
 		},
+		saveEndDate: async (row, endDate) => {
+			// one change at a time, so each shows whether it was saved
+			setIsChanging(true);
+			let isSaved: boolean;
+			try {
+				isSaved = await setGranteePermission(
+					row.target,
+					row.grantee.subject,
+					{ endDate },
+					admin,
+				);
+			} finally {
+				setIsChanging(false);
+			}
+			if (isSaved) {
+				handleSaved();
+			}
+			return isSaved;
+		},
 		limitRow,
 		limitDialogKey,
 		openLimit: (row) => {
@@ -184,9 +211,11 @@ export const useGrantChanges = ({
 			}
 			await savePermissionBatches(
 				[
-					toGranteeChangeBatch(limitRow.target, limitRow.grantee, {
-						usageLimit,
-					}),
+					toGranteeChangeBatch(
+						limitRow.target,
+						limitRow.grantee.subject,
+						{ usageLimit },
+					),
 				],
 				admin,
 			);

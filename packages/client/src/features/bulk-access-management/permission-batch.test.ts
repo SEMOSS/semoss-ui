@@ -17,6 +17,8 @@ import {
 	buildModelLimitEntries,
 	describeChangeDetail,
 	describeModelLimitChange,
+	describeNewAccess,
+	getEndDateBlockReason,
 	getEntryStatus,
 	getLimitBlockReason,
 	getRemoveBlockReason,
@@ -25,9 +27,13 @@ import {
 	type ModelLimitCategory,
 	matchesSearch,
 	mergeCopiedAccess,
+	type StagedEdit,
 	toChanges,
+	toGrantChange,
 	toModelLimitChanges,
 	withEdit,
+	withGrantChange,
+	withLevel,
 } from "./permission-batch";
 
 /** A limit of one each-person token rule */
@@ -101,7 +107,7 @@ const ACCESS: ResourcePermissions = {
 	price: null,
 };
 
-const NO_EDITS: ReadonlyMap<string, BatchEdit> = new Map();
+const NO_EDITS: ReadonlyMap<string, StagedEdit> = new Map();
 
 /** The edit giving a person a level */
 const editFor = (
@@ -146,6 +152,25 @@ describe("isSameGrant", () => {
 			isSameGrant(
 				{ level: "EDIT", endDate: "2026-12-31T00:00Z" },
 				{ level: "EDIT" },
+			),
+		).toBe(false);
+	});
+
+	it("compares end dates by the day they show, however the server writes them", () => {
+		const endOfDay = new Date(2026, 11, 31, 23, 59, 59).toISOString();
+		expect(
+			isSameGrant(
+				{ level: "EDIT", endDate: endOfDay },
+				{ level: "EDIT", endDate: endOfDay.replace(".000Z", "Z") },
+			),
+		).toBe(true);
+		expect(
+			isSameGrant(
+				{ level: "EDIT", endDate: endOfDay },
+				{
+					level: "EDIT",
+					endDate: new Date(2027, 0, 1, 23, 59, 59).toISOString(),
+				},
 			),
 		).toBe(false);
 	});
@@ -195,6 +220,7 @@ describe("buildEntries and toChanges", () => {
 				change: {
 					action: "CHANGE",
 					subject: { category: "USER", id: "grace", type: "NATIVE" },
+					// the edit gives no end date, so the one she has is removed
 					to: { level: "OWNER", endDate: null },
 				},
 			},
@@ -207,6 +233,59 @@ describe("buildEntries and toChanges", () => {
 				},
 			},
 		]);
+	});
+});
+
+describe("toGrantChange", () => {
+	const END_DATE = "2026-12-31T00:00Z";
+	const LATER = "2027-06-30T00:00Z";
+	const NOW = {
+		level: "EDIT",
+		endDate: END_DATE,
+		usageLimit: tokensADay(10),
+	} as const;
+
+	it("holds only what changed, so nothing else is put back", () => {
+		expect(toGrantChange(NOW, { ...NOW, level: "READ_ONLY" })).toEqual({
+			level: "READ_ONLY",
+		});
+		expect(toGrantChange(NOW, { ...NOW, endDate: LATER })).toEqual({
+			endDate: LATER,
+		});
+		expect(
+			toGrantChange(NOW, { ...NOW, usageLimit: tokensADay(20) }),
+		).toEqual({ usageLimit: tokensADay(20) });
+	});
+
+	it("removes an end date and a limit with null", () => {
+		expect(toGrantChange(NOW, { level: "EDIT" })).toEqual({
+			endDate: null,
+			usageLimit: null,
+		});
+	});
+
+	it("holds nothing when the access is the same", () => {
+		expect(toGrantChange(NOW, { ...NOW })).toEqual({});
+		expect(
+			toGrantChange({ level: "EDIT" }, { level: "EDIT", endDate: null }),
+		).toEqual({});
+	});
+});
+
+describe("withLevel", () => {
+	it("gives the level and keeps the rest", () => {
+		expect(
+			withLevel(
+				{ level: "READ_ONLY", endDate: "2026-12-31T00:00Z" },
+				"EDIT",
+			),
+		).toEqual({ level: "EDIT", endDate: "2026-12-31T00:00Z" });
+	});
+
+	it("leaves an Author with no end date", () => {
+		expect(
+			withLevel({ level: "EDIT", endDate: "2026-12-31T00:00Z" }, "OWNER"),
+		).toEqual({ level: "OWNER", endDate: null });
 	});
 });
 
@@ -228,6 +307,168 @@ describe("withEdit", () => {
 			null,
 		);
 		expect(removedAddition.size).toBe(0);
+	});
+});
+
+describe("withGrantChange", () => {
+	const GRACE_KEY = "USER:grace";
+	const END_DATE = "2026-12-31T00:00Z";
+	const LATER = "2027-06-30T12:00Z";
+
+	/** Grace's entry with the edits made so far, on the access given */
+	const graceIn = (
+		edits: ReadonlyMap<string, StagedEdit>,
+		access: ResourcePermissions = ACCESS,
+	) => {
+		const entry = buildEntries(access, edits).find(
+			(candidate) => candidate.key === GRACE_KEY,
+		);
+		if (!entry) {
+			throw new Error("Grace is not in the batch");
+		}
+		return entry;
+	};
+
+	/** What the edits save for Grace, or undefined when they change nothing */
+	const savedFor = (
+		edits: ReadonlyMap<string, StagedEdit>,
+		access: ResourcePermissions = ACCESS,
+	) => toChanges([graceIn(edits, access)])[0]?.change;
+
+	/** The access as it is read again, after someone else changed Grace's */
+	const withGrace = (
+		grace: ResourcePermissions["people"][number]["access"] | null,
+	): ResourcePermissions => ({
+		...ACCESS,
+		people: [
+			ACCESS.people[0],
+			...(grace ? [{ subject: GRACE, access: grace }] : []),
+		],
+	});
+
+	it("saves only the end date when only it changes", () => {
+		const edits = withGrantChange(NO_EDITS, graceIn(NO_EDITS), {
+			endDate: LATER,
+		});
+		expect(savedFor(edits)).toMatchObject({
+			action: "CHANGE",
+			to: { endDate: LATER },
+		});
+		expect(savedFor(edits)).not.toHaveProperty("to.level");
+	});
+
+	it("saves only the level when only it changes", () => {
+		const edits = withGrantChange(NO_EDITS, graceIn(NO_EDITS), {
+			level: "READ_ONLY",
+		});
+		expect(savedFor(edits)).toMatchObject({ to: { level: "READ_ONLY" } });
+		expect(savedFor(edits)).not.toHaveProperty("to.endDate");
+	});
+
+	it("keeps an end date that was picked when the level changes after it", () => {
+		let edits = withGrantChange(NO_EDITS, graceIn(NO_EDITS), {
+			endDate: LATER,
+		});
+		edits = withGrantChange(edits, graceIn(edits), { level: "READ_ONLY" });
+		expect(savedFor(edits)).toMatchObject({
+			to: { level: "READ_ONLY", endDate: LATER },
+		});
+
+		// going back to the level she has leaves the end date change alone
+		edits = withGrantChange(edits, graceIn(edits), { level: "EDIT" });
+		expect(savedFor(edits)).toMatchObject({ to: { endDate: LATER } });
+		expect(savedFor(edits)).not.toHaveProperty("to.level");
+	});
+
+	it("removes an end date with null, and has nothing to save once it is back", () => {
+		let edits = withGrantChange(NO_EDITS, graceIn(NO_EDITS), {
+			endDate: null,
+		});
+		expect(savedFor(edits)).toMatchObject({ to: { endDate: null } });
+
+		edits = withGrantChange(edits, graceIn(edits), { endDate: END_DATE });
+		expect(edits.size).toBe(0);
+	});
+
+	it("gives back the end date that was picked when an Author becomes something else", () => {
+		let edits = withGrantChange(NO_EDITS, graceIn(NO_EDITS), {
+			endDate: LATER,
+		});
+		edits = withGrantChange(edits, graceIn(edits), { level: "OWNER" });
+		expect(graceIn(edits).staged).toMatchObject({
+			level: "OWNER",
+			endDate: null,
+		});
+
+		edits = withGrantChange(edits, graceIn(edits), { level: "READ_ONLY" });
+		expect(graceIn(edits).staged).toMatchObject({
+			level: "READ_ONLY",
+			endDate: LATER,
+		});
+	});
+
+	it("gives someone the batch adds their end date back too", () => {
+		let edits: ReadonlyMap<string, StagedEdit> = withEdit(
+			NO_EDITS,
+			{
+				subject: ALAN,
+				person: ALAN,
+				staged: { level: "READ_ONLY", endDate: LATER },
+				note: null,
+			},
+			null,
+		);
+		for (const level of ["OWNER", "EDIT"] as const) {
+			const alan = buildEntries(ACCESS, edits).find(
+				(entry) => entry.key === "USER:alan",
+			);
+			edits = alan ? withGrantChange(edits, alan, { level }) : edits;
+		}
+		expect(toChanges(buildEntries(ACCESS, edits))[0]?.change).toMatchObject(
+			{ action: "ADD", to: { level: "EDIT", endDate: LATER } },
+		);
+	});
+
+	it("leaves a level someone else changed as it is when the access is read again", () => {
+		const edits = withGrantChange(NO_EDITS, graceIn(NO_EDITS), {
+			endDate: LATER,
+		});
+		const reread = withGrace({ level: "READ_ONLY", endDate: END_DATE });
+
+		expect(graceIn(edits, reread).staged).toEqual({
+			level: "READ_ONLY",
+			endDate: LATER,
+		});
+		expect(savedFor(edits, reread)).not.toHaveProperty("to.level");
+	});
+
+	it("leaves an end date someone else changed as it is when the access is read again", () => {
+		const edits = withGrantChange(NO_EDITS, graceIn(NO_EDITS), {
+			level: "READ_ONLY",
+		});
+		const reread = withGrace({ level: "EDIT", endDate: LATER });
+
+		expect(graceIn(edits, reread).staged).toEqual({
+			level: "READ_ONLY",
+			endDate: LATER,
+		});
+		expect(savedFor(edits, reread)).not.toHaveProperty("to.endDate");
+	});
+
+	it("never gives access back to someone who lost it meanwhile", () => {
+		const edits = withGrantChange(NO_EDITS, graceIn(NO_EDITS), {
+			endDate: LATER,
+		});
+		expect(toChanges(buildEntries(withGrace(null), edits))).toEqual([]);
+	});
+
+	it("changes nothing for someone whose access is taken away", () => {
+		const edits = withEdit(NO_EDITS, editFor(GRACE, null), {
+			level: "EDIT",
+		});
+		expect(withGrantChange(edits, graceIn(edits), { endDate: LATER })).toBe(
+			edits,
+		);
 	});
 });
 
@@ -291,24 +532,28 @@ describe("mergeCopiedAccess", () => {
 				usageLimit: tokensADay(50),
 				endDate: "2027-01-01T00:00Z",
 			},
+			sourceEndDate: "2027-01-01T00:00Z",
 			target: null,
 			inTarget: false,
 		},
 		{
 			subject: GRACE,
 			source: { level: "EDIT", endDate: "2026-12-31T00:00Z" },
+			sourceEndDate: "2026-12-31T00:00Z",
 			target: null,
 			inTarget: true,
 		},
 		{
 			subject: ADA,
 			source: { level: "READ_ONLY" },
+			sourceEndDate: null,
 			target: null,
 			inTarget: true,
 		},
 		{
 			subject: person("nolevel"),
 			source: null,
+			sourceEndDate: null,
 			target: null,
 			inTarget: false,
 		},
@@ -378,7 +623,7 @@ describe("mergeCopiedAccess", () => {
 		]);
 	});
 
-	it("gives a team's members the Add With limit on a model", () => {
+	it("gives a team's members the limit chosen for them on a model", () => {
 		const fromTeam = mergeCopiedAccess(
 			buildEntries(ACCESS, NO_EDITS),
 			rows,
@@ -391,8 +636,32 @@ describe("mergeCopiedAccess", () => {
 		);
 		expect(fromTeam.additions[0].staged).toEqual({
 			level: "READ_ONLY",
+			endDate: null,
 			usageLimit: tokensADay(1000),
 		});
+	});
+
+	it("gives a team's members the end date chosen for them", () => {
+		const endDate = "2027-06-30T12:00Z";
+		const result = mergeCopiedAccess(
+			buildEntries(ACCESS, NO_EDITS),
+			[
+				{
+					subject: ALAN,
+					source: null,
+					sourceEndDate: null,
+					target: null,
+					inTarget: false,
+				},
+			],
+			{
+				note: "Copied from the Sales team",
+				level: "EDIT",
+				endDate,
+				keepModelLimits: false,
+			},
+		);
+		expect(result.additions[0].staged).toEqual({ level: "EDIT", endDate });
 	});
 
 	it("leaves copied cost rules out on a model without known prices, as a conflict", () => {
@@ -405,6 +674,7 @@ describe("mergeCopiedAccess", () => {
 						level: "READ_ONLY",
 						usageLimit: dollarsADay(2000000),
 					},
+					sourceEndDate: null,
 					target: null,
 					inTarget: false,
 				},
@@ -444,18 +714,21 @@ describe("mergeCopiedAccess", () => {
 			{
 				subject: ALAN,
 				source: { level: "EDIT", usageLimit: tokensADay(50) },
+				sourceEndDate: null,
 				target: null,
 				inTarget: false,
 			},
 			{
 				subject: GRACE,
 				source: { level: "EDIT", usageLimit: tokensADay(99) },
+				sourceEndDate: null,
 				target: null,
 				inTarget: true,
 			},
 			{
 				subject: ADA,
 				source: { level: "OWNER", usageLimit: tokensADay(99) },
+				sourceEndDate: null,
 				target: null,
 				inTarget: true,
 			},
@@ -514,6 +787,7 @@ describe("mergeCopiedAccess", () => {
 				{
 					subject: GRACE,
 					source: { level: "EDIT" },
+					sourceEndDate: null,
 					target: null,
 					inTarget: true,
 				},
@@ -573,13 +847,43 @@ describe("describeChangeDetail", () => {
 				{ level: "EDIT", endDate: "2026-12-31T00:00Z" },
 				{ level: "EDIT" },
 			),
-		).toBe("Editor, no end date");
+		).toBe("Editor, No End Date");
 		expect(
 			describeChangeDetail(null, {
 				level: "EDIT",
 				endDate: "2026-12-31T12:00Z",
 			}),
-		).toContain("Editor until ");
+		).toContain("Editor, Until ");
+	});
+
+	it("names a level change and an end date change each on its own", () => {
+		const until = "2026-12-31T12:00Z";
+		const later = "2027-06-30T12:00Z";
+		// an end date that stays is not part of the change
+		expect(
+			describeChangeDetail(
+				{ level: "READ_ONLY", endDate: until },
+				{ level: "EDIT", endDate: until },
+			),
+		).toBe("Read-Only to Editor");
+		expect(
+			describeChangeDetail(
+				{ level: "EDIT", endDate: until },
+				{ level: "EDIT", endDate: later },
+			),
+		).toBe("Editor, Now Until Jun 30, 2027");
+		expect(
+			describeChangeDetail(
+				{ level: "READ_ONLY" },
+				{ level: "EDIT", endDate: later },
+			),
+		).toBe("Read-Only to Editor, Now Until Jun 30, 2027");
+		expect(
+			describeChangeDetail(
+				{ level: "EDIT", endDate: until },
+				{ level: "OWNER", endDate: null },
+			),
+		).toBe("Editor to Author, No End Date");
 	});
 
 	it("names the limit when a model's limit changes, with a level change too", () => {
@@ -588,25 +892,58 @@ describe("describeChangeDetail", () => {
 				{ level: "EDIT", usageLimit: null },
 				{ level: "EDIT", usageLimit: tokensADay(100) },
 			),
-		).toBe("Editor, usage limit 100 tokens a day");
+		).toBe("Editor, Usage Limit 100 tokens a day");
 		expect(
 			describeChangeDetail(
 				{ level: "EDIT", usageLimit: tokensADay(100) },
 				{ level: "EDIT", usageLimit: null },
 			),
-		).toBe("Editor, no usage limit defined");
+		).toBe("Editor, No Usage Limit Defined");
 		expect(
 			describeChangeDetail(
 				{ level: "READ_ONLY", usageLimit: null },
 				{ level: "EDIT", usageLimit: { unlimited: true, rules: [] } },
 			),
-		).toBe("Read-Only to Editor, usage limit Unlimited");
+		).toBe("Read-Only to Editor, Usage Limit Unlimited");
 		expect(
 			describeChangeDetail(null, {
 				level: "READ_ONLY",
 				usageLimit: tokensADay(100),
 			}),
-		).toBe("Read-Only, usage limit 100 tokens a day");
+		).toBe("Read-Only, Usage Limit 100 tokens a day");
+	});
+});
+
+describe("describeNewAccess", () => {
+	it("says the level and when it ends, which an Author's access never does", () => {
+		expect(describeNewAccess({ level: "READ_ONLY", endDate: null })).toBe(
+			"Read-Only, No End Date",
+		);
+		expect(
+			describeNewAccess({ level: "EDIT", endDate: "2027-06-30T12:00Z" }),
+		).toBe("Editor, Until Jun 30, 2027");
+		expect(describeNewAccess({ level: "OWNER", endDate: null })).toBe(
+			"Author",
+		);
+	});
+
+	it("says the usage limit last when people get one", () => {
+		const access = { level: "READ_ONLY", endDate: null } as const;
+		expect(describeNewAccess(access, true)).toBe(
+			"Read-Only, No End Date, No Limit Defined",
+		);
+		expect(
+			describeNewAccess(
+				{ ...access, usageLimit: { unlimited: true, rules: [] } },
+				true,
+			),
+		).toBe("Read-Only, No End Date, Unlimited");
+		expect(
+			describeNewAccess(
+				{ level: "OWNER", usageLimit: tokensADay(100) },
+				true,
+			),
+		).toBe("Author, 100 tokens a day");
 	});
 });
 
@@ -643,7 +980,7 @@ describe("the model total and public use limit", () => {
 			},
 		]);
 		expect(describeModelLimitChange(entries[1])).toBe(
-			"10 tokens a day for each person, was No Limit Defined",
+			"10 tokens a day for each person, Was No Limit Defined",
 		);
 	});
 });
@@ -710,5 +1047,44 @@ describe("getRemoveBlockReason", () => {
 
 	it("lets an editor take away someone with no limit defined", () => {
 		expect(alan && getRemoveBlockReason(alan, EDITOR_CHANGES)).toBeNull();
+	});
+
+	it("keeps shortening the access of someone with a usage limit for an owner", () => {
+		const until = "2026-12-31T12:00Z";
+		const [ending] = buildEntries(
+			{
+				...ACCESS,
+				people: [
+					{
+						subject: GRACE,
+						access: {
+							level: "EDIT",
+							endDate: until,
+							usageLimit: tokensADay(10),
+						},
+					},
+				],
+			},
+			NO_EDITS,
+		);
+		const sooner = "2026-12-30T12:00Z";
+		const later = "2027-06-30T12:00Z";
+
+		expect(getEndDateBlockReason(ending, sooner, EDITOR_CHANGES)).toBe(
+			OWNERS_END_LIMITED_ACCESS_REASON,
+		);
+		expect(getEndDateBlockReason(ending, sooner, OWNER_CHANGES)).toBeNull();
+		for (const endDate of [until, later, null]) {
+			expect(
+				getEndDateBlockReason(ending, endDate, EDITOR_CHANGES),
+			).toBeNull();
+		}
+		// access with no end is shortened by any end date
+		expect(
+			grace && getEndDateBlockReason(grace, later, EDITOR_CHANGES),
+		).toBe(OWNERS_END_LIMITED_ACCESS_REASON);
+		expect(
+			alan && getEndDateBlockReason(alan, sooner, EDITOR_CHANGES),
+		).toBeNull();
 	});
 });
