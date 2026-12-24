@@ -138,3 +138,11 @@ The summary (`usage-cloud-summary.tsx`, `cloud-trend-chart.tsx`) is read with `G
 
 It draws one card per cloud the add-on has turned on, each its own line chart, service table and notes. Clouds are separate figures on their own basis: nothing adds them together. A day with nothing priced is unavailable, not zero: the chart leaves a gap, the table says "Unavailable", and the tooltip says how many lines have no price. The response is checked field by field and anything unexpected is refused rather than guessed.
 
+### Owner cost tab (app settings)
+
+An app's owners get a **Cost** tab in the app's own settings (the Settings panel of the notebook, skill, agent, blocks, code and automation workbenches), beside Audit Trail. It uses the same `cost-plugin.json` and the same `apiPath`, so nothing more is configured. The tab appears only when all of these hold: the person's role on the app is Owner (an administrator who is not an owner does not see it), the plugin is turned on, and `apiPath` is set. Otherwise the tab is simply absent and nothing is fetched for people who cannot use it.
+
+The panel (`features/app-cost/app-cost-panel.tsx`) reads `GET {apiPath}platform/owned/summary?start=…&end=…` (`owned-summary.ts`) the same way the cloud summary is read: same origin, the browser's own SEMOSS login, no CORS. Unlike the cloud summary it is not limited to administrators; the plugin lists an app only when SEMOSS says the caller owns it, and the panel shows the app whose settings are open.
+
+It shows two separate figures, **Recorded Cost** (what SEMOSS recorded for model calls) and **Usage Estimate** (from usage and the administrator's rates, not an invoice), each with its own daily chart and daily table, and a table of the resources the app used. The two are never added together. An amount nobody could price is "Unavailable", never $0.00, and the panel says how many operations have no price and that a SEMOSS administrator can set a rate. The figures are summed over everyone who uses the app: no user and no individual request is shown. The last 7, 14 or 28 closed days (UTC, today excluded) are available. Before the plugin has synced any usage the panel says so. Amounts under one dollar keep up to four decimals, so a few model calls do not round to a misleading cent.
+

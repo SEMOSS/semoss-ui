@@ -4,6 +4,8 @@ import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/next";
 import { ProjectAccessControl } from "@/components/project/project-access-control";
 import { ProjectOverview } from "@/components/project/project-overview";
 import { ProjectSettingsPanel } from "@/components/project/project-settings-panel";
+import { AppCostPanel } from "@/features/app-cost/app-cost-panel";
+import { useCostApiPath } from "@/features/app-cost/use-cost-api-path";
 import { ResourceAuditTrail } from "@/features/audit-trail/resource-audit-trail";
 import { useProject } from "@/hooks/use-project";
 import { AppActivityPage } from "@/pages/app/app-activity-page";
@@ -29,6 +31,7 @@ interface ProjectDetailTabsProps {
 			| "settings"
 			| "access-control"
 			| "audit"
+			| "cost"
 			| "smss";
 		/** The roles that see the tab; everyone when empty */
 		restrict?: Role[];
@@ -37,7 +40,9 @@ interface ProjectDetailTabsProps {
 
 /**
  * A project's details as tabs, showing the ones the user's role allows; Audit
- * is for the project's owners, admins included only when they own it. Opens on
+ * and Cost are for the project's owners, admins included only when they own
+ * it. Cost also needs the deployment to have turned the cost plugin on with a
+ * same-origin path, and stays out of the way when it has not. Opens on
  * Overview, or else the first tab.
  */
 export const ProjectDetailTabs = ({ tabs }: ProjectDetailTabsProps) => {
@@ -45,10 +50,17 @@ export const ProjectDetailTabs = ({ tabs }: ProjectDetailTabsProps) => {
 
 	const [selectedTabName, setSelectedTabName] = useState<string>("Overview");
 
+	// only an owner of the project can use a Cost tab, so nobody else reads the plugin settings
+	const costApiPath = useCostApiPath(
+		permission === "OWNER" && tabs.some((tab) => tab.component === "cost"),
+	);
+
 	// see all the visible tabs
 	const visibleTabs = useMemo(() => {
 		return tabs.filter((tab) => {
 			if (tab.component === "audit") return permission === "OWNER";
+			if (tab.component === "cost")
+				return permission === "OWNER" && costApiPath !== null;
 			if (!tab.restrict || tab.restrict.length === 0) {
 				return true;
 			}
@@ -57,7 +69,7 @@ export const ProjectDetailTabs = ({ tabs }: ProjectDetailTabsProps) => {
 			}
 			return tab.restrict.includes(permission);
 		});
-	}, [tabs, permission]);
+	}, [tabs, permission, costApiPath]);
 
 	// the current active tab index based on the current pathname
 	const activeTabIdx = useMemo(() => {
@@ -69,7 +81,7 @@ export const ProjectDetailTabs = ({ tabs }: ProjectDetailTabsProps) => {
 
 	return (
 		<div
-			className={`flex h-full w-full flex-col gap-2 overflow-hidden bg-card p-2`}
+			className={`bg-card flex h-full w-full flex-col gap-2 overflow-hidden p-2`}
 		>
 			{visibleTabs.length > 0 && (
 				<Tabs value={activeTab?.component ?? ""}>
@@ -91,7 +103,7 @@ export const ProjectDetailTabs = ({ tabs }: ProjectDetailTabsProps) => {
 					</div>
 				</Tabs>
 			)}
-			<div className="w-full flex-1 overflow-auto bg-card p-2">
+			<div className="bg-card w-full flex-1 overflow-auto p-2">
 				{/** TODO: should not be loading in Page. Load in the component directly */}
 				{activeTab?.component === "project-overview" && (
 					<ProjectOverview project={project} />
@@ -116,6 +128,15 @@ export const ProjectDetailTabs = ({ tabs }: ProjectDetailTabsProps) => {
 					<ProjectAccessControl />
 				)}
 				{activeTab?.component === "smss" && <AppSmssPage />}
+				{activeTab?.component === "cost" &&
+					permission === "OWNER" &&
+					costApiPath !== null && (
+						<AppCostPanel
+							key={project.project_id}
+							apiPath={costApiPath}
+							applicationId={project.project_id}
+						/>
+					)}
 				{activeTab?.component === "audit" && permission === "OWNER" && (
 					<ResourceAuditTrail
 						key={project.project_id}

@@ -182,6 +182,7 @@ export const BLOCKS_WORKBENCH_COMPONENTS: Record<
 			restrict: ["OWNER", "EDIT"],
 		},
 		{ name: "Audit Trail", component: "audit", restrict: ["OWNER"] },
+		{ name: "Cost", component: "cost", restrict: ["OWNER"] },
 		{
 			name: "Settings",
 			component: "settings",

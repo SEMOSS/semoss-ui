@@ -27,6 +27,7 @@ const SETTINGS_TABS: ComponentProps<typeof ProjectDetailTabs>["tabs"] = [
 		restrict: ["OWNER", "EDIT"],
 	},
 	{ name: "Audit Trail", component: "audit", restrict: ["OWNER"] },
+	{ name: "Cost", component: "cost", restrict: ["OWNER"] },
 	{
 		name: "Settings",
 		component: "settings",

@@ -74,7 +74,7 @@ export function lastClosedDays(
 	return { start: isoDay(start), end: isoDay(end) };
 }
 
-function record(value: unknown, what: string): Record<string, unknown> {
+export function record(value: unknown, what: string): Record<string, unknown> {
 	if (!value || typeof value !== "object" || Array.isArray(value)) {
 		throw new CloudSummaryError(
 			`The cost plugin sent an unexpected ${what}.`,
@@ -84,7 +84,7 @@ function record(value: unknown, what: string): Record<string, unknown> {
 	return value as Record<string, unknown>;
 }
 
-function text(value: unknown, what: string): string {
+export function text(value: unknown, what: string): string {
 	if (typeof value !== "string") {
 		throw new CloudSummaryError(
 			`The cost plugin sent an unexpected ${what}.`,
@@ -94,7 +94,7 @@ function text(value: unknown, what: string): string {
 	return value;
 }
 
-function list(value: unknown, what: string): unknown[] {
+export function list(value: unknown, what: string): unknown[] {
 	if (!Array.isArray(value)) {
 		throw new CloudSummaryError(
 			`The cost plugin sent an unexpected ${what}.`,
@@ -104,7 +104,7 @@ function list(value: unknown, what: string): unknown[] {
 	return value;
 }
 
-function dollars(value: unknown, what: string): number | null {
+export function dollars(value: unknown, what: string): number | null {
 	if (value === null) return null;
 	const number = typeof value === "string" ? Number(value) : Number.NaN;
 	if (!Number.isFinite(number)) {
@@ -116,7 +116,7 @@ function dollars(value: unknown, what: string): number | null {
 	return number;
 }
 
-function count(value: unknown, what: string): number {
+export function count(value: unknown, what: string): number {
 	if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
 		throw new CloudSummaryError(
 			`The cost plugin sent an unexpected ${what}.`,

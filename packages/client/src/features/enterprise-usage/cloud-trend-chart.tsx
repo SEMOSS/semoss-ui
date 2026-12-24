@@ -29,16 +29,27 @@ const USD = new Intl.NumberFormat(undefined, {
 	currency: "USD",
 });
 
-/** Dollars, or an explicit marker: a day nobody priced is unavailable, never $0.00. */
+const USD_SMALL = new Intl.NumberFormat(undefined, {
+	style: "currency",
+	currency: "USD",
+	minimumFractionDigits: 2,
+	maximumFractionDigits: 4,
+});
+
+/**
+ * Dollars, or an explicit marker: a day nobody priced is unavailable, never $0.00. Amounts under
+ * a dollar keep up to four decimals, so a few model calls do not round to a misleading cent.
+ */
 export function formatUsd(value: number | null): string {
-	return value === null ? "Unavailable" : USD.format(value);
+	if (value === null) return "Unavailable";
+	return Math.abs(value) < 1 ? USD_SMALL.format(value) : USD.format(value);
 }
 
 /** The words for a day, used by the tooltip, the chart's accessible name and the table. */
-export function describeDay(day: CloudDay): string {
+export function describeDay(day: CloudDay, noun = "line"): string {
 	const missing =
 		day.unpricedLines > 0
-			? ` (${day.unpricedLines} ${day.unpricedLines === 1 ? "line has" : "lines have"} no price and ${day.unpricedLines === 1 ? "is" : "are"} left out)`
+			? ` (${day.unpricedLines} ${day.unpricedLines === 1 ? `${noun} has` : `${noun}s have`} no price and ${day.unpricedLines === 1 ? "is" : "are"} left out)`
 			: "";
 	return `${day.day}: ${formatUsd(day.knownUsd)}${missing}`;
 }
@@ -49,13 +60,23 @@ interface CloudTrendChartProps {
 	days: CloudDay[];
 	/** One of the five semantic chart colors. */
 	color: 1 | 2 | 3 | 4 | 5;
+	/** What the values are called in the table, such as "Recorded Cost". */
+	valueLabel?: string;
+	/** What an unpriced item is called, singular, such as "operation". */
+	noun?: string;
 }
 
 /**
  * One cloud's daily estimate as a line. A day with no priced line is a gap in the line, not a
  * drop to zero, and the same values are available as a table.
  */
-export function CloudTrendChart({ title, days, color }: CloudTrendChartProps) {
+export function CloudTrendChart({
+	title,
+	days,
+	color,
+	valueLabel = "Estimate",
+	noun = "line",
+}: CloudTrendChartProps) {
 	const element = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		const node = element.current;
@@ -121,7 +142,7 @@ export function CloudTrendChart({ title, days, color }: CloudTrendChartProps) {
 						)
 							return "";
 						const day = days[point.dataIndex];
-						return day ? describeDay(day) : "";
+						return day ? describeDay(day, noun) : "";
 					},
 				},
 				series: [
@@ -156,7 +177,7 @@ export function CloudTrendChart({ title, days, color }: CloudTrendChartProps) {
 			sizeObserver.disconnect();
 			instance.dispose();
 		};
-	}, [days, title, color]);
+	}, [days, title, color, noun]);
 
 	return (
 		<div className="min-w-0 space-y-1">
@@ -186,9 +207,14 @@ export function CloudTrendChart({ title, days, color }: CloudTrendChartProps) {
 							<TableHeader>
 								<TableRow>
 									<TableHead scope="col">Date</TableHead>
-									<TableHead scope="col">Estimate</TableHead>
 									<TableHead scope="col">
-										Lines Without A Price
+										{valueLabel}
+									</TableHead>
+									<TableHead scope="col">
+										{noun === "line"
+											? "Lines"
+											: `${noun[0]?.toUpperCase()}${noun.slice(1)}s`}{" "}
+										Without A Price
 									</TableHead>
 								</TableRow>
 							</TableHeader>

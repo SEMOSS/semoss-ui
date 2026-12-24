@@ -43,6 +43,11 @@ export const PROJECT_SETTINGS_TABS: ComponentProps<
 		restrict: ["OWNER"],
 	},
 	{
+		name: "Cost",
+		component: "cost",
+		restrict: ["OWNER"],
+	},
+	{
 		name: "Settings",
 		component: "settings",
 		restrict: ["OWNER", "EDIT"],

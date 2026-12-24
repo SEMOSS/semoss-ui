@@ -6,6 +6,9 @@ const mocks = vi.hoisted(() => ({
 	permission: "OWNER",
 	admin: false,
 	audit: vi.fn(),
+	cost: vi.fn(),
+	costApiPath: "/cost/" as string | null,
+	costWanted: vi.fn(),
 }));
 vi.mock("@/hooks/use-project", () => ({
 	useProject: () => ({
@@ -43,6 +46,18 @@ vi.mock("@/pages/project/agent/agent-activity-page", () => ({
 vi.mock("@/pages/project/project-dependencies.page", () => ({
 	ProjectCatalogDependenciesPage: () => null,
 }));
+vi.mock("@/features/app-cost/use-cost-api-path", () => ({
+	useCostApiPath: (wanted: boolean) => {
+		mocks.costWanted(wanted);
+		return wanted ? mocks.costApiPath : null;
+	},
+}));
+vi.mock("@/features/app-cost/app-cost-panel", () => ({
+	AppCostPanel: (props: unknown) => {
+		mocks.cost(props);
+		return <div>App cost panel</div>;
+	},
+}));
 vi.mock("@/features/audit-trail/resource-audit-trail", () => ({
 	ResourceAuditTrail: (props: unknown) => {
 		mocks.audit(props);
@@ -62,6 +77,9 @@ beforeEach(() => {
 	mocks.permission = "OWNER";
 	mocks.admin = false;
 	mocks.audit.mockClear();
+	mocks.cost.mockClear();
+	mocks.costWanted.mockClear();
+	mocks.costApiPath = "/cost/";
 });
 afterEach(cleanup);
 
@@ -131,4 +149,70 @@ describe("workbench project activity log tab", () => {
 			expect(screen.getByText("App activity log")).toBeInTheDocument();
 		},
 	);
+});
+
+describe("workbench project cost tab", () => {
+	const costTabs = [
+		{ name: "Overview", component: "project-overview" as const },
+		{
+			name: "Cost",
+			component: "cost" as const,
+			restrict: ["OWNER" as const],
+		},
+	];
+
+	it("gives an owner this project's cost once the tab is selected", () => {
+		render(<ProjectDetailTabs tabs={costTabs} />);
+		expect(mocks.cost).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole("tab", { name: "Cost" }));
+		expect(screen.getByText("App cost panel")).toBeInTheDocument();
+		expect(mocks.cost).toHaveBeenLastCalledWith({
+			apiPath: "/cost/",
+			applicationId: "automation-1",
+		});
+	});
+
+	it.each(["EDIT", "READ_ONLY"])(
+		"hides cost from %s users and never reads the plugin settings for them",
+		(permission) => {
+			mocks.permission = permission;
+			render(<ProjectDetailTabs tabs={costTabs} />);
+			expect(
+				screen.queryByRole("tab", { name: "Cost" }),
+			).not.toBeInTheDocument();
+			expect(mocks.costWanted).toHaveBeenLastCalledWith(false);
+		},
+	);
+
+	it("hides cost from an admin who does not own the project", () => {
+		mocks.permission = "READ_ONLY";
+		mocks.admin = true;
+		render(<ProjectDetailTabs tabs={costTabs} />);
+		expect(
+			screen.queryByRole("tab", { name: "Cost" }),
+		).not.toBeInTheDocument();
+	});
+
+	it("offers no cost tab when the deployment has not turned the plugin on", () => {
+		mocks.costApiPath = null;
+		render(<ProjectDetailTabs tabs={costTabs} />);
+		expect(
+			screen.queryByRole("tab", { name: "Cost" }),
+		).not.toBeInTheDocument();
+		expect(mocks.cost).not.toHaveBeenCalled();
+	});
+
+	it("does not read the plugin settings when no tab can use them", () => {
+		render(<ProjectDetailTabs tabs={tabs} />);
+		expect(mocks.costWanted).toHaveBeenLastCalledWith(false);
+	});
+
+	it("stops showing cost once the user no longer owns the project", () => {
+		const view = render(<ProjectDetailTabs tabs={costTabs} />);
+		fireEvent.click(screen.getByRole("tab", { name: "Cost" }));
+		expect(screen.getByText("App cost panel")).toBeInTheDocument();
+		mocks.permission = "READ_ONLY";
+		view.rerender(<ProjectDetailTabs tabs={costTabs} />);
+		expect(screen.queryByText("App cost panel")).not.toBeInTheDocument();
+	});
 });
