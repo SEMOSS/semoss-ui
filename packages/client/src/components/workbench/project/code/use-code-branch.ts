@@ -1,7 +1,7 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { usePixel } from "@semoss/sdk/react";
 import { useWorkbench } from "@semoss/workbench";
-import type { GitStatus } from "@/components/git";
+import type { GitBranches } from "@/components/git";
 import { useProject } from "@/hooks";
 import {
 	WORKBENCH_COMPONENTS,
@@ -62,8 +62,9 @@ export const useCodeBranch = (): CodeBranch => {
 };
 
 /**
- * Stop treating the open branch as a separate one once it is the default, which
- * an author may have done since this layout was saved.
+ * Go back to the default branch when the open one is no longer a separate
+ * branch: an author made it the default, or someone deleted it, after this
+ * layout was saved.
  *
  * @param codeBranch - The workbench's branch state.
  */
@@ -72,17 +73,27 @@ export const useReconcileCodeBranch = ({
 	openBranch,
 }: CodeBranch): void => {
 	const { project } = useProject();
-	const status = usePixel<GitStatus>(
+	// read once, when the first branch opens, so a later one may be missing from it
+	const firstBranch = useRef(branch);
+	firstBranch.current ??= branch;
+	const isChecked = useRef(false);
+	const { data } = usePixel<GitBranches>(
 		branch
-			? `ProjectGitStatus(${gitResourceArgument({ type: "PROJECT", id: project.project_id })});`
+			? `ProjectGitBranches(${gitResourceArgument({ type: "PROJECT", id: project.project_id })});`
 			: "",
 	);
-	const defaultBranch = status.data?.branch;
 
-	// the default branch is only known once the backend answers
 	useEffect(() => {
-		if (branch && branch === defaultBranch) {
+		if (!branch || !data) {
+			return;
+		}
+		const isDeleted =
+			!isChecked.current &&
+			branch === firstBranch.current &&
+			!data.branches.some((item) => !item.remote && item.name === branch);
+		isChecked.current = true;
+		if (branch === data.currentBranch || isDeleted) {
 			openBranch(undefined);
 		}
-	}, [branch, defaultBranch, openBranch]);
+	}, [branch, data, openBranch]);
 };

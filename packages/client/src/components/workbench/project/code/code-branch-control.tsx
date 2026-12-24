@@ -12,6 +12,8 @@ import {
 } from "@semoss/workbench";
 import {
 	createProjectBranch,
+	deleteProjectBranch,
+	mergeProjectBranch,
 	type ProjectRemote,
 	setDefaultProjectBranch,
 } from "@/api/git";
@@ -25,6 +27,8 @@ import {
 } from "../../git/git-panel.types";
 import { getJavaCompileError } from "../java-compile-error";
 import { CodeRemoteControl } from "./code-remote-control";
+import { DeleteBranchDialog } from "./delete-branch-dialog";
+import { MergeBranchDialog } from "./merge-branch-dialog";
 import { SetDefaultBranchDialog } from "./set-default-branch-dialog";
 import { useCodeBranch } from "./use-code-branch";
 
@@ -41,7 +45,8 @@ export const CodeBranchControl: FC<WorkbenchPanelProps> = ({ id }) => {
 	const emit = useWorkbench((state) => state.events.actions.emit);
 	const { branch, openBranch } = useCodeBranch();
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
-	const [isSetDefaultOpen, setIsSetDefaultOpen] = useState(false);
+	const [dialog, setDialog] = useState<"default" | "merge" | "delete">();
+	const closeDialog = () => setDialog(undefined);
 
 	const access = useAccess("PROJECT", config.id);
 	const readOnly = access.status !== "ready" || access.readOnly;
@@ -96,14 +101,9 @@ export const CodeBranchControl: FC<WorkbenchPanelProps> = ({ id }) => {
 		openBranch(name);
 	};
 
-	const setDefault = async (name: string) => {
-		const { compileErrors } = await setDefaultProjectBranch(
-			insight.insightId,
-			config.id,
-			name,
-		);
+	/** Open the default branch after its files changed. */
+	const showDefault = (compileErrors?: string) => {
 		openBranch(undefined);
-		// the default files are now this branch's, so whatever shows them is stale
 		emit(FILE_PANEL_EVENTS.FILES_CHANGED, { scope: gitFileScope(project) });
 		refresh();
 		if (compileErrors) {
@@ -113,6 +113,42 @@ export const CodeBranchControl: FC<WorkbenchPanelProps> = ({ id }) => {
 				description: getJavaCompileError(compileErrors),
 			});
 		}
+	};
+
+	const setDefault = async (name: string) => {
+		const { compileErrors } = await setDefaultProjectBranch(
+			insight.insightId,
+			config.id,
+			name,
+		);
+		showDefault(compileErrors);
+	};
+
+	const mergeBranch = async (name: string, useBranch: boolean) => {
+		const result = await mergeProjectBranch(
+			insight.insightId,
+			config.id,
+			name,
+			useBranch,
+		);
+		if (result.success) {
+			showDefault(result.compileErrors);
+		}
+		return result;
+	};
+
+	const deleteBranch = async (name: string, force: boolean) => {
+		const result = await deleteProjectBranch(
+			insight.insightId,
+			config.id,
+			name,
+			force,
+		);
+		if (result.success) {
+			openBranch(undefined);
+			refresh();
+		}
+		return result;
 	};
 
 	/** Re-read the open branch after the server's commits came in. */
@@ -152,9 +188,16 @@ export const CodeBranchControl: FC<WorkbenchPanelProps> = ({ id }) => {
 				onSwitch={switchBranch}
 				onCreate={createBranch}
 				onSetDefault={
-					branch && isOwner
-						? () => setIsSetDefaultOpen(true)
+					branch && isOwner ? () => setDialog("default") : undefined
+				}
+				onMerge={
+					// an app with a Git server merges there
+					branch && !readOnly && remote.data?.linked === false
+						? () => setDialog("merge")
 						: undefined
+				}
+				onDelete={
+					branch && !readOnly ? () => setDialog("delete") : undefined
 				}
 				onRefresh={refresh}
 				triggerClassName={WORKBENCH_STYLES.chromeSelect}
@@ -162,12 +205,27 @@ export const CodeBranchControl: FC<WorkbenchPanelProps> = ({ id }) => {
 				refreshIconClassName={WORKBENCH_STYLES.chromeIcon}
 			/>
 			{branch ? (
-				<SetDefaultBranchDialog
-					branch={branch}
-					open={isSetDefaultOpen}
-					onOpenChange={setIsSetDefaultOpen}
-					onConfirm={() => setDefault(branch)}
-				/>
+				<>
+					<SetDefaultBranchDialog
+						branch={branch}
+						open={dialog === "default"}
+						onOpenChange={closeDialog}
+						onConfirm={() => setDefault(branch)}
+					/>
+					<MergeBranchDialog
+						branch={branch}
+						into={defaultBranch ?? ""}
+						open={dialog === "merge"}
+						onOpenChange={closeDialog}
+						onMerge={(useBranch) => mergeBranch(branch, useBranch)}
+					/>
+					<DeleteBranchDialog
+						branch={branch}
+						open={dialog === "delete"}
+						onOpenChange={closeDialog}
+						onDelete={(force) => deleteBranch(branch, force)}
+					/>
+				</>
 			) : null}
 		</>
 	);

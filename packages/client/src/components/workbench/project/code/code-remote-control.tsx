@@ -22,6 +22,7 @@ import {
 	pushProjectBranch,
 } from "@/api/git";
 import { getJavaCompileError } from "../java-compile-error";
+import { BranchFileList } from "./branch-confirm-dialog";
 
 interface CodeRemoteControlProps {
 	/** The project's id, with the branch when it is not the default. */
@@ -169,13 +170,7 @@ export const CodeRemoteControl = ({
 							{t("remote.conflict.description", { branch })}
 						</DialogDescription>
 					</DialogHeader>
-					<ul className="max-h-48 overflow-auto text-sm">
-						{conflicts.map((file) => (
-							<li key={file} className="break-all">
-								{file}
-							</li>
-						))}
-					</ul>
+					<BranchFileList files={conflicts} />
 					<DialogFooter>
 						<Button
 							type="button"

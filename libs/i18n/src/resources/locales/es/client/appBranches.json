@@ -16,6 +16,34 @@
 		"success": "{{branch}} es ahora la rama predeterminada. Publica para actualizar las páginas de la app.",
 		"failed": "No se pudo cambiar la rama predeterminada"
 	},
+	"merge": {
+		"menu": "Fusionar en {{into}}...",
+		"title": "¿Fusionar {{branch}} en {{into}}?",
+		"description": "{{into}} es la rama predeterminada. Su código Python y Java se usa de inmediato. Publica después para actualizar las páginas de la app.",
+		"action": "Fusionar",
+		"success": "{{branch}} se fusionó en {{into}}. Publica para actualizar las páginas de la app.",
+		"nothing": "{{into}} ya tiene todo lo de {{branch}}",
+		"needsBuild": "Ambas ramas tenían páginas compiladas. Vuelve a compilar la app antes de publicar.",
+		"failed": "No se pudo fusionar la rama",
+		"conflict": {
+			"title": "Ambas ramas cambiaron las mismas líneas",
+			"description": "No se fusionó nada. Puedes usar las líneas de {{branch}} en estos archivos. Las de {{into}} quedan en el historial.",
+			"action": "Usar {{branch}}"
+		}
+	},
+	"delete": {
+		"menu": "Eliminar rama...",
+		"title": "¿Eliminar {{branch}}?",
+		"description": "Se eliminan sus archivos y su vista previa. La app no cambia y la copia en un servidor Git se conserva.",
+		"action": "Eliminar",
+		"success": "{{branch}} se eliminó",
+		"failed": "No se pudo eliminar la rama",
+		"lost": {
+			"title": "{{branch}} tiene trabajo que no está en ningún otro lugar",
+			"description": "Aún no se eliminó nada. Perderías {{commits}} commit(s) y {{files}} archivo(s) sin confirmar.",
+			"action": "Eliminar de todos modos"
+		}
+	},
 	"remote": {
 		"pushLabel": "Enviar {{branch}} a {{name}}",
 		"pullLabel": "Traer {{branch}} de {{name}}",

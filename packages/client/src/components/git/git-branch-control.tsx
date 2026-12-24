@@ -2,8 +2,10 @@ import {
 	ChevronsUpDownIcon,
 	GitBranchIcon,
 	GitBranchPlusIcon,
+	GitMergeIcon,
 	RefreshCwIcon,
 	StarIcon,
+	Trash2Icon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
@@ -41,6 +43,10 @@ interface GitBranchControlProps {
 	openBranch?: string;
 	/** Make the open branch the default one. Leave out when it cannot be. */
 	onSetDefault?: () => void;
+	/** Merge the open branch into the default one. Leave out when it cannot be. */
+	onMerge?: () => void;
+	/** Delete the open branch. Leave out when it cannot be. */
+	onDelete?: () => void;
 	/** Where a new branch starts from, when it is not checked out. */
 	createDescription?: string;
 	/** Whether repository status is currently refreshing. */
@@ -72,6 +78,8 @@ export const GitBranchControl = ({
 	branchesStatus,
 	openBranch,
 	onSetDefault,
+	onMerge,
+	onDelete,
 	createDescription,
 	isRefreshing,
 	readOnly = false,
@@ -152,9 +160,9 @@ export const GitBranchControl = ({
 	};
 
 	/** Hand over from the menu to the host's confirmation. */
-	const openSetDefault = () => {
+	const handOver = (open: () => void) => {
 		handleOpenChange(false);
-		onSetDefault?.();
+		open();
 	};
 
 	const refreshLabel = `Refresh ${label.toLocaleLowerCase()}`;
@@ -242,10 +250,30 @@ export const GitBranchControl = ({
 									<GitBranchPlusIcon aria-hidden />
 									New branch...
 								</CommandItem>
+								{onMerge ? (
+									<CommandItem
+										onSelect={() => handOver(onMerge)}
+									>
+										<GitMergeIcon aria-hidden />
+										{t("merge.menu", {
+											into: status?.branch,
+										})}
+									</CommandItem>
+								) : null}
 								{onSetDefault ? (
-									<CommandItem onSelect={openSetDefault}>
+									<CommandItem
+										onSelect={() => handOver(onSetDefault)}
+									>
 										<StarIcon aria-hidden />
 										{t("setDefault.action")}
+									</CommandItem>
+								) : null}
+								{onDelete ? (
+									<CommandItem
+										onSelect={() => handOver(onDelete)}
+									>
+										<Trash2Icon aria-hidden />
+										{t("delete.menu")}
 									</CommandItem>
 								) : null}
 							</CommandGroup>

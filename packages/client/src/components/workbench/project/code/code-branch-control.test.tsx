@@ -1,15 +1,23 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "@semoss/ui/toast";
-import { createProjectBranch, setDefaultProjectBranch } from "@/api/git";
+import {
+	createProjectBranch,
+	deleteProjectBranch,
+	mergeProjectBranch,
+	setDefaultProjectBranch,
+} from "@/api/git";
 import { GitBranchControl } from "@/components/git";
 import { CodeBranchControl } from "./code-branch-control";
+import { DeleteBranchDialog } from "./delete-branch-dialog";
+import { MergeBranchDialog } from "./merge-branch-dialog";
 import { SetDefaultBranchDialog } from "./set-default-branch-dialog";
 
 const { state } = vi.hoisted(() => ({
 	state: {
 		branch: undefined as string | undefined,
 		permission: "OWNER",
+		linked: false,
 		openBranch: vi.fn(),
 		emit: vi.fn(),
 		refreshed: vi.fn(),
@@ -18,12 +26,20 @@ const { state } = vi.hoisted(() => ({
 
 vi.mock("@/api/git", () => ({
 	createProjectBranch: vi.fn(),
+	deleteProjectBranch: vi.fn(),
+	mergeProjectBranch: vi.fn(),
 	setDefaultProjectBranch: vi.fn(async () => ({})),
 }));
 vi.mock("@/components/git", () => ({ GitBranchControl: vi.fn(() => null) }));
 vi.mock("./code-remote-control", () => ({ CodeRemoteControl: () => null }));
 vi.mock("./set-default-branch-dialog", () => ({
 	SetDefaultBranchDialog: vi.fn(() => null),
+}));
+vi.mock("./merge-branch-dialog", () => ({
+	MergeBranchDialog: vi.fn(() => null),
+}));
+vi.mock("./delete-branch-dialog", () => ({
+	DeleteBranchDialog: vi.fn(() => null),
 }));
 vi.mock("./use-code-branch", () => ({
 	useCodeBranch: () => ({
@@ -58,7 +74,9 @@ vi.mock("@semoss/sdk/react", () => ({
 						{ name: "origin/feature/x", remote: true },
 					],
 				}
-			: { branch: "main", detached: false },
+			: pixel.startsWith("ProjectGitRemote")
+				? { linked: state.linked }
+				: { branch: "main", detached: false },
 	}),
 }));
 vi.mock("@semoss/ui/toast", () => ({ toast: { add: vi.fn() } }));
@@ -89,6 +107,7 @@ describe("CodeBranchControl", () => {
 		vi.clearAllMocks();
 		state.branch = undefined;
 		state.permission = "OWNER";
+		state.linked = false;
 	});
 	afterEach(cleanup);
 
@@ -186,5 +205,77 @@ describe("CodeBranchControl", () => {
 			title: "compileFailed",
 			description: "A.java:3 - ';' expected",
 		});
+	});
+
+	it("offers to merge and delete to editors, on a branch only", () => {
+		expect(renderControl().onMerge).toBeUndefined();
+		expect(renderControl().onDelete).toBeUndefined();
+		state.branch = "new-look";
+		state.permission = "EDIT";
+		expect(renderControl().onMerge).toBeDefined();
+		expect(renderControl().onDelete).toBeDefined();
+		state.permission = "READ_ONLY";
+		expect(renderControl().onMerge).toBeUndefined();
+		expect(renderControl().onDelete).toBeUndefined();
+	});
+
+	it("leaves merging to the Git server of an app that has one", () => {
+		state.branch = "new-look";
+		state.linked = true;
+		expect(renderControl().onMerge).toBeUndefined();
+		expect(renderControl().onDelete).toBeDefined();
+	});
+
+	it("shows the default branch after a merge, but not after a clash", async () => {
+		state.branch = "new-look";
+		renderControl();
+		const merge = (useBranch: boolean) =>
+			act(async () => {
+				await vi
+					.mocked(MergeBranchDialog)
+					.mock.lastCall?.[0].onMerge(useBranch);
+			});
+		vi.mocked(mergeProjectBranch).mockResolvedValueOnce({
+			success: false,
+			conflicts: ["a.py"],
+		});
+		await merge(false);
+		expect(state.openBranch).not.toHaveBeenCalled();
+
+		vi.mocked(mergeProjectBranch).mockResolvedValueOnce({
+			success: true,
+			changed: true,
+		});
+		await merge(true);
+		expect(mergeProjectBranch).toHaveBeenLastCalledWith(
+			"insight-1",
+			"p1",
+			"new-look",
+			true,
+		);
+		expect(state.openBranch).toHaveBeenCalledWith(undefined);
+		expect(state.emit).toHaveBeenCalledWith("files:changed", {
+			scope: "APP:p1:",
+		});
+	});
+
+	it("leaves a deleted branch, and stays on one that was kept", async () => {
+		state.branch = "new-look";
+		renderControl();
+		const remove = (force: boolean) =>
+			act(async () => {
+				await vi
+					.mocked(DeleteBranchDialog)
+					.mock.lastCall?.[0].onDelete(force);
+			});
+		vi.mocked(deleteProjectBranch).mockResolvedValueOnce({
+			success: false,
+			commits: 2,
+		});
+		await remove(false);
+		expect(state.openBranch).not.toHaveBeenCalled();
+		vi.mocked(deleteProjectBranch).mockResolvedValueOnce({ success: true });
+		await remove(true);
+		expect(state.openBranch).toHaveBeenCalledWith(undefined);
 	});
 });

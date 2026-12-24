@@ -84,6 +84,66 @@ export const setDefaultProjectBranch = async (
 	return { compileErrors: pixelReturn[0]?.output?.compileErrors };
 };
 
+/** What merging a branch into the default one did. */
+export interface ProjectMergeResult {
+	success: boolean;
+	/** Whether the default branch got anything new. */
+	changed?: boolean;
+	/** Files where both changed the same lines, which is why nothing was merged. */
+	conflicts?: string[];
+	/** Both had built pages, so the app has to be built again. */
+	needsBuild?: boolean;
+	/** The compile output when the merged Java did not compile. */
+	compileErrors?: string;
+}
+
+/**
+ * Merge a branch into the default one, whose code is then used at once.
+ *
+ * @param insightId - The insight to run in.
+ * @param projectId - The project's id.
+ * @param branch - The branch to merge.
+ * @param useBranch - Take the branch's lines where both changed the same ones.
+ */
+export const mergeProjectBranch = (
+	insightId: string,
+	projectId: string,
+	branch: string,
+	useBranch = false,
+): Promise<ProjectMergeResult> =>
+	runResultPixel(
+		insightId,
+		`ProjectGitMergeBranch(project=[${JSON.stringify(projectId)}], branch=[${JSON.stringify(branch)}], useBranch=[${useBranch}]);`,
+	);
+
+/** What deleting a branch did, or what it would lose. */
+export interface ProjectDeleteBranchResult {
+	success: boolean;
+	/** Commits that are nowhere else, which is why nothing was deleted. */
+	commits?: number;
+	/** Files that were never committed. */
+	files?: string[];
+}
+
+/**
+ * Delete a branch. The Git server's copy stays.
+ *
+ * @param insightId - The insight to run in.
+ * @param projectId - The project's id.
+ * @param branch - The branch to delete.
+ * @param force - Delete it even when it has work that is nowhere else.
+ */
+export const deleteProjectBranch = (
+	insightId: string,
+	projectId: string,
+	branch: string,
+	force = false,
+): Promise<ProjectDeleteBranchResult> =>
+	runResultPixel(
+		insightId,
+		`ProjectGitDeleteBranch(project=[${JSON.stringify(projectId)}], branch=[${JSON.stringify(branch)}], force=[${force}]);`,
+	);
+
 /** How a branch compares with the app's Git server. */
 export interface ProjectRemote {
 	/** Whether the app has a Git server at all. The rest is only set when it does. */
@@ -125,7 +185,7 @@ export const pushProjectBranch = (
 	insightId: string,
 	space: string,
 ): Promise<ProjectRemoteResult> =>
-	runRemotePixel(
+	runResultPixel(
 		insightId,
 		`ProjectGitPush(project=[${JSON.stringify(space)}]);`,
 	);
@@ -142,19 +202,16 @@ export const pullProjectBranch = (
 	space: string,
 	useServer = false,
 ): Promise<ProjectRemoteResult> =>
-	runRemotePixel(
+	runResultPixel(
 		insightId,
 		`ProjectGitPull(project=[${JSON.stringify(space)}], useServer=[${useServer}]);`,
 	);
 
-const runRemotePixel = async (
+const runResultPixel = async <T>(
 	insightId: string,
 	pixel: string,
-): Promise<ProjectRemoteResult> => {
-	const { errors, pixelReturn } = await runPixel<[ProjectRemoteResult]>(
-		pixel,
-		insightId,
-	);
+): Promise<T> => {
+	const { errors, pixelReturn } = await runPixel<[T]>(pixel, insightId);
 	if (errors.length) {
 		throw new Error(errors.join("\n"));
 	}

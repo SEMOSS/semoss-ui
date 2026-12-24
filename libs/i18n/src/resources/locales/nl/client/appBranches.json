@@ -16,6 +16,34 @@
 		"success": "{{branch}} is nu de standaardbranch. Publiceer om de pagina's van de app bij te werken.",
 		"failed": "Kan de standaardbranch niet wijzigen"
 	},
+	"merge": {
+		"menu": "Samenvoegen met {{into}}...",
+		"title": "{{branch}} samenvoegen met {{into}}?",
+		"description": "{{into}} is de standaardbranch. De Python- en Java-code wordt meteen gebruikt. Publiceer daarna om de pagina's van de app bij te werken.",
+		"action": "Samenvoegen",
+		"success": "{{branch}} is samengevoegd met {{into}}. Publiceer om de pagina's van de app bij te werken.",
+		"nothing": "{{into}} heeft al alles van {{branch}}",
+		"needsBuild": "Beide branches hadden gebouwde pagina's. Bouw de app opnieuw voordat je publiceert.",
+		"failed": "Kan de branch niet samenvoegen",
+		"conflict": {
+			"title": "Beide branches hebben dezelfde regels gewijzigd",
+			"description": "Er is niets samengevoegd. Je kunt in deze bestanden de regels van {{branch}} gebruiken. Die van {{into}} blijven in de geschiedenis.",
+			"action": "{{branch}} gebruiken"
+		}
+	},
+	"delete": {
+		"menu": "Branch verwijderen...",
+		"title": "{{branch}} verwijderen?",
+		"description": "De bestanden en het voorbeeld worden verwijderd. De app verandert niet en een kopie op een Git-server blijft bestaan.",
+		"action": "Verwijderen",
+		"success": "{{branch}} is verwijderd",
+		"failed": "Kan de branch niet verwijderen",
+		"lost": {
+			"title": "{{branch}} heeft werk dat nergens anders staat",
+			"description": "Er is nog niets verwijderd. Je verliest {{commits}} commit(s) en {{files}} bestand(en) die niet zijn gecommit.",
+			"action": "Toch verwijderen"
+		}
+	},
 	"remote": {
 		"pushLabel": "{{branch}} naar {{name}} sturen",
 		"pullLabel": "{{branch}} ophalen van {{name}}",
