@@ -1,0 +1,47 @@
+{
+	"label": "Branche de l'app",
+	"defaultBadge": "Par défaut",
+	"createDescription": "Part de {{branch}}. L'app ne change pas.",
+	"publishDisabled": "Seule la branche par défaut peut être publiée. {{branch}} est enregistrée séparément.",
+	"previewNotice": "Aperçu de {{branch}}. Les lecteurs voient toujours l'app publiée.",
+	"openPreview": "Ouvrir dans un nouvel onglet",
+	"branchBuilt": "{{branch}} est compilée et son aperçu est à jour.",
+	"branchCompiled": "{{branch}} est compilée. L'app publiée n'a pas changé.",
+	"compileFailed": "Le code Java n'a pas pu être compilé",
+	"setDefault": {
+		"action": "Définir par défaut",
+		"title": "Faire de {{branch}} la branche par défaut ?",
+		"description": "Les utilisateurs voient l'app depuis la branche par défaut. Son code Python et Java est utilisé immédiatement. Publiez ensuite pour mettre à jour les pages de l'app.",
+		"cancel": "Annuler",
+		"success": "{{branch}} est maintenant la branche par défaut. Publiez pour mettre à jour les pages de l'app.",
+		"failed": "Impossible de changer la branche par défaut"
+	},
+	"merge": {
+		"menu": "Fusionner dans {{into}}...",
+		"title": "Fusionner {{branch}} dans {{into}} ?",
+		"description": "{{into}} est la branche par défaut. Son code Python et Java est utilisé immédiatement. Publiez ensuite pour mettre à jour les pages de l'app.",
+		"action": "Fusionner",
+		"success": "{{branch}} est fusionnée dans {{into}}. Publiez pour mettre à jour les pages de l'app.",
+		"nothing": "{{into}} contient déjà tout ce qui est dans {{branch}}",
+		"needsBuild": "Les deux branches avaient des pages compilées. Recompilez l'app avant de publier.",
+		"failed": "Impossible de fusionner la branche",
+		"conflict": {
+			"title": "Les deux branches ont modifié les mêmes lignes",
+			"description": "Rien n'a été fusionné. Vous pouvez utiliser les lignes de {{branch}} dans ces fichiers. Celles de {{into}} restent dans l'historique.",
+			"action": "Utiliser {{branch}}"
+		}
+	},
+	"delete": {
+		"menu": "Supprimer la branche...",
+		"title": "Supprimer {{branch}} ?",
+		"description": "Ses fichiers et son aperçu sont supprimés. L'app ne change pas et une copie sur un serveur Git est conservée.",
+		"action": "Supprimer",
+		"success": "{{branch}} est supprimée",
+		"failed": "Impossible de supprimer la branche",
+		"lost": {
+			"title": "{{branch}} contient du travail qui n'est nulle part ailleurs",
+			"description": "Rien n'a encore été supprimé. Vous perdriez {{commits}} commit(s) et {{files}} fichier(s) non validé(s).",
+			"action": "Supprimer quand même"
+		}
+	}
+}

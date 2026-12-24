@@ -78,7 +78,7 @@
 	"project": {
 		"title": "GitHub",
 		"description": "Conecta esta app a un repositorio de GitHub para sincronizar el código y recibir actualizaciones de push.",
-		"syncWarning": "Los pushes a la rama seguida en GitHub se sincronizan automáticamente en este proyecto, reemplazando los cambios locales. La rama seguida es la fuente de verdad.",
+		"syncWarning": "Un push a la rama seguida en GitHub actualiza esa rama aquí. El trabajo que GitHub no tiene se conserva en una rama propia y la rama predeterminada sigue siendo la que elegiste.",
 		"loading": "Cargando conexión con GitHub...",
 		"connectedRepo": "Repositorio conectado",
 		"changeRepo": "Cambiar repositorio",

@@ -1,4 +1,4 @@
-import type { FileItem, FileMode } from "./file.types";
+import { type FileItem, type FileMode, getAppSpace } from "./file.types";
 import {
 	ensureDirectoryPath,
 	mapStorageEntriesToFileItems,
@@ -294,6 +294,7 @@ const createStorageAdapter = (storage: string): FileExplorerAdapter => {
  */
 export const getFileExplorerAdapter = (mode: FileMode): FileExplorerAdapter => {
 	if (mode.type === "APP") {
+		const space = JSON.stringify(getAppSpace(mode.app, mode.branch));
 		return createAssetAdapter({
 			reactors: {
 				browse: "BrowseAppAssets",
@@ -310,11 +311,15 @@ export const getFileExplorerAdapter = (mode: FileMode): FileExplorerAdapter => {
 				createDirectory: "NewAppAssetsDirectory",
 				unzip: "UnzipAppAssetFile",
 			},
-			scopeLead: `project=["${mode.app}"], `,
-			scopeTail: `, project=["${mode.app}"]`,
-			scopeLeadBare: `project="${mode.app}", `,
+			scopeLead: `project=[${space}], `,
+			scopeTail: `, project=[${space}]`,
+			scopeLeadBare: `project=${space}, `,
 			upload: (actions, path, files) =>
-				actions.uploadApp(mode.app, path, files),
+				actions.uploadApp(
+					getAppSpace(mode.app, mode.branch),
+					path,
+					files,
+				),
 		});
 	}
 

@@ -5,6 +5,8 @@ export type FileMode =
 	| {
 			type: "APP";
 			app: string;
+			/** A branch other than the default one; it has its own files. */
+			branch?: string;
 	  }
 	| {
 			type: "ENGINE";
@@ -27,6 +29,16 @@ export type FileMode =
 			// and the client's Settings > My Files page.
 			type: "USER";
 	  };
+
+/**
+ * Name an app's files the way the backend addresses them.
+ *
+ * @param app - The app's project id.
+ * @param branch - A branch other than the default one.
+ * @return The project id, or `<projectId>::<branch>`.
+ */
+export const getAppSpace = (app: string, branch?: string): string =>
+	branch ? `${app}::${branch}` : app;
 
 /**
  * A single item

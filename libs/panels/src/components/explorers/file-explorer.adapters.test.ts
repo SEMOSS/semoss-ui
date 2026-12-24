@@ -92,6 +92,26 @@ describe("getFileExplorerAdapter — APP", () => {
 	});
 });
 
+describe("getFileExplorerAdapter — APP branch", () => {
+	const branch: FileMode = { ...APP, branch: "feature/new-look" };
+
+	it("addresses the branch in every Pixel", () => {
+		for (const pixel of Object.values(pixelsFor(branch))) {
+			expect(pixel).toContain('"p1::feature/new-look"');
+		}
+	});
+
+	it("uploads to the branch", async () => {
+		const uploadApp = vi.fn().mockResolvedValue({ data: [] });
+		await getFileExplorerAdapter(branch).upload(
+			{ uploadApp } as unknown as FileExplorerUploadActions,
+			"/",
+			[],
+		);
+		expect(uploadApp).toHaveBeenCalledWith("p1::feature/new-look", "/", []);
+	});
+});
+
 describe("getFileExplorerAdapter — ENGINE", () => {
 	it("builds every Engine reactor with the engine scope", () => {
 		expect(pixelsFor(ENGINE)).toEqual({

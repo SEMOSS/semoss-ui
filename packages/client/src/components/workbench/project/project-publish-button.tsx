@@ -1,5 +1,6 @@
 import { CloudUploadIcon } from "lucide-react";
 import { useCallback, useState } from "react";
+import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
 import { Button } from "@semoss/ui/button";
 import { Spinner } from "@semoss/ui/spinner";
@@ -13,6 +14,12 @@ import {
 } from "@semoss/workbench";
 import { useProject } from "@/hooks";
 import { WORKBENCH_EVENTS } from "@/stores/workbench";
+import { getJavaCompileError } from "./java-compile-error";
+
+interface ProjectPublishButtonProps {
+	/** The open branch, when it is not the default one and so cannot publish. */
+	branch?: string;
+}
 
 /**
  * Compiles and publishes the project, and registers the matching commands so
@@ -24,14 +31,17 @@ import { WORKBENCH_EVENTS } from "@/stores/workbench";
  * visible there, which is why a successful publish announces itself on the
  * event bus.
  */
-export const ProjectPublishButton: React.FC = () => {
+export const ProjectPublishButton: React.FC<ProjectPublishButtonProps> = ({
+	branch,
+}) => {
+	const { t } = useTranslation("appBranches");
 	const { project, permission } = useProject();
 	const insight = useInsight();
 	const emit = useWorkbench((s) => s.events.actions.emit);
 	const [isLoading, setIsLoading] = useState(false);
 	const readOnly = !(permission === "OWNER" || permission === "EDIT");
 
-	/** Compile the project. */
+	/** Compile the project, or only the open branch of it. */
 	const compile = useCallback(async () => {
 		if (readOnly) {
 			return false;
@@ -40,11 +50,28 @@ export const ProjectPublishButton: React.FC = () => {
 			setIsLoading(true);
 
 			// compile
-			await insight.actions.run(
-				`CompileAppReactors(project='${project.project_id}', release=false);`,
+			const space = branch
+				? `${project.project_id}::${branch}`
+				: project.project_id;
+			const { pixelReturn } = await insight.actions.run(
+				`CompileAppReactors(project=[${JSON.stringify(space)}], release=false);`,
 			);
+			const error = getJavaCompileError(pixelReturn[0]?.output);
+			if (error) {
+				toast.add({
+					type: "error",
+					title: t("compileFailed"),
+					description: error,
+				});
+				return false;
+			}
 
-			toast.add({ type: "success", title: "Successfully compiled" });
+			toast.add({
+				type: "success",
+				title: branch
+					? t("branchCompiled", { branch })
+					: "Successfully compiled",
+			});
 
 			return true;
 		} catch (e) {
@@ -53,7 +80,7 @@ export const ProjectPublishButton: React.FC = () => {
 		} finally {
 			setIsLoading(false);
 		}
-	}, [readOnly, insight.actions, project.project_id]);
+	}, [readOnly, insight.actions, project.project_id, branch, t]);
 
 	/** Release the compiled reactors and the portal to every server. */
 	const publish = useCallback(async () => {
@@ -101,7 +128,7 @@ export const ProjectPublishButton: React.FC = () => {
 			category: "",
 			label: "Publish",
 			description: "Publish a new release",
-			visible: !readOnly,
+			visible: !readOnly && !branch,
 			handler: () => {
 				void publish();
 			},
@@ -118,7 +145,7 @@ export const ProjectPublishButton: React.FC = () => {
 				render={
 					<span
 						className="inline-flex"
-						tabIndex={isLoading ? 0 : undefined}
+						tabIndex={isLoading || branch ? 0 : undefined}
 					/>
 				}
 			>
@@ -131,7 +158,7 @@ export const ProjectPublishButton: React.FC = () => {
 						"text-muted-foreground border border-transparent",
 						WORKBENCH_STYLES.chromeButton,
 					)}
-					disabled={isLoading}
+					disabled={isLoading || Boolean(branch)}
 					onClick={() => {
 						void publish();
 					}}
@@ -146,9 +173,11 @@ export const ProjectPublishButton: React.FC = () => {
 				</Button>
 			</TooltipTrigger>
 			<TooltipContent side="right">
-				{isLoading
-					? "Compiling and publishing the app…"
-					: "Compile and publish the app"}
+				{branch
+					? t("publishDisabled", { branch })
+					: isLoading
+						? "Compiling and publishing the app…"
+						: "Compile and publish the app"}
 			</TooltipContent>
 		</Tooltip>
 	);

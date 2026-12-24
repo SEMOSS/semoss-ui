@@ -6,6 +6,7 @@ import {
 	type FileExplorerItemActions,
 	type FileExplorerMovedItem,
 	type FileItem,
+	getAppSpace,
 	getFileExplorerAdapter,
 	getParentPath,
 	resolveScopedFilePath,
@@ -36,6 +37,7 @@ import {
 	type FilePanelMode,
 	getFilePanelResource,
 	getFilePanelScope,
+	getFilePanelTitle,
 	sameFileMode,
 } from "../../types/file-panel.types";
 import { getFilePanelType } from "../../utility/file-editor.utility";
@@ -95,7 +97,7 @@ const FileExplorerPanel = ({ id }: WorkbenchPanelProps) => {
 			layoutActions.selectPanel(
 				getFilePanelType(item.path),
 				{ mode, name: item.name, path: toSourcePath(item.path) },
-				{ name: item.name },
+				{ name: getFilePanelTitle(mode, item.name) },
 			),
 		[mode, layoutActions, toSourcePath],
 	);
@@ -157,7 +159,7 @@ const FileExplorerPanel = ({ id }: WorkbenchPanelProps) => {
 					name: items[0].name,
 					path: toSourcePath(items[0].path),
 				},
-				name: items[0].name,
+				name: getFilePanelTitle(mode, items[0].name),
 			});
 		},
 	});
@@ -189,7 +191,13 @@ const FileExplorerPanel = ({ id }: WorkbenchPanelProps) => {
 						try {
 							const [reactorScope, resourceId] =
 								mcpMode.type === "APP"
-									? ["project", mcpMode.app]
+									? [
+											"project",
+											getAppSpace(
+												mcpMode.app,
+												mcpMode.branch,
+											),
+										]
 									: ["engine", mcpMode.engine];
 							await insight.actions.run(
 								`MakePythonMCP(${reactorScope}=[${JSON.stringify(resourceId)}]);`,
@@ -209,7 +217,12 @@ const FileExplorerPanel = ({ id }: WorkbenchPanelProps) => {
 								name: "py_mcp.json",
 								path: "/mcp/py_mcp.json",
 							},
-							{ name: "Toolbox Editor - py_mcp.json" },
+							{
+								name: getFilePanelTitle(
+									mcpMode,
+									"Toolbox Editor - py_mcp.json",
+								),
+							},
 						);
 					},
 				});
@@ -233,7 +246,12 @@ const FileExplorerPanel = ({ id }: WorkbenchPanelProps) => {
 								name: target.name,
 								path: toSourcePath(target.path),
 							},
-							{ name: `Toolbox Editor - ${target.name}` },
+							{
+								name: getFilePanelTitle(
+									mcpMode,
+									`Toolbox Editor - ${target.name}`,
+								),
+							},
 						);
 					},
 				});

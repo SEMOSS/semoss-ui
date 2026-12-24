@@ -1,0 +1,47 @@
+{
+	"label": "App branch",
+	"defaultBadge": "Default",
+	"createDescription": "Starts from {{branch}}. The app does not change.",
+	"publishDisabled": "Only the default branch can be published. {{branch}} is saved separately.",
+	"previewNotice": "Preview of {{branch}}. Viewers still get the published app.",
+	"openPreview": "Open in new tab",
+	"branchBuilt": "{{branch}} is built and its preview is updated.",
+	"branchCompiled": "{{branch}} is compiled. The live app has not changed.",
+	"compileFailed": "The Java code did not compile",
+	"setDefault": {
+		"action": "Set as Default",
+		"title": "Make {{branch}} the default branch?",
+		"description": "Viewers get the app from the default branch. Its Python and Java code is used right away. Publish afterwards to update the app's pages.",
+		"cancel": "Cancel",
+		"success": "{{branch}} is now the default branch. Publish to update the app's pages.",
+		"failed": "Could not change the default branch"
+	},
+	"merge": {
+		"menu": "Merge into {{into}}...",
+		"title": "Merge {{branch}} into {{into}}?",
+		"description": "{{into}} is the default branch. Its Python and Java code is used right away. Publish afterwards to update the app's pages.",
+		"action": "Merge",
+		"success": "{{branch}} is merged into {{into}}. Publish to update the app's pages.",
+		"nothing": "{{into}} already has everything from {{branch}}",
+		"needsBuild": "Both branches had built pages. Build the app again before you publish.",
+		"failed": "Could not merge the branch",
+		"conflict": {
+			"title": "Both branches changed the same lines",
+			"description": "Nothing was merged. You can use the lines from {{branch}} in these files. The ones from {{into}} stay in the history.",
+			"action": "Use {{branch}}"
+		}
+	},
+	"delete": {
+		"menu": "Delete Branch...",
+		"title": "Delete {{branch}}?",
+		"description": "Its files and preview are removed. The app does not change, and a copy on a Git server stays.",
+		"action": "Delete",
+		"success": "{{branch}} is deleted",
+		"failed": "Could not delete the branch",
+		"lost": {
+			"title": "{{branch}} has work that is nowhere else",
+			"description": "Nothing was deleted yet. You would lose {{commits}} commit(s) and {{files}} file(s) that are not committed.",
+			"action": "Delete Anyway"
+		}
+	}
+}

@@ -1,4 +1,5 @@
 import { GitBranchIcon } from "lucide-react";
+import type { FC } from "react";
 import { useEffect } from "react";
 import { useAccess } from "@semoss/panels";
 import { useIteratorPixel } from "@semoss/sdk/react";
@@ -15,6 +16,7 @@ import {
 import type { GitCommit, GitDataStatus } from "@/components/git";
 import { GitHistory } from "@/components/git";
 import { GitCommitRowAdapter } from "./git-commit-row";
+import { gitResourceArgument } from "./git-panel.types";
 import {
 	GitVersionControl,
 	type GitVersionParams,
@@ -22,16 +24,21 @@ import {
 
 const PAGE_SIZE = 20;
 
+interface GitVersionPanelContentProps extends WorkbenchPanelProps {
+	/** The branch control drawn in the panel's chrome. */
+	control: FC<WorkbenchPanelProps>;
+}
+
 /** Connect scoped commit history and panel refresh state to shared Git UI. */
-const GitVersionPanel = ({ id }: WorkbenchPanelProps) => {
+export const GitVersionPanelContent = ({
+	id,
+	control,
+}: GitVersionPanelContentProps) => {
 	const { config, value } = useWorkbenchPanel<GitVersionParams, number>(id);
 
 	const access = useAccess(config.type, config.id);
 	const prefix = config.type === "ENGINE" ? "Engine" : "Project";
-	const resource =
-		config.type === "ENGINE"
-			? `engine=[${JSON.stringify(config.id)}]`
-			: `project=[${JSON.stringify(config.id)}]`;
+	const resource = gitResourceArgument(config);
 	const history = useIteratorPixel<GitCommit[], GitCommit>(
 		(limit, offset) =>
 			access.status === "ready"
@@ -40,7 +47,7 @@ const GitVersionPanel = ({ id }: WorkbenchPanelProps) => {
 		(response) => (response.length < PAGE_SIZE ? -1 : Infinity),
 		(response) => response,
 		{ limit: PAGE_SIZE },
-		[config.id, config.type, access.status],
+		[config.id, config.type, config.branch, access.status],
 	);
 	const historyStatus: GitDataStatus = history.isError
 		? history.data.length === 0
@@ -54,7 +61,7 @@ const GitVersionPanel = ({ id }: WorkbenchPanelProps) => {
 				? "INITIAL"
 				: "SUCCESS";
 
-	useWorkbenchControl(id, GitVersionControl);
+	useWorkbenchControl(id, control);
 
 	useEffect(() => {
 		if (value === undefined) return;
@@ -89,6 +96,7 @@ const GitVersionPanel = ({ id }: WorkbenchPanelProps) => {
 						key={commit.commitId}
 						type={config.type}
 						id={config.id}
+						branch={config.branch}
 						canRestore={!access.readOnly}
 						commit={commit}
 						onRestored={history.reset}
@@ -98,6 +106,11 @@ const GitVersionPanel = ({ id }: WorkbenchPanelProps) => {
 		</div>
 	);
 };
+
+/** Version history whose control checks branches out in place. */
+const GitVersionPanel = ({ id }: WorkbenchPanelProps) => (
+	<GitVersionPanelContent id={id} control={GitVersionControl} />
+);
 
 /** Scope-aware version history blueprint shared by project and engine workbenches. */
 export const GIT_VERSION_PANEL: WorkbenchPanelConfig<GitVersionParams, number> =

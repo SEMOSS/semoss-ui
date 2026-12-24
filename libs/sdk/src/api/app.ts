@@ -5,7 +5,7 @@ import { type PixelMessages, readPixelMessages } from "./pixel-messages";
 
 /**
  * Upload file(s) to an app
- * @param appId
+ * @param appId - The app, or `<appId>::<branch>` for one of its branches.
  * @param path
  * @param files
  * @param insightId
@@ -33,7 +33,7 @@ export const uploadApp = async (
 			fileLocation: string;
 		}[]
 	>(
-		`${Env.MODULE}/api/uploadFile/projectAssetsUpload?insightId=${insightId}&projectId=${appId}&path=${encodeURIComponent(path)}`,
+		`${Env.MODULE}/api/uploadFile/projectAssetsUpload?insightId=${insightId}&projectId=${encodeURIComponent(appId)}&path=${encodeURIComponent(path)}`,
 		fd,
 		{},
 	);
