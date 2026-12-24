@@ -373,5 +373,55 @@
 	},
 	"toolGroups": {
 		"builtIn": "Built-in"
+	},
+	"external": {
+		"badge": "External",
+		"choice": {
+			"label": "How do you want to add the agent?",
+			"build": "Build an agent here",
+			"buildHint": "Choose its instructions, knowledge and tools.",
+			"connect": "Connect an external agent",
+			"connectHint": "Use an agent that runs somewhere else, over A2A."
+		},
+		"connection": {
+			"title": "Connection",
+			"description": "Where the agent is and how to sign in to it.",
+			"address": "Address",
+			"addressHint": "The agent's web address, or the address of its agent card.",
+			"signIn": "Sign in",
+			"none": "None",
+			"bearer": "Bearer token",
+			"apiKey": "API key",
+			"header": "Header name",
+			"token": "Token",
+			"key": "API key",
+			"keep": "Leave empty to keep the saved one.",
+			"show": "Show",
+			"hide": "Hide",
+			"test": "Test connection",
+			"testing": "Testing...",
+			"found": "Connected to {{name}}",
+			"version": "Version {{version}}",
+			"by": "By {{provider}}",
+			"skills": "Skills: {{skills}}",
+			"failed": "Could not connect",
+			"adminOnly": "Only an admin can change the address.",
+			"ownerOnly": "Only an owner can change the connection."
+		},
+		"details": {
+			"title": "Details",
+			"description": "How this agent appears in the catalog.",
+			"name": "Name"
+		},
+		"create": "Connect",
+		"save": "Save",
+		"saved": "Connection saved",
+		"loadError": "The connection could not be loaded.",
+		"saveError": "The connection could not be saved.",
+		"about": "This agent runs outside this platform and keeps its own model and tools. Chat with it in the Playground.",
+		"edit": "Edit",
+		"ownTools": "It uses its own model, knowledge and tools.",
+		"chat": "Chat",
+		"textOnly": "This agent takes text only, so files cannot be attached."
 	}
 }

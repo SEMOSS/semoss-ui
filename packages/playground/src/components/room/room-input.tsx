@@ -33,6 +33,7 @@ import {
 import { useTranslation } from "@semoss/i18n";
 import type { AgentQueueStore, AgentRunDelivery } from "@semoss/sdk";
 import { ChatWaitingMessages, EngineSelect } from "@semoss/shared";
+import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
 import {
 	DropdownMenu,
@@ -87,7 +88,7 @@ import { PromptOptimizer } from "../../components/prompt/PromptOptimizer";
 import { RoomContextUsageIndicator } from "./room-context-usage-indicator";
 
 type WorkspaceRef = Pick<Workspace, "workspace_id"> &
-	Partial<Pick<Workspace, "name">>;
+	Partial<Pick<Workspace, "name" | "external_agent">>;
 
 let isIframed = false;
 try {
@@ -99,6 +100,15 @@ try {
 // ============================================================================
 // Constants & Helper Functions
 // ============================================================================
+
+/** Commands that do nothing for an external agent, which has its own model and tools. */
+const EXTERNAL_AGENT_EXCLUDED_COMMANDS = [
+	"attach",
+	"knowledge",
+	"toolbox",
+	"compact",
+	"chat-mode",
+];
 
 // ============================================================================
 // TypeScript Interfaces
@@ -277,7 +287,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 		// Hooks & State
 		// ========================================================================
 
-		const { t } = useTranslation("room");
+		const { t } = useTranslation(["room", "agent"]);
 		// the words for a message sent while the agent works are shared
 		// with the other chats
 		const { t: tQueue } = useTranslation("transcript");
@@ -344,6 +354,8 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 			});
 
 		const agentChipWorkspace = options.workspace ?? null;
+		// an external agent has its own model and tools and takes only text
+		const isExternalAgent = options.workspace?.external_agent === true;
 		// agent mode with no saved agent runs the default agent
 		const isDefaultAgent = room.mode === "agent" && !agentChipWorkspace;
 		const agentName =
@@ -398,6 +410,12 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 			useFileDrag();
 		const hasAttachments =
 			files.length > 0 || room.contextItems.items.length > 0;
+		// dropped, pasted or picked before the agent was chosen
+		useEffect(() => {
+			if (!isExternalAgent || files.length === 0) return;
+			clearFiles();
+			toast.add({ type: "info", title: t("agent:external.textOnly") });
+		}, [isExternalAgent, files, clearFiles, t]);
 
 		// Speech-to-text
 		const [canListen, setCanListen] = useState(false);
@@ -715,7 +733,14 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 				)}
 				<SlashCommandProvider
 					commands={slashCommands}
-					excludeCommandIds={excludeCommandIds}
+					excludeCommandIds={
+						isExternalAgent
+							? [
+									...(excludeCommandIds ?? []),
+									...EXTERNAL_AGENT_EXCLUDED_COMMANDS,
+								]
+							: excludeCommandIds
+					}
 				>
 					<LexicalComposer
 						initialConfig={{
@@ -763,24 +788,28 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 							)}
 							<div className="flex min-h-0 min-w-0 flex-1 items-stretch overflow-hidden">
 								{root.theme.featureFlags
-									.enablePromptOptimizer && (
-									<div
-										className={cn(
-											"shrink-0 ps-3.5",
-											hasAttachments ? "pt-0" : "pt-3",
-										)}
-									>
-										<PromptOptimizer
-											input={inputText}
-											setInput={setInputFromOptimizer}
-											disabled={isBusy}
-											modelId={
-												model?.engine_id || undefined
-											}
-											room={room}
-										/>
-									</div>
-								)}
+									.enablePromptOptimizer &&
+									!isExternalAgent && (
+										<div
+											className={cn(
+												"shrink-0 ps-3.5",
+												hasAttachments
+													? "pt-0"
+													: "pt-3",
+											)}
+										>
+											<PromptOptimizer
+												input={inputText}
+												setInput={setInputFromOptimizer}
+												disabled={isBusy}
+												modelId={
+													model?.engine_id ||
+													undefined
+												}
+												room={room}
+											/>
+										</div>
+									)}
 								<PlainTextPlugin
 									contentEditable={
 										<ScrollArea
@@ -893,7 +922,9 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 															: clipboardFiles;
 
 														if (
-															updated.length > 0
+															updated.length >
+																0 &&
+															!isExternalAgent
 														) {
 															e.preventDefault();
 															addFiles(updated);
@@ -1034,6 +1065,13 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 													<span className="truncate">
 														{agentName}
 													</span>
+													{isExternalAgent && (
+														<Badge variant="outline">
+															{t(
+																"agent:external.badge",
+															)}
+														</Badge>
+													)}
 												</TooltipTrigger>
 											) : (
 												<TooltipTrigger
@@ -1053,6 +1091,13 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 													<span className="truncate">
 														{agentName}
 													</span>
+													{isExternalAgent && (
+														<Badge variant="outline">
+															{t(
+																"agent:external.badge",
+															)}
+														</Badge>
+													)}
 												</TooltipTrigger>
 											)}
 											<TooltipContent>
@@ -1066,11 +1111,13 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 										className="flex items-center gap-1.5"
 										data-tour="tour-input-more"
 									>
-										<RoomContextUsageIndicator
-											room={room}
-											onCompact={onCompact}
-											isLoading={isLoading}
-										/>
+										{!isExternalAgent && (
+											<RoomContextUsageIndicator
+												room={room}
+												onCompact={onCompact}
+												isLoading={isLoading}
+											/>
+										)}
 										{predefinedPrompts.length > 0 && (
 											<Tooltip>
 												<TooltipTrigger
@@ -1145,51 +1192,53 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 										</Tooltip>
 									</div>
 									{root.theme.featureFlags
-										.enableModelSelect && (
-										<Tooltip>
-											<TooltipTrigger
-												render={
-													<span
-														className="inline-flex min-w-0"
-														data-tour="tour-model"
-													/>
-												}
-											>
-												<Label
-													htmlFor={modelSelectId}
-													className="sr-only"
-												>
-													{t("form.modelLabel")}{" "}
-													{modelName}
-												</Label>
-												<EngineSelect
-													id={modelSelectId}
-													triggerVariant="ghost"
-													// Fixed width so a longer or shorter model name never moves the
-													// microphone, which sits left of this select in a right-aligned row.
-													className="w-44"
-													name={modelName}
-													value={
-														model?.engine_id || ""
+										.enableModelSelect &&
+										!isExternalAgent && (
+											<Tooltip>
+												<TooltipTrigger
+													render={
+														<span
+															className="inline-flex min-w-0"
+															data-tour="tour-model"
+														/>
 													}
-													engineTypes={["MODEL"]}
-													metaFilters={[
-														{
-															tag: "text-generation",
-														},
-													]}
-													onChange={setModel}
-													popoverContentProps={{
-														align: "end",
-													}}
-												/>
-											</TooltipTrigger>
-											<TooltipContent>
-												{modelName ||
-													t("form.modelLabel")}
-											</TooltipContent>
-										</Tooltip>
-									)}
+												>
+													<Label
+														htmlFor={modelSelectId}
+														className="sr-only"
+													>
+														{t("form.modelLabel")}{" "}
+														{modelName}
+													</Label>
+													<EngineSelect
+														id={modelSelectId}
+														triggerVariant="ghost"
+														// Fixed width so a longer or shorter model name never moves the
+														// microphone, which sits left of this select in a right-aligned row.
+														className="w-44"
+														name={modelName}
+														value={
+															model?.engine_id ||
+															""
+														}
+														engineTypes={["MODEL"]}
+														metaFilters={[
+															{
+																tag: "text-generation",
+															},
+														]}
+														onChange={setModel}
+														popoverContentProps={{
+															align: "end",
+														}}
+													/>
+												</TooltipTrigger>
+												<TooltipContent>
+													{modelName ||
+														t("form.modelLabel")}
+												</TooltipContent>
+											</Tooltip>
+										)}
 									{onQueue && (
 										<Tooltip>
 											<TooltipTrigger

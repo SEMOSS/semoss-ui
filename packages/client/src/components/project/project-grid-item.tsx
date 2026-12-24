@@ -11,6 +11,7 @@ import { AppCatalogAvatar, type Project } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { CatalogGridItem } from "@/features/catalog/catalog-grid-item";
+import { ExternalAgentBadge } from "@/features/external-agent/external-agent-badge";
 import { normalizeTagArray } from "@/utility/tags";
 
 export interface ProjectGridItemProps {
@@ -207,6 +208,7 @@ export const ProjectGridItem: React.FC<ProjectGridItemProps> = ({
 			variant={variant}
 			path={path}
 			name={displayName}
+			badge={project.external_agent ? <ExternalAgentBadge /> : undefined}
 			description={project.description || ""}
 			id={project.project_id}
 			icon={icon}

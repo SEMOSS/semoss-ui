@@ -120,6 +120,42 @@ test("a failed run keeps its turn and shows its error on the room", async () => 
 	expect(reply.parent?.type).toBe("INPUT");
 });
 
+test("an external agent answers in agent mode, without a model", async () => {
+	const room = await createAgentRoom();
+	room.setMode("chat");
+	room.setOptions({
+		...room.options,
+		workspace: {
+			workspace_id: "agent-1",
+			name: "Weather",
+			external_agent: true,
+		},
+	});
+	const start = vi
+		.spyOn(AgentStore, "start")
+		.mockResolvedValue(
+			new AgentStore("agent-test", "insight-test", "run-9"),
+		);
+	runsSettleWith(stoppedRun("run-9"));
+
+	expect(room.mode).toBe("agent");
+	expect(room.turnModel).toBeNull();
+	await room.askMessage("Will it rain?");
+
+	expect(start).toHaveBeenCalledTimes(1);
+	expect(start.mock.calls[0]).not.toContainEqual(
+		expect.objectContaining({ engine: "model-test" }),
+	);
+	const reply = room.tail as ResponseMessageStore;
+	expect(reply.ornaments.modelName).toBeFalsy();
+	expect(reply.parent?.ornaments.modelName).toBeFalsy();
+
+	// the room's own mode is back once the agent is taken out
+	room.setOptions({ ...room.options, workspace: undefined });
+	expect(room.mode).toBe("chat");
+	expect(room.turnModel?.engine_id).toBe("model-test");
+});
+
 test("a stopped run keeps its turn without an error", async () => {
 	const room = await createAgentRoom();
 	vi.spyOn(AgentStore, "start").mockResolvedValue(

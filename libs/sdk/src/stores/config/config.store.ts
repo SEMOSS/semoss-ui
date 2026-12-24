@@ -288,6 +288,15 @@ export class ConfigStore {
 	 */
 	isExternalMcpAdminOnly = (): boolean =>
 		this.getSnapshot().config?.adminOnlyProjectExternalMcp !== false;
+
+	/**
+	 * Whether the config keeps connecting external agents for admins. Before the
+	 * config is read, it counts as admin-only.
+	 *
+	 * @returns True when only admins may set an external agent's address.
+	 */
+	isExternalAgentAdminOnly = (): boolean =>
+		this.getSnapshot().config?.adminOnlyWorkspaceExternalAgent !== false;
 }
 
 /** The page's system config, read by the page's {@link Session}. */

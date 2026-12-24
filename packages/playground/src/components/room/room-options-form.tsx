@@ -72,7 +72,7 @@ export const RoomOptionsForm = observer(
 		connectorsSection,
 		onDefaultAgentChange,
 	}: RoomOptionsFormProps) => {
-		const { t } = useTranslation(["room", "common", "chatTools"]);
+		const { t } = useTranslation(["room", "common", "chatTools", "agent"]);
 		const { root } = useRoot();
 		const id = useId();
 		const form = useForm<InstructionsValues>({
@@ -108,6 +108,8 @@ export const RoomOptionsForm = observer(
 			onDefaultAgentChange !== undefined &&
 			offersDefaultAgent(root.theme.chat.agentMode);
 		const isDefaultAgent = isAgentMode && !options.workspace;
+		// an external agent has its own model, instructions, knowledge and tools
+		const isExternalAgent = options.workspace?.external_agent === true;
 		// an agent run with none picked uses the default agent
 		const agentName = options.workspace
 			? options.workspace.name || options.workspace.workspace_id
@@ -172,149 +174,173 @@ export const RoomOptionsForm = observer(
 										name:
 											project.project_display_name ||
 											project.project_name,
+										external_agent:
+											project.external_agent === "true" ||
+											undefined,
 									})
 								}
 							/>
+							{isExternalAgent && (
+								<FieldDescription>
+									{t("agent:external.ownTools")}
+								</FieldDescription>
+							)}
 						</Field>
 					)}
-					{root.theme.featureFlags.enableModelSelect && (
-						<Field>
-							<FieldLabel htmlFor={`${id}-model`}>
-								{t("room:form.modelLabel")}
-							</FieldLabel>
-							<EngineSelect
-								name={
-									model?.engine_display_name ||
-									model?.engine_name ||
-									""
-								}
-								value={model?.engine_id || ""}
-								engineTypes={["MODEL"]}
-								metaFilters={[{ tag: "text-generation" }]}
-								onChange={onModelChange}
-								popoverContentProps={{ align: "start" }}
-								id={`${id}-model`}
-								disabled={disabled}
-								triggerIcon={
-									model ? (
-										<EngineSubtypeIcon
-											engineType={model.engine_type}
-											engineSubtype={model.engine_subtype}
-											alt=""
-											className="size-5 shrink-0 object-contain"
-										/>
-									) : undefined
-								}
-							/>
-						</Field>
-					)}
-					<FormField
-						control={form.control}
-						name="instructions"
-						render={({ field }) => (
+					{root.theme.featureFlags.enableModelSelect &&
+						!isExternalAgent && (
 							<Field>
-								<FieldLabel htmlFor={`${id}-instructions`}>
-									{t("room:form.instructionsLabel")}
+								<FieldLabel htmlFor={`${id}-model`}>
+									{t("room:form.modelLabel")}
 								</FieldLabel>
-								<Textarea
-									{...field}
-									id={`${id}-instructions`}
-									placeholder={t(
-										"common:placeholders.updateInstructions",
-									)}
-									rows={3}
-									className="field-sizing-fixed min-h-24 resize-y"
-									onChange={(event) => {
-										field.onChange(event);
-										if (!disabled)
-											onOptionsChange({
-												instructions:
-													event.target.value,
-											});
-									}}
+								<EngineSelect
+									name={
+										model?.engine_display_name ||
+										model?.engine_name ||
+										""
+									}
+									value={model?.engine_id || ""}
+									engineTypes={["MODEL"]}
+									metaFilters={[{ tag: "text-generation" }]}
+									onChange={onModelChange}
+									popoverContentProps={{ align: "start" }}
+									id={`${id}-model`}
+									disabled={disabled}
+									triggerIcon={
+										model ? (
+											<EngineSubtypeIcon
+												engineType={model.engine_type}
+												engineSubtype={
+													model.engine_subtype
+												}
+												alt=""
+												className="size-5 shrink-0 object-contain"
+											/>
+										) : undefined
+									}
 								/>
 							</Field>
 						)}
-					/>
-					<RoomSelectedResources
-						items={knowledge}
-						disabled={disabled}
-						onAdd={() =>
-							setOverlay({ type: "KNOWLEDGE", isOpen: true })
-						}
-						onRemove={handleRemove}
-					/>
-					{root.theme.featureFlags.enableTemperature && (
-						<Field>
-							<FieldLabel htmlFor={`${id}-temperature`}>
-								{t("room:form.temperatureLabel")} (
-								{(options.temperature ?? 0).toFixed(2)})
-							</FieldLabel>
-							<Slider
-								id={`${id}-temperature`}
-								aria-label={t("room:form.temperatureLabel")}
-								min={0}
-								max={1}
-								step={0.01}
-								value={[options.temperature ?? 0]}
-								disabled={disabled}
-								onValueChange={(value) => {
-									if (!disabled)
-										onOptionsChange({
-											temperature: value[0],
-										});
-								}}
+					{!isExternalAgent && (
+						<>
+							<FormField
+								control={form.control}
+								name="instructions"
+								render={({ field }) => (
+									<Field>
+										<FieldLabel
+											htmlFor={`${id}-instructions`}
+										>
+											{t("room:form.instructionsLabel")}
+										</FieldLabel>
+										<Textarea
+											{...field}
+											id={`${id}-instructions`}
+											placeholder={t(
+												"common:placeholders.updateInstructions",
+											)}
+											rows={3}
+											className="field-sizing-fixed min-h-24 resize-y"
+											onChange={(event) => {
+												field.onChange(event);
+												if (!disabled)
+													onOptionsChange({
+														instructions:
+															event.target.value,
+													});
+											}}
+										/>
+									</Field>
+								)}
 							/>
-						</Field>
+							<RoomSelectedResources
+								items={knowledge}
+								disabled={disabled}
+								onAdd={() =>
+									setOverlay({
+										type: "KNOWLEDGE",
+										isOpen: true,
+									})
+								}
+								onRemove={handleRemove}
+							/>
+							{root.theme.featureFlags.enableTemperature && (
+								<Field>
+									<FieldLabel htmlFor={`${id}-temperature`}>
+										{t("room:form.temperatureLabel")} (
+										{(options.temperature ?? 0).toFixed(2)})
+									</FieldLabel>
+									<Slider
+										id={`${id}-temperature`}
+										aria-label={t(
+											"room:form.temperatureLabel",
+										)}
+										min={0}
+										max={1}
+										step={0.01}
+										value={[options.temperature ?? 0]}
+										disabled={disabled}
+										onValueChange={(value) => {
+											if (!disabled)
+												onOptionsChange({
+													temperature: value[0],
+												});
+										}}
+									/>
+								</Field>
+							)}
+						</>
 					)}
 				</fieldset>
 				{/* outside the fieldset, so its sections still open and explain
 				    themselves while a response runs; its edits lock on their own */}
-				<ImportSection
-					title={t("room:settings.toolsTitle")}
-					description={t(
-						disabled
-							? "room:studio.toolsLocked"
-							: "room:settings.toolsDescription",
-					)}
-					action={
-						<Button
-							type="button"
-							variant="secondary"
-							size="sm"
-							disabled={disabled}
-							onClick={() =>
-								setOverlay({
-									type: "TOOLBOX",
-									isOpen: true,
-								})
-							}
-						>
-							<PlusIcon aria-hidden="true" />
-							{t("room:menuToolbox.addToolbox")}
-						</Button>
-					}
-				>
-					<RoomToolsDefaultSection
-						defaultTools={options.defaultTools}
-						disabled={disabled}
-						isAgentMode={isAgentMode}
-						onChange={(defaultTools) =>
-							onOptionsChange({ defaultTools })
+				{!isExternalAgent && (
+					<ImportSection
+						title={t("room:settings.toolsTitle")}
+						description={t(
+							disabled
+								? "room:studio.toolsLocked"
+								: "room:settings.toolsDescription",
+						)}
+						action={
+							<Button
+								type="button"
+								variant="secondary"
+								size="sm"
+								disabled={disabled}
+								onClick={() =>
+									setOverlay({
+										type: "TOOLBOX",
+										isOpen: true,
+									})
+								}
+							>
+								<PlusIcon aria-hidden="true" />
+								{t("room:menuToolbox.addToolbox")}
+							</Button>
 						}
-					/>
-					{connectorsSection}
-					<RoomToolsToolboxesSection
-						variant="agent"
-						toolboxes={agentToolboxes}
-					/>
-					<RoomToolsToolboxesSection
-						variant="added"
-						toolboxes={addedToolboxes}
-						disabled={disabled}
-						onRemove={handleRemove}
-					/>
-				</ImportSection>
+					>
+						<RoomToolsDefaultSection
+							defaultTools={options.defaultTools}
+							disabled={disabled}
+							isAgentMode={isAgentMode}
+							onChange={(defaultTools) =>
+								onOptionsChange({ defaultTools })
+							}
+						/>
+						{connectorsSection}
+						<RoomToolsToolboxesSection
+							variant="agent"
+							toolboxes={agentToolboxes}
+						/>
+						<RoomToolsToolboxesSection
+							variant="added"
+							toolboxes={addedToolboxes}
+							disabled={disabled}
+							onRemove={handleRemove}
+						/>
+					</ImportSection>
+				)}
 				<MCPOverlay
 					open={overlay.isOpen}
 					disabled={disabled}

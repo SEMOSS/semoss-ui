@@ -45,7 +45,13 @@ export const ProjectLayout = () => {
 					key !== "tag" &&
 					key !== "tags",
 			);
-		return ["description", "markdown", "tag", ...dynamicKeys];
+		return [
+			"description",
+			"markdown",
+			"tag",
+			"external_agent",
+			...dynamicKeys,
+		];
 	}, [projectMetaKeys]);
 
 	const {
