@@ -1,8 +1,7 @@
 import { SlidersHorizontal } from "lucide-react";
 import { Link } from "react-router";
-import { surfaceVariants } from "@semoss/ui/surface";
+import { Button } from "@semoss/ui/button";
 import { P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
 
 interface BulkAccessManagementCardProps {
 	/** Where Bulk Access Management is, relative to the page the card is on */
@@ -15,36 +14,37 @@ interface BulkAccessManagementCardProps {
 
 /**
  * Points from an access page to Bulk Access Management, where many changes are
- * made, copied from elsewhere and reviewed before they are saved.
+ * made, copied from elsewhere and reviewed before they are saved. It is an unframed
+ * row with a button, not a card: it is one action, not a repeated entity.
  */
 export const BulkAccessManagementCard = ({
 	to,
 	noun,
 	description = "make many changes at once, copy access from another app or engine, and review everything before it is saved",
 }: BulkAccessManagementCardProps) => (
-	<div
-		className={cn(
-			// the same frosted card surface as the access page's other cards
-			surfaceVariants({ material: "card" }),
-			"flex w-full items-start gap-3 rounded-3xl p-4",
-		)}
-	>
-		<SlidersHorizontal
-			className="text-muted-foreground mt-0.5 size-4 shrink-0"
-			aria-hidden
-		/>
-		<div className="flex flex-col gap-1">
-			<span className="text-sm font-medium">Bulk Access Management</span>
-			<P className="text-muted-foreground text-sm">
-				<Link
-					to={to}
-					relative="path"
-					className="text-info hover:text-info/80 underline underline-offset-4"
-				>
-					Open Bulk Access Management
-				</Link>{" "}
-				for this {noun} to {description}.
-			</P>
+	<div className="flex w-full flex-wrap items-center justify-between gap-3">
+		<div className="flex min-w-0 items-start gap-3">
+			<SlidersHorizontal
+				className="text-muted-foreground mt-0.5 size-4 shrink-0"
+				aria-hidden
+			/>
+			<div className="flex flex-col gap-1">
+				<span className="text-sm font-medium">
+					Bulk Access Management
+				</span>
+				<P className="text-muted-foreground text-sm">
+					Use it for this {noun} to {description}.
+				</P>
+			</div>
 		</div>
+		<Button
+			variant="outline"
+			size="sm"
+			render={<Link to={to} relative="path" />}
+			nativeButton={false}
+			role="link"
+		>
+			Open Bulk Access Management
+		</Button>
 	</div>
 );

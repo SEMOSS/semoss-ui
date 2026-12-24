@@ -3,7 +3,8 @@
 		"success": "Success",
 		"failed": "Failed",
 		"event": "Event",
-		"noLogs": "No logs available."
+		"noLogs": "No logs available.",
+		"noLogsHint": "Widen the date range or clear a filter to see more."
 	},
 	"filter": {
 		"searchPlaceholder": "Search logs...",

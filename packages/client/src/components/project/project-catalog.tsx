@@ -15,15 +15,15 @@ import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
 import { Spinner } from "@semoss/ui/spinner";
 import { toast } from "@semoss/ui/toast";
-import { Muted } from "@semoss/ui/typography";
 import { setProjectFavorite, setProjectGlobal } from "@/api/projects";
 import { SystemAppGridItem } from "@/components/app/system-app-grid-item";
-import { CatalogFilterBox } from "@/components/catalog/catalog-filter-box";
-import { CatalogGrid } from "@/components/catalog/catalog-grid";
-import { CatalogLayout } from "@/components/catalog/catalog-layout";
-import { CatalogSearchBar } from "@/components/catalog/catalog-search-bar";
-import { CatalogTabs } from "@/components/catalog/catalog-tabs";
 import { DeleteEntityDialog } from "@/components/shared/delete-entity-dialog";
+import { CatalogEmpty } from "@/features/catalog/catalog-empty";
+import { CatalogFilterBox } from "@/features/catalog/catalog-filter-box";
+import { CatalogGrid } from "@/features/catalog/catalog-grid";
+import { CatalogLayout } from "@/features/catalog/catalog-layout";
+import { CatalogSearchBar } from "@/features/catalog/catalog-search-bar";
+import { CatalogTabs } from "@/features/catalog/catalog-tabs";
 import {
 	buildAccessFilterParams,
 	type CatalogAccessFilter,
@@ -414,6 +414,20 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 		setProjectToDelete(project);
 	};
 
+	// whether a search or filter is narrowing the list, so an empty list offers the way back
+	const isNarrowed =
+		search !== "" ||
+		Object.keys(metaFilters).length > 0 ||
+		(tab === "Mine" && access.length > 0);
+
+	const clearNarrowing = () => {
+		setSearch("");
+		setMetaFilters({});
+		setAccess([]);
+		setFilterKey((prev) => prev + 1);
+		resetScroll();
+	};
+
 	// filter out the bookmarked
 	const nonBookmarked = getProjects.data.filter(
 		(db) => db.project_favorite !== 1,
@@ -498,7 +512,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 						tabs={[
 							{
 								value: "Mine",
-								label: `My ${config.name}`,
+								label: `My ${config.name}s`,
 								dataTestId: "ProjectPage-myApps-tab",
 							},
 							{
@@ -639,9 +653,11 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 							getFavoriteProjects.status !== "LOADING" &&
 							nonBookmarked.length === 0 &&
 							getFavoriteProjects.data.length === 0 && (
-								<div className="w-full px-2 py-4 text-center">
-									<Muted>No results found</Muted>
-								</div>
+								<CatalogEmpty
+									items={`${config.name}s`}
+									filtered={isNarrowed}
+									onClearFilters={clearNarrowing}
+								/>
 							)}
 					</>
 				) : null}
@@ -694,9 +710,11 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 						{/* Empty State */}
 						{!getProjects.isLoading &&
 							getProjects.data.length === 0 && (
-								<div className="w-full px-2 py-4 text-center">
-									<Muted>No results found</Muted>
-								</div>
+								<CatalogEmpty
+									items={`${config.name}s`}
+									filtered={isNarrowed}
+									onClearFilters={clearNarrowing}
+								/>
 							)}
 					</>
 				) : null}
@@ -714,9 +732,11 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 								/>
 							))
 						) : (
-							<div className="w-full px-2 py-4 text-center">
-								<Muted>No results found</Muted>
-							</div>
+							<CatalogEmpty
+								items={`System ${config.name}s`}
+								filtered={search !== ""}
+								onClearFilters={() => setSearch("")}
+							/>
 						)}
 					</CatalogGrid>
 				)}

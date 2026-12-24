@@ -6,6 +6,7 @@ import { formatLocalDateTime } from "@semoss/utility/date";
 import { metadataKeyToLabel } from "@semoss/utility/text";
 import { NoDetailsEmptyState } from "@/components/common";
 import { normalizeTagArray } from "@/utility";
+import { getTagLabel, getTagTone, getTagVariant } from "@/utility/tags";
 import { CatalogTags } from "./catalog-tags";
 
 /**
@@ -171,8 +172,12 @@ export const CatalogOverview = ({
 			return arrayValue.length > 0 ? (
 				<div className="flex flex-wrap gap-2">
 					{arrayValue.map((tag) => (
-						<Badge key={tag} variant="outline">
-							{tag}
+						<Badge
+							key={tag}
+							variant={getTagVariant(tag)}
+							tone={getTagTone(tag)}
+						>
+							{getTagLabel(tag)}
 						</Badge>
 					))}
 				</div>

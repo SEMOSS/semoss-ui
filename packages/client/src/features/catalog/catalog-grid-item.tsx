@@ -26,7 +26,7 @@ import {
 	formatLocalDateTime,
 } from "@semoss/utility/date";
 import { formatToDataTestId, hashString } from "@semoss/utility/text";
-import { getTagBadgeStyle } from "@/utility";
+import { getTagLabel, getTagTone, getTagVariant } from "@/utility/tags";
 
 interface CatalogGridItemProps extends React.ComponentProps<typeof Card> {
 	/** Display style - list row or grid card */
@@ -176,18 +176,18 @@ export const CatalogGridItem = ({
 
 						{/* tags and the date drop below `sm`, so the name keeps the room */}
 						{tags && tags.length > 0 && (
-							<div className="hidden min-w-0 flex-1 overflow-hidden hover:overflow-x-auto sm:block">
+							<div className="scroll-fade-x hidden min-w-0 flex-1 overflow-hidden hover:overflow-x-auto sm:block">
 								<div className="ml-auto flex w-max flex-nowrap items-center gap-1.5">
 									{tags.slice(0, 3).map((tag) => (
 										<Badge
 											key={tag}
-											variant="outline"
+											variant={getTagVariant(tag)}
 											className="shrink-0"
 											title={tag}
-											style={getTagBadgeStyle(tag)}
+											tone={getTagTone(tag)}
 										>
 											<span className="max-w-30 truncate">
-												{tag}
+												{getTagLabel(tag)}
 											</span>
 										</Badge>
 									))}
@@ -196,7 +196,8 @@ export const CatalogGridItem = ({
 											<TooltipTrigger
 												render={
 													<Badge
-														variant="outline"
+														variant="tag"
+														aria-label={`${tags.length - 3} more tags: ${tags.slice(3).join(", ")}`}
 														className="flex shrink-0 cursor-pointer items-center gap-1"
 													/>
 												}
@@ -205,7 +206,7 @@ export const CatalogGridItem = ({
 												{tags.length - 3}
 											</TooltipTrigger>
 											<TooltipContent>
-												<span className="max-w-[300px]">
+												<span className="max-w-xs">
 													{tags.slice(3).join(", ")}
 												</span>
 											</TooltipContent>
@@ -362,12 +363,12 @@ export const CatalogGridItem = ({
 								{tags.slice(0, 2).map((tag) => (
 									<Badge
 										key={tag}
-										variant="outline"
+										variant={getTagVariant(tag)}
+										tone={getTagTone(tag)}
 										title={tag}
-										style={getTagBadgeStyle(tag)}
 									>
-										<span className="max-w-[18ch] truncate px-2 text-xs font-semibold">
-											{tag}
+										<span className="max-w-30 truncate">
+											{getTagLabel(tag)}
 										</span>
 									</Badge>
 								))}
@@ -376,7 +377,8 @@ export const CatalogGridItem = ({
 										<TooltipTrigger
 											render={
 												<Badge
-													variant="outline"
+													variant="tag"
+													aria-label={`${tags.length - 2} more tags: ${tags.slice(2).join(", ")}`}
 													className="flex cursor-pointer items-center gap-1"
 												/>
 											}
@@ -385,7 +387,7 @@ export const CatalogGridItem = ({
 											{tags.length - 2}
 										</TooltipTrigger>
 										<TooltipContent>
-											<span className="max-w-[300px]">
+											<span className="max-w-xs">
 												{tags.slice(2).join(", ")}
 											</span>
 										</TooltipContent>

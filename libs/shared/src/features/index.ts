@@ -7,3 +7,4 @@ export * from "./layout";
 export * from "./login";
 export * from "./mcp";
 export * from "./platform-theme";
+export * from "./relative-time";

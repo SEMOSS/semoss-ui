@@ -8,7 +8,7 @@ import { P } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import { formatToDataTestId } from "@semoss/utility/text";
-import { getTagBadgeStyle } from "@/utility";
+import { getTagTone } from "@/utility/tags";
 
 interface TemplateCardProps extends React.ComponentProps<typeof Card> {
 	/** Unique template / project ID */
@@ -97,11 +97,11 @@ export const TemplateCard = ({
 							{tags.slice(0, 2).map((tag) => (
 								<Badge
 									key={tag}
-									variant="outline"
+									variant="tag"
+									tone={getTagTone(tag)}
 									title={tag}
-									style={getTagBadgeStyle(tag)}
 								>
-									<span className="max-w-[18ch] truncate px-1.5 text-xs font-medium">
+									<span className="max-w-30 truncate">
 										{tag}
 									</span>
 								</Badge>
@@ -111,7 +111,7 @@ export const TemplateCard = ({
 									<TooltipTrigger
 										render={
 											<Badge
-												variant="outline"
+												variant="tag"
 												className="flex cursor-pointer items-center gap-1"
 											/>
 										}

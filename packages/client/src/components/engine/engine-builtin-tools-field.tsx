@@ -16,7 +16,7 @@ import type {
 	BuiltinToolParam,
 	BuiltinToolSelection,
 } from "@/api/engines";
-import { CatalogTagInput } from "@/components/catalog";
+import { CatalogTagInput } from "@/features/catalog/catalog-tag-input";
 
 // GetModelBuiltinTools' response shape is a pixel wire type and lives in the
 // data layer; re-exported here so consumers keep importing it alongside the

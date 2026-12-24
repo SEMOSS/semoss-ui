@@ -3,10 +3,9 @@ import { useConfig, usePixel } from "@semoss/sdk/react";
 import type { Engine } from "@semoss/shared";
 import { Badge } from "@semoss/ui/badge";
 import { Markdown } from "@semoss/ui/markdown";
-import { Separator } from "@semoss/ui/separator";
 import { Spinner } from "@semoss/ui/spinner";
 import { formatLocalDateTime } from "@semoss/utility/date";
-import { CatalogOverview } from "@/components/catalog/catalog-overview";
+import { CatalogOverview } from "@/features/catalog/catalog-overview";
 import { normalizeTagArray } from "@/utility/tags";
 import {
 	formatServingProviderLabel,
@@ -110,17 +109,14 @@ export const EngineOverview = ({ engine }: EngineOverviewProps) => {
 			<div className="space-y-6">
 				{(overviewDescription.trim() !== "" ||
 					staticModelId !== "") && (
-					<div className="flex flex-wrap items-start justify-between gap-3">
+					<div className="flex flex-col items-start gap-2">
 						{overviewDescription.trim() !== "" && (
-							<p className="min-w-0 flex-1 text-lg">
+							<p className="max-w-prose text-lg">
 								{overviewDescription}
 							</p>
 						)}
 						{staticModelId !== "" && (
-							<Badge
-								variant="secondary"
-								className="shrink-0 font-mono"
-							>
+							<Badge variant="secondary" className="font-mono">
 								{staticModelId}
 							</Badge>
 						)}
@@ -129,9 +125,7 @@ export const EngineOverview = ({ engine }: EngineOverviewProps) => {
 
 				<ModelOverviewSections metadata={getModelMetadata.data} />
 
-				<Separator />
-
-				<div className="flex flex-col gap-4">
+				<section className="flex min-w-0 flex-col gap-3">
 					<h3 className="font-semibold">Details</h3>
 					{markdown.trim() ? (
 						<Markdown
@@ -149,7 +143,7 @@ export const EngineOverview = ({ engine }: EngineOverviewProps) => {
 							model.
 						</p>
 					)}
-				</div>
+				</section>
 
 				{(createdOn || updatedOn || servingProvider !== "") && (
 					<p className="text-muted-foreground text-xs">

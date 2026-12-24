@@ -36,7 +36,8 @@ more than one app. The supported languages are `en`, `es`, `fr`, `nl`, `ar`, `hi
 English is the fallback and Arabic is right-to-left.
 
 Collaboration uses the playground resource map and loads its own `twinStudio` namespace on demand.
-The client loads `adminTheme` on demand for the admin theme editor.
+The client loads `adminTheme` on demand for the admin theme editor. Its `catalog` namespace holds
+the catalog lists' empty-state text.
 
 ## Initialize an app
 

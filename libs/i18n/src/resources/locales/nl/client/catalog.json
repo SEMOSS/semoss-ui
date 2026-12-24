@@ -1,0 +1,9 @@
+{
+	"empty": {
+		"filteredTitle": "Geen Overeenkomende {{items}}",
+		"filteredDescription": "Niets komt overeen met de huidige zoekopdracht of filters.",
+		"clearFilters": "Filters Wissen",
+		"title": "Nog Geen {{items}}",
+		"description": "Hier is nog niets toegevoegd."
+	}
+}

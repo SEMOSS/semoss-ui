@@ -1,0 +1,9 @@
+{
+	"empty": {
+		"filteredTitle": "कोई मेल खाने वाले {{items}} नहीं",
+		"filteredDescription": "मौजूदा खोज या फ़िल्टर से कुछ मेल नहीं खाता।",
+		"clearFilters": "फ़िल्टर साफ़ करें",
+		"title": "अभी तक कोई {{items}} नहीं",
+		"description": "यहाँ अभी तक कुछ नहीं जोड़ा गया है।"
+	}
+}

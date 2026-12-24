@@ -3,7 +3,8 @@
 		"success": "Correcto",
 		"failed": "Fallido",
 		"event": "Evento",
-		"noLogs": "No hay registros disponibles."
+		"noLogs": "No hay registros disponibles.",
+		"noLogsHint": "Amplía el intervalo de fechas o borra un filtro para ver más."
 	},
 	"filter": {
 		"searchPlaceholder": "Buscar registros...",

@@ -49,6 +49,7 @@ import {
 import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { getLoginTypeName } from "../../features/login/login-type-names.constants";
+import { RelativeTime } from "../../features/relative-time/relative-time";
 import { useIsCurrentLogin } from "../../hooks/use-is-current-login";
 import { toExplicitUsageLimit } from "../model-usage-limit/model-usage-limit-format";
 import { ModelUsageLimitRules } from "../model-usage-limit/model-usage-limit-rules";
@@ -713,7 +714,9 @@ export const MembersList = ({
 										)}
 										<TableCell className="max-w-32 whitespace-normal">
 											<span className="text-muted-foreground text-sm">
-												{user.date_added ?? "-"}
+												<RelativeTime
+													value={user.date_added}
+												/>
 											</span>
 											{user.access_ends && (
 												<span className="block text-sm">
