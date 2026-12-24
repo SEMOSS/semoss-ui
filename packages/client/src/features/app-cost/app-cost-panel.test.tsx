@@ -149,6 +149,28 @@ describe("AppCostPanel", () => {
 		).toBeNull();
 	});
 
+	it("says that only completed days are shown once, not twice, when nobody used the app", async () => {
+		serve(
+			ownedBody({
+				application: {
+					totals: figures({
+						recorded_usd: null,
+						estimated_usd: null,
+						events: 0,
+					}),
+					days: [],
+				},
+			}),
+		);
+		mount();
+		expect(
+			await screen.findByText("No Usage In This Period"),
+		).toBeInTheDocument();
+		expect(
+			screen.getAllByText(/Only Completed Days Are Shown/i),
+		).toHaveLength(1);
+	});
+
 	it("says so before anything has been synced, and for an app the person does not own", async () => {
 		serve(ownedBody({ synced: false }));
 		mount();
