@@ -23,6 +23,10 @@ vi.mock("@/features/tools/tool-workbench.context", () => ({
 
 const agent = { name: "Assistant" } as AgentConfiguration;
 
+beforeEach(() => {
+	workbench.isMobile = false;
+});
+
 it("opens dedicated tool approvals in their review view", async () => {
 	const approval = ask("EditTopic");
 	render(
@@ -84,44 +88,37 @@ it("shows each ask on one line and decides plain calls in place", async () => {
 	expect(workbench.openWorkbench).toHaveBeenCalledWith("custom");
 });
 
-it("routes editor email sends to review without a generic approval shortcut", async () => {
-	const approval = ask("send", { arguments: { openEmailId: "draft" } });
-	workbench.tools.send.metadata = {
-		SMSS_MCP_UI: { component: "email-send" },
-	};
+it("opens a question for its answer, with nothing to approve or deny on the bar", async () => {
+	const question = ask("question", { requiresResponse: true });
 	render(
 		<RoomRunStatus
 			agent={agent}
 			turnError={null}
 			transportError={null}
-			pendingApprovals={[approval]}
+			pendingApprovals={[question]}
 			reviewInWorkbench
 		/>,
 	);
-	expect(
-		screen.queryByRole("button", { name: "Approve" }),
-	).not.toBeInTheDocument();
-	await userEvent.click(screen.getByRole("button", { name: "Review" }));
-	expect(workbench.openWorkbench).toHaveBeenCalledWith("send");
+	expect(screen.getByText("Assistant needs your input")).toBeInTheDocument();
+	for (const name of ["Approve", "Deny"])
+		expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+	await userEvent.click(screen.getByRole("button", { name: "Answer" }));
+	expect(workbench.openWorkbench).toHaveBeenCalledWith("question");
 });
 
-it("keeps editor send review reachable on mobile", async () => {
+it("reviews in the transcript on mobile, and in the workbench where the transcript can be hidden", async () => {
 	workbench.isMobile = true;
-	const approval = ask("send-mobile", {
-		arguments: { openEmailId: "draft" },
-	});
-	workbench.tools["send-mobile"].metadata = {
-		SMSS_MCP_UI: { component: "email-send" },
+	const props = {
+		agent,
+		turnError: null,
+		transportError: null,
+		pendingApprovals: [ask("on-mobile")],
 	};
-	render(
-		<RoomRunStatus
-			agent={agent}
-			turnError={null}
-			transportError={null}
-			pendingApprovals={[approval]}
-		/>,
-	);
+	const { rerender } = render(<RoomRunStatus {...props} />);
 	await userEvent.click(screen.getByRole("button", { name: "Review" }));
-	expect(workbench.openWorkbench).toHaveBeenCalledWith("send-mobile");
-	workbench.isMobile = false;
+	expect(workbench.openInline).toHaveBeenCalledWith("on-mobile");
+	expect(workbench.openWorkbench).not.toHaveBeenCalledWith("on-mobile");
+	rerender(<RoomRunStatus {...props} reviewInWorkbench />);
+	await userEvent.click(screen.getByRole("button", { name: "Review" }));
+	expect(workbench.openWorkbench).toHaveBeenCalledWith("on-mobile");
 });

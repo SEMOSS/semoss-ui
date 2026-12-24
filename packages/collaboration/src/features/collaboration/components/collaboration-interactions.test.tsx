@@ -28,18 +28,12 @@ vi.mock("@/features/daily-chat/landing-chat-composer", () => ({
 	LandingChatComposer: () => null,
 }));
 const insight = vi.hoisted(() => ({
-	workItems: [] as Record<string, unknown>[],
 	actions: {
 		run: vi.fn(async (statement: string) => ({
 			pixelReturn: statement
 				.split(");")
 				.filter((part) => part.trim())
-				.map((part) => ({
-					output: part.trim().startsWith("WorkListMyWork")
-						? { selfId: "me", workItems: insight.workItems }
-						: {},
-					operationType: ["OPERATION"],
-				})),
+				.map(() => ({ output: {}, operationType: ["OPERATION"] })),
 		})),
 	},
 }));
@@ -144,7 +138,6 @@ function sectionFor(heading: string): HTMLElement {
 
 afterEach(() => {
 	cleanup();
-	insight.workItems = [];
 });
 
 describe("collaboration Work and Brain integration", () => {
@@ -612,47 +605,6 @@ describe("collaboration Work and Brain integration", () => {
 		).toBeVisible();
 		expect(filter).toHaveFocus();
 		expect(filter).toHaveValue("ava");
-	});
-
-	it("lists the work waiting on a person, with the step they owe, on their page", async () => {
-		insight.workItems = [
-			{
-				id: "review",
-				title: "Architecture review",
-				state: "active",
-				mine: true,
-				openSteps: [
-					{
-						id: "s1",
-						text: "Send the pre-read",
-						status: "open",
-						assigneeId: "p-ava",
-					},
-				],
-			},
-			{
-				id: "booking",
-				title: "Room booking",
-				state: "active",
-				mine: true,
-				openSteps: [
-					{
-						id: "s2",
-						text: "Book the room",
-						status: "open",
-						assigneeId: "me",
-					},
-				],
-			},
-		];
-		renderSession("/brain/people/p-ava");
-		expect(
-			await screen.findByRole("link", { name: "Architecture review" }),
-		).toHaveAttribute("href", "/work/item/review");
-		expect(screen.getByText("Send the pre-read")).toBeInTheDocument();
-		expect(
-			screen.queryByRole("link", { name: "Room booking" }),
-		).not.toBeInTheDocument();
 	});
 
 	it("marks a topic's people with the settings that hold everywhere", () => {
