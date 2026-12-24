@@ -5,12 +5,16 @@ import * as React from "react";
 import type { Matcher } from "react-day-picker";
 import { Calendar, type DateRange } from "@/components/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/popover";
+import { getCalendarLocale } from "@/lib/calendar-locale";
 import { fieldShell } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
-/** The locale's medium date, `Dec 12, 2026`: the board's date field text. */
-function formatMediumDate(date: Date) {
-	return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(
+/**
+ * The locale's medium date, `Dec 12, 2026`: the board's date field text. The locale is the
+ * browser's unless one is given.
+ */
+function formatMediumDate(date: Date, locale?: string) {
+	return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
 		date,
 	);
 }
@@ -125,6 +129,11 @@ type DatePickerProps = DateFieldBaseProps & {
 	onValueChange?: (value: Date | null) => void;
 	/** The field's text for a day; the locale's medium date by default. */
 	formatDate?: (date: Date) => string;
+	/**
+	 * The language of the calendar and of the field's text, as a BCP 47 tag. Without it the
+	 * calendar is in English and the text follows the browser.
+	 */
+	locale?: string;
 };
 
 /**
@@ -137,7 +146,8 @@ function DatePicker({
 	value: valueProp,
 	defaultValue = null,
 	onValueChange,
-	formatDate = formatMediumDate,
+	locale,
+	formatDate = (date) => formatMediumDate(date, locale),
 	placeholder = "Pick a date",
 	disabled,
 	minDate,
@@ -176,6 +186,7 @@ function DatePicker({
 					defaultMonth={value ?? minDate}
 					onSelect={select}
 					disabled={outsideBounds(minDate, maxDate)}
+					locale={locale ? getCalendarLocale(locale) : undefined}
 					autoFocus
 				/>
 			</PopoverContent>

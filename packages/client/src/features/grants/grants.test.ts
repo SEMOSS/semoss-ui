@@ -58,6 +58,27 @@ describe("toAddGranteesBatch", () => {
 		});
 	});
 
+	it("gives every grantee the same end date when there is one", () => {
+		expect(
+			toAddGranteesBatch(
+				MODEL,
+				[
+					{ id: "agent1", type: "PROJECT" },
+					{ id: "vectors1", type: "VECTOR" },
+				],
+				"READ_ONLY",
+				LIMIT,
+				"2030-12-31T23:59:59.000Z",
+			).changes.map((change) => change.to),
+		).toEqual(
+			Array.from({ length: 2 }, () => ({
+				level: "READ_ONLY",
+				endDate: "2030-12-31T23:59:59.000Z",
+				usageLimit: LIMIT,
+			})),
+		);
+	});
+
 	it("sends a model's limit with each grantee, and leaves out no limit defined", () => {
 		expect(
 			toAddGranteesBatch(
@@ -88,8 +109,10 @@ describe("toAddGranteesBatch", () => {
 });
 
 describe("toGranteeChangeBatch and toRemoveGranteeBatch", () => {
-	it("change the level and carry the end date and usage limit forward", () => {
-		expect(toGranteeChangeBatch(MODEL, INTAKE, { level: "EDIT" })).toEqual({
+	it("change the level alone, so the end date and the usage limit stay as they are", () => {
+		expect(
+			toGranteeChangeBatch(MODEL, INTAKE.subject, { level: "EDIT" }),
+		).toEqual({
 			target: { resourceType: "ENGINE", id: "model1" },
 			changes: [
 				{
@@ -99,24 +122,20 @@ describe("toGranteeChangeBatch and toRemoveGranteeBatch", () => {
 						id: "app1",
 						type: "PROJECT",
 					},
-					to: {
-						level: "EDIT",
-						endDate: "2027-01-01T00:00:00Z",
-						usageLimit: LIMIT,
-					},
+					to: { level: "EDIT" },
 				},
 			],
 		});
 	});
 
-	it("change the limit and carry the level forward, leaving out no limit defined", () => {
+	it("change the limit alone, with null for no limit defined", () => {
 		expect(
-			toGranteeChangeBatch(MODEL, INTAKE, { usageLimit: null })
+			toGranteeChangeBatch(MODEL, INTAKE.subject, { usageLimit: null })
 				.changes[0],
 		).toEqual({
 			action: "CHANGE",
 			subject: { category: "ENGINE", id: "app1", type: "PROJECT" },
-			to: { level: "READ_ONLY", endDate: "2027-01-01T00:00:00Z" },
+			to: { usageLimit: null },
 		});
 	});
 

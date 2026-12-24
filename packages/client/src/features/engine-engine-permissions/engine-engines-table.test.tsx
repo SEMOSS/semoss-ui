@@ -4,6 +4,7 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,7 +13,9 @@ import {
 	type ModelUsageLimit,
 	type ResourcePermissions,
 	savePermissionBatches,
+	setGranteePermission,
 } from "@semoss/sdk";
+import { getEndDayField, pickEndDay } from "@semoss/shared/testing-end-day";
 import type { Grantee } from "@/features/grants/grants";
 import { EngineEnginesTable } from "./engine-engines-table";
 
@@ -20,6 +23,7 @@ vi.mock("@semoss/sdk", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk")>()),
 	getResourcePermissions: vi.fn(),
 	savePermissionBatches: vi.fn(),
+	setGranteePermission: vi.fn(),
 }));
 
 /** 5,000 tokens a day for the engine, and 100 a day for each of its users */
@@ -133,14 +137,55 @@ const pickOption = (option: HTMLElement): void => {
 	fireEvent.click(option);
 };
 
+/** The end of 2099 where the viewer is, as an end date is sent */
+const LAST_OF_2099 = new Date(2099, 11, 31, 23, 59, 59).toISOString();
+
+/** The table row of a permission, by the name of the one given it */
+const getRow = (name: string): HTMLElement => {
+	const row = screen.getByText(name).closest("tr");
+	if (!row) {
+		throw new Error(`${name} is not in a row`);
+	}
+	return row;
+};
+
+/** The button that sets or changes when a permission ends; its text is its i18n key */
+const getEndDate = (name: string) =>
+	within(getRow(name)).getByRole("button", { name: /^endDate/ });
+
+const openEndDate = (name: string) => fireEvent.click(getEndDate(name));
+
+const getEndDayButton = () => getEndDayField("endDate.label");
+
+/** Picks a day in the open form, or clears it for "", and saves it */
+const saveEndDay = async (day: string) => {
+	if (day) {
+		await pickEndDay(getEndDayButton(), day);
+	} else {
+		fireEvent.click(screen.getByRole("button", { name: /^endDate.clear/ }));
+	}
+	fireEvent.click(screen.getByRole("button", { name: "endDate.save" }));
+};
+
+/** The headings of a table's columns, in the order they are shown */
+const getColumns = (table: HTMLElement = screen.getByRole("table")) =>
+	within(table)
+		.getAllByRole("columnheader")
+		.map((header) => header.textContent?.trim());
+
 describe("EngineEnginesTable", () => {
 	beforeEach(() => {
+		// only the clock is faked, so promises and timers still run; the calendar
+		// opens on the month of today
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date(2099, 11, 20, 12));
 		vi.mocked(getResourcePermissions)
 			.mockReset()
 			.mockResolvedValue(permissionsWith([VECTORS, GUARD]));
 		vi.mocked(savePermissionBatches)
 			.mockReset()
 			.mockResolvedValue({ targets: 1, changes: 1 });
+		vi.mocked(setGranteePermission).mockReset().mockResolvedValue(true);
 		Element.prototype.scrollIntoView = vi.fn();
 		vi.stubGlobal(
 			"ResizeObserver",
@@ -155,6 +200,7 @@ describe("EngineEnginesTable", () => {
 	afterEach(() => {
 		cleanup();
 		vi.unstubAllGlobals();
+		vi.useRealTimers();
 	});
 
 	it("reads the engine's engines, leaves out its apps, and shows them to someone who cannot change them, with nothing to change", async () => {
@@ -216,6 +262,43 @@ describe("EngineEnginesTable", () => {
 		).toBeEnabled();
 	});
 
+	it("explains its own permissions behind an info button, and leaves the whole guide to the page", async () => {
+		renderTable();
+		await screen.findByText("Claims Vectors");
+
+		expect(
+			screen.queryByText(/calling its embedding model/),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /^How / }),
+		).not.toBeInTheDocument();
+
+		const name = "About Engines That Can Use This Engine";
+		fireEvent.click(screen.getByRole("button", { name }));
+
+		const info = await screen.findByRole("dialog", { name });
+		expect(
+			within(info).getByText(/calling its embedding model/),
+		).toBeInTheDocument();
+		// a limit caps the calls to a model, so only a model's card mentions it
+		expect(within(info).queryByText(/usage limit/)).not.toBeInTheDocument();
+	});
+
+	it("says there are none yet beside the title, with no table, and keeps Add Engine", async () => {
+		vi.mocked(getResourcePermissions).mockResolvedValue(
+			permissionsWith([]),
+		);
+		renderTable();
+
+		expect(
+			await screen.findByText("No engines have access yet"),
+		).toBeInTheDocument();
+		expect(screen.queryByRole("table")).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Add Engine" }),
+		).toBeInTheDocument();
+	});
+
 	it("offers an owner Add Engine, each level and Remove Access", async () => {
 		renderTable();
 
@@ -231,9 +314,9 @@ describe("EngineEnginesTable", () => {
 		).toBeEnabled();
 	});
 
-	it("has a Usage Limit column only on a model, and an Ends column only when an engine has an end date", async () => {
+	it("shows someone who cannot change them a Usage Limit column only on a model, and an End Date column only when an engine has one", async () => {
 		vi.mocked(getResourcePermissions).mockResolvedValue(
-			permissionsWith([GUARD]),
+			permissionsWith([GUARD], false),
 		);
 		const view = renderTable();
 
@@ -242,12 +325,12 @@ describe("EngineEnginesTable", () => {
 			screen.queryByRole("columnheader", { name: "Usage Limit" }),
 		).not.toBeInTheDocument();
 		expect(
-			screen.queryByRole("columnheader", { name: "Ends" }),
+			screen.queryByRole("columnheader", { name: "End Date" }),
 		).not.toBeInTheDocument();
 
 		view.unmount();
 		vi.mocked(getResourcePermissions).mockResolvedValue(
-			permissionsWith([VECTORS, GUARD]),
+			permissionsWith([VECTORS, GUARD], false),
 		);
 		renderTable({ isModel: true });
 
@@ -256,13 +339,138 @@ describe("EngineEnginesTable", () => {
 			screen.getByRole("columnheader", { name: "Usage Limit" }),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("columnheader", { name: "Ends" }),
+			screen.getByRole("columnheader", { name: "End Date" }),
 		).toBeInTheDocument();
 		expect(screen.getByText(/tokens a day shared/)).toBeInTheDocument();
 		expect(
 			screen.getByText(/tokens a day for each user/),
 		).toBeInTheDocument();
-		expect(screen.getByText("No end date")).toBeInTheDocument();
+		expect(
+			within(getRow("Claims Vectors")).getByText("endDate.until"),
+		).toBeInTheDocument();
+		expect(
+			within(getRow("Prompt Guard")).getByText("No End Date"),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /^endDate/ }),
+		).not.toBeInTheDocument();
+	});
+
+	it("lets an owner set the end date of each permission, with none set yet", async () => {
+		vi.mocked(getResourcePermissions).mockResolvedValue(
+			permissionsWith([GUARD]),
+		);
+		renderTable();
+
+		expect(await screen.findByText("Prompt Guard")).toBeInTheDocument();
+		expect(getColumns()).toEqual([
+			"Engine",
+			"Permission",
+			"End Date",
+			"Actions",
+		]);
+		expect(getEndDate("Prompt Guard")).toHaveAccessibleName(
+			"endDate.setFor",
+		);
+	});
+
+	it.each([
+		{ isModel: true, admin: false, id: "model-1" },
+		{ isModel: false, admin: true, id: "engine-1" },
+	])(
+		"saves an end date alone on $id, admin mode $admin, then reads the list again",
+		async ({ isModel, admin, id }) => {
+			vi.mocked(getResourcePermissions)
+				.mockResolvedValueOnce(permissionsWith([VECTORS, GUARD]))
+				.mockResolvedValue(
+					permissionsWith([
+						VECTORS,
+						{
+							...GUARD,
+							access: { ...GUARD.access, endDate: LAST_OF_2099 },
+						},
+					]),
+				);
+			renderTable({ isModel, admin });
+			await screen.findByText("Prompt Guard");
+
+			openEndDate("Prompt Guard");
+			await saveEndDay("2099-12-31");
+
+			await waitFor(() =>
+				expect(getResourcePermissions).toHaveBeenCalledTimes(2),
+			);
+			// neither the level nor the usage limit is sent, so both stay
+			expect(setGranteePermission).toHaveBeenCalledExactlyOnceWith(
+				{ resourceType: "ENGINE", id },
+				GUARD.subject,
+				{ endDate: LAST_OF_2099 },
+				admin,
+			);
+			expect(savePermissionBatches).not.toHaveBeenCalled();
+			await waitFor(() =>
+				expect(getEndDate("Prompt Guard")).toHaveAccessibleName(
+					"endDate.editFor",
+				),
+			);
+		},
+	);
+
+	it("takes an end date away when its day is cleared", async () => {
+		renderTable();
+		await screen.findByText("Claims Vectors");
+
+		openEndDate("Claims Vectors");
+		await saveEndDay("");
+
+		await waitFor(() =>
+			expect(setGranteePermission).toHaveBeenCalledExactlyOnceWith(
+				{ resourceType: "ENGINE", id: "engine-1" },
+				VECTORS.subject,
+				{ endDate: null },
+				false,
+			),
+		);
+	});
+
+	it("shows why an end date was refused in its form, which stays open", async () => {
+		vi.mocked(setGranteePermission).mockRejectedValue(
+			new Error("Only this engine's owners can change who can use it"),
+		);
+		renderTable();
+		await screen.findByText("Prompt Guard");
+
+		openEndDate("Prompt Guard");
+		await saveEndDay("2099-12-31");
+
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			"Only this engine's owners can change who can use it",
+		);
+		expect(getEndDayButton()).toHaveTextContent("Dec 31, 2099");
+		expect(getResourcePermissions).toHaveBeenCalledTimes(1);
+	});
+
+	it("holds other changes while an end date is saved, since a level and a limit are saved with it", async () => {
+		let finishSave: (isSaved: boolean) => void = () => {};
+		vi.mocked(setGranteePermission).mockReturnValue(
+			new Promise((resolve) => {
+				finishSave = resolve;
+			}),
+		);
+		renderTable();
+		await screen.findByText("Prompt Guard");
+		const level = getLevel("Claims Vectors");
+		const otherEndDate = getEndDate("Claims Vectors");
+		expect(level).toBeEnabled();
+
+		openEndDate("Prompt Guard");
+		await saveEndDay("2099-12-31");
+		await waitFor(() => expect(level).toBeDisabled());
+		expect(otherEndDate).toHaveAttribute("aria-disabled", "true");
+
+		finishSave(true);
+		await waitFor(() => expect(level).toBeEnabled());
+		expect(otherEndDate).toHaveAttribute("aria-disabled", "false");
 	});
 
 	it("shows an engine's limit read-only to someone who cannot set it", async () => {
@@ -281,7 +489,7 @@ describe("EngineEnginesTable", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("changes a level in place with one change that carries the end date and usage limit, then reads the engines again", async () => {
+	it("changes a level in place with one change of the level alone, then reads the engines again", async () => {
 		vi.mocked(getResourcePermissions)
 			.mockResolvedValueOnce(permissionsWith([VECTORS, GUARD]))
 			.mockResolvedValue(
@@ -314,11 +522,7 @@ describe("EngineEnginesTable", () => {
 								id: "vectors1",
 								type: "VECTOR",
 							},
-							to: {
-								level: "EDIT",
-								endDate: "2027-01-01T00:00:00Z",
-								usageLimit: ENGINE_LIMIT,
-							},
+							to: { level: "EDIT" },
 						},
 					],
 				},
@@ -460,10 +664,7 @@ describe("EngineEnginesTable", () => {
 								id: "vectors1",
 								type: "VECTOR",
 							},
-							to: {
-								level: "READ_ONLY",
-								endDate: "2027-01-01T00:00:00Z",
-							},
+							to: { usageLimit: null },
 						},
 					],
 				},

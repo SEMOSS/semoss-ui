@@ -44,6 +44,7 @@ export const useGroupManagersSource = (
 
 	return useMemo<MembersSource>(
 		() => ({
+			title: "Managers",
 			memberLabel: "Manager",
 			addLabel: "Add Manager",
 			load: async (searchTerm, limit, offset) => {

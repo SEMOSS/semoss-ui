@@ -10,7 +10,7 @@ import {
 import { FormField, FormInput, useFormContext } from "@semoss/ui/form";
 import { Input } from "@semoss/ui/input";
 import { Textarea } from "@semoss/ui/textarea";
-import { getTagBadgeStyle } from "@/utility/tags";
+import { getTagTone } from "@/utility/tags";
 import type { JobFormValues } from "./job-form.schema";
 import { RequiredMark } from "./required-mark";
 
@@ -119,9 +119,9 @@ export const JobDetails = ({ disabled }: JobDetailsProps) => {
 									{field.value.map((tag) => (
 										<Badge
 											key={tag}
-											variant="secondary"
+											variant="tag"
+											tone={getTagTone(tag)}
 											className="gap-1"
-											style={getTagBadgeStyle(tag)}
 										>
 											{tag}
 											<button

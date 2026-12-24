@@ -10,6 +10,7 @@ import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { savePermissionBatches } from "@semoss/sdk";
 import type { Engine, EngineSelect } from "@semoss/shared";
+import { getEndDayField, pickEndDay } from "@semoss/shared/testing-end-day";
 import type { GranteeRef, GrantModel } from "@/features/grants/grants";
 import { AddEngineEngineDialog } from "./add-engine-engine-dialog";
 
@@ -135,6 +136,10 @@ const pickOption = (option: HTMLElement): void => {
 
 describe("AddEngineEngineDialog", () => {
 	beforeEach(() => {
+		// only the clock is faked, so promises and timers still run; the calendar
+		// opens on the month of today
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date(2099, 11, 20, 12));
 		pickedEngine = VECTORS;
 		vi.mocked(savePermissionBatches)
 			.mockReset()
@@ -153,6 +158,7 @@ describe("AddEngineEngineDialog", () => {
 	afterEach(() => {
 		cleanup();
 		vi.unstubAllGlobals();
+		vi.useRealTimers();
 	});
 
 	it("asks for an engine only once Authorize Access is pressed with an empty list", async () => {
@@ -242,6 +248,55 @@ describe("AddEngineEngineDialog", () => {
 			added("vectors1", "VECTOR", { level: "EDIT", endDate: null }),
 			added("guard1", "GUARDRAIL", { level: "EDIT", endDate: null }),
 		]);
+	});
+
+	it("gives everything on the list the end date picked", async () => {
+		const onClose = renderDialog();
+		pick(VECTORS);
+		pick(GUARD);
+		await pickEndDay(getEndDayField(), "2099-12-31");
+		fireEvent.click(getAuthorize());
+
+		await waitFor(() => expect(onClose).toHaveBeenCalled());
+		const [batch] = vi.mocked(savePermissionBatches).mock.calls[0][0];
+		expect(batch.changes).toEqual(
+			batch.changes.map(() =>
+				expect.objectContaining({
+					to: {
+						level: "READ_ONLY",
+						endDate: new Date(
+							2099,
+							11,
+							31,
+							23,
+							59,
+							59,
+						).toISOString(),
+					},
+				}),
+			),
+		);
+	});
+
+	it("says an end date is past only once Authorize Access is pressed, and saves nothing", async () => {
+		const onClose = renderDialog();
+		pick(VECTORS);
+		pick(GUARD);
+		const endDayButton = getEndDayField();
+		await pickEndDay(endDayButton, "2099-12-31");
+		// the day ends while the dialog is open
+		vi.setSystemTime(new Date(2100, 0, 1, 12));
+		expect(endDayButton).not.toHaveAttribute("aria-invalid");
+
+		fireEvent.click(getAuthorize());
+
+		expect(
+			await screen.findByText("endDate.errors.past"),
+		).toBeInTheDocument();
+		expect(endDayButton).toHaveAttribute("aria-invalid", "true");
+		expect(endDayButton).toHaveFocus();
+		expect(savePermissionBatches).not.toHaveBeenCalled();
+		expect(onClose).not.toHaveBeenCalled();
 	});
 
 	it("takes an engine off the list and moves focus back to the picker", async () => {

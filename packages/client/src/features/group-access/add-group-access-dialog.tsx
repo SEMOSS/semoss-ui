@@ -9,12 +9,14 @@ import { type ChangeEvent, useEffect, useId, useRef, useState } from "react";
 import type { ModelUsageLimit, Role } from "@semoss/sdk";
 import { useIteratorApi } from "@semoss/sdk/react";
 import {
+	AccessEndDayField,
 	describeModelUsageLimit,
 	findModelUsageLimitProblem,
 	ModelUsageLimitEditor,
 	type ModelUsageLimitEditorHandle,
 	OWNERS_ONLY_LIMIT_REASON,
 	UsageLimitGuideButton,
+	useAccessEndDay,
 	useCostLimitsAvailable,
 } from "@semoss/shared";
 import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
@@ -121,11 +123,13 @@ interface AddGroupAccessDialogProps {
 	 * Adds the chosen team to a permission batch instead of giving it access
 	 * now, as Bulk Access Management does; the dialog then closes without saving
 	 * anything. On a model, the team limit comes with it, or null for none.
+	 * `endDate` is when the access ends, or null for never.
 	 */
 	onStage?: (
 		team: AvailableGroup,
 		level: Role,
 		usageLimit: ModelUsageLimit | null,
+		endDate: string | null,
 	) => void;
 	/**
 	 * Whether in admin mode, from Bulk Access Management, where every team is listed
@@ -146,9 +150,9 @@ interface AddGroupAccessDialogProps {
  * confirm, it says who decides the team's members, so the owner knows whom they
  * are trusting with the access; a custom team cannot be authorized until its
  * managers are known. The owner can also open a custom team's managers and
- * members, to see exactly who gets the access. On a model, the team can be
- * given a team limit with it, with shared and each-member rules. Give it a new
- * key each time it opens so it starts from an empty search.
+ * members, to see exactly who gets the access. The access can have a day it
+ * ends, and on a model, a team limit with shared and each-member rules. Give the
+ * dialog a new key each time it opens so it starts from an empty search.
  */
 export const AddGroupAccessDialog = ({
 	open,
@@ -175,6 +179,7 @@ export const AddGroupAccessDialog = ({
 	const [shouldShowLimitProblems, setShouldShowLimitProblems] =
 		useState(false);
 	const limitEditorRef = useRef<ModelUsageLimitEditorHandle>(null);
+	const endDayField = useAccessEndDay([level]);
 	const noun = TEAM_RESOURCE_NOUNS[resource].singular;
 	const readCostAvailable = useCostLimitsAvailable(
 		model && model.isCostAvailable === undefined ? resourceId : null,
@@ -287,6 +292,7 @@ export const AddGroupAccessDialog = ({
 		setSelected(null);
 		setIsShowingPeople(false);
 		setLevel("READ_ONLY");
+		endDayField.reset();
 		setUsageLimit(null);
 		setShouldShowLimitProblems(false);
 		setSubmitError(null);
@@ -298,7 +304,7 @@ export const AddGroupAccessDialog = ({
 	};
 
 	const handleSubmit = async () => {
-		if (!selected) {
+		if (!selected || !endDayField.checkDay()) {
 			return;
 		}
 		if (limitProblem) {
@@ -308,29 +314,21 @@ export const AddGroupAccessDialog = ({
 		}
 		const limit = canGiveLimit ? usageLimit : null;
 		if (onStage) {
-			onStage(selected, level, limit);
+			onStage(selected, level, limit, endDayField.endDate);
 			handleClose();
 			return;
 		}
 		setIsSubmitting(true);
 		setSubmitError(null);
 		try {
-			if (model) {
-				await addGroupResourceAccess(
-					resource,
-					resourceId,
-					selected,
-					level,
-					limit,
-				);
-			} else {
-				await addGroupResourceAccess(
-					resource,
-					resourceId,
-					selected,
-					level,
-				);
-			}
+			await addGroupResourceAccess(
+				resource,
+				resourceId,
+				selected,
+				level,
+				limit,
+				endDayField.endDate,
+			);
 		} catch (e) {
 			setSubmitError(
 				getErrorMessage(e, "Could not give the team access"),
@@ -578,6 +576,12 @@ export const AddGroupAccessDialog = ({
 								</SelectContent>
 							</Select>
 						</div>
+
+						<AccessEndDayField
+							{...endDayField.fieldProps}
+							label="End Date"
+							disabled={isSubmitting}
+						/>
 
 						{canGiveLimit ? (
 							<ModelUsageLimitEditor

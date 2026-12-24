@@ -32,7 +32,10 @@ export const CatalogSettingsNavItemContent = ({
 		<section.icon className="mt-0.5 size-4 shrink-0" aria-hidden />
 		<span className="flex min-w-0 flex-col">
 			<span className="truncate text-sm font-medium">{section.name}</span>
-			<span className="text-muted-foreground hidden truncate text-xs @3xl:block">
+			<span
+				className="text-muted-foreground hidden truncate text-xs @3xl:block"
+				title={section.description}
+			>
 				{section.description}
 			</span>
 		</span>

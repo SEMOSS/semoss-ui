@@ -5,11 +5,18 @@ import {
 	ChevronLeft,
 	ChevronRight,
 	RefreshCw,
+	Search,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { RelativeTime } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
 import { Collapsible, CollapsibleContent } from "@semoss/ui/collapsible";
+import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupInput,
+} from "@semoss/ui/input-group";
 import {
 	Select,
 	SelectContent,
@@ -25,8 +32,9 @@ import {
 	TableHeader,
 	TableRow,
 } from "@semoss/ui/table";
-import { P } from "@semoss/ui/typography";
-import { EMPTY_AUDIT_FILTERS, formatAuditTime } from "@/api/audit-trail";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H4, P } from "@semoss/ui/typography";
+import { EMPTY_AUDIT_FILTERS } from "@/api/audit-trail";
 import type {
 	AuditDirection,
 	AuditScope,
@@ -36,14 +44,14 @@ import { AuditEventDetails } from "./audit-event-details";
 import { AuditEventSummary } from "./audit-event-summary";
 import { AuditFilterToggle } from "./audit-filter-toggle";
 import { AuditIdentity } from "./audit-identity";
-import { auditText } from "./audit-labels";
+import { auditText, isSelfAction } from "./audit-labels";
 import { AuditSeverityBadge } from "./audit-severity-badge";
 import { AuditStatusBadge } from "./audit-status-badge";
 import { AuditTrailFilterForm } from "./audit-trail-filter-form";
 import { useResourceAuditTrail } from "./use-resource-audit-trail";
 
 const columns: { label: string; sort?: AuditSort }[] = [
-	{ label: "Time (UTC)", sort: "EVENT_TIME" },
+	{ label: "Time", sort: "EVENT_TIME" },
 	{ label: "Event", sort: "EVENT_TYPE" },
 	{ label: "Actor", sort: "ACTOR_USER_NAME" },
 	{ label: "Affected user" },
@@ -95,34 +103,72 @@ export function ResourceAuditTrail({
 	const activeFilterCount = Object.values(query.filters).filter(
 		Boolean,
 	).length;
+	const [search, setSearch] = useState("");
+	// the audit API filters by field, not by free text, so the search narrows the page in view
+	const visibleEvents = useMemo(() => {
+		const needle = search.trim().toLowerCase();
+		if (needle === "") return events;
+		return events.filter((event) =>
+			Object.values(event).some(
+				(value) =>
+					(typeof value === "string" || typeof value === "number") &&
+					String(value).toLowerCase().includes(needle),
+			),
+		);
+	}, [events, search]);
 	return (
 		<section
 			aria-label="Resource audit trail"
-			className="flex w-full min-w-0 flex-col"
+			// the same card frame and header row as the Members table
+			className="bg-card border-edge flex w-full min-w-0 flex-col overflow-hidden rounded-3xl border shadow-xs"
 		>
 			<Collapsible open={filtersOpen} onOpenChange={setFiltersOpen}>
 				<div
 					role="toolbar"
 					aria-label="Audit table controls"
-					className="flex items-center justify-between gap-3 border-b py-3"
+					className="border-edge flex flex-wrap items-center justify-between gap-2 border-b px-6 py-3"
 				>
-					<AuditFilterToggle
-						open={filtersOpen}
-						activeFilterCount={activeFilterCount}
-					/>
-					<Button
-						variant="outline"
-						size="icon"
-						aria-label="Refresh audit trail"
-						title="Refresh audit trail"
-						onClick={refresh}
-						disabled={isLoading}
-					>
-						<RefreshCw aria-hidden="true" className="size-4" />
-					</Button>
+					<H4>Audit Events</H4>
+					<div className="flex flex-wrap items-center gap-2">
+						<InputGroup className="h-8 w-64">
+							<InputGroupInput
+								aria-label="Search this page"
+								placeholder="Search this page"
+								value={search}
+								onChange={(e) => setSearch(e.target.value)}
+							/>
+							<InputGroupAddon>
+								<Search />
+							</InputGroupAddon>
+						</InputGroup>
+						<AuditFilterToggle
+							open={filtersOpen}
+							activeFilterCount={activeFilterCount}
+						/>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										type="button"
+										variant="outline"
+										size="icon"
+										aria-label="Refresh audit trail"
+										disabled={isLoading}
+										onClick={refresh}
+									/>
+								}
+							>
+								<RefreshCw
+									className="size-4"
+									aria-hidden="true"
+								/>
+							</TooltipTrigger>
+							<TooltipContent>Refresh</TooltipContent>
+						</Tooltip>
+					</div>
 				</div>
 				<CollapsibleContent keepMounted>
-					<div className="border-b py-4">
+					<div className="border-edge border-b px-6 py-4">
 						<AuditTrailFilterForm
 							resourceScoped
 							onApply={(filters) =>
@@ -137,7 +183,7 @@ export function ResourceAuditTrail({
 				</CollapsibleContent>
 			</Collapsible>
 			{error ? (
-				<Alert variant="destructive">
+				<Alert variant="destructive" className="m-6 w-auto">
 					<AlertDescription>{error}</AlertDescription>
 				</Alert>
 			) : (
@@ -148,7 +194,7 @@ export function ResourceAuditTrail({
 					tabIndex={0}
 					aria-busy={isLoading}
 				>
-					<Table className="min-w-max">
+					<Table className="min-w-max [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6">
 						<TableHeader>
 							<TableRow>
 								{columns.map((column) => (
@@ -173,6 +219,9 @@ export function ResourceAuditTrail({
 											<Button
 												size="xs"
 												variant="ghost"
+												// the label lines up with the cells under it, and
+												// the first button's focus ring stays inside the table
+												className="-ms-1 ps-1"
 												disabled={isLoading}
 												onClick={() =>
 													column.sort &&
@@ -199,10 +248,17 @@ export function ResourceAuditTrail({
 							</TableRow>
 						</TableHeader>
 						<TableBody>
-							{events.map((event) => (
+							{visibleEvents.map((event) => (
 								<TableRow key={event.EVENT_ID}>
 									<TableCell>
-										{formatAuditTime(event.EVENT_TIME)}
+										<RelativeTime
+											value={
+												event.EVENT_TIME as
+													| string
+													| number
+													| null
+											}
+										/>
 									</TableCell>
 									<TableCell className="max-w-56">
 										<AuditEventSummary event={event} />
@@ -219,18 +275,25 @@ export function ResourceAuditTrail({
 										/>
 									</TableCell>
 									<TableCell className="max-w-64">
-										<AuditIdentity
-											id={auditText(
-												event.SUBJECT_USER_ID,
-											)}
-											type={auditText(
-												event.SUBJECT_USER_TYPE,
-											)}
-											name={auditText(
-												event.SUBJECT_USER_NAME,
-											)}
-											emptyLabel="-"
-										/>
+										{/* the actor acting on themselves is not repeated; the details dialog still names them */}
+										{isSelfAction(event) ? (
+											<span className="text-muted-foreground text-sm">
+												-
+											</span>
+										) : (
+											<AuditIdentity
+												id={auditText(
+													event.SUBJECT_USER_ID,
+												)}
+												type={auditText(
+													event.SUBJECT_USER_TYPE,
+												)}
+												name={auditText(
+													event.SUBJECT_USER_NAME,
+												)}
+												emptyLabel="-"
+											/>
+										)}
 									</TableCell>
 									<TableCell>
 										<AuditStatusBadge
@@ -250,7 +313,7 @@ export function ResourceAuditTrail({
 									</TableCell>
 								</TableRow>
 							))}
-							{events.length === 0 && (
+							{visibleEvents.length === 0 && (
 								<TableRow>
 									<TableCell
 										colSpan={7}
@@ -258,7 +321,9 @@ export function ResourceAuditTrail({
 									>
 										{isLoading
 											? "Loading audit events..."
-											: "No audit events match these filters."}
+											: search.trim() !== ""
+												? "No events on this page match."
+												: "No audit events match these filters."}
 									</TableCell>
 								</TableRow>
 							)}
@@ -266,7 +331,7 @@ export function ResourceAuditTrail({
 					</Table>
 				</section>
 			)}
-			<footer className="flex flex-col gap-3 border-t py-3 sm:flex-row sm:items-center sm:justify-between">
+			<footer className="border-edge flex flex-col gap-3 border-t px-6 py-3 sm:flex-row sm:items-center sm:justify-between">
 				<P aria-live="polite" className="text-muted-foreground text-sm">
 					{isLoading
 						? "Loading audit events..."

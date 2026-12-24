@@ -342,7 +342,7 @@ export const updateEngineSmssValues = async (params: {
 			engineId,
 			changes: JSON.stringify(
 				changes.map((change) =>
-					change.remove
+					change.remove === true
 						? { key: change.key, remove: true }
 						: { key: change.key, value: change.value },
 				),

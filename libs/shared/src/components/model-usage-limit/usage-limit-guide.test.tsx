@@ -49,6 +49,13 @@ describe("UsageLimitGuide", () => {
 		).toBe("false");
 	});
 
+	it("starts with every section closed inside a longer guide", () => {
+		render(<UsageLimitGuide isCollapsed />);
+		for (const section of screen.getAllByRole("button")) {
+			expect(section.getAttribute("aria-expanded")).toBe("false");
+		}
+	});
+
 	it("marks nothing when it does not know what the viewer can set", () => {
 		render(<UsageLimitGuide />);
 		expect(screen.queryByText(USAGE_LIMIT_CAN_SET_LABEL)).toBeNull();

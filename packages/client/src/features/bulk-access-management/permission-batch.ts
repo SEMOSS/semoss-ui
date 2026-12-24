@@ -5,6 +5,7 @@ import type {
 	PermissionAllowedChanges,
 	PermissionChange,
 	PermissionGrant,
+	PermissionGrantChange,
 	PermissionSubject,
 	PermissionsToCopy,
 	ResourcePermissions,
@@ -17,7 +18,10 @@ import {
 	OWNERS_END_LIMITED_ACCESS_REASON,
 	OWNERS_ONLY_LIMIT_REASON,
 } from "@semoss/shared";
-import { formatLocalDateTime } from "@semoss/utility/date";
+import {
+	formatLocalDateTime,
+	parseTimestampWithUtcDefault,
+} from "@semoss/utility/date";
 import { GROUP_ACCESS_LEVELS } from "@/features/group-access/group-access-levels";
 
 /** A person or team in a permission batch, with their access now and after it is saved */
@@ -42,10 +46,20 @@ export interface BatchEdit {
 	subject: PermissionSubject;
 	/** A person's name and email, or null for a team */
 	person: AccessPerson | null;
-	/** Their access after the batch is saved, or null to take it away */
+	/**
+	 * Their access after the batch is saved, or null to take it away. An edit
+	 * that makes someone an Author can still hold an end date, so it is back if
+	 * another level is picked; their entry leaves it out.
+	 */
 	staged: PermissionGrant | null;
 	/** Where it came from */
 	note: string | null;
+}
+
+/** An edit as the batch keeps it, which tells the parts the user changed from the rest */
+export interface StagedEdit extends BatchEdit {
+	/** Their access when the edit was made, or null for someone it adds */
+	base: PermissionGrant | null;
 }
 
 /** A copied person whose access on the source differs from what the batch gives them */
@@ -76,6 +90,8 @@ export interface CopyOptions {
 	note: string;
 	/** Gives everyone this level, as copying a team's members does, in place of their own access */
 	level?: AccessLevel;
+	/** With `level`, when everyone's access ends, or null for never */
+	endDate?: string | null;
 	/** With `level`, the usage limit everyone gets on a model */
 	usageLimit?: ModelUsageLimit | null;
 	/** Whether model usage limits are kept; only a model has them */
@@ -145,7 +161,23 @@ export const getModelLimitKey = (category: ModelLimitCategory): string =>
 	`MODEL_LIMIT:${category}`;
 
 /**
- * Whether two grants give the same access: level, end date and model usage
+ * Whether two end dates are the same day where the viewer is, which is how end
+ * dates are shown and picked
+ *
+ * @param a - when access ends, or null for never
+ * @param b - the other end date, or null for never
+ * @returns whether the days are the same
+ */
+export const isSameEndDay = (
+	a: string | null | undefined,
+	b: string | null | undefined,
+): boolean =>
+	(a ?? null) === (b ?? null) ||
+	formatLocalDateTime(a ?? undefined, "YYYY-MM-DD") ===
+		formatLocalDateTime(b ?? undefined, "YYYY-MM-DD");
+
+/**
+ * Whether two grants give the same access: level, day it ends and model usage
  * limit
  *
  * @param a - one grant
@@ -154,7 +186,7 @@ export const getModelLimitKey = (category: ModelLimitCategory): string =>
  */
 export const isSameGrant = (a: PermissionGrant, b: PermissionGrant): boolean =>
 	a.level === b.level &&
-	(a.endDate ?? null) === (b.endDate ?? null) &&
+	isSameEndDay(a.endDate, b.endDate) &&
 	isSameModelUsageLimit(a.usageLimit, b.usageLimit);
 
 /**
@@ -168,14 +200,52 @@ const withoutModelLimits = (grant: PermissionGrant): PermissionGrant => ({
 
 /**
  * @param grant - a grant
- * @returns the grant as a batch sends it: its level, end date and, on a model,
- * its usage limit. A grant with no limit defined leaves the limit out, which
- * the batch reads as no limit defined.
+ * @returns the grant as a batch gives it to someone without access: its level,
+ * end date and, on a model, its usage limit. A grant with no limit defined
+ * leaves the limit out, so none is defined.
  */
 export const toSentGrant = (grant: PermissionGrant): PermissionGrant => ({
 	level: grant.level,
 	endDate: grant.endDate ?? null,
 	...(grant.usageLimit ? { usageLimit: grant.usageLimit } : {}),
+});
+
+/**
+ * Finds what a change to someone's access does, for a batch to send. What stays
+ * the same is left out, so saving never puts back an end date or a limit that
+ * someone else has changed since the page was loaded.
+ *
+ * @param current - the access they had when the page was loaded
+ * @param staged - the access they are to have
+ * @returns the parts that differ, with null for an end date or a limit that is
+ * removed
+ */
+export const toGrantChange = (
+	current: PermissionGrant,
+	staged: PermissionGrant,
+): PermissionGrantChange => ({
+	...(current.level === staged.level ? {} : { level: staged.level }),
+	...(isSameEndDay(current.endDate, staged.endDate)
+		? {}
+		: { endDate: staged.endDate ?? null }),
+	...(isSameModelUsageLimit(current.usageLimit, staged.usageLimit)
+		? {}
+		: { usageLimit: staged.usageLimit ?? null }),
+});
+
+/**
+ * @param grant - the access someone has or is to have
+ * @param level - the level to give in its place
+ * @returns the grant at that level. An Author's access never ends, so OWNER
+ * leaves out the end date.
+ */
+export const withLevel = (
+	grant: PermissionGrant,
+	level: AccessLevel,
+): PermissionGrant => ({
+	...grant,
+	level,
+	...(level === "OWNER" ? { endDate: null } : {}),
 });
 
 /**
@@ -256,6 +326,34 @@ export const getRemoveBlockReason = (
 		: null;
 
 /**
+ * Why the user cannot give an entry an end date on a model: only owners shorten
+ * the access of someone with a usage limit, since the limit ends with it. A
+ * later end date, or none, keeps the limit for as long or longer.
+ *
+ * @param entry - an entry
+ * @param endDate - when its access is to end, or null for never
+ * @param allowed - what the user may change
+ * @returns the reason, or null when they can give it
+ */
+export const getEndDateBlockReason = (
+	entry: BatchEntry,
+	endDate: string | null,
+	allowed: PermissionAllowedChanges,
+): string | null => {
+	const currentEndDate = entry.current?.endDate ?? null;
+	if (endDate === null || isSameEndDay(currentEndDate, endDate)) {
+		return null;
+	}
+	const isShorter =
+		currentEndDate === null ||
+		parseTimestampWithUtcDefault(endDate).isBefore(
+			parseTimestampWithUtcDefault(currentEndDate),
+		);
+	// ending access sooner takes the limit away as removing the person does
+	return isShorter ? getRemoveBlockReason(entry, allowed) : null;
+};
+
+/**
  * @param entry - an entry
  * @returns what the batch does to it
  */
@@ -272,8 +370,32 @@ export const getEntryStatus = (entry: BatchEntry): BatchEntryStatus => {
 };
 
 /**
+ * Applies an edit to the access someone has now. Only the parts the user
+ * changed come from the edit, so when the access is read again, a level, an end
+ * date or a limit that someone else changed meanwhile stays as they left it.
+ *
+ * @param edit - the edit, or undefined for none
+ * @param current - the access they have now, or null
+ * @returns the access after the edit, or null when it is taken away
+ */
+const applyEdit = (
+	edit: StagedEdit | undefined,
+	current: PermissionGrant | null,
+): PermissionGrant | null => {
+	if (!edit) {
+		return current;
+	}
+	// someone taken away or added has only what the edit gives them
+	if (!edit.staged || !edit.base || !current) {
+		return edit.staged;
+	}
+	return { ...current, ...toGrantChange(edit.base, edit.staged) };
+};
+
+/**
  * The people and teams in a batch: everyone with access now, with the user's
- * edits applied, then the people and teams the batch adds.
+ * edits applied, then the people and teams the batch adds. A change to someone
+ * who no longer has access is left out, so it never gives the access back.
  *
  * @param access - who has access now, or null before it loads
  * @param edits - the user's edits, by key
@@ -281,7 +403,7 @@ export const getEntryStatus = (entry: BatchEntry): BatchEntryStatus => {
  */
 export const buildEntries = (
 	access: ResourcePermissions | null,
-	edits: ReadonlyMap<string, BatchEdit>,
+	edits: ReadonlyMap<string, StagedEdit>,
 ): BatchEntry[] => {
 	const entries: BatchEntry[] = [];
 	const seen = new Set<string>();
@@ -296,12 +418,14 @@ export const buildEntries = (
 		}
 		seen.add(key);
 		const edit = edits.get(key);
+		const staged = applyEdit(edit, current);
 		entries.push({
 			key,
 			subject,
 			person,
 			current,
-			staged: edit ? edit.staged : current,
+			// an edit can hold an end date that an Author's access leaves out
+			staged: edit && staged ? withLevel(staged, staged.level) : staged,
 			note: edit?.note ?? null,
 		});
 	};
@@ -312,13 +436,13 @@ export const buildEntries = (
 		addCurrent(row.subject, null, row.access);
 	}
 	for (const [key, edit] of edits) {
-		if (!seen.has(key) && edit.staged) {
+		if (!seen.has(key) && edit.staged && !edit.base) {
 			entries.push({
 				key,
 				subject: edit.subject,
 				person: edit.person,
 				current: null,
-				staged: edit.staged,
+				staged: withLevel(edit.staged, edit.staged.level),
 				note: edit.note,
 			});
 		}
@@ -327,8 +451,9 @@ export const buildEntries = (
 };
 
 /**
- * Records an edit. An edit that leaves an entry with the access it has now is
- * dropped, so undoing a change by hand leaves nothing to save.
+ * Records an edit with the access it was made on. An edit that leaves an entry
+ * with the access it has now is dropped, so undoing a change by hand leaves
+ * nothing to save.
  *
  * @param edits - the edits so far
  * @param edit - the new edit
@@ -336,22 +461,53 @@ export const buildEntries = (
  * @returns the edits with the new one
  */
 export const withEdit = (
-	edits: ReadonlyMap<string, BatchEdit>,
+	edits: ReadonlyMap<string, StagedEdit>,
 	edit: BatchEdit,
 	current: PermissionGrant | null,
-): Map<string, BatchEdit> => {
+): Map<string, StagedEdit> => {
 	const next = new Map(edits);
 	const key = getSubjectKey(edit.subject);
 	const isUnchanged =
 		current === null
 			? edit.staged === null
-			: edit.staged !== null && isSameGrant(current, edit.staged);
+			: edit.staged !== null &&
+				isSameGrant(current, withLevel(edit.staged, edit.staged.level));
 	if (isUnchanged) {
 		next.delete(key);
 	} else {
-		next.set(key, edit);
+		next.set(key, { ...edit, base: current });
 	}
 	return next;
+};
+
+/**
+ * Changes part of an entry's access, such as only its end date, and keeps the
+ * rest as it is staged. An entry whose access is taken away has nothing to
+ * change.
+ *
+ * @param edits - the edits so far
+ * @param entry - the entry
+ * @param change - the parts to change, with null for no end date or no limit
+ * @returns the edits with the change
+ */
+export const withGrantChange = (
+	edits: ReadonlyMap<string, StagedEdit>,
+	entry: BatchEntry,
+	change: PermissionGrantChange,
+): ReadonlyMap<string, StagedEdit> => {
+	const grant = applyEdit(edits.get(entry.key), entry.current);
+	return grant
+		? withEdit(
+				edits,
+				{
+					subject: entry.subject,
+					person: entry.person,
+					staged: { ...grant, ...change },
+					note: entry.note,
+				},
+				entry.current,
+			)
+		: edits;
 };
 
 /**
@@ -382,14 +538,14 @@ export const toChanges = (
 				},
 			];
 		}
-		if (status === "CHANGED" && entry.staged) {
+		if (status === "CHANGED" && entry.current && entry.staged) {
 			return [
 				{
 					key: entry.key,
 					change: {
 						action: "CHANGE",
 						subject,
-						to: toSentGrant(entry.staged),
+						to: toGrantChange(entry.current, entry.staged),
 					},
 				},
 			];
@@ -489,11 +645,12 @@ export const mergeCopiedAccess = (
 		const copied: PermissionGrant | null = options.level
 			? {
 					level: options.level,
+					endDate: options.endDate ?? null,
 					...(options.usageLimit !== undefined
 						? { usageLimit: options.usageLimit }
 						: {}),
 				}
-			: row.source;
+			: row.source && withLevel(row.source, row.source.level);
 		if (!copied) {
 			continue;
 		}
@@ -569,36 +726,58 @@ export const matchesSearch = (entry: BatchEntry, search: string): boolean =>
 
 /**
  * @param endDate - when access ends, or null
- * @returns " until Dec 31, 2026", or nothing when it does not end
+ * @returns "Until Dec 31, 2026", or null when it does not end
  */
-const describeUntil = (endDate: string | null | undefined): string => {
+const describeUntil = (endDate: string | null | undefined): string | null => {
 	const date = formatLocalDateTime(endDate ?? undefined, "MMM D, YYYY");
-	return date ? ` until ${date}` : "";
+	return date ? `Until ${date}` : null;
 };
 
 /**
  * @param limit - a usage limit, or null for no limit defined
  * @param source - where it is set
- * @returns the limit as the review says it, such as "usage limit 10,000
- *          tokens a day" or "no usage limit defined"
+ * @returns the limit as the review says it, such as "Usage Limit 10,000
+ *          tokens a day" or "No Usage Limit Defined"
  */
 const describeLimitPart = (
 	limit: ModelUsageLimit | null | undefined,
 	source: ModelUsageLimitSource,
 ): string =>
 	limit
-		? `usage limit ${describeModelUsageLimit(limit, source)}`
-		: "no usage limit defined";
+		? `Usage Limit ${describeModelUsageLimit(limit, source)}`
+		: "No Usage Limit Defined";
 
 /**
- * What a change does to someone's access, in a few words for the review. A
- * change to both the level and a model usage limit names both.
+ * @param grant - the access people are added with
+ * @param hasUsageLimit - whether they get a usage limit too, on a model
+ * @returns their level, when it ends, and the limit when they get one, such as
+ * "Read-Only, No End Date", "Editor, Until Dec 31, 2026, Unlimited", or
+ * "Author", whose access never ends
+ */
+export const describeNewAccess = (
+	grant: PermissionGrant,
+	hasUsageLimit = false,
+): string => {
+	const parts = [getLevelLabel(grant.level)];
+	if (grant.level !== "OWNER") {
+		parts.push(describeUntil(grant.endDate) ?? "No End Date");
+	}
+	if (hasUsageLimit) {
+		parts.push(describeModelUsageLimit(grant.usageLimit));
+	}
+	return parts.join(", ");
+};
+
+/**
+ * What a change does to someone's access, in a few words for the review. It
+ * names each part that changes: the level, the end date and a model usage limit.
  *
  * @param current - their access now, or null
  * @param staged - their access after the batch is saved, or null when it is taken away
  * @param source - where a model limit is set: a person's grant or a team's
- * @returns such as "Editor until Dec 31, 2026", "Read-Only to Editor",
- *          "Read-Only to Editor, usage limit 10,000 tokens a day" or
+ * @returns such as "Editor, Until Dec 31, 2026", "Read-Only to Editor",
+ *          "Editor, Now Until Dec 31, 2026", "Read-Only to Editor, No End
+ *          Date", "Read-Only to Editor, Usage Limit 10,000 tokens a day" or
  *          "Loses Author"
  */
 export const describeChangeDetail = (
@@ -612,19 +791,25 @@ export const describeChangeDetail = (
 	const level = getLevelLabel(staged.level);
 	const until = describeUntil(staged.endDate);
 	if (!current) {
-		return staged.usageLimit
-			? `${level}${until}, ${describeLimitPart(staged.usageLimit, source)}`
-			: `${level}${until}`;
+		// someone new has only the parts they are given
+		return [
+			level,
+			until,
+			staged.usageLimit
+				? describeLimitPart(staged.usageLimit, source)
+				: null,
+		]
+			.filter(Boolean)
+			.join(", ");
 	}
-	const parts: string[] = [];
-	if (current.level !== staged.level) {
-		parts.push(`${getLevelLabel(current.level)} to ${level}${until}`);
-	} else if ((current.endDate ?? null) !== (staged.endDate ?? null)) {
-		parts.push(
-			staged.endDate ? `${level}, now${until}` : `${level}, no end date`,
-		);
-	} else {
-		parts.push(level);
+	const isEndDateChanged = !isSameEndDay(current.endDate, staged.endDate);
+	const levelPart =
+		current.level === staged.level
+			? level
+			: `${getLevelLabel(current.level)} to ${level}`;
+	const parts = [levelPart];
+	if (isEndDateChanged) {
+		parts.push(until ? `Now ${until}` : "No End Date");
 	}
 	if (!isSameModelUsageLimit(current.usageLimit, staged.usageLimit)) {
 		parts.push(describeLimitPart(staged.usageLimit, source));
@@ -636,9 +821,9 @@ export const describeChangeDetail = (
  * What a change does to a model's total or public use limit, for the review
  *
  * @param entry - the model's total or public use limit
- * @returns such as "$2,000 a month, was No Limit Defined"
+ * @returns such as "$2,000 a month, Was No Limit Defined"
  */
 export const describeModelLimitChange = (entry: ModelLimitEntry): string => {
 	const source = entry.category === "MODEL" ? "MODEL_TOTAL" : "PUBLIC";
-	return `${describeModelUsageLimit(entry.staged, source)}, was ${describeModelUsageLimit(entry.current, source)}`;
+	return `${describeModelUsageLimit(entry.staged, source)}, Was ${describeModelUsageLimit(entry.current, source)}`;
 };

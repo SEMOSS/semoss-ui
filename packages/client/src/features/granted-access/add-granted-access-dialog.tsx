@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { useId, useState } from "react";
 import { savePermissionBatches, validatePermissionBatches } from "@semoss/sdk";
+import { AccessEndDayField, useAccessEndDay } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
 import {
@@ -145,24 +146,24 @@ export interface AddGrantedAccessDialogProps {
 }
 
 /**
- * Gives access in one of two directions. The user first chooses where to
- * start: from what gets access (an app, agent or engine, then everything it
- * can use) or from what is shared (an engine or project, then everyone who can
- * use it), and the kind of access, the same three the page lists in sections:
- * apps and agents using projects, apps and agents using engines, and engines
- * using engines. The kind limits both pickers to its types, so every pair can
- * be given. The user picks the one to start from, then adds to a list, each
- * picker narrowed by a type select. Everything on the list gets one level,
- * with what each level allows said under the select, and on a model one usage
- * limit. Changing the direction or the kind starts the picks over. Authorize
- * Access validates the permission batches, one for each engine or project,
- * first: a change the backend refuses, such as on one the user does not own or
- * one that already gives access, is listed with its reason and nothing is
- * saved, so the user can take it off and try again. The list stays while the
- * user changes the picks, until it is closed, the direction or the kind
- * changes, or Authorize Access is pressed again, which shows only what that
- * attempt finds. Then every change is saved
- * together, or none is. Pressing it with nothing picked, or with a limit that
+ * Gives access in one of two directions. The user first chooses where to start:
+ * from what gets access (an app, agent or engine, then everything it can use)
+ * or from what is shared (an engine or project, then everyone who can use it),
+ * and the kind of access, the same three the page lists in sections: apps and
+ * agents using projects, apps and agents using engines, and engines using
+ * engines. The kind limits both pickers to its types, so every pair can be
+ * given. The user picks the one to start from, then adds to a list, each picker
+ * narrowed by a type select. Everything on the list gets one level, with what
+ * each level allows said under the select, one end date, which can be left
+ * blank, and on a model one usage limit. Changing the direction or the kind
+ * starts the picks over. Authorize Access validates the permission batches, one
+ * for each engine or project, first: a change the backend refuses, such as on
+ * one the user does not own or one that already gives access, is listed with
+ * its reason and nothing is saved, so the user can take it off and try again.
+ * The list stays while the user changes the picks, until it is closed, the
+ * direction or the kind changes, or Authorize Access is pressed again, which
+ * shows only what that attempt finds. Then every change is saved together, or
+ * none is. Pressing it with nothing picked, or with an end date or a limit that
  * is not complete, shows what is missing. Outside admin mode the side that is
  * shared lists only what the user owns, and only the types the user can share
  * (`useShareableKinds`): a kind with none is not offered, and a note under the
@@ -214,6 +215,7 @@ export const AddGrantedAccessDialog = ({
 	const [pickType, setPickType] = useState(ALL_GRANT_TYPES);
 	const [pickNote, setPickNote] = useState<string | null>(null);
 	const [refused, setRefused] = useState<RefusedPair[]>([]);
+	const endDayField = useAccessEndDay();
 
 	const grantKind =
 		kinds.find((option) => option.id === grantKindId) ?? kinds[0];
@@ -340,6 +342,7 @@ export const AddGrantedAccessDialog = ({
 			valueGrantees,
 			values.level,
 			hasModel ? limit.usageLimit : null,
+			endDayField.endDate,
 		);
 		try {
 			const validations = await validatePermissionBatches(batches, admin);
@@ -384,6 +387,7 @@ export const AddGrantedAccessDialog = ({
 			<Form
 				form={form}
 				onSubmit={handleSubmit}
+				onSubmitCapture={endDayField.checkDayOnSubmit}
 				onError={() => {
 					setRefused([]);
 					limit.showProblems();
@@ -607,6 +611,12 @@ export const AddGrantedAccessDialog = ({
 
 				<GrantLevelSelect
 					description={`${isFromGrantee ? "It gets this permission on everything on the list." : "Everything on the list gets this permission."} ${describeGrantLevels(grantKind.target.kind)}`}
+					disabled={isSubmitting}
+				/>
+
+				<AccessEndDayField
+					{...endDayField.fieldProps}
+					label="End Date"
 					disabled={isSubmitting}
 				/>
 

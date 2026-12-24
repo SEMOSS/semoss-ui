@@ -226,11 +226,16 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 				{visibleTabs.length > 0 && (
 					<Tabs value={activeTab?.path ?? ""}>
 						<div className="w-full overflow-x-auto">
-							<TabsList>
+							{/* Page navigation: an underline strip that scrolls, never wraps, as on the engine pages. */}
+							<TabsList
+								variant="line"
+								className="w-max min-w-full justify-start"
+							>
 								{visibleTabs.map((tab) => (
 									<TabsTrigger
 										key={tab.name}
 										value={tab.path}
+										className="flex-none"
 										onClick={() => {
 											navigate(
 												tab.path

@@ -6,6 +6,7 @@ import {
 	type PermissionAllowedChanges,
 	type PermissionChange,
 	type PermissionGrant,
+	type PermissionGrantChange,
 	type PermissionSubject,
 	type PermissionsToCopy,
 	type PermissionTargetResource,
@@ -14,7 +15,6 @@ import {
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	type BatchConflict,
-	type BatchEdit,
 	type BatchEntry,
 	buildEntries,
 	buildModelLimitEntries,
@@ -24,9 +24,11 @@ import {
 	type ModelLimitCategory,
 	type ModelLimitEntry,
 	mergeCopiedAccess,
+	type StagedEdit,
 	toChanges,
 	toModelLimitChanges,
 	withEdit,
+	withGrantChange,
 } from "./permission-batch";
 
 /** The kinds of model-wide limit, so a key can be told from a person's or a team's */
@@ -62,13 +64,16 @@ interface UsePermissionBatchResult {
 	changes: { key: string; change: PermissionChange }[];
 	/** Copied people waiting for the user to choose their access */
 	conflicts: BatchConflict[];
-	/** Sets an entry's access after the batch is saved; null takes it away */
-	setStaged: (entry: BatchEntry, staged: PermissionGrant | null) => void;
-	/** Gives several entries the same usage limit, keeping the rest of their access */
-	setUsageLimits: (
+	/**
+	 * Changes the same part of several entries' access, such as their end date,
+	 * and keeps the rest of it
+	 */
+	changeAccess: (
 		entries: BatchEntry[],
-		usageLimit: ModelUsageLimit | null,
+		change: PermissionGrantChange,
 	) => void;
+	/** Takes an entry's access away, or drops one the batch adds */
+	remove: (entry: BatchEntry) => void;
 	/** Sets a model's total or public use limit after the batch is saved */
 	setModelLimit: (
 		category: ModelLimitCategory,
@@ -120,7 +125,7 @@ export const usePermissionBatch = (
 	const [access, setAccess] = useState<ResourcePermissions | null>(null);
 	const [isLoading, setIsLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
-	const [edits, setEdits] = useState<ReadonlyMap<string, BatchEdit>>(
+	const [edits, setEdits] = useState<ReadonlyMap<string, StagedEdit>>(
 		() => new Map(),
 	);
 	const [conflicts, setConflicts] = useState<BatchConflict[]>([]);
@@ -176,41 +181,30 @@ export const usePermissionBatch = (
 	const currentOf = (key: string): PermissionGrant | null =>
 		entries.find((entry) => entry.key === key)?.current ?? null;
 
-	const setStaged = (entry: BatchEntry, staged: PermissionGrant | null) => {
+	const changeAccess = (
+		targets: BatchEntry[],
+		change: PermissionGrantChange,
+	) => {
+		setEdits((prev) =>
+			targets.reduce<ReadonlyMap<string, StagedEdit>>(
+				(next, entry) => withGrantChange(next, entry, change),
+				prev,
+			),
+		);
+	};
+
+	const remove = (entry: BatchEntry) => {
 		setEdits((prev) =>
 			withEdit(
 				prev,
 				{
 					subject: entry.subject,
 					person: entry.person,
-					staged,
-					note: staged ? entry.note : null,
+					staged: null,
+					note: null,
 				},
 				entry.current,
 			),
-		);
-	};
-
-	const setUsageLimits = (
-		targets: BatchEntry[],
-		usageLimit: ModelUsageLimit | null,
-	) => {
-		setEdits((prev) =>
-			targets.reduce<ReadonlyMap<string, BatchEdit>>((next, entry) => {
-				const base = next.get(entry.key)?.staged ?? entry.staged;
-				return base
-					? withEdit(
-							next,
-							{
-								subject: entry.subject,
-								person: entry.person,
-								staged: { ...base, usageLimit },
-								note: entry.note,
-							},
-							entry.current,
-						)
-					: next;
-			}, prev),
 		);
 	};
 
@@ -257,7 +251,7 @@ export const usePermissionBatch = (
 			return 0;
 		}
 		setEdits((prev) =>
-			added.reduce<ReadonlyMap<string, BatchEdit>>(
+			added.reduce<ReadonlyMap<string, StagedEdit>>(
 				(next, addition) =>
 					withEdit(
 						next,
@@ -275,7 +269,7 @@ export const usePermissionBatch = (
 		const result = mergeCopiedAccess(entries, rows, options);
 		if (result.additions.length > 0) {
 			setEdits((prev) =>
-				result.additions.reduce<ReadonlyMap<string, BatchEdit>>(
+				result.additions.reduce<ReadonlyMap<string, StagedEdit>>(
 					(next, addition) => withEdit(next, addition, null),
 					prev,
 				),
@@ -300,7 +294,7 @@ export const usePermissionBatch = (
 	const settle = (settled: BatchConflict[], useIncoming: boolean) => {
 		if (useIncoming) {
 			setEdits((prev) =>
-				settled.reduce<ReadonlyMap<string, BatchEdit>>(
+				settled.reduce<ReadonlyMap<string, StagedEdit>>(
 					(next, conflict) =>
 						withEdit(
 							next,
@@ -360,8 +354,8 @@ export const usePermissionBatch = (
 		error,
 		changes,
 		conflicts,
-		setStaged,
-		setUsageLimits,
+		changeAccess,
+		remove,
 		setModelLimit,
 		restore,
 		add,

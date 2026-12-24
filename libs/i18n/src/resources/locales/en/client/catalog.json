@@ -1,0 +1,9 @@
+{
+	"empty": {
+		"filteredTitle": "No Matching {{items}}",
+		"filteredDescription": "Nothing fits the current search or filters.",
+		"clearFilters": "Clear Filters",
+		"title": "No {{items}} Yet",
+		"description": "Nothing has been added here yet."
+	}
+}

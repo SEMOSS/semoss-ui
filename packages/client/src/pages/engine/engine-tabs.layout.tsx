@@ -224,11 +224,16 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 						}
 					>
 						<div className="w-full overflow-x-auto">
-							<TabsList>
+							{/* Page navigation: an underline strip that scrolls, never wraps, so the content below keeps its place. */}
+							<TabsList
+								variant="line"
+								className="w-max min-w-full justify-start"
+							>
 								{visibleTabs.map((t) => (
 									<TabsTrigger
 										key={t.path}
 										value={t.path}
+										className="flex-none"
 										onClick={() =>
 											navigate(
 												t.path

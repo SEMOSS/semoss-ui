@@ -23,6 +23,7 @@ import { Switch } from "@semoss/ui/switch";
 import { H2, P } from "@semoss/ui/typography";
 import { PrivacyPreferenceCenterModal } from "@/components/cookies/privacy-preference-center-modal";
 import { SettingsContext } from "@/contexts/settings-context";
+import { TeamBulkAccessLink } from "@/features/team-details/team-bulk-access-link";
 import { TeamHeader } from "@/features/team-details/team-header";
 import { CUSTOM_TEAM_TYPE } from "@/features/team-type/team-type";
 import {
@@ -84,6 +85,9 @@ export const SettingsLayout = () => {
 		isAdminTeamDetail ||
 		matchedRoute?.path === "managed-teams/:id" ||
 		matchedRoute?.path === "managed-teams/:id/bulk-access-management";
+	const isTeamBulkAccess =
+		isTeamDetail &&
+		matchedRoute?.path.endsWith("/bulk-access-management") === true;
 
 	// the router decodes the params
 	const teamId = id || undefined;
@@ -271,7 +275,22 @@ export const SettingsLayout = () => {
 											id={teamId}
 											type={teamType}
 											admin={isAdminTeamDetail}
-											actions={headerActions}
+											actions={
+												<>
+													{/* only a custom team's people are managed here */}
+													{teamType ===
+														CUSTOM_TEAM_TYPE &&
+													!isTeamBulkAccess ? (
+														<TeamBulkAccessLink
+															teamPath={pathname.replace(
+																/\/+$/,
+																"",
+															)}
+														/>
+													) : null}
+													{headerActions}
+												</>
+											}
 										/>
 									);
 								}

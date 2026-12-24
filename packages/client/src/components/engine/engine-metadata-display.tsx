@@ -1,10 +1,9 @@
 import dayjs from "dayjs";
 import { CheckIcon, TriangleAlert, XIcon } from "lucide-react";
-import { Fragment, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
 import { Progress } from "@semoss/ui/progress";
-import { Separator } from "@semoss/ui/separator";
 import {
 	Table,
 	TableBody,
@@ -23,6 +22,7 @@ import {
 	type ModelMetadataOption,
 	SERVING_PROVIDER_OPTIONS,
 } from "@/model-metadata.constants";
+import type { TagTone } from "@/utility/tags";
 
 // `@/stores/workbench/model` imports this through the `@/components/engine`
 // barrel rather than `@/api/engines` directly.
@@ -980,7 +980,7 @@ export const SettingsEntry = ({
 	className,
 }: React.PropsWithChildren<{ label: string; className?: string }>) => (
 	<div className={`flex flex-col gap-1.5 ${className || ""}`}>
-		<span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+		<span className="text-muted-foreground text-xs font-medium">
 			{label}
 		</span>
 		<div>{children}</div>
@@ -988,22 +988,10 @@ export const SettingsEntry = ({
 );
 
 /**
- * Tinted outline-badge palettes. Kept to a short list on purpose: each one is
- * a low-alpha status or chart token fill, so it follows the theme.
- */
-const BADGE_TONES = {
-	blue: "border-info/40 bg-info/10 text-info",
-	violet: "border-chart-5/40 bg-chart-5/10 text-foreground",
-	teal: "border-chart-3/40 bg-chart-3/10 text-foreground",
-	emerald: "border-success/40 bg-success/10 text-success",
-} as const;
-
-type BadgeTone = keyof typeof BADGE_TONES;
-
-/**
- * Render a list of values as outline badges, or the shared empty state.
- * Without a `tone` the badges stay neutral, which is what the Settings tab's
- * read mode uses.
+ * Render a list of values as tag badges, or the shared empty state. Without a
+ * `tone` the badges stay neutral, which is what the Settings tab's read mode
+ * uses; with one they take that chart slot's tint, so a kind of value keeps
+ * one colour.
  */
 export const BadgeList = ({
 	values,
@@ -1014,7 +1002,7 @@ export const BadgeList = ({
 	values: string[];
 	format?: (value: string) => string;
 	mono?: boolean;
-	tone?: BadgeTone;
+	tone?: TagTone;
 }) => {
 	if (values.length === 0) {
 		return <EmptyValue />;
@@ -1025,11 +1013,9 @@ export const BadgeList = ({
 			{values.map((value) => (
 				<Badge
 					key={value}
-					variant="outline"
-					className={cn(
-						mono && "font-mono text-xs",
-						tone && BADGE_TONES[tone],
-					)}
+					variant="tag"
+					tone={tone}
+					className={cn(mono && "font-mono text-xs")}
 				>
 					{format ? format(value) : value}
 				</Badge>
@@ -1179,50 +1165,79 @@ interface OverviewStatItem {
 }
 
 /**
- * The full-width strip of headline figures under the description: token
- * limits, dates, and the preferred provider's rates. Divider lines only
- * appear at xl, where the strip is guaranteed a single row.
+ * The headline figures under the description: token limits, dates, and the preferred provider's
+ * rates, one card each so every figure reads as its own fact. The grid stays at two or three
+ * columns until xl, where all six share a row.
  */
 const OverviewStatStrip = ({ stats }: { stats: OverviewStatItem[] }) => (
-	<div className="grid grid-cols-2 gap-x-8 gap-y-6 border-y py-5 sm:grid-cols-3 xl:flex xl:gap-0 xl:divide-x">
+	<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
 		{stats.map((stat) => (
 			<div
 				key={stat.label}
-				className="flex flex-col gap-1 xl:flex-1 xl:px-6 xl:first:pl-0 xl:last:pr-0"
+				className="bg-card border-edge flex min-w-0 flex-col gap-1 rounded-2xl border px-4 py-3 shadow-xs"
 			>
-				<span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+				<span className="text-muted-foreground truncate text-xs font-medium">
 					{stat.label}
 				</span>
-				<span className="text-2xl font-semibold tabular-nums">
+				<span className="truncate text-xl font-semibold tabular-nums">
 					{stat.value}
 				</span>
-				<span className="text-muted-foreground text-xs">
-					{stat.unit}
-				</span>
+				{stat.unit !== "" && (
+					<span className="text-muted-foreground truncate text-xs">
+						{stat.unit}
+					</span>
+				)}
 			</div>
 		))}
 	</div>
 );
 
-/** Section heading shared by the overview's flat sections. */
-const OverviewSectionTitle = ({ children }: React.PropsWithChildren) => (
-	<h3 className="font-semibold">{children}</h3>
+/**
+ * A titled card that holds one overview section, so a table sits on a card surface like the
+ * Members and Audit Trail tables. The body is unpadded: tables run edge to edge and pad their own
+ * first and last cells.
+ */
+export const OverviewCard = ({
+	title,
+	note,
+	action,
+	children,
+}: React.PropsWithChildren<{
+	title: string;
+	note?: string;
+	action?: React.ReactNode;
+}>) => (
+	<section className="bg-card border-edge flex min-w-0 flex-col overflow-hidden rounded-3xl border shadow-xs">
+		<div className="flex items-center justify-between gap-3 px-6 pt-5 pb-3">
+			<div className="flex min-w-0 flex-col gap-0.5">
+				<h3 className="font-semibold">{title}</h3>
+				{note && (
+					<p className="text-muted-foreground text-xs">{note}</p>
+				)}
+			</div>
+			{action}
+		</div>
+		{children}
+	</section>
 );
 
 /**
- * One specification row: the uppercase label in a fixed left column with the
- * value chips beside it, stacking on narrow screens.
+ * One specification row of the card's table: the muted label in the first column with the value
+ * chips beside it.
  */
 const SpecRow = ({
 	label,
 	children,
 }: React.PropsWithChildren<{ label: string }>) => (
-	<div className="grid gap-1.5 sm:grid-cols-[11rem_1fr] sm:items-center sm:gap-4">
-		<span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+	<TableRow className="hover:bg-transparent">
+		<TableHead
+			scope="row"
+			className="text-muted-foreground w-44 px-6 text-xs font-medium"
+		>
 			{label}
-		</span>
-		<div>{children}</div>
-	</div>
+		</TableHead>
+		<TableCell className="px-6 whitespace-normal">{children}</TableCell>
+	</TableRow>
 );
 
 /**
@@ -1236,68 +1251,72 @@ const SpecificationSection = ({
 	values: ModelSettingsValues;
 	capabilityFlags: ReturnType<typeof getCapabilityFlags>;
 }) => (
-	<section className="flex flex-col gap-4">
-		<OverviewSectionTitle>Specification</OverviewSectionTitle>
-
-		{values.capability !== "" && (
-			<SpecRow label="Capability">
-				<Badge variant="outline" className={BADGE_TONES.blue}>
-					{formatEnumLabel(values.capability)}
-				</Badge>
-			</SpecRow>
-		)}
-
-		{values.inputModalities.length > 0 && (
-			<SpecRow label="Input modalities">
-				<BadgeList
-					values={values.inputModalities}
-					format={formatModalityLabel}
-					tone="violet"
-				/>
-			</SpecRow>
-		)}
-
-		{values.outputModalities.length > 0 && (
-			<SpecRow label="Output modalities">
-				<BadgeList
-					values={values.outputModalities}
-					format={formatModalityLabel}
-					tone="teal"
-				/>
-			</SpecRow>
-		)}
-
-		{values.builtinTools.length > 0 && (
-			<SpecRow label="Built-in tools">
-				<BadgeList values={values.builtinTools} mono />
-			</SpecRow>
-		)}
-
-		{capabilityFlags.length > 0 && (
-			<SpecRow label="Supports">
-				<div className="flex flex-wrap gap-1.5">
-					{capabilityFlags.map((flag) => (
-						<Badge
-							key={flag.key}
-							variant="outline"
-							className={
-								flag.enabled
-									? BADGE_TONES.emerald
-									: "text-muted-foreground"
-							}
-						>
-							{flag.enabled ? (
-								<CheckIcon className="size-3" />
-							) : (
-								<XIcon className="size-3" />
-							)}
-							{flag.label}
+	<OverviewCard title="Specification">
+		<Table>
+			<TableBody>
+				{values.capability !== "" && (
+					<SpecRow label="Capability">
+						<Badge variant="tag" tone="chart-1">
+							{formatEnumLabel(values.capability)}
 						</Badge>
-					))}
-				</div>
-			</SpecRow>
-		)}
-	</section>
+					</SpecRow>
+				)}
+
+				{values.inputModalities.length > 0 && (
+					<SpecRow label="Input modalities">
+						<BadgeList
+							values={values.inputModalities}
+							format={formatModalityLabel}
+							tone="chart-5"
+						/>
+					</SpecRow>
+				)}
+
+				{values.outputModalities.length > 0 && (
+					<SpecRow label="Output modalities">
+						<BadgeList
+							values={values.outputModalities}
+							format={formatModalityLabel}
+							tone="chart-3"
+						/>
+					</SpecRow>
+				)}
+
+				{values.builtinTools.length > 0 && (
+					<SpecRow label="Built-in tools">
+						<BadgeList values={values.builtinTools} mono />
+					</SpecRow>
+				)}
+
+				{capabilityFlags.length > 0 && (
+					<SpecRow label="Supports">
+						<div className="flex flex-wrap gap-1.5">
+							{capabilityFlags.map((flag) => (
+								<Badge
+									key={flag.key}
+									variant={
+										flag.enabled ? "success" : "secondary"
+									}
+									className={
+										flag.enabled
+											? undefined
+											: "text-muted-foreground"
+									}
+								>
+									{flag.enabled ? (
+										<CheckIcon className="size-3" />
+									) : (
+										<XIcon className="size-3" />
+									)}
+									{flag.label}
+								</Badge>
+							))}
+						</div>
+					</SpecRow>
+				)}
+			</TableBody>
+		</Table>
+	</OverviewCard>
 );
 
 /**
@@ -1320,14 +1339,13 @@ const BenchmarksSection = ({
 	const visible = isExpanded ? ranked : preview;
 
 	return (
-		<section className="flex flex-col gap-4">
-			<div className="flex items-center justify-between gap-3">
-				<OverviewSectionTitle>Benchmarks</OverviewSectionTitle>
-				{ranked.length > preview.length && (
+		<OverviewCard
+			title="Benchmarks"
+			action={
+				ranked.length > preview.length && (
 					<Button
-						variant="link"
+						variant="ghost"
 						size="sm"
-						className="h-auto p-0 text-xs"
 						onClick={() => setIsExpanded((prev) => !prev)}
 						data-testid="engine-overview--benchmarks-toggle"
 					>
@@ -1335,20 +1353,20 @@ const BenchmarksSection = ({
 							? "Show fewer"
 							: `Show all ${ranked.length}`}
 					</Button>
-				)}
-			</div>
-
+				)
+			}
+		>
 			<Table>
 				<TableHeader>
 					<TableRow>
-						<TableHead>Benchmark</TableHead>
+						<TableHead className="pl-6">Benchmark</TableHead>
 						<TableHead>Metric</TableHead>
 						{/* The score-bar column has no heading of its own. */}
 						<TableHead
 							className="hidden md:table-cell"
 							aria-hidden
 						/>
-						<TableHead className="text-end">Score</TableHead>
+						<TableHead className="pr-6 text-end">Score</TableHead>
 					</TableRow>
 				</TableHeader>
 				<TableBody>
@@ -1368,7 +1386,7 @@ const BenchmarksSection = ({
 								key={`${benchmark.name}-${detail}-${index}`}
 								className="hover:bg-transparent"
 							>
-								<TableCell className="font-medium whitespace-normal">
+								<TableCell className="pl-6 font-medium whitespace-normal">
 									{benchmark.name}
 								</TableCell>
 								<TableCell className="text-muted-foreground text-xs whitespace-normal">
@@ -1382,7 +1400,7 @@ const BenchmarksSection = ({
 										/>
 									)}
 								</TableCell>
-								<TableCell className="text-end font-semibold">
+								<TableCell className="pr-6 text-end font-semibold tabular-nums">
 									{benchmark.score.toLocaleString(undefined, {
 										maximumFractionDigits: 2,
 									})}
@@ -1392,7 +1410,7 @@ const BenchmarksSection = ({
 					})}
 				</TableBody>
 			</Table>
-		</section>
+		</OverviewCard>
 	);
 };
 
@@ -1412,28 +1430,52 @@ const PricingSection = ({ pricing }: { pricing: ModelPricing[] }) => {
 	const rate = (value: number | undefined) =>
 		value !== undefined ? formatPrice(value) : "—";
 
+	const columns: { label: string; cell: (entry: ModelPricing) => string }[] =
+		[
+			{
+				label: "Provider",
+				cell: (entry) =>
+					formatPricingProviderLabel(entry.servingProvider),
+			},
+			{ label: "Input", cell: (entry) => rate(entry.input) },
+			{ label: "Output", cell: (entry) => rate(entry.output) },
+			...(hasCacheRead
+				? [
+						{
+							label: "Cache read",
+							cell: (entry: ModelPricing) =>
+								rate(entry.cache_read),
+						},
+					]
+				: []),
+			...(hasCacheWrite
+				? [
+						{
+							label: "Cache write",
+							cell: (entry: ModelPricing) =>
+								rate(entry.cache_write),
+						},
+					]
+				: []),
+		];
+
 	return (
-		<section className="flex flex-col gap-4">
-			<div className="flex flex-col gap-1">
-				<OverviewSectionTitle>Pricing</OverviewSectionTitle>
-				<p className="text-muted-foreground text-sm">$ per 1M tokens</p>
-			</div>
+		<OverviewCard title="Pricing" note="$ per 1M tokens">
 			<Table>
 				<TableHeader>
 					<TableRow>
-						<TableHead>Provider</TableHead>
-						<TableHead className="text-end">Input</TableHead>
-						<TableHead className="text-end">Output</TableHead>
-						{hasCacheRead && (
-							<TableHead className="text-end">
-								Cache read
+						{columns.map((column, index) => (
+							<TableHead
+								key={column.label}
+								className={cn(
+									index > 0 && "text-end",
+									index === 0 && "pl-6",
+									index === columns.length - 1 && "pr-6",
+								)}
+							>
+								{column.label}
 							</TableHead>
-						)}
-						{hasCacheWrite && (
-							<TableHead className="text-end">
-								Cache write
-							</TableHead>
-						)}
+						))}
 					</TableRow>
 				</TableHeader>
 				<TableBody>
@@ -1446,32 +1488,25 @@ const PricingSection = ({ pricing }: { pricing: ModelPricing[] }) => {
 							key={`${entry.servingProvider}-${entry.modelId ?? ""}-${index}`}
 							className="hover:bg-transparent"
 						>
-							<TableCell className="whitespace-normal">
-								{formatPricingProviderLabel(
-									entry.servingProvider,
-								)}
-							</TableCell>
-							<TableCell className="text-end">
-								{rate(entry.input)}
-							</TableCell>
-							<TableCell className="text-end">
-								{rate(entry.output)}
-							</TableCell>
-							{hasCacheRead && (
-								<TableCell className="text-end">
-									{rate(entry.cache_read)}
+							{columns.map((column, columnIndex) => (
+								<TableCell
+									key={column.label}
+									className={cn(
+										columnIndex > 0 && "text-end",
+										columnIndex === 0 &&
+											"pl-6 whitespace-normal",
+										columnIndex === columns.length - 1 &&
+											"pr-6",
+									)}
+								>
+									{column.cell(entry)}
 								</TableCell>
-							)}
-							{hasCacheWrite && (
-								<TableCell className="text-end">
-									{rate(entry.cache_write)}
-								</TableCell>
-							)}
+							))}
 						</TableRow>
 					))}
 				</TableBody>
 			</Table>
-		</section>
+		</OverviewCard>
 	);
 };
 
@@ -1516,15 +1551,15 @@ export const ModelOverviewSections = ({
 	if (releaseDate) {
 		stats.push({
 			label: "Released",
-			value: releaseDate.day,
-			unit: releaseDate.year,
+			value: `${releaseDate.day}, ${releaseDate.year}`,
+			unit: "",
 		});
 	}
 	if (knowledgeCutoff) {
 		stats.push({
 			label: "Knowledge cutoff",
-			value: knowledgeCutoff.day,
-			unit: knowledgeCutoff.year,
+			value: `${knowledgeCutoff.day}, ${knowledgeCutoff.year}`,
+			unit: "",
 		});
 	}
 	if (headlineRates?.input !== undefined) {
@@ -1586,14 +1621,7 @@ export const ModelOverviewSections = ({
 	return (
 		<div className="flex flex-col gap-6">
 			{stats.length > 0 && <OverviewStatStrip stats={stats} />}
-			{sections.map((section, index) => (
-				// The strip's own bottom border already rules off the first
-				// section, so separators only go between sections.
-				<Fragment key={section.key}>
-					{index > 0 && <Separator />}
-					{section}
-				</Fragment>
-			))}
+			{sections}
 		</div>
 	);
 };

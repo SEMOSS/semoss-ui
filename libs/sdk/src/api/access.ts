@@ -225,7 +225,10 @@ export type AccessLevel = "OWNER" | "EDIT" | "READ_ONLY";
 export interface PermissionGrant {
 	/** The access level */
 	level: AccessLevel;
-	/** When the access ends, as an ISO date and time with a zone, or null */
+	/**
+	 * When the access ends, as an ISO date and time with a zone, or null for
+	 * never. A date that is given has to be in the future.
+	 */
 	endDate?: string | null;
 	/**
 	 * A model engine's usage limit on the grant, or null for no limit defined.
@@ -236,6 +239,14 @@ export interface PermissionGrant {
 	usageLimit?: ModelUsageLimit | null;
 }
 
+/**
+ * What a change does to the access a subject has. It holds only what changes:
+ * a part left out stays as the subject has it when the batch is saved, and
+ * `null` removes the end date or the limit. So a change of the level does not
+ * put back an end date or a limit that someone else has changed meanwhile.
+ */
+export type PermissionGrantChange = Partial<PermissionGrant>;
+
 /** One change to a person's or team's access in a permission batch */
 export interface PermissionAccessChange {
 	/** Give access, change it, or take it away */
@@ -243,10 +254,28 @@ export interface PermissionAccessChange {
 	/** Who it is for */
 	subject: PermissionSubject;
 	/**
-	 * The access to give. A change sets the whole access, so leaving out the
-	 * end date or a limit clears it. Unused when removing, and for team members.
+	 * The access to give, or for a change only what changes of it. Giving access
+	 * needs a level. An Author's access never ends, so OWNER takes no end date.
+	 * Unused when removing.
 	 */
-	to?: PermissionGrant;
+	to?: PermissionGrantChange;
+}
+
+/**
+ * One change to who is in a custom team or who manages it, in a permission
+ * batch. A member has no access level, and a manager has no end date either.
+ */
+export interface TeamPersonChange {
+	/** Add them, change when their membership ends, or remove them */
+	action: "ADD" | "CHANGE" | "REMOVE";
+	/** The person */
+	subject: Pick<AccessPerson, "category" | "id" | "type">;
+	/**
+	 * When a member's membership ends. A change always says so, with null for a
+	 * membership that never ends. Unused when removing, and for a team's
+	 * managers.
+	 */
+	to?: Pick<PermissionGrant, "endDate">;
 }
 
 /**
@@ -274,16 +303,17 @@ export interface EngineAccessChange {
 	/** The app, agent or engine, by its id and catalog type */
 	subject: Pick<EngineSubject, "category" | "id" | "type">;
 	/**
-	 * The permission to give: READ_ONLY or EDIT, never OWNER. A change sets the
-	 * whole permission, so it carries the end date the grantee has and, on a
-	 * model, its usage limit; leaving one out clears it. Left out when removing.
+	 * The permission to give, or for a change only what changes of it: a level,
+	 * READ_ONLY or EDIT and never OWNER, an end date and, on a model, a usage
+	 * limit. Giving a permission needs a level. Left out when removing.
 	 */
-	to?: PermissionGrant;
+	to?: PermissionGrantChange;
 }
 
 /** One change in a permission batch */
 export type PermissionChange =
 	| PermissionAccessChange
+	| TeamPersonChange
 	| ModelLimitChange
 	| EngineAccessChange;
 
@@ -414,6 +444,8 @@ export interface PermissionsToCopy {
 	subject: AccessPerson;
 	/** Their access on the source, or null when the source is a team */
 	source: PermissionGrant | null;
+	/** When their access on the source, or their membership of the source team, ends, or null for never */
+	sourceEndDate: string | null;
 	/** Their access on the target, or null when they have none or the target is a team */
 	target: PermissionGrant | null;
 	/** Whether they are already in the target */
@@ -815,6 +847,10 @@ const readGrant = (value: unknown): PermissionGrant | null => {
 	};
 };
 
+/** Reads when access or a team membership ends, or null for never */
+const readEndDate = (access: unknown): string | null =>
+	isObject(access) ? readText(access.endDate) : null;
+
 /** Reads a model's public use, or null when the response has none */
 const readPublicUse = (value: unknown): ModelPublicUse | null =>
 	isObject(value)
@@ -1034,10 +1070,19 @@ export const getResourcePermissions = async (
 /** One of a custom team's lists of people: its members or its managers */
 export type TeamRole = "MEMBERS" | "MANAGERS";
 
+/** Someone in one of a custom team's lists */
+export interface TeamPerson extends AccessPerson {
+	/**
+	 * When a member's membership ends, as an ISO date and time with a zone, or
+	 * null for never. Always null for a manager.
+	 */
+	endDate: string | null;
+}
+
 /** The people in one of a custom team's lists, for its Bulk Access Management */
 export interface TeamPeople {
 	/** The team's members, or its managers */
-	people: AccessPerson[];
+	people: TeamPerson[];
 	/** Whether the signed in user can change them: the team's managers, or admins in admin mode */
 	canChange: boolean;
 }
@@ -1048,8 +1093,8 @@ export interface TeamPeople {
  * @param groupId - The team
  * @param role - Which list to read
  * @param admin - Whether to use admin mode; outside it an admin has only their own permissions
- * @returns The people and whether the user can change them. Rows without an
- * id or login type are left out.
+ * @returns The people, with when each membership ends, and whether the user can
+ * change them. Rows without an id or login type are left out.
  */
 export const getTeamPeople = async (
 	groupId: string,
@@ -1072,7 +1117,9 @@ export const getTeamPeople = async (
 		people: readList(data.people, `read the team's ${what}`).flatMap(
 			(row) => {
 				const person = isObject(row) ? readPerson(row.subject) : null;
-				return person ? [person] : [];
+				return isObject(row) && person
+					? [{ ...person, endDate: readEndDate(row.access) }]
+					: [];
 			},
 		),
 		canChange: data.allowedPermissionChanges.canChangePeople === true,
@@ -1171,6 +1218,53 @@ export const savePermissionBatches = async (
 	};
 };
 
+/** What to change of the permission an engine or a project gives */
+export interface GranteePermissionChange {
+	/** The new level, READ_ONLY or EDIT; left out, the level stays as it is */
+	level?: AccessLevel;
+	/**
+	 * When the permission ends, as an ISO date and time with a zone, or null for
+	 * never; left out, the end date stays as it is
+	 */
+	endDate?: string | null;
+}
+
+/**
+ * Change the permission an engine or a project gives an app, an agent or an
+ * engine: its level, when it ends, or both. What is left out stays as it is,
+ * and so does a model's usage limit.
+ * @param target - The engine or project that gives the permission
+ * @param grantee - The app, agent or engine given it, by its id and catalog type
+ * @param change - The new level, the new end date, or both
+ * @param admin - Whether to use admin mode; outside it an admin has only their own permissions
+ * @returns Whether the change was saved
+ * @throws When the change cannot be made, with the reason
+ */
+export const setGranteePermission = async (
+	target: Pick<EngineTarget, "resourceType" | "id">,
+	grantee: Pick<EngineSubject, "id" | "type">,
+	{ level, endDate }: GranteePermissionChange,
+	admin = false,
+): Promise<boolean> => {
+	const [path, idField] =
+		target.resourceType === "PROJECT"
+			? ["project/setProjectGranteePermission", "projectId"]
+			: ["engine/setEngineGranteePermission", "engineId"];
+	const response = await post<{ success: boolean }>(
+		`${Env.MODULE}/api/auth/${admin ? "admin/" : ""}${path}`,
+		{
+			[idField]: target.id,
+			granteeEngineId: grantee.id,
+			granteeEngineType: grantee.type,
+			...(level ? { permission: level } : {}),
+			// a blank end date takes away the one the permission has
+			...(endDate !== undefined ? { endDate: endDate ?? "" } : {}),
+		},
+		{},
+	);
+	return response.data.success;
+};
+
 /**
  * One permission an engine or a project gives an app, an agent or an engine,
  * as the Resource Delegated Access page lists it
@@ -1215,7 +1309,8 @@ export interface GranteePermissionPage {
 /**
  * Read the permissions engines and projects give apps, agents and engines: on
  * every engine and project the user can edit, or on every one in admin mode.
- * Changes go through {@link savePermissionBatches}, one batch for each target.
+ * Changes go through {@link savePermissionBatches}, one batch for each target,
+ * or {@link setGranteePermission}, one permission at a time.
  * @param query - The filters and the page
  * @param admin - Whether to use admin mode; outside it an admin has only their own permissions
  * @returns The page and how many match. Rows without a known id, type or level are left out.
@@ -1314,6 +1409,7 @@ export const getPermissionsToCopy = async (
 						{
 							subject,
 							source: readGrant(row.source),
+							sourceEndDate: readEndDate(row.source),
 							target: readGrant(row.target),
 							inTarget: row.inTarget === true,
 						},

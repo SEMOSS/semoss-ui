@@ -80,7 +80,8 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 	const [selectedMembers, setSelectedMembers] = useState<
 		Record<string, true>
 	>({});
-	// null until the user toggles: then their choice wins over the default
+	// null until the user toggles, when their choice wins over the default, and
+	// again once the last request is answered
 	const [openOverride, setOpenOverride] = useState<boolean | null>(null);
 
 	const pendingUserAccessPixel =
@@ -185,6 +186,10 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 					}
 				}
 				setSelectedMembers(updatedMembers);
+				if (members.length === renderedMembers.length) {
+					// none are left, so it collapses even if the user opened it
+					setOpenOverride(null);
+				}
 
 				// refresh the data
 				pendingUserAccess.refresh();
@@ -274,6 +279,10 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 					}
 				}
 				setSelectedMembers(updatedMembers);
+				if (members.length === renderedMembers.length) {
+					// none are left, so it collapses even if the user opened it
+					setOpenOverride(null);
+				}
 
 				// refresh the data
 				pendingUserAccess.refresh();
@@ -323,8 +332,11 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 
 	const pendingCount = renderedMembers.length;
 	const hasPending = !isLoading && pendingCount > 0;
-	// empty or loading opens to show why; with requests it starts collapsed
-	const openTable = openOverride ?? !hasPending;
+	// open while there are requests to answer, and collapsed with none; the
+	// requests of the last read count while they are read again, so answering one
+	// of several does not close it and open it again
+	const openTable = openOverride ?? pendingCount > 0;
+	const hasFailed = pendingUserAccess.status === "ERROR";
 	const selectedCount = Object.keys(selectedMembers).length;
 	const selectedPending = renderedMembers.filter(
 		(m) => selectedMembers[m.ID],
@@ -356,8 +368,11 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 	return (
 		<div className="bg-card border-edge w-full overflow-hidden rounded-3xl border shadow-xs">
 			<div className="flex flex-wrap items-center justify-between gap-2 px-6 py-3">
-				<div className="flex min-w-0 items-center gap-3">
-					<H4 data-testid="pendingMembers-section-title">
+				<div className="flex min-w-0 flex-1 items-center gap-3">
+					<H4
+						className="shrink-0"
+						data-testid="pendingMembers-section-title"
+					>
 						Pending Requests
 					</H4>
 					{hasPending ? (
@@ -368,66 +383,81 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 							<span className="sr-only">{`${pendingCount} pending request${pendingCount === 1 ? "" : "s"}`}</span>
 							<span aria-hidden>{pendingCount}</span>
 						</span>
-					) : null}
-				</div>
-				<div className="flex items-center gap-2">
-					{hasPending ? (
-						<>
-							<Button
-								variant="outline"
-								size="sm"
-								// shown with any request, usable once one is selected
-								disabled={selectedCount === 0}
-								onClick={() =>
-									denyPendingMembers(selectedPending)
-								}
-								data-testid="deny-selected-btn"
-							>
-								Deny Selected
-							</Button>
-							<Button
-								size="sm"
-								disabled={selectedCount === 0}
-								onClick={() =>
-									approvePendingMembers(selectedPending)
-								}
-								data-testid="approve-selected-btn"
-							>
-								Approve Selected
-							</Button>
-						</>
-					) : null}
-					<Tooltip>
-						<TooltipTrigger
-							render={
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									aria-expanded={openTable}
-									aria-label={
-										openTable
-											? "Hide Requests"
-											: "Show Requests"
-									}
-									onClick={() => setOpenOverride(!openTable)}
-									data-testid="pending-members-expand-collapse-btn"
-								/>
-							}
+					) : (
+						// says why it is collapsed without opening it
+						<span
+							className="text-muted-foreground flex items-center gap-2 text-sm"
+							aria-live="polite"
+							data-testid="pending-requests-status"
 						>
-							<ChevronDown
-								className={cn(
-									"size-4 transition-transform",
-									openTable && "rotate-180",
-								)}
-								aria-hidden
-							/>
-						</TooltipTrigger>
-						<TooltipContent>
-							{openTable ? "Hide Requests" : "Show Requests"}
-						</TooltipContent>
-					</Tooltip>
+							{isLoading ? (
+								<>
+									<Spinner />
+									Loading...
+								</>
+							) : hasFailed ? (
+								"Could not be loaded"
+							) : (
+								"None"
+							)}
+						</span>
+					)}
 				</div>
+				{hasPending ? (
+					// on a phone the title and the arrow share the first line, and these go under them
+					<div className="flex items-center gap-2 max-sm:order-last max-sm:w-full">
+						<Button
+							variant="outline"
+							size="sm"
+							// shown with any request, usable once one is selected
+							disabled={selectedCount === 0}
+							onClick={() => denyPendingMembers(selectedPending)}
+							data-testid="deny-selected-btn"
+						>
+							Deny Selected
+						</Button>
+						<Button
+							size="sm"
+							disabled={selectedCount === 0}
+							onClick={() =>
+								approvePendingMembers(selectedPending)
+							}
+							data-testid="approve-selected-btn"
+						>
+							Approve Selected
+						</Button>
+					</div>
+				) : null}
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								aria-expanded={openTable}
+								aria-label={
+									openTable
+										? "Hide Requests"
+										: "Show Requests"
+								}
+								onClick={() => setOpenOverride(!openTable)}
+								data-testid="pending-members-expand-collapse-btn"
+							/>
+						}
+					>
+						<ChevronDown
+							className={cn(
+								"size-4 transition-transform",
+								openTable && "rotate-180",
+							)}
+							aria-hidden
+						/>
+					</TooltipTrigger>
+					<TooltipContent>
+						{openTable ? "Hide Requests" : "Show Requests"}
+					</TooltipContent>
+				</Tooltip>
 			</div>
 			<Collapsible open={openTable}>
 				<CollapsibleContent>
@@ -466,7 +496,9 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 							) : null}
 							{!isLoading && pendingCount === 0 ? (
 								<TableEmpty colSpan={6}>
-									No pending requests
+									{hasFailed
+										? "The requests could not be loaded"
+										: "No pending requests"}
 								</TableEmpty>
 							) : null}
 							{hasPending &&

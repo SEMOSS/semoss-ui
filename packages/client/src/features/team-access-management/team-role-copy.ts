@@ -29,7 +29,7 @@ export const TEAM_ROLE_COPY: Record<TeamRole, TeamRoleCopy> = {
 		description:
 			"Everyone in this team can use the apps and engines it has been given.",
 		addDescription:
-			"Find people to add, or use Bring In Access to copy them from another team or from the people given access to an app or engine.",
+			"Find people to add, or use Bring In Access to copy them from another team or from the people given access to an app or engine. An end date takes them out of the team after that day.",
 		searchLabel: "Search members",
 		emptyText: "This team has no members yet",
 		noMatchText: "No members match this search",

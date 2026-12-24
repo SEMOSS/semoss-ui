@@ -1,0 +1,9 @@
+{
+	"empty": {
+		"filteredTitle": "No Hay {{items}} Coincidentes",
+		"filteredDescription": "Nada coincide con la búsqueda o los filtros actuales.",
+		"clearFilters": "Borrar Filtros",
+		"title": "Aún No Hay {{items}}",
+		"description": "Todavía no se ha añadido nada aquí."
+	}
+}

@@ -7,7 +7,7 @@ import { Markdown, MarkdownDocumentTitle } from "@semoss/ui/markdown";
 import { Separator } from "@semoss/ui/separator";
 import { Spinner } from "@semoss/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { H4, P } from "@semoss/ui/typography";
+import { H3, P } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { capitalize } from "@semoss/utility/text";
 import { useEngine } from "@/hooks";
@@ -152,7 +152,7 @@ export const EngineUsagePage = () => {
 				</div>
 			</div>
 
-			<H4 className="font-semibold">API & SDK Usage</H4>
+			<H3>Integration Guide</H3>
 			<Separator />
 
 			{GetEngineUsage.status === "ERROR" ? (
@@ -208,16 +208,19 @@ export const EngineUsagePage = () => {
 					defaultValue={documented[0].value}
 					className="min-w-0 gap-4"
 				>
-					<TabsList className="flex-wrap justify-start">
-						{documented.map((section) => (
-							<TabsTrigger
-								key={section.value}
-								value={section.value}
-							>
-								{getTabTitle(section)}
-							</TabsTrigger>
-						))}
-					</TabsList>
+					<div className="scrollbar-none overflow-x-auto">
+						<TabsList className="w-max justify-start">
+							{documented.map((section) => (
+								<TabsTrigger
+									key={section.value}
+									value={section.value}
+									className="flex-none"
+								>
+									{getTabTitle(section)}
+								</TabsTrigger>
+							))}
+						</TabsList>
+					</div>
 
 					{documented.map((section) => (
 						<TabsContent

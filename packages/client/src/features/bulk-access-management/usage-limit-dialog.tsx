@@ -50,9 +50,8 @@ export interface UsageLimitDialogProps {
 
 /**
  * Edits one usage limit: in Bulk Access Management, a person's, a team's, the
- * model total or the public use limit, or the limit people are added with,
- * which join the staged changes; in the Teams table on a model, a team's
- * limit, which is saved at once. Give it a new key each time it opens so it
+ * model total or the public use limit, which join the staged changes; in the
+ * Teams table on a model, a team's limit, which is saved at once. Give it a new key each time it opens so it
  * starts from the limit it is given, with no problems shown. Save stays
  * enabled: a limit that cannot be saved shows its problems when Save is
  * pressed, and is not used.

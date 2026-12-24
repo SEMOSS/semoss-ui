@@ -15,6 +15,7 @@ import type {
 	Project,
 	ProjectSelect,
 } from "@semoss/shared";
+import { getEndDayField, pickEndDay } from "@semoss/shared/testing-end-day";
 import type { PickedResource } from "@/features/grants/picked-resource";
 import { AddGrantedAccessDialog } from "./add-granted-access-dialog";
 
@@ -140,6 +141,10 @@ const added = (id: string, type: string) => ({
 
 describe("AddGrantedAccessDialog", () => {
 	beforeEach(() => {
+		// only the clock is faked, so promises and timers still run; the calendar
+		// opens on the month of today
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date(2099, 11, 20, 12));
 		nextProject = AGENT;
 		nextEngine = MODEL;
 		adminOnlyAccess = [];
@@ -173,6 +178,7 @@ describe("AddGrantedAccessDialog", () => {
 	afterEach(() => {
 		cleanup();
 		vi.unstubAllGlobals();
+		vi.useRealTimers();
 	});
 
 	it("asks for the one to start from and something to add only once Authorize Access is pressed", async () => {
@@ -220,6 +226,57 @@ describe("AddGrantedAccessDialog", () => {
 			batches,
 			true,
 		);
+	});
+
+	it("gives everything on the list the end date picked", async () => {
+		const onClose = renderDialog();
+		fireEvent.click(screen.getByLabelText("App or Agent"));
+		nextProject = SKILL;
+		fireEvent.click(screen.getByLabelText("Project It Can Use"));
+		await pickEndDay(getEndDayField(), "2099-12-31");
+		fireEvent.click(getAuthorize());
+
+		await waitFor(() => expect(onClose).toHaveBeenCalled());
+		const [batch] = vi.mocked(savePermissionBatches).mock.calls[0][0];
+		expect(batch.changes).toEqual(
+			batch.changes.map(() =>
+				expect.objectContaining({
+					to: {
+						level: "READ_ONLY",
+						endDate: new Date(
+							2099,
+							11,
+							31,
+							23,
+							59,
+							59,
+						).toISOString(),
+					},
+				}),
+			),
+		);
+	});
+
+	it("says an end date is past only once Authorize Access is pressed, and saves nothing", async () => {
+		const onClose = renderDialog();
+		fireEvent.click(screen.getByLabelText("App or Agent"));
+		nextProject = SKILL;
+		fireEvent.click(screen.getByLabelText("Project It Can Use"));
+		const endDayButton = getEndDayField();
+		await pickEndDay(endDayButton, "2099-12-31");
+		// the day ends while the dialog is open
+		vi.setSystemTime(new Date(2100, 0, 1, 12));
+		expect(endDayButton).not.toHaveAttribute("aria-invalid");
+
+		fireEvent.click(getAuthorize());
+
+		expect(
+			await screen.findByText("endDate.errors.past"),
+		).toBeInTheDocument();
+		expect(endDayButton).toHaveAttribute("aria-invalid", "true");
+		expect(endDayButton).toHaveFocus();
+		expect(savePermissionBatches).not.toHaveBeenCalled();
+		expect(onClose).not.toHaveBeenCalled();
 	});
 
 	it("starts from what is shared: gives an agent and an app a model, one batch on the model", async () => {

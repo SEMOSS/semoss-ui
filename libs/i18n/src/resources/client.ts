@@ -22,6 +22,7 @@ export const clientResources: LazyResources = {
 		"databaseWorkbench",
 		"appBranches",
 		"themeEditor",
+		"catalog",
 	],
 	load: {
 		// core
@@ -40,6 +41,7 @@ export const clientResources: LazyResources = {
 		transcript: (l) => import(`./locales/${l}/shared/transcript.json`),
 		// client
 		adminTheme: (l) => import(`./locales/${l}/client/adminTheme.json`),
+		catalog: (l) => import(`./locales/${l}/client/catalog.json`),
 		githubApp: (l) => import(`./locales/${l}/client/githubApp.json`),
 		themeEditor: (l) => import(`./locales/${l}/client/themeEditor.json`),
 		// the database workbench's columns panel and CSV upload dialog
