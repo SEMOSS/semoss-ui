@@ -336,10 +336,12 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 	const isPlaygroundMode = !!toolContext;
 	const isMcpPlaybackMode = isPlayRecordingTool(toolContext);
 	const isOpenBrowserMode = isOpenBrowserTool(toolContext);
+	const isInspect = toolContext?.name === "inspect_browser";
 	const isTask = toolContext?.name === "run_browser_task";
 	const isRecordTool =
 		!!toolContext?.id &&
 		!isOpenBrowserMode &&
+		!isInspect &&
 		!isTask &&
 		!isMcpPlaybackMode;
 	const taskGoal = isTask
@@ -2298,6 +2300,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 			!isPlaygroundMode ||
 			isMcpPlaybackMode ||
 			isTask ||
+			isInspect ||
 			!showAutomationControls ||
 			!toolExecutionKey ||
 			!automationModelId ||
@@ -2311,6 +2314,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 		automationModelId,
 		generateAutomationGoal,
 		isTask,
+		isInspect,
 		showAutomationControls,
 		isMcpPlaybackMode,
 		isPlaygroundMode,
@@ -2775,6 +2779,79 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 			toolContext,
 		],
 	);
+
+	useEffect(() => {
+		if (
+			!isInspect ||
+			!toolContext ||
+			cancelled ||
+			taskStarted.current === toolExecutionKey
+		)
+			return;
+		if (
+			session &&
+			(readyCommand !== toolExecutionKey ||
+				connectionState !== "connected")
+		)
+			return;
+		taskStarted.current = toolExecutionKey;
+		const inspect = async () => {
+			if (!session || !effectiveInsightId)
+				return {
+					status: "needs_input",
+					summary: "Open a browser page before inspecting it.",
+				};
+			const tabId = activeBrowserTabIdRef.current;
+			const response = await runPixel<Record<string, unknown>>(
+				`InspectPlaywrightBrowser(sessionId=${JSON.stringify(session.sessionId)},tabId=${JSON.stringify(tabId)});`,
+				effectiveInsightId,
+			);
+			const output = response.pixelReturn?.[0]?.output;
+			if (
+				!isRecord(output) ||
+				output.status !== "observed" ||
+				output.tabId !== activeBrowserTabIdRef.current
+			) {
+				throw new Error(
+					"The active browser page could not be inspected.",
+				);
+			}
+			return output;
+		};
+		void inspect()
+			.then(
+				(result) =>
+					completeTool(result, "success", toolContext.parameters),
+				() =>
+					completeTool(
+						{
+							status: "failed",
+							summary:
+								"Could not inspect the active tab. Check that the page is still open.",
+						},
+						"error",
+						toolContext.parameters,
+					),
+			)
+			.catch((error) =>
+				setSnackError(
+					getErrorMessage(
+						error,
+						"Could not return the browser observation.",
+					),
+				),
+			);
+	}, [
+		isInspect,
+		toolContext,
+		cancelled,
+		toolExecutionKey,
+		readyCommand,
+		connectionState,
+		session,
+		effectiveInsightId,
+		completeTool,
+	]);
 
 	useEffect(() => {
 		if (

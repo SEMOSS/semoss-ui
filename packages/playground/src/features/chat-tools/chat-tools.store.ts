@@ -149,6 +149,7 @@ export class ChatToolsStore {
 				this.getDefaultToolMode(name) !== "disabled" &&
 				(!legacyBrowser ||
 					name === BROWSER_TOOL_NAMES.OPEN ||
+					name === BROWSER_TOOL_NAMES.INSPECT ||
 					name === BROWSER_TOOL_NAMES.TASK),
 		);
 		return [...folderTools, ...browserTools];
@@ -414,6 +415,12 @@ export class ChatToolsStore {
 				failure(
 					"Provide a browser goal between 1 and 4000 characters.",
 				),
+			);
+			return;
+		}
+		if (name === BROWSER_TOOL_NAMES.INSPECT && !browser) {
+			await saveOutcome(
+				failure("There is no open browser tab to inspect."),
 			);
 			return;
 		}
