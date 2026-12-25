@@ -121,7 +121,7 @@ const pick = (engine: Engine) => {
 /** The change that adds an engine, with the grant sent */
 const added = (id: string, type: string, to: unknown) => ({
 	action: "ADD",
-	subject: { category: "ENGINE", id, type },
+	subject: { category: "GRANTEE", id, type },
 	to,
 });
 

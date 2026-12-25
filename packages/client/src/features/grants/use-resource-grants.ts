@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
-	type AccessToEngine,
 	getResourcePermissions,
+	type ReceivedPermission,
 	type ResourcePermissions,
 } from "@semoss/sdk";
 import { getErrorMessage } from "@semoss/utility/error";
@@ -19,12 +19,12 @@ interface ResourceGrants {
 	 * The engines and projects that give it a permission, as last read: null
 	 * until they are read, and after a read fails
 	 */
-	accessToEngines: readonly AccessToEngine[] | null;
+	receivedPermissions: readonly ReceivedPermission[] | null;
 	/**
 	 * Whether the user can give, change and take away the permissions it gives:
 	 * its owners, and admins in admin mode
 	 */
-	canChangeEngines: boolean;
+	canChangeGrantees: boolean;
 	/**
 	 * Whether only admins can give access to it, from its settings page in
 	 * admin mode. Owners can still change and take away the access given.
@@ -56,7 +56,7 @@ interface GrantsRead {
 
 /**
  * Reads the permissions an engine or a project gives and is given, from its
- * permissions (`engines` and `accessToEngines`), with what the signed in user
+ * permissions (`grantees` and `receivedPermissions`), with what the signed in user
  * may change. `refresh` bumps the count the read depends on, so it is read
  * again; a read that fails clears what was read, since a permission may have
  * changed, and a read for another target or mode is never returned as this
@@ -111,10 +111,10 @@ export const useResourceGrants = (
 	const permissions =
 		read !== null && read.key === key ? read.permissions : null;
 	return {
-		grantees: permissions?.engines ?? null,
-		accessToEngines: permissions?.accessToEngines ?? null,
-		canChangeEngines:
-			permissions?.allowedPermissionChanges.canChangeEngines ?? false,
+		grantees: permissions?.grantees ?? null,
+		receivedPermissions: permissions?.receivedPermissions ?? null,
+		canChangeGrantees:
+			permissions?.allowedPermissionChanges.canChangeGrantees ?? false,
 		addsAreAdminOnly:
 			permissions?.allowedPermissionChanges.addsAreAdminOnly ?? false,
 		canChangeModelLimits:

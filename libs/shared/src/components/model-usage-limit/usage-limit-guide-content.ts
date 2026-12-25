@@ -231,7 +231,7 @@ export const USAGE_LIMIT_TEAM_RULES: readonly string[] = [
 /** Who sets each limit, and what that means for everyone else */
 export const USAGE_LIMIT_WHO_RULES: readonly string[] = [
 	"Owners set the limits on their model: Direct, Team, App, Engine and Public Use Limits, and the Model Total.",
-	"Admins set the limits that cover every model: each person's User's Total Model Limit, each team's Team Total, and the General Platform Limit. In admin mode they can also set any model's limits.",
+	"Admins set the limits that cover every model: each person's User's General Limit, each team's Team Total, and the General Platform Limit. In admin mode they can also set any model's limits.",
 	"Editors can see a model's limits, not change them. They can still add people and change Read-Only and Editor access, and each person's limit stays as it is.",
 	"Only owners can remove or shorten the access of someone with a usage limit, since the limit goes away with the access.",
 	"Owners and editors have limits like everyone else. An owner who wants no cap can set their own Direct Limit to Unlimited.",
@@ -290,7 +290,7 @@ export const USAGE_LIMIT_SETUPS: readonly GuideEntry[] = [
 	},
 	{
 		term: "A Default for Everyone",
-		text: "An admin sets the General Platform Limit, and a User's Total Model Limit for anyone who needs a different one.",
+		text: "An admin sets the General Platform Limit, and a User's General Limit for anyone who needs a different one.",
 	},
 ];
 

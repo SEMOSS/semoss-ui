@@ -56,7 +56,7 @@ describe("toGrantBatches", () => {
 					{
 						action: "ADD",
 						subject: {
-							category: "ENGINE",
+							category: "GRANTEE",
 							id: "agent1",
 							type: "PROJECT",
 						},
@@ -70,7 +70,7 @@ describe("toGrantBatches", () => {
 					{
 						action: "ADD",
 						subject: {
-							category: "ENGINE",
+							category: "GRANTEE",
 							id: "agent1",
 							type: "PROJECT",
 						},
@@ -83,7 +83,7 @@ describe("toGrantBatches", () => {
 					{
 						action: "ADD",
 						subject: {
-							category: "ENGINE",
+							category: "GRANTEE",
 							id: "vectors1",
 							type: "VECTOR",
 						},

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import {
-	type GranteePermission,
-	type GranteePermissionPage,
-	getAllGranteePermissions,
+	type DelegatedPermission,
+	type DelegatedPermissionPage,
+	getAllDelegatedPermissions,
 } from "@semoss/sdk";
 import { getErrorMessage } from "@semoss/utility/error";
 
@@ -30,7 +30,7 @@ interface GrantedAccess {
 	 * The page as last read: null until it is read, and after a read fails. It
 	 * stays the same until the next read lands.
 	 */
-	grants: readonly GranteePermission[] | null;
+	grants: readonly DelegatedPermission[] | null;
 	/** How many match the filters in all, as last read */
 	total: number;
 	/** Whether a read is running, or the first one is about to start */
@@ -46,7 +46,7 @@ interface GrantedAccessRead {
 	/** The query and mode, as JSON */
 	key: string;
 	/** What was read */
-	page: GranteePermissionPage;
+	page: DelegatedPermissionPage;
 }
 
 /**
@@ -109,7 +109,7 @@ export const useGrantedAccess = (
 		let isStale = false;
 		setIsLoading(true);
 		setError(null);
-		getAllGranteePermissions(
+		getAllDelegatedPermissions(
 			{
 				search,
 				targetKind,
