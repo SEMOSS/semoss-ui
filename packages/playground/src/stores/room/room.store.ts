@@ -183,6 +183,8 @@ interface RoomStoreInterface {
 		workspace?: {
 			workspace_id: string;
 			name?: string;
+			/** Whether the agent runs outside this platform, with its own model. */
+			external_agent?: boolean;
 		};
 
 		/**
@@ -580,7 +582,8 @@ export class RoomStore {
 	 * Get the mode of the room
 	 */
 	get mode() {
-		return this._store.mode;
+		// an external agent only answers through an agent run
+		return this.isExternalAgent ? "agent" : this._store.mode;
 	}
 
 	/**
@@ -595,6 +598,21 @@ export class RoomStore {
 	 */
 	get model() {
 		return this._store.model;
+	}
+
+	/**
+	 * Whether an external agent answers in the room. It has its own model and
+	 * tools, so the room's do not apply.
+	 */
+	get isExternalAgent(): boolean {
+		return this.options.workspace?.external_agent === true;
+	}
+
+	/**
+	 * The model a new turn runs on, or null when an external agent answers.
+	 */
+	get turnModel(): Engine | null {
+		return this.isExternalAgent ? null : this._store.model;
 	}
 
 	/**
@@ -971,6 +989,9 @@ export class RoomStore {
 					workspaceOutput?.display_name || workspaceOutput?.name;
 				if (workspaceName && newOptions.workspace) {
 					newOptions.workspace.name = workspaceName;
+				}
+				if (workspaceOutput?.external_agent && newOptions.workspace) {
+					newOptions.workspace.external_agent = true;
 				}
 
 				agentDefaultModelId =
@@ -1509,14 +1530,15 @@ export class RoomStore {
 			messageId: "ASK_PLACEHOLDER_ID",
 			visible,
 			platform_generated: true,
-			modelId: this.model?.engine_id,
-			modelType: this.model?.engine_type,
+			modelId: this.turnModel?.engine_id,
+			modelType: this.turnModel?.engine_type,
 			dateCreated: new Date().toISOString(),
 			parts: [{ type: "TEXT", text: prompt, uiText: prompt }],
 			tokens: 0,
 			ornaments: {
 				modelName:
-					this.model.engine_display_name || this.model.engine_name,
+					this.turnModel?.engine_display_name ||
+					this.turnModel?.engine_name,
 			},
 			pruneToolsAbove: false,
 		});
@@ -1597,7 +1619,7 @@ export class RoomStore {
 		files: File[],
 		delivery: AgentRunDelivery,
 	): Promise<void> => {
-		if (!this.model) {
+		if (!this.model && !this.isExternalAgent) {
 			throw new Error("Model is required");
 		}
 
@@ -1635,7 +1657,7 @@ export class RoomStore {
 				{
 					roomId: this._store.roomId,
 					command: prompt,
-					engine: this.model.engine_id,
+					engine: this.turnModel?.engine_id,
 					harnessType: AGENT_HARNESS_TYPE,
 					agentId: this.options.workspace?.workspace_id,
 					media: sent.map((file) => file.fileLocation),
@@ -1728,7 +1750,7 @@ export class RoomStore {
 	): Promise<void> => {
 		const { visible = true } = askOptions;
 
-		if (!this.model) {
+		if (!this.model && !this.isExternalAgent) {
 			throw new Error("Model is required");
 		}
 
@@ -1758,14 +1780,14 @@ export class RoomStore {
 			messageId: STREAMING_PLACEHOLDER_ID,
 			visible: true,
 			platform_generated: true,
-			modelId: this.model.engine_id,
+			modelId: this.turnModel?.engine_id ?? "",
 			dateCreated: new Date().toISOString(),
 			parts: [],
 			tokens: 0,
 			ornaments: {
 				modelName:
-					this.model.engine_display_name ||
-					this.model.engine_name ||
+					this.turnModel?.engine_display_name ||
+					this.turnModel?.engine_name ||
 					"",
 			},
 		} as ResponsePixelMessage);

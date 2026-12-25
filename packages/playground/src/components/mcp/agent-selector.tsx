@@ -9,6 +9,7 @@ import { useTranslation } from "@semoss/i18n";
 import { useSessionIteratorPixel } from "@semoss/sdk/react";
 import { AppCatalogAvatar } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
 import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
@@ -25,7 +26,7 @@ import { cn } from "@semoss/ui/utils";
 import type { App, Workspace } from "@/types";
 
 type WorkspaceRef = Pick<Workspace, "workspace_id"> &
-	Partial<Pick<Workspace, "name">>;
+	Partial<Pick<Workspace, "name" | "external_agent">>;
 
 /** Radio value of the Default Agent choice; agent ids are never this. */
 const DEFAULT_AGENT_VALUE = "default-agent";
@@ -60,7 +61,13 @@ export function AgentSelector({
 	isDefaultAgent = false,
 	onDefaultAgentChange,
 }: AgentSelectorProps) {
-	const { t } = useTranslation(["mcp", "workspace", "room", "common"]);
+	const { t } = useTranslation([
+		"mcp",
+		"workspace",
+		"room",
+		"common",
+		"agent",
+	]);
 	const id = useId();
 	const offersDefaultAgent = onDefaultAgentChange !== undefined;
 	const selectedValue =
@@ -140,6 +147,9 @@ export function AgentSelector({
 								name:
 									agent.project_display_name ||
 									agent.project_name,
+								external_agent:
+									agent.external_agent === "true" ||
+									undefined,
 							});
 					}}
 					className="gap-2 p-1"
@@ -217,7 +227,14 @@ export function AgentSelector({
 									htmlFor={`${id}-${agent.project_id}`}
 									className="min-w-0 flex-1 flex-col items-start gap-1"
 								>
-									<span className="break-words">{name}</span>
+									<span className="flex flex-wrap items-center gap-2 break-words">
+										{name}
+										{agent.external_agent === "true" && (
+											<Badge variant="outline">
+												{t("agent:external.badge")}
+											</Badge>
+										)}
+									</span>
 									<Muted className="text-xs">
 										{t(`workspace:members.${permission}`)}
 									</Muted>

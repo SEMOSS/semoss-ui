@@ -373,5 +373,55 @@
 	},
 	"toolGroups": {
 		"builtIn": "Integradas"
+	},
+	"external": {
+		"badge": "Externo",
+		"choice": {
+			"label": "¿Cómo quieres añadir el agente?",
+			"build": "Crear un agente aquí",
+			"buildHint": "Elige sus instrucciones, conocimientos y herramientas.",
+			"connect": "Conectar un agente externo",
+			"connectHint": "Usa un agente que se ejecuta en otro lugar, mediante A2A."
+		},
+		"connection": {
+			"title": "Conexión",
+			"description": "Dónde está el agente y cómo iniciar sesión en él.",
+			"address": "Dirección",
+			"addressHint": "La dirección web del agente o la de su tarjeta de agente.",
+			"signIn": "Inicio de sesión",
+			"none": "Ninguno",
+			"bearer": "Token de portador",
+			"apiKey": "Clave de API",
+			"header": "Nombre del encabezado",
+			"token": "Token",
+			"key": "Clave de API",
+			"keep": "Déjalo vacío para conservar el guardado.",
+			"show": "Mostrar",
+			"hide": "Ocultar",
+			"test": "Probar conexión",
+			"testing": "Probando...",
+			"found": "Conectado a {{name}}",
+			"version": "Versión {{version}}",
+			"by": "De {{provider}}",
+			"skills": "Habilidades: {{skills}}",
+			"failed": "No se pudo conectar",
+			"adminOnly": "Solo un administrador puede cambiar la dirección.",
+			"ownerOnly": "Solo un propietario puede cambiar la conexión."
+		},
+		"details": {
+			"title": "Detalles",
+			"description": "Cómo aparece este agente en el catálogo.",
+			"name": "Nombre"
+		},
+		"create": "Conectar",
+		"save": "Guardar",
+		"saved": "Conexión guardada",
+		"loadError": "No se pudo cargar la conexión.",
+		"saveError": "No se pudo guardar la conexión.",
+		"about": "Este agente se ejecuta fuera de esta plataforma y conserva su propio modelo y sus herramientas. Chatea con él en el Playground.",
+		"edit": "Editar",
+		"ownTools": "Usa su propio modelo, conocimientos y herramientas.",
+		"chat": "Chatear",
+		"textOnly": "Este agente solo acepta texto, por lo que no se pueden adjuntar archivos."
 	}
 }

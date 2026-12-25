@@ -88,6 +88,7 @@ export const getSystemConfig = async () => {
 		 * MCP server.
 		 */
 		adminOnlyProjectExternalMcp: boolean;
+		adminOnlyWorkspaceExternalAgent: boolean;
 		/** Whether the audit log is on. */
 		auditLogEnabled: boolean;
 		/** How many minutes an idle session lasts. */

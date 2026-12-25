@@ -385,6 +385,35 @@ test("does not call onPrompt when loading", async () => {
 	expect(onPrompt).not.toHaveBeenCalled();
 });
 
+test("an external agent's composer has no model or prompt optimizer", () => {
+	featureFlags.enableModelSelect = true;
+	featureFlags.enablePromptOptimizer = true;
+	const { rerender } = render(<RoomInput {...defaultProps} />);
+	setEditorText("Hello");
+	expect(screen.getByLabelText("Optimize prompt")).toBeInTheDocument();
+	expect(
+		document.querySelector('[data-tour="tour-model"]'),
+	).toBeInTheDocument();
+
+	rerender(
+		<RoomInput
+			{...defaultProps}
+			options={{
+				...defaultProps.options,
+				workspace: {
+					workspace_id: "agent-1",
+					name: "Weather",
+					external_agent: true,
+				},
+			}}
+		/>,
+	);
+	expect(screen.queryByLabelText("Optimize prompt")).toBeNull();
+	expect(document.querySelector('[data-tour="tour-model"]')).toBeNull();
+	expect(screen.getByText("Weather")).toBeInTheDocument();
+	expect(screen.getByText("agent:external.badge")).toBeInTheDocument();
+});
+
 test("shows toast when onPrompt returns false", async () => {
 	const onPrompt = vi.fn(() => Promise.resolve(false));
 	vi.spyOn(toast, "add").mockImplementation(() => "");

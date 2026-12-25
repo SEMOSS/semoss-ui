@@ -69,6 +69,8 @@ export interface Project {
 	 * signed out visitors for them to sign in there
 	 */
 	project_has_custom_login?: boolean;
+	/** "true" when the project is an external agent; left out otherwise. */
+	external_agent?: string;
 	project_created_by?: string;
 	project_created_by_type?: string;
 	project_date_created?: string;

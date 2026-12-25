@@ -31,6 +31,8 @@ export interface App {
 	description?: string;
 	project_date_created: string;
 	project_type: string;
+	/** "true" when the project is an external agent; left out otherwise. */
+	external_agent?: string;
 	/** The user's own grant; null when only a group grants access. */
 	user_permission: number;
 	/**
@@ -56,6 +58,8 @@ export interface Workspace {
 	mcp: MCPConfig[];
 	skills: SkillConfig[];
 	prompts: string[];
+	/** Whether the agent runs outside this platform, with its own model. */
+	external_agent?: boolean;
 
 	/** Agent settings saved on the workspace by the agent editor. */
 	config_json?: {

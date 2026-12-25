@@ -26,7 +26,7 @@ import { AgentSelector } from "./agent-selector";
 
 type Tab = "AGENT" | "TOOLBOX" | "KNOWLEDGE";
 type WorkspaceRef = Pick<Workspace, "workspace_id"> &
-	Partial<Pick<Workspace, "name">>;
+	Partial<Pick<Workspace, "name" | "external_agent">>;
 
 interface MCPOverlaySave {
 	mcp: MCPConfig[];

@@ -10,6 +10,7 @@ const CONFIG_ACTIONS = [
 	"reset",
 	"isAdminOnly",
 	"isExternalMcpAdminOnly",
+	"isExternalAgentAdminOnly",
 ] as const;
 
 /** The config's state, with its actions. */

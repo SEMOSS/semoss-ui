@@ -151,8 +151,14 @@ export const NewRoomPage = observer(() => {
 	// same without No Agent, so every chat runs in agent mode.
 	const agentModeOnly = isAgentModeOnly(theme.chat.agentMode);
 	const modeFollowsAgent = theme.chat.agentMode === "followsAgent";
+	// an external agent only answers as an agent
+	const isExternalAgent =
+		newRoom.isExternalAgent &&
+		newRoom.options.workspace?.workspace_id === selectedWorkspaceId;
 	const mode: "chat" | "agent" =
-		agentModeOnly || (modeFollowsAgent && selectedWorkspaceId)
+		agentModeOnly ||
+		isExternalAgent ||
+		(modeFollowsAgent && selectedWorkspaceId)
 			? "agent"
 			: chosenMode;
 	const {
@@ -521,6 +527,7 @@ export const NewRoomPage = observer(() => {
 			workspace: {
 				workspace_id: getWorkspace.data.workspace_id,
 				name: getWorkspace.data.display_name || getWorkspace.data.name,
+				external_agent: getWorkspace.data.external_agent || undefined,
 			},
 		});
 	}, [

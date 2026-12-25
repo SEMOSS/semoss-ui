@@ -29,6 +29,7 @@ const backendConfig = (
 	notificationEnabled: false,
 	adminOnlyViewMenuBarFlag: false,
 	adminOnlyProjectExternalMcp: false,
+	adminOnlyWorkspaceExternalAgent: false,
 	auditLogEnabled: false,
 	timeout: 120,
 	...overrides,
@@ -189,6 +190,21 @@ describe("ConfigStore", () => {
 		);
 		await store.load({ force: true });
 		expect(store.isExternalMcpAdminOnly()).toBe(true);
+	});
+
+	it("keeps external agents for admins unless the config opens them", async () => {
+		const store = new ConfigStore();
+		expect(store.isExternalAgentAdminOnly()).toBe(true);
+
+		mockGetSystemConfig.mockResolvedValue(backendConfig());
+		await store.load();
+		expect(store.isExternalAgentAdminOnly()).toBe(false);
+
+		mockGetSystemConfig.mockResolvedValue(
+			backendConfig({ adminOnlyWorkspaceExternalAgent: true }),
+		);
+		await store.load({ force: true });
+		expect(store.isExternalAgentAdminOnly()).toBe(true);
 	});
 
 	it("reads a theme that was encoded twice", async () => {

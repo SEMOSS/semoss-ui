@@ -526,6 +526,9 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 									const showModelName = (() => {
 										// the tool results that hold it are not a turn
 										if (steers.length > 0) return false;
+										// an external agent does not say its model
+										if (!m.ornaments.modelName)
+											return false;
 										// find the most recent ancestor that actually has a model
 										const ancestor = m.findAncestor(
 											(a) => !!a.modelId,

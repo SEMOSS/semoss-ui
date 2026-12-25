@@ -42,6 +42,8 @@ interface CatalogGridItemProps extends React.ComponentProps<typeof Card> {
 	path: string;
 	/** Display name */
 	name: string;
+	/** Shown right after the name, such as a type badge */
+	badge?: ReactNode;
 	/** Associated description */
 	description: string;
 	/** Unique identifier */
@@ -81,6 +83,7 @@ export const CatalogGridItem = ({
 	options,
 	path,
 	name,
+	badge,
 	description,
 	id,
 	icon,
@@ -131,9 +134,15 @@ export const CatalogGridItem = ({
 						</div>
 
 						<div className="flex min-w-0 flex-1 flex-col gap-0.5">
-							<P className="truncate font-medium" title={name}>
-								{name}
-							</P>
+							<div className="flex min-w-0 items-center gap-2">
+								<P
+									className="truncate font-medium"
+									title={name}
+								>
+									{name}
+								</P>
+								{badge}
+							</div>
 							<div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
 								<span className="truncate font-mono">
 									ID: {id}
@@ -347,9 +356,12 @@ export const CatalogGridItem = ({
 				</CardHeader>
 
 				<CardContent className="flex flex-1 flex-col gap-2 p-4">
-					<P className="truncate font-medium" title={name}>
-						{name}
-					</P>
+					<div className="flex min-w-0 items-center gap-2">
+						<P className="truncate font-medium" title={name}>
+							{name}
+						</P>
+						{badge}
+					</div>
 
 					{description ? (
 						<P className="text-muted-foreground line-clamp-2 min-h-[40px] text-sm">
