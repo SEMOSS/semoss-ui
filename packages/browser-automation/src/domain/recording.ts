@@ -231,3 +231,40 @@ export function enrichEnvelopeForRoomSave(
 		},
 	};
 }
+
+/** Preserve the entire replay history, but never save an unchanged or discarded buffer. */
+export function taskRecordingSnapshot(
+	before: StepsEnvelope,
+	after: StepsEnvelope,
+	goal: string,
+	status: unknown,
+) {
+	if (before.meta?.id !== after.meta?.id) return null;
+	const steps = flattenEnvelopeSteps(after);
+	if (
+		!steps.length ||
+		JSON.stringify(before.steps) === JSON.stringify(after.steps)
+	)
+		return null;
+
+	const incomplete = status !== "completed";
+	const id = crypto.randomUUID();
+	const prefix = incomplete ? "Incomplete" : "Task";
+	const shortId = id.slice(0, 8);
+	const title = `${prefix} - ${goal.slice(0, 36).trim()} - ${shortId}`;
+	const description = incomplete
+		? "Partial browser session. The last task did not finish. Review earlier actions before replay."
+		: "Replays the browser session from the beginning, including actions from earlier tasks.";
+	return {
+		envelope: { ...after, meta: { ...after.meta, id } },
+		metadata: {
+			success: true,
+			title,
+			description,
+			intent: goal.slice(0, 300),
+		},
+		fileName: buildRecordingFileName(after, `task-${shortId}`),
+		stepCount: steps.length,
+		incomplete,
+	};
+}

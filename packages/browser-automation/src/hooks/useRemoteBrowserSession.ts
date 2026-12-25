@@ -46,7 +46,9 @@ interface UseRemoteBrowserSessionReturn {
 	saveRecording: (
 		payload: SaveRecordingRequest,
 	) => Promise<SaveRecordingResponse | null>;
-	getRecordingEnvelope: () => Promise<StepsEnvelope | null>;
+	getRecordingEnvelope: (
+		signal?: AbortSignal,
+	) => Promise<StepsEnvelope | null>;
 	saveRoomRecording: (
 		insightId: string,
 		fileName: string,
@@ -223,8 +225,8 @@ export function useRemoteBrowserSession(
 		[],
 	);
 
-	const getRecordingEnvelope =
-		useCallback(async (): Promise<StepsEnvelope | null> => {
+	const getRecordingEnvelope = useCallback(
+		async (signal?: AbortSignal): Promise<StepsEnvelope | null> => {
 			const s = sessionRef.current;
 			if (!s) {
 				setError("No active recording session");
@@ -236,6 +238,7 @@ export function useRemoteBrowserSession(
 				const res = await fetch(
 					`${getApiBase()}/${s.sessionId}/recording`,
 					{
+						signal,
 						method: "GET",
 						credentials: "include",
 					},
@@ -262,6 +265,7 @@ export function useRemoteBrowserSession(
 					"Unexpected response while loading recording envelope",
 				);
 			} catch (e: unknown) {
+				if (signal?.aborted) return null;
 				const msg = getErrorMessage(
 					e,
 					"Failed to load recording envelope",
@@ -269,7 +273,9 @@ export function useRemoteBrowserSession(
 				setError(msg);
 				return null;
 			}
-		}, []);
+		},
+		[],
+	);
 
 	const saveRoomRecording = useCallback(
 		async (

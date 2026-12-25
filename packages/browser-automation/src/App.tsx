@@ -62,6 +62,7 @@ import {
 	buildRecordingFileName,
 	enrichEnvelopeForRoomSave,
 	getRecordingStartUrl,
+	taskRecordingSnapshot,
 } from "./domain/recording";
 import { SCROLL_SCREEN_PERCENT } from "./domain/scroll";
 import {
@@ -1782,6 +1783,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 				insightId: string,
 			) => Promise<GeneratedRecordingMetadata | null>,
 			resolveFileName: (envelope: StepsEnvelope) => string,
+			snapshot?: StepsEnvelope,
 		): Promise<{
 			insightId: string;
 			envelope: StepsEnvelope;
@@ -1806,7 +1808,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 					"No SEMOSS insight is available for room file save",
 				);
 			}
-			const envelope = await getRecordingEnvelope();
+			const envelope = snapshot ?? (await getRecordingEnvelope());
 			if (!envelope) {
 				throw new Error("No recording envelope is available");
 			}
@@ -2722,6 +2724,16 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 			setAutomationMode(false);
 			setIsGoalAutomationRunning(true);
 			const startedAt = Date.now();
+			const before =
+				chat && isRecording
+					? await getRecordingEnvelope(
+							AbortSignal.any([
+								run.signal,
+								AbortSignal.timeout(5000),
+							]),
+						)
+					: null;
+			let attemptedAction = false;
 			let result: Record<string, unknown>;
 			let status: "success" | "error" | "paused" = "success";
 			try {
@@ -2736,7 +2748,10 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 					visual: chat && toolContext.parameters.visual === true,
 					progress: (steps) =>
 						setAutomationProgress({ steps, startedAt }),
-					perform: executePlannedAutomationAction,
+					perform: (plan, step) => {
+						attemptedAction = true;
+						return executePlannedAutomationAction(plan, step);
+					},
 				});
 			} catch (error) {
 				status = run.signal.aborted ? "paused" : "error";
@@ -2762,6 +2777,44 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 					setAutomationProgress(null);
 				}
 			}
+			if (
+				chat &&
+				isRecording &&
+				attemptedAction &&
+				activeToolExecutionRef.current === toolExecutionKey
+			) {
+				try {
+					const after = await getRecordingEnvelope(
+						AbortSignal.timeout(5000),
+					);
+					if (!before || !after)
+						throw new Error("Recording history unavailable");
+					const snapshot = taskRecordingSnapshot(
+						before,
+						after,
+						goal,
+						result.status,
+					);
+					if (snapshot) {
+						const saved = await saveRecordingToRoom(
+							async () => snapshot.metadata,
+							() => snapshot.fileName,
+							snapshot.envelope,
+						);
+						result.recording = {
+							saved: true,
+							roomPath: saved.roomPath,
+							stepCount: snapshot.stepCount,
+							incomplete: snapshot.incomplete,
+						};
+					}
+				} catch {
+					setSnackError(
+						"Could not finish saving the task recording. Check the room before saving manually.",
+					);
+					result.recording = { saved: false };
+				}
+			}
 			if (chat)
 				await completeTool(result, status, toolContext.parameters);
 			else toast(String(result.summary));
@@ -2773,6 +2826,10 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 			completeTool,
 			effectiveInsightId,
 			executePlannedAutomationAction,
+			getRecordingEnvelope,
+			isRecording,
+			saveRecordingToRoom,
+			toolExecutionKey,
 			playback.isRunning,
 			roomEngine,
 			session,
