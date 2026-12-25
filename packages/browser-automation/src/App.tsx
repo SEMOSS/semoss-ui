@@ -2733,6 +2733,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 					engine: chat ? roomEngine || "" : automationModelId,
 					signal: run.signal,
 					maxActions: chat ? undefined : automationMaxIterations,
+					visual: chat && toolContext.parameters.visual === true,
 					progress: (steps) =>
 						setAutomationProgress({ steps, startedAt }),
 					perform: executePlannedAutomationAction,
@@ -2801,9 +2802,23 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 					status: "needs_input",
 					summary: "Open a browser page before inspecting it.",
 				};
-			const tabId = activeBrowserTabIdRef.current;
+			const args = {
+				sessionId: session.sessionId,
+				tabId: activeBrowserTabIdRef.current,
+				roomId: toolContext.roomId,
+				engine: roomEngine ?? "",
+				visualQuestion: getToolStringParameter(
+					toolContext,
+					"visual_question",
+				)
+					.trim()
+					.slice(0, 1000),
+			};
+			const pixel = Object.entries(args)
+				.map(([key, value]) => `${key}=${JSON.stringify(value)}`)
+				.join(", ");
 			const response = await runPixel<Record<string, unknown>>(
-				`InspectPlaywrightBrowser(sessionId=${JSON.stringify(session.sessionId)},tabId=${JSON.stringify(tabId)});`,
+				`InspectPlaywrightBrowser(${pixel});`,
 				effectiveInsightId,
 			);
 			const output = response.pixelReturn?.[0]?.output;
@@ -2843,6 +2858,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 			);
 	}, [
 		isInspect,
+		roomEngine,
 		toolContext,
 		cancelled,
 		toolExecutionKey,

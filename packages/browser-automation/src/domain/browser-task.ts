@@ -17,6 +17,7 @@ interface BrowserTask {
 	sessionId: string;
 	insightId: string;
 	maxActions?: number;
+	visual?: boolean;
 	signal: AbortSignal;
 	progress: (step: number) => void;
 	perform: (
@@ -57,6 +58,7 @@ function waitForAction(
 export async function runBrowserTask(task: BrowserTask) {
 	const history: AutomationHistoryEntry[] = [];
 	let steps = 0;
+	let visionUnavailable = false;
 	const limit =
 		task.maxActions === undefined
 			? undefined
@@ -100,6 +102,9 @@ export async function runBrowserTask(task: BrowserTask) {
 				roomId: task.roomId,
 				sessionId: task.sessionId,
 				goal: task.goal,
+				visual:
+					!visionUnavailable &&
+					(task.visual === true || directions.length === 2),
 				history: JSON.stringify(history),
 				iteration: limit === undefined ? step : Math.min(step, limit),
 				...(limit === undefined ? {} : { maxIterations: limit }),
@@ -122,6 +127,7 @@ export async function runBrowserTask(task: BrowserTask) {
 						: "Browser planning failed.",
 				);
 			}
+			if (plan.visionUnavailable === true) visionUnavailable = true;
 			const reason = typeof plan.reason === "string" ? plan.reason : "";
 			if (page?.url !== plan.pageUrl || page?.tabId !== plan.tabId) {
 				views.length = 0;
