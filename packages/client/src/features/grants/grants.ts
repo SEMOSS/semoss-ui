@@ -1,8 +1,8 @@
 import type {
 	CurrentAccess,
-	EngineAccessChange,
 	EngineGranteeType,
-	EngineSubject,
+	GranteeAccessChange,
+	GranteeSubject,
 	ModelUsageLimit,
 	PermissionBatch,
 } from "@semoss/sdk";
@@ -26,7 +26,7 @@ export interface GranteeRef {
 }
 
 /** An app, an agent or an engine with the permission it is given */
-export type Grantee = CurrentAccess<EngineSubject>;
+export type Grantee = CurrentAccess<GranteeSubject>;
 
 /** What a grantee's usage limit needs on a model */
 export interface GrantModel {
@@ -59,7 +59,7 @@ export const granteeKey = (target: GrantTarget, grantee: GranteeRef): string =>
  */
 const toGrantBatch = (
 	target: GrantTarget,
-	change: EngineAccessChange,
+	change: GranteeAccessChange,
 ): PermissionBatch => ({
 	target: { resourceType: target.resourceType, id: target.id },
 	changes: [change],
@@ -88,9 +88,13 @@ export const toAddGranteesBatch = (
 ): PermissionBatch => ({
 	target: { resourceType: target.resourceType, id: target.id },
 	changes: grantees.map(
-		(grantee): EngineAccessChange => ({
+		(grantee): GranteeAccessChange => ({
 			action: "ADD",
-			subject: { category: "ENGINE", id: grantee.id, type: grantee.type },
+			subject: {
+				category: "GRANTEE",
+				id: grantee.id,
+				type: grantee.type,
+			},
 			to: toSentGrant({ level, endDate, usageLimit }),
 		}),
 	),
@@ -113,7 +117,7 @@ export const toGranteeChangeBatch = (
 ): PermissionBatch =>
 	toGrantBatch(target, {
 		action: "CHANGE",
-		subject: { category: "ENGINE", id: grantee.id, type: grantee.type },
+		subject: { category: "GRANTEE", id: grantee.id, type: grantee.type },
 		to,
 	});
 
@@ -128,5 +132,5 @@ export const toRemoveGranteeBatch = (
 ): PermissionBatch =>
 	toGrantBatch(target, {
 		action: "REMOVE",
-		subject: { category: "ENGINE", id: grantee.id, type: grantee.type },
+		subject: { category: "GRANTEE", id: grantee.id, type: grantee.type },
 	});

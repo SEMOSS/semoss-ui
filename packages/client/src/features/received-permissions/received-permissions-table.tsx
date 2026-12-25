@@ -31,8 +31,8 @@ import {
 } from "@/features/grants/use-grant-changes";
 import { useResourceGrants } from "@/features/grants/use-resource-grants";
 
-/** Props for {@link AccessToEnginesTable}. */
-export interface AccessToEnginesTableProps {
+/** Props for {@link ReceivedPermissionsTable}. */
+export interface ReceivedPermissionsTableProps {
 	/** PROJECT for a project's Access Control tab, ENGINE for an engine's */
 	resourceType: "PROJECT" | "ENGINE";
 	/** The project's or engine's id */
@@ -72,24 +72,22 @@ export interface AccessToEnginesTableProps {
  * so it has no Add. Every change is saved at once, and the list is read again
  * after it.
  */
-export const AccessToEnginesTable = ({
+export const ReceivedPermissionsTable = ({
 	resourceType,
 	id,
 	type,
 	name,
 	admin = false,
-}: AccessToEnginesTableProps) => {
+}: ReceivedPermissionsTableProps) => {
 	const headingId = useId();
-	const { accessToEngines, isLoading, error, refresh } = useResourceGrants(
-		{ resourceType, id },
-		admin,
-	);
+	const { receivedPermissions, isLoading, error, refresh } =
+		useResourceGrants({ resourceType, id }, admin);
 	const [isAddOpen, setIsAddOpen] = useState(false);
 	const [addDialogKey, setAddDialogKey] = useState(0);
 	const addButtonRef = useRef<HTMLButtonElement>(null);
 	const didRemoveRef = useRef(false);
 	const changes = useGrantChanges({
-		rows: accessToEngines,
+		rows: receivedPermissions,
 		admin,
 		onSaved: refresh,
 		onRemoved: () => {
@@ -114,13 +112,14 @@ export const AccessToEnginesTable = ({
 			? "Its runs use each one at that level, even for people with no access to it, such as a skill its users cannot open."
 			: "Its custom reactors use each one at that level, even for people with no access to it.";
 	const hasLimits =
-		accessToEngines?.some((entry) => entry.target.type === "MODEL") ??
+		receivedPermissions?.some((entry) => entry.target.type === "MODEL") ??
 		false;
 	const columns = getAccessTableColumns(hasLimits);
 	const shouldShowEndDates =
 		canChange ||
-		(accessToEngines?.some((entry) => entry.access.endDate) ?? false);
-	const hasTargets = accessToEngines !== null && accessToEngines.length > 0;
+		(receivedPermissions?.some((entry) => entry.access.endDate) ?? false);
+	const hasTargets =
+		receivedPermissions !== null && receivedPermissions.length > 0;
 
 	return (
 		<div className="flex flex-col gap-4">
@@ -244,13 +243,13 @@ export const AccessToEnginesTable = ({
 							</TableRow>
 						</TableHeader>
 						<TableBody>
-							{accessToEngines.map(({ target, access }) => {
+							{receivedPermissions.map(({ target, access }) => {
 								const row: GrantRow | null = grantee
 									? {
 											target,
 											grantee: {
 												subject: {
-													category: "ENGINE",
+													category: "GRANTEE",
 													id: grantee.id,
 													type: grantee.type,
 													name: grantee.name,
@@ -380,7 +379,9 @@ export const AccessToEnginesTable = ({
 					key={addDialogKey}
 					open={isAddOpen}
 					grantee={grantee}
-					granted={accessToEngines?.map(({ target }) => target) ?? []}
+					granted={
+						receivedPermissions?.map(({ target }) => target) ?? []
+					}
 					admin={admin}
 					onClose={(didSave) => {
 						setIsAddOpen(false);

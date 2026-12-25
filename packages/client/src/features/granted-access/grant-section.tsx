@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
-import type { GranteePermission } from "@semoss/sdk";
+import type { DelegatedPermission } from "@semoss/sdk";
 import { UsageLimitGuideButton } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
@@ -51,7 +51,7 @@ export interface GrantSectionProps {
  * @param grant - a permission the section lists
  * @returns it as a row the shared grant changes take
  */
-const toRow = (grant: GranteePermission): GrantRow => ({
+const toRow = (grant: DelegatedPermission): GrantRow => ({
 	target: grant.target,
 	grantee: { subject: grant.subject, access: grant.access },
 });

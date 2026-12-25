@@ -17,7 +17,7 @@ export const PlatformDefaultCard = () => {
 	return (
 		<UsageLimitSettingsCard
 			title="General Platform Limit"
-			description="The usage limit, across all models, of everyone with no Direct Limit, Team Limit, Public Use Limit or User's Total Model Limit. Its rules count each person's own use."
+			description="The usage limit, across all models, of everyone with no Direct Limit, Team Limit, Public Use Limit or User's General Limit. Its rules count each person's own use."
 			source="PLATFORM"
 			limit={limit}
 			savedMessage="The General Platform Limit was saved"

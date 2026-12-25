@@ -3,6 +3,7 @@ import {
 	describeBilledTo,
 	describeLoggedBilledTo,
 	getUsageSourceLabel,
+	getUsageStepStateLabel,
 } from "./usage-limit-labels";
 
 describe("describeLoggedBilledTo", () => {
@@ -26,7 +27,7 @@ describe("describeLoggedBilledTo", () => {
 			"App Limit",
 		);
 		expect(describeLoggedBilledTo("ALL_MODELS", "u-1", "NATIVE")).toBe(
-			"User's Total Model Limit",
+			"User's General Limit",
 		);
 		expect(describeLoggedBilledTo("PLATFORM", null, null)).toBe(
 			"General Platform Limit",
@@ -49,14 +50,21 @@ describe("getUsageSourceLabel", () => {
 		expect(getUsageSourceLabel("PUBLIC")).toBe("Public Use Limit");
 		expect(getUsageSourceLabel("APP")).toBe("App Limit");
 		expect(getUsageSourceLabel("ENGINE")).toBe("Engine Limit");
-		expect(getUsageSourceLabel("ALL_MODELS")).toBe(
-			"User's Total Model Limit",
-		);
+		expect(getUsageSourceLabel("ALL_MODELS")).toBe("User's General Limit");
 		expect(getUsageSourceLabel("PLATFORM")).toBe("General Platform Limit");
 	});
 
 	it("names a team's limit after the team", () => {
 		expect(getUsageSourceLabel("TEAM", "Ops")).toBe("Ops Team Limit");
+	});
+});
+
+describe("getUsageStepStateLabel", () => {
+	it("tells a limit that is used up from one an earlier limit stands in for", () => {
+		expect(getUsageStepStateLabel("USED_UP")).toBe("Used Up");
+		expect(getUsageStepStateLabel("EARLIER_LIMIT_APPLIES")).toBe(
+			"Earlier Limit Applies",
+		);
 	});
 });
 

@@ -21,7 +21,7 @@ const LIMIT: ModelUsageLimit = {
 /** An app with an end date and a usage limit on a model */
 const INTAKE: Grantee = {
 	subject: {
-		category: "ENGINE",
+		category: "GRANTEE",
 		id: "app1",
 		type: "PROJECT",
 		name: "Intake Form",
@@ -52,7 +52,7 @@ describe("toAddGranteesBatch", () => {
 			target: { resourceType: "PROJECT", id: "skill1" },
 			changes: ["agent1", "app1"].map((id) => ({
 				action: "ADD",
-				subject: { category: "ENGINE", id, type: "PROJECT" },
+				subject: { category: "GRANTEE", id, type: "PROJECT" },
 				to: { level: "EDIT", endDate: null },
 			})),
 		});
@@ -90,7 +90,11 @@ describe("toAddGranteesBatch", () => {
 		).toEqual([
 			{
 				action: "ADD",
-				subject: { category: "ENGINE", id: "vectors1", type: "VECTOR" },
+				subject: {
+					category: "GRANTEE",
+					id: "vectors1",
+					type: "VECTOR",
+				},
 				to: { level: "READ_ONLY", endDate: null, usageLimit: LIMIT },
 			},
 		]);
@@ -102,7 +106,7 @@ describe("toAddGranteesBatch", () => {
 			).changes[0],
 		).toEqual({
 			action: "ADD",
-			subject: { category: "ENGINE", id: "app1", type: "PROJECT" },
+			subject: { category: "GRANTEE", id: "app1", type: "PROJECT" },
 			to: { level: "READ_ONLY", endDate: null },
 		});
 	});
@@ -118,7 +122,7 @@ describe("toGranteeChangeBatch and toRemoveGranteeBatch", () => {
 				{
 					action: "CHANGE",
 					subject: {
-						category: "ENGINE",
+						category: "GRANTEE",
 						id: "app1",
 						type: "PROJECT",
 					},
@@ -134,7 +138,7 @@ describe("toGranteeChangeBatch and toRemoveGranteeBatch", () => {
 				.changes[0],
 		).toEqual({
 			action: "CHANGE",
-			subject: { category: "ENGINE", id: "app1", type: "PROJECT" },
+			subject: { category: "GRANTEE", id: "app1", type: "PROJECT" },
 			to: { usageLimit: null },
 		});
 	});
@@ -148,7 +152,7 @@ describe("toGranteeChangeBatch and toRemoveGranteeBatch", () => {
 				{
 					action: "REMOVE",
 					subject: {
-						category: "ENGINE",
+						category: "GRANTEE",
 						id: "agent1",
 						type: "PROJECT",
 					},

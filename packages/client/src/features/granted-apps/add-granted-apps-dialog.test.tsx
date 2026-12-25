@@ -125,7 +125,7 @@ const pick = (app: Project) => {
 /** The change that adds an app, with the grant sent */
 const added = (id: string, to: unknown) => ({
 	action: "ADD",
-	subject: { category: "ENGINE", id, type: "PROJECT" },
+	subject: { category: "GRANTEE", id, type: "PROJECT" },
 	to,
 });
 

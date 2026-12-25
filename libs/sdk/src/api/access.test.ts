@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { get, post } from "../utility";
 import {
-	getAllGranteePermissions,
+	getAllDelegatedPermissions,
 	getEffectivePermissions,
 	getMyUsageLimitPath,
 	getMyUsageLimitPaths,
@@ -12,7 +12,7 @@ import {
 	type PermissionBatch,
 	readModelUsageLimit,
 	savePermissionBatches,
-	setGranteePermission,
+	setDelegatedPermission,
 	validatePermissionBatches,
 } from "./access";
 
@@ -145,15 +145,15 @@ describe("getResourcePermissions", () => {
 			id: "Sales",
 			type: "CUSTOM",
 		});
-		expect(access.engines).toEqual([]);
-		expect(access.accessToEngines).toEqual([]);
+		expect(access.grantees).toEqual([]);
+		expect(access.receivedPermissions).toEqual([]);
 		expect(access.allowedPermissionChanges).toEqual({
 			canChangePeople: true,
 			canGiveAuthorAccess: false,
 			canChangeTeams: false,
-			canViewEngines: false,
-			canChangeEngines: false,
-			canViewAccessToEngines: false,
+			canViewGrantees: false,
+			canChangeGrantees: false,
+			canViewReceivedPermissions: false,
 			addsAreAdminOnly: false,
 			limitLevels: [],
 			canChangeModelLimits: false,
@@ -233,10 +233,10 @@ describe("getResourcePermissions", () => {
 		answerGet({
 			people: [],
 			teams: [],
-			engines: [
+			grantees: [
 				{
 					subject: {
-						category: "ENGINE",
+						category: "GRANTEE",
 						id: "app1",
 						type: "PROJECT",
 						name: "Intake Form",
@@ -265,7 +265,7 @@ describe("getResourcePermissions", () => {
 				},
 				{
 					subject: {
-						category: "ENGINE",
+						category: "GRANTEE",
 						id: "vectors",
 						type: "VECTOR",
 						subtype: "FAISS",
@@ -275,8 +275,8 @@ describe("getResourcePermissions", () => {
 			],
 			allowedPermissionChanges: {
 				canChangePeople: true,
-				canViewEngines: true,
-				canChangeEngines: true,
+				canViewGrantees: true,
+				canChangeGrantees: true,
 			},
 		});
 
@@ -285,10 +285,10 @@ describe("getResourcePermissions", () => {
 			id: "e1",
 		});
 
-		expect(access.engines).toEqual([
+		expect(access.grantees).toEqual([
 			{
 				subject: {
-					category: "ENGINE",
+					category: "GRANTEE",
 					id: "app1",
 					type: "PROJECT",
 					name: "Intake Form",
@@ -318,7 +318,7 @@ describe("getResourcePermissions", () => {
 			},
 			{
 				subject: {
-					category: "ENGINE",
+					category: "GRANTEE",
 					id: "vectors",
 					type: "VECTOR",
 					name: "vectors",
@@ -327,15 +327,15 @@ describe("getResourcePermissions", () => {
 				access: { level: "READ_ONLY", endDate: null, usageLimit: null },
 			},
 		]);
-		expect(access.allowedPermissionChanges.canViewEngines).toBe(true);
-		expect(access.allowedPermissionChanges.canChangeEngines).toBe(true);
+		expect(access.allowedPermissionChanges.canViewGrantees).toBe(true);
+		expect(access.allowedPermissionChanges.canChangeGrantees).toBe(true);
 	});
 
 	it("reads the engines and projects that give a project or engine a permission, naming one with no name by its id, and whether the user can see them", async () => {
 		answerGet({
 			people: [],
 			teams: [],
-			accessToEngines: [
+			receivedPermissions: [
 				{
 					target: {
 						resourceType: "ENGINE",
@@ -392,7 +392,7 @@ describe("getResourcePermissions", () => {
 			],
 			allowedPermissionChanges: {
 				canChangePeople: false,
-				canViewAccessToEngines: true,
+				canViewReceivedPermissions: true,
 			},
 		});
 
@@ -401,7 +401,7 @@ describe("getResourcePermissions", () => {
 			id: "app2",
 		});
 
-		expect(access.accessToEngines).toEqual([
+		expect(access.receivedPermissions).toEqual([
 			{
 				target: {
 					resourceType: "ENGINE",
@@ -455,7 +455,7 @@ describe("getResourcePermissions", () => {
 				},
 			},
 		]);
-		expect(access.allowedPermissionChanges.canViewAccessToEngines).toBe(
+		expect(access.allowedPermissionChanges.canViewReceivedPermissions).toBe(
 			true,
 		);
 	});
@@ -464,22 +464,22 @@ describe("getResourcePermissions", () => {
 		answerGet({
 			people: [],
 			teams: [],
-			engines: [
+			grantees: [
 				{
 					subject: {
-						category: "ENGINE",
+						category: "GRANTEE",
 						type: "PROJECT",
 						name: "No Id",
 					},
 					access: { level: "EDIT" },
 				},
 				{
-					subject: { category: "ENGINE", id: "notype" },
+					subject: { category: "GRANTEE", id: "notype" },
 					access: { level: "EDIT" },
 				},
 				{
 					subject: {
-						category: "ENGINE",
+						category: "GRANTEE",
 						id: "badtype",
 						type: "WIDGET",
 					},
@@ -487,14 +487,14 @@ describe("getResourcePermissions", () => {
 				},
 				{
 					subject: {
-						category: "ENGINE",
+						category: "GRANTEE",
 						id: "nogrant",
 						type: "PROJECT",
 					},
 				},
 				{
 					subject: {
-						category: "ENGINE",
+						category: "GRANTEE",
 						id: "nolevel",
 						type: "PROJECT",
 					},
@@ -505,7 +505,7 @@ describe("getResourcePermissions", () => {
 				null,
 				{
 					subject: {
-						category: "ENGINE",
+						category: "GRANTEE",
 						id: "app1",
 						type: "PROJECT",
 						name: "  ",
@@ -513,7 +513,7 @@ describe("getResourcePermissions", () => {
 					access: { level: "READ_ONLY" },
 				},
 			],
-			allowedPermissionChanges: { canChangeEngines: "true" },
+			allowedPermissionChanges: { canChangeGrantees: "true" },
 		});
 
 		const access = await getResourcePermissions({
@@ -521,10 +521,10 @@ describe("getResourcePermissions", () => {
 			id: "e1",
 		});
 
-		expect(access.engines).toEqual([
+		expect(access.grantees).toEqual([
 			{
 				subject: {
-					category: "ENGINE",
+					category: "GRANTEE",
 					id: "app1",
 					type: "PROJECT",
 					name: "app1",
@@ -533,7 +533,7 @@ describe("getResourcePermissions", () => {
 				access: { level: "READ_ONLY", endDate: null, usageLimit: null },
 			},
 		]);
-		expect(access.allowedPermissionChanges.canChangeEngines).toBe(false);
+		expect(access.allowedPermissionChanges.canChangeGrantees).toBe(false);
 
 		answerGet({
 			people: [],
@@ -545,7 +545,7 @@ describe("getResourcePermissions", () => {
 			resourceType: "ENGINE",
 			id: "e1",
 		});
-		expect(malformed.engines).toEqual([]);
+		expect(malformed.grantees).toEqual([]);
 	});
 
 	it("fails when the response has no allowed changes", async () => {
@@ -660,7 +660,7 @@ describe("validatePermissionBatches and savePermissionBatches", () => {
 				{
 					action: "ADD",
 					subject: {
-						category: "ENGINE",
+						category: "GRANTEE",
 						id: "app1",
 						type: "PROJECT",
 					},
@@ -669,7 +669,7 @@ describe("validatePermissionBatches and savePermissionBatches", () => {
 				{
 					action: "CHANGE",
 					subject: {
-						category: "ENGINE",
+						category: "GRANTEE",
 						id: "guard",
 						type: "GUARDRAIL",
 					},
@@ -682,7 +682,7 @@ describe("validatePermissionBatches and savePermissionBatches", () => {
 				{
 					action: "REMOVE",
 					subject: {
-						category: "ENGINE",
+						category: "GRANTEE",
 						id: "app3",
 						type: "PROJECT",
 					},
@@ -717,7 +717,7 @@ describe("validatePermissionBatches and savePermissionBatches", () => {
 						{
 							action: "REMOVE",
 							subject: {
-								category: "ENGINE",
+								category: "GRANTEE",
 								id: "app1",
 								type: "PROJECT",
 							},
@@ -731,7 +731,7 @@ describe("validatePermissionBatches and savePermissionBatches", () => {
 	});
 });
 
-describe("setGranteePermission", () => {
+describe("setDelegatedPermission", () => {
 	const AGENT = { id: "agent1", type: "PROJECT" } as const;
 	const END_DATE = "2030-12-31T23:59:59.000Z";
 
@@ -744,32 +744,32 @@ describe("setGranteePermission", () => {
 		{
 			resourceType: "PROJECT",
 			admin: false,
-			path: "/api/auth/project/setProjectGranteePermission",
+			path: "/api/auth/project/setProjectDelegatedPermission",
 			idField: "projectId",
 		},
 		{
 			resourceType: "PROJECT",
 			admin: true,
-			path: "/api/auth/admin/project/setProjectGranteePermission",
+			path: "/api/auth/admin/project/setProjectDelegatedPermission",
 			idField: "projectId",
 		},
 		{
 			resourceType: "ENGINE",
 			admin: false,
-			path: "/api/auth/engine/setEngineGranteePermission",
+			path: "/api/auth/engine/setEngineDelegatedPermission",
 			idField: "engineId",
 		},
 		{
 			resourceType: "ENGINE",
 			admin: true,
-			path: "/api/auth/admin/engine/setEngineGranteePermission",
+			path: "/api/auth/admin/engine/setEngineDelegatedPermission",
 			idField: "engineId",
 		},
 	] as const)(
 		"sends a change on a $resourceType to its endpoint, admin mode $admin",
 		async ({ resourceType, admin, path, idField }) => {
 			await expect(
-				setGranteePermission(
+				setDelegatedPermission(
 					{ resourceType, id: "t1" },
 					AGENT,
 					{ level: "EDIT", endDate: END_DATE },
@@ -814,7 +814,7 @@ describe("setGranteePermission", () => {
 			what: "a level and no end date",
 		},
 	] as const)("sends $what", async ({ change, sent }) => {
-		await setGranteePermission(
+		await setDelegatedPermission(
 			{ resourceType: "ENGINE", id: "e1" },
 			AGENT,
 			change,
@@ -832,14 +832,18 @@ describe("setGranteePermission", () => {
 		mockPost.mockRejectedValueOnce(new Error("Only owners can do this"));
 
 		await expect(
-			setGranteePermission({ resourceType: "ENGINE", id: "e1" }, AGENT, {
-				endDate: null,
-			}),
+			setDelegatedPermission(
+				{ resourceType: "ENGINE", id: "e1" },
+				AGENT,
+				{
+					endDate: null,
+				},
+			),
 		).rejects.toThrow("Only owners can do this");
 	});
 });
 
-describe("getAllGranteePermissions", () => {
+describe("getAllDelegatedPermissions", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 	});
@@ -856,7 +860,7 @@ describe("getAllGranteePermissions", () => {
 						subtype: "SKILL",
 					},
 					subject: {
-						category: "ENGINE",
+						category: "GRANTEE",
 						id: "agent1",
 						type: "PROJECT",
 						name: "Orders Agent",
@@ -872,7 +876,7 @@ describe("getAllGranteePermissions", () => {
 						type: "MODEL",
 					},
 					subject: {
-						category: "ENGINE",
+						category: "GRANTEE",
 						id: "app1",
 						type: "PROJECT",
 					},
@@ -881,7 +885,7 @@ describe("getAllGranteePermissions", () => {
 				{
 					target: { resourceType: "ENGINE", type: "MODEL" },
 					subject: {
-						category: "ENGINE",
+						category: "GRANTEE",
 						id: "app1",
 						type: "PROJECT",
 					},
@@ -894,7 +898,7 @@ describe("getAllGranteePermissions", () => {
 						type: "DATABASE",
 					},
 					subject: {
-						category: "ENGINE",
+						category: "GRANTEE",
 						id: "app1",
 						type: "PROJECT",
 					},
@@ -904,7 +908,7 @@ describe("getAllGranteePermissions", () => {
 			total: 7,
 		});
 
-		const page = await getAllGranteePermissions(
+		const page = await getAllDelegatedPermissions(
 			{
 				search: " orders ",
 				targetKind: "PROJECT",
@@ -918,7 +922,7 @@ describe("getAllGranteePermissions", () => {
 
 		const url = requestedUrl();
 		expect(url.pathname).toBe(
-			"/api/auth/admin/permissionBatch/getAllGranteePermissions",
+			"/api/auth/admin/permissionBatch/getAllDelegatedPermissions",
 		);
 		expect(url.searchParams.get("search")).toBe("orders");
 		expect(url.searchParams.get("targetType")).toBeNull();
@@ -938,7 +942,7 @@ describe("getAllGranteePermissions", () => {
 						subtype: "SKILL",
 					},
 					subject: {
-						category: "ENGINE",
+						category: "GRANTEE",
 						id: "agent1",
 						type: "PROJECT",
 						name: "Orders Agent",
@@ -960,7 +964,7 @@ describe("getAllGranteePermissions", () => {
 						subtype: null,
 					},
 					subject: {
-						category: "ENGINE",
+						category: "GRANTEE",
 						id: "app1",
 						type: "PROJECT",
 						name: "app1",
@@ -981,11 +985,11 @@ describe("getAllGranteePermissions", () => {
 	it("uses the user's endpoint outside admin mode and fails when the answer is not a page", async () => {
 		answerGet({ total: 0 });
 
-		await expect(getAllGranteePermissions()).rejects.toThrow(
+		await expect(getAllDelegatedPermissions()).rejects.toThrow(
 			"No Response to list the permissions engines and projects give",
 		);
 		expect(requestedUrl().pathname).toBe(
-			"/api/auth/permissionBatch/getAllGranteePermissions",
+			"/api/auth/permissionBatch/getAllDelegatedPermissions",
 		);
 	});
 });
@@ -1317,13 +1321,13 @@ describe("getUsageLimitPath and getMyUsageLimitPath", () => {
 		steps: [
 			// the backend leaves out null and empty fields
 			{
-				layer: "BILLED",
+				layer: "SOURCE",
 				limitType: "DIRECT",
 				state: "NOT_DEFINED",
 				reason: "NO_GRANT",
 			},
 			{
-				layer: "BILLED",
+				layer: "SOURCE",
 				limitType: "TEAM",
 				id: "Data",
 				type: "CUSTOM",
@@ -1333,7 +1337,7 @@ describe("getUsageLimitPath and getMyUsageLimitPath", () => {
 				rules: [],
 				teamTotal: { unlimited: true, rules: [] },
 			},
-			{ layer: "BILLED", limitType: "SOMETHING_NEW", state: "CHECKED" },
+			{ layer: "SOURCE", limitType: "SOMETHING_NEW", state: "CHECKED" },
 		],
 	};
 
@@ -1367,7 +1371,7 @@ describe("getUsageLimitPath and getMyUsageLimitPath", () => {
 			"TEAM",
 		]);
 		expect(path.steps[0]).toEqual({
-			layer: "BILLED",
+			layer: "SOURCE",
 			limitType: "DIRECT",
 			id: null,
 			type: null,
@@ -1391,7 +1395,7 @@ describe("getUsageLimitPath and getMyUsageLimitPath", () => {
 			...PATH,
 			steps: [
 				{
-					layer: "BILLED",
+					layer: "SOURCE",
 					limitType: "TEAM",
 					id: "Data",
 					type: "CUSTOM",
@@ -1408,15 +1412,15 @@ describe("getUsageLimitPath and getMyUsageLimitPath", () => {
 					],
 				},
 				{
-					layer: "BILLED",
+					layer: "SOURCE",
 					limitType: "ALL_MODELS",
 					state: "BILLED",
 					rulesHidden: true,
 				},
 				{
-					layer: "BILLED",
+					layer: "SOURCE",
 					limitType: "PLATFORM",
-					state: "NOT_REACHED",
+					state: "EARLIER_LIMIT_APPLIES",
 				},
 			],
 		});

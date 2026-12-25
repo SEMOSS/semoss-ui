@@ -77,7 +77,7 @@ export const GrantedAppsTable = ({
 }: GrantedAppsTableProps) => {
 	const headingId = useId();
 	const grants = useResourceGrants(target, admin);
-	const { canChangeEngines } = grants;
+	const { canChangeGrantees } = grants;
 	const apps = useMemo(
 		() =>
 			grants.grantees?.filter(
@@ -98,14 +98,14 @@ export const GrantedAppsTable = ({
 		},
 	});
 
-	const canAddApps = canChangeEngines && !grants.addsAreAdminOnly;
+	const canAddApps = canChangeGrantees && !grants.addsAreAdminOnly;
 	const hasLimits = target.resourceType === "ENGINE" && type === "MODEL";
 	const columns = getAccessTableColumns(hasLimits);
 	const noun = getTargetNoun(target.resourceType, type);
 	const isCostAvailable = grants.costLimitsAvailable;
-	const canChangeLimit = canChangeEngines && grants.canChangeModelLimits;
+	const canChangeLimit = canChangeGrantees && grants.canChangeModelLimits;
 	const shouldShowEndDates =
-		canChangeEngines || (apps?.some((app) => app.access.endDate) ?? false);
+		canChangeGrantees || (apps?.some((app) => app.access.endDate) ?? false);
 	const isBusy = changes.isChanging || grants.isLoading;
 	const hasApps = apps !== null && apps.length > 0;
 	const removeRow = changes.removeRow;
@@ -132,7 +132,7 @@ export const GrantedAppsTable = ({
 					</AlertDescription>
 				</Alert>
 			) : null}
-			{canChangeEngines && grants.addsAreAdminOnly ? (
+			{canChangeGrantees && grants.addsAreAdminOnly ? (
 				<Alert>
 					<AlertDescription>
 						Only admins can give access to{" "}
@@ -199,7 +199,7 @@ export const GrantedAppsTable = ({
 									className={
 										hasLimits ||
 										shouldShowEndDates ||
-										canChangeEngines
+										canChangeGrantees
 											? columns.permission
 											: undefined
 									}
@@ -210,7 +210,7 @@ export const GrantedAppsTable = ({
 									<TableHead
 										className={
 											shouldShowEndDates ||
-											canChangeEngines
+											canChangeGrantees
 												? columns.usageLimit
 												: undefined
 										}
@@ -221,7 +221,7 @@ export const GrantedAppsTable = ({
 								{shouldShowEndDates ? (
 									<TableHead
 										className={
-											canChangeEngines
+											canChangeGrantees
 												? columns.date
 												: undefined
 										}
@@ -229,7 +229,7 @@ export const GrantedAppsTable = ({
 										End Date
 									</TableHead>
 								) : null}
-								{canChangeEngines ? (
+								{canChangeGrantees ? (
 									<TableHead className="text-end">
 										{/* the column has no visible label; screen readers still name it */}
 										<span className="sr-only">Actions</span>
@@ -258,7 +258,7 @@ export const GrantedAppsTable = ({
 												}
 												level={changes.levelOf(row)}
 												disabled={
-													!canChangeEngines || isBusy
+													!canChangeGrantees || isBusy
 												}
 												label={`Permission for ${name}`}
 												onChange={(value) =>
@@ -300,7 +300,7 @@ export const GrantedAppsTable = ({
 													endDate={app.access.endDate}
 													disabled={isBusy}
 													onSave={
-														canChangeEngines
+														canChangeGrantees
 															? (endDate) =>
 																	changes.saveEndDate(
 																		row,
@@ -311,7 +311,7 @@ export const GrantedAppsTable = ({
 												/>
 											</TableCell>
 										) : null}
-										{canChangeEngines ? (
+										{canChangeGrantees ? (
 											<TableCell className="text-end">
 												<Tooltip>
 													<TooltipTrigger
@@ -351,7 +351,7 @@ export const GrantedAppsTable = ({
 				) : null}
 			</div>
 
-			{canChangeEngines ? (
+			{canChangeGrantees ? (
 				<AddGrantedAppsDialog
 					key={addDialogKey}
 					open={isAddOpen}

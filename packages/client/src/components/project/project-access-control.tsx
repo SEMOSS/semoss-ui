@@ -6,7 +6,6 @@ import { PendingMembersTable } from "@/components/settings/pending-members-table
 import { SettingsTiles } from "@/components/settings/settings-tiles";
 import { TeamsTable } from "@/components/settings/teams-table";
 import { SettingsContext } from "@/contexts/settings-context";
-import { AccessToEnginesTable } from "@/features/access-to-engines/access-to-engines-table";
 import {
 	type AccessControlView,
 	getAccessControlPath,
@@ -15,6 +14,7 @@ import { AccessViewLinks } from "@/features/bulk-access-management/access-view-l
 import { BulkAccessManagement } from "@/features/bulk-access-management/bulk-access-management";
 import { EffectivePermissions } from "@/features/effective-permissions/effective-permissions";
 import { GrantedAppsTable } from "@/features/granted-apps/granted-apps-table";
+import { ReceivedPermissionsTable } from "@/features/received-permissions/received-permissions-table";
 import { useProject } from "@/hooks/use-project";
 
 interface ProjectAccessControlProps {
@@ -149,8 +149,8 @@ export const ProjectAccessControl = ({
 										target={target}
 										type={type}
 									/>
-									<AccessToEnginesTable
-										key={`access-to-engines-${project.project_id}`}
+									<ReceivedPermissionsTable
+										key={`received-permissions-${project.project_id}`}
 										resourceType="PROJECT"
 										id={project.project_id}
 										type={type}

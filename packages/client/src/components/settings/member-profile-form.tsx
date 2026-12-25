@@ -284,7 +284,7 @@ export const MemberProfileForm = ({
 
 			{/* the default usage limit for all models */}
 			<section className="flex flex-col gap-2">
-				<p className="text-sm font-medium">User's Total Model Limit</p>
+				<p className="text-sm font-medium">User's General Limit</p>
 				<div className="border-edge flex flex-col gap-3 rounded-lg border p-3">
 					<div className="flex items-start gap-3">
 						<div className="bg-muted rounded-md p-2">

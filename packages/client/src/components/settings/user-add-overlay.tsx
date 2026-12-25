@@ -155,7 +155,7 @@ interface UserAddOverlayProps {
 
 /**
  * Adds a member, or edits one, in a dialog: their sign in and contact details,
- * their User's Total Model Limit and their platform permissions. A new member
+ * their User's General Limit and their platform permissions. A new member
  * can be found in the organization's directory when it is available.
  */
 export const UserAddOverlay = (props: UserAddOverlayProps) => {
@@ -828,7 +828,7 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 						hidden={isFindingInDirectory && !selectedPerson}
 					>
 						<p className="text-sm font-medium">
-							User's Total Model Limit
+							User's General Limit
 						</p>
 						<p className="text-muted-foreground text-xs">
 							This member's limit on any model where nothing more

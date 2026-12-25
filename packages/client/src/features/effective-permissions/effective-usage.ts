@@ -22,7 +22,7 @@ export const BILLED_TO_FILTERS: readonly {
 	{ value: "DIRECT", label: "Direct Limit" },
 	{ value: "TEAM", label: "Team Limit" },
 	{ value: "PUBLIC", label: "Public Use Limit" },
-	{ value: "ALL_MODELS", label: "User's Total Model Limit" },
+	{ value: "ALL_MODELS", label: "User's General Limit" },
 	{ value: "PLATFORM", label: "General Platform Limit" },
 	{ value: "NONE", label: "No Limit" },
 ];
@@ -33,7 +33,7 @@ const NOT_APPLIED_REASONS: Readonly<Record<string, string>> = {
 	TEAM_WINS: "a Team Limit applies",
 	UNLIMITED_TEAM_WINS: "an Unlimited Team Limit applies",
 	PUBLIC_WINS: "the Public Use Limit applies",
-	ALL_MODELS_WINS: "the User's Total Model Limit applies",
+	ALL_MODELS_WINS: "the User's General Limit applies",
 	NOT_PUBLIC: "the model is not public",
 };
 
