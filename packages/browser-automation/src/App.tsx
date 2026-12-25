@@ -2746,6 +2746,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 					signal: run.signal,
 					maxActions: chat ? undefined : automationMaxIterations,
 					visual: chat && toolContext.parameters.visual === true,
+					saveFinalScreenshot: chat,
 					progress: (steps) =>
 						setAutomationProgress({ steps, startedAt }),
 					perform: (plan, step) => {
@@ -2864,6 +2865,7 @@ export function App({ host }: { host?: BrowserSurfaceHost } = {}) {
 				tabId: activeBrowserTabIdRef.current,
 				roomId: toolContext.roomId,
 				engine: roomEngine ?? "",
+				saveScreenshot: toolContext.parameters.save_screenshot === true,
 				visualQuestion: getToolStringParameter(
 					toolContext,
 					"visual_question",

@@ -1,4 +1,11 @@
 {
+	"browserScreenshot": {
+		"title": "Browser screenshot",
+		"open": "Enlarge browser screenshot",
+		"download": "Download screenshot",
+		"unavailable": "Screenshot unavailable",
+		"loading": "Loading screenshot…"
+	},
 	"sections": {
 		"tools": {
 			"tooltip": "What the assistant can use in your next message."

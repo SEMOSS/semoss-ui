@@ -19,6 +19,7 @@ import {
 	toast,
 	useIsMobile,
 } from "@semoss/ui/next";
+import { BrowserScreenshot } from "@/features/chat-tools/components/browser-screenshot";
 import { ChatToolCard } from "@/features/chat-tools/components/chat-tool-card";
 import { isBuiltInBrowserCall } from "@/features/chat-tools/tools/browser-tools";
 import {
@@ -297,6 +298,9 @@ export const ResponseMessageTool = observer(
 						/>
 					)}
 				</div>
+				{isBuiltInBrowserCall(tool.json) && tool.response && (
+					<BrowserScreenshot room={room} response={tool.response} />
+				)}
 				{showDecision ? (
 					componentView ? (
 						<div className="min-w-0 border-t p-2">

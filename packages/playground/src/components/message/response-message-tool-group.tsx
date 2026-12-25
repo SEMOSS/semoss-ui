@@ -16,6 +16,8 @@ import {
 	Muted,
 	Spinner,
 } from "@semoss/ui/next";
+import { BrowserScreenshot } from "@/features/chat-tools/components/browser-screenshot";
+import { isBuiltInBrowserCall } from "@/features/chat-tools/tools/browser-tools";
 import type { ToolStore } from "@/stores/tool/tool.store";
 import { isAskExecutionMode } from "@/utility/mcp-utils";
 import { ResponseMessageTool } from "./response-message-tool";
@@ -97,7 +99,7 @@ export const ResponseMessageToolGroup = observer(
 				<Collapsible
 					open={isOpen}
 					onOpenChange={setManualOpen}
-					className="overflow-hidden rounded-lg border bg-accent/40 dark:bg-accent/20"
+					className="bg-accent/40 dark:bg-accent/20 overflow-hidden rounded-lg border"
 				>
 					<CollapsibleTrigger asChild>
 						<Button
@@ -124,7 +126,7 @@ export const ResponseMessageToolGroup = observer(
 									className="text-success"
 								/>
 							)}
-							<span className="min-w-0 flex-1 whitespace-normal break-words">
+							<span className="min-w-0 flex-1 break-words whitespace-normal">
 								{isOpen
 									? t("activity.steps", {
 											count: visibleTools.length,
@@ -134,7 +136,7 @@ export const ResponseMessageToolGroup = observer(
 											count: visibleTools.length - 1,
 										})}
 							</span>
-							<Muted className="whitespace-normal text-xs">
+							<Muted className="text-xs whitespace-normal">
 								{hasPartialError && status === "completed"
 									? [
 											t("group.summaryCompleted", {
@@ -169,6 +171,16 @@ export const ResponseMessageToolGroup = observer(
 						</div>
 					</CollapsibleContent>
 				</Collapsible>
+				{!isOpen &&
+					activity.map((tool) =>
+						tool.response && isBuiltInBrowserCall(tool.json) ? (
+							<BrowserScreenshot
+								key={tool.id}
+								room={tool.room}
+								response={tool.response}
+							/>
+						) : null,
+					)}
 				{pending.map((tool) => (
 					<ResponseMessageTool key={tool.id} tool={tool} isLarge />
 				))}

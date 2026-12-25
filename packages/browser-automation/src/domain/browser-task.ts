@@ -18,6 +18,7 @@ interface BrowserTask {
 	insightId: string;
 	maxActions?: number;
 	visual?: boolean;
+	saveFinalScreenshot?: boolean;
 	signal: AbortSignal;
 	progress: (step: number) => void;
 	perform: (
@@ -54,11 +55,50 @@ function waitForAction(
 	});
 }
 
+async function finalScreenshot(
+	task: BrowserTask,
+	page: { url: unknown; tabId: unknown },
+) {
+	if (typeof page.tabId !== "string" || typeof page.url !== "string")
+		return { screenshotUnavailable: true };
+	const args = {
+		sessionId: task.sessionId,
+		roomId: task.roomId,
+		tabId: page.tabId,
+		expectedUrl: page.url,
+		saveScreenshot: true,
+	};
+	try {
+		const pixel = Object.entries(args)
+			.map(([key, value]) => `${key}=${JSON.stringify(value)}`)
+			.join(", ");
+		const response = await runPixel<Record<string, unknown>>(
+			`InspectPlaywrightBrowser(${pixel});`,
+			task.insightId,
+			AbortSignal.any([task.signal, AbortSignal.timeout(6000)]),
+		);
+		const output = response.pixelReturn?.[0]?.output;
+		if (
+			isRecord(output) &&
+			output.status === "observed" &&
+			output.tabId === page.tabId &&
+			output.url === page.url &&
+			isRecord(output.screenshot)
+		) {
+			return { screenshot: output.screenshot };
+		}
+	} catch {
+		// A missing preview must not change the outcome of a completed task.
+	}
+	return { screenshotUnavailable: true };
+}
+
 /** Observe after the last action and retain verified findings if the user stops early. */
 export async function runBrowserTask(task: BrowserTask) {
 	const history: AutomationHistoryEntry[] = [];
 	let steps = 0;
 	let visionUnavailable = false;
+	let usedVision = false;
 	const limit =
 		task.maxActions === undefined
 			? undefined
@@ -71,6 +111,11 @@ export async function runBrowserTask(task: BrowserTask) {
 	let pending: { type: unknown; label: string } | undefined;
 	const timeout = AbortSignal.timeout(10 * 60_000);
 	const signal = AbortSignal.any([task.signal, timeout]);
+	async function screenshot() {
+		return usedVision && task.saveFinalScreenshot && page && !signal.aborted
+			? finalScreenshot(task, page)
+			: {};
+	}
 	function partial(status: string, summary: string) {
 		return {
 			status,
@@ -127,6 +172,7 @@ export async function runBrowserTask(task: BrowserTask) {
 						: "Browser planning failed.",
 				);
 			}
+			if (plan.visionUsed === true) usedVision = true;
 			if (plan.visionUnavailable === true) visionUnavailable = true;
 			const reason = typeof plan.reason === "string" ? plan.reason : "";
 			if (page?.url !== plan.pageUrl || page?.tabId !== plan.tabId) {
@@ -157,6 +203,7 @@ export async function runBrowserTask(task: BrowserTask) {
 				return {
 					page,
 					steps,
+					...(await screenshot()),
 					status: "completed",
 					summary: reason || "The browser reached the goal.",
 					evidence,
@@ -187,10 +234,13 @@ export async function runBrowserTask(task: BrowserTask) {
 				if (views.length > 4) views.shift();
 				if (directions.length > 6) directions.shift();
 				if (repeatingScroll(views, directions))
-					return partial(
-						"blocked",
-						"Scrolling is repeating without progress.",
-					);
+					return {
+						...partial(
+							"blocked",
+							"Scrolling is repeating without progress.",
+						),
+						...(await screenshot()),
+					};
 			} else {
 				views.length = 0;
 				directions.length = 0;
@@ -206,10 +256,13 @@ export async function runBrowserTask(task: BrowserTask) {
 								entry.value === action.value,
 						)
 				) {
-					return partial(
-						"blocked",
-						"The same action was repeated without progress.",
-					);
+					return {
+						...partial(
+							"blocked",
+							"The same action was repeated without progress.",
+						),
+						...(await screenshot()),
+					};
 				}
 			}
 			pending = {
