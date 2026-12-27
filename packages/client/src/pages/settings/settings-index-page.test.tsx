@@ -82,6 +82,20 @@ describe("SettingsIndexPage merged navigation", () => {
 		).toBeInTheDocument();
 	});
 
+	it("offers Model Serving to admins only", () => {
+		renderSettings();
+		expect(
+			screen.queryByRole("link", { name: /Model Serving/ }),
+		).toBeNull();
+		cleanup();
+
+		settings.adminMode = true;
+		renderSettings();
+		expect(
+			screen.getByRole("link", { name: /Model Serving/ }),
+		).toHaveAttribute("href", "/settings/model-serving");
+	});
+
 	it("filters and clears the search without losing the merged links", () => {
 		settings.adminMode = true;
 		renderSettings();
@@ -106,8 +120,12 @@ describe("SettingsIndexPage merged navigation", () => {
 		renderSettings();
 		expect(
 			screen
-				.getAllByRole("heading", { level: 2 })
-				.map((heading) => heading.textContent),
+				.getAllByRole("region")
+				.map(
+					(section) =>
+						section.querySelector("[data-slot=typography-overline]")
+							?.textContent,
+				),
 		).toEqual([
 			"Your Account",
 			"Resources & Access",
@@ -127,6 +145,7 @@ describe("SettingsIndexPage merged navigation", () => {
 			"/settings/members",
 			"/settings/team-permissions",
 			"/settings/service-accounts",
+			"/settings/ontology",
 		]);
 	});
 
@@ -134,8 +153,12 @@ describe("SettingsIndexPage merged navigation", () => {
 		renderSettings();
 		expect(
 			screen
-				.getAllByRole("heading", { level: 2 })
-				.map((heading) => heading.textContent),
+				.getAllByRole("region")
+				.map(
+					(section) =>
+						section.querySelector("[data-slot=typography-overline]")
+							?.textContent,
+				),
 		).toEqual(["Your Account"]);
 	});
 

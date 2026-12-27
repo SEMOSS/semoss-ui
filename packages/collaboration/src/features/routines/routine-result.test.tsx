@@ -13,6 +13,7 @@ import { RoutineResult } from "./routine-result";
 import type { RoutineStatus } from "./routine-schema";
 
 vi.mock("@semoss/sdk/react", () => ({
+	useConfig: (select: (state: object) => unknown) => select({}),
 	useInsight: () => ({ actions: { run: vi.fn() } }),
 }));
 

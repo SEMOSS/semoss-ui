@@ -51,20 +51,20 @@ export const VisualMap = observer(
 		return (
 			<div className="mt-px h-full w-full">
 				<div className="relative top-[1%] left-[8%] max-h-[530px] w-[95%] overflow-y-auto">
-					<span className="block text-primary">Select Visual</span>
+					<span className="text-primary block">Select Visual</span>
 					<CloseOutlinedIcon
-						className="absolute top-0 z-10 ml-[84%] cursor-pointer text-muted-foreground"
+						className="text-muted-foreground absolute top-0 z-10 ml-[84%] cursor-pointer"
 						onClick={handleClose}
 					/>
-					<span className="relative mt-1 block whitespace-normal break-words text-muted-foreground text-sm">
+					<span className="text-muted-foreground relative mt-1 block text-sm break-words whitespace-normal">
 						Select a chart type for your data visualization
 					</span>
 				</div>
-				<hr className="mt-5 border border-border" />
+				<hr className="border-border mt-5 border" />
 				<div className="relative top-[1%] left-[8%] max-h-[530px] w-[95%] overflow-y-auto">
 					<div className="w-[85%] pt-2">
 						<div className="relative">
-							<Search className="-translate-y-1/2 absolute top-1/2 left-2 h-4 w-4 text-muted-foreground" />
+							<Search className="text-muted-foreground absolute top-1/2 left-2 h-4 w-4 -translate-y-1/2" />
 							<input
 								ref={searchInputRef}
 								className="w-full rounded border py-1 pr-2 pl-8 text-sm"
@@ -76,7 +76,7 @@ export const VisualMap = observer(
 					</div>
 					{Object.entries(filteredData).map(([key, value]) => (
 						<div key={key} className="w-[85%] pt-2">
-							<span className="relative mt-1 block whitespace-normal break-words text-muted-foreground text-sm">
+							<span className="text-muted-foreground relative mt-1 block text-sm break-words whitespace-normal">
 								{key}
 							</span>
 							{value?.map((item) => (

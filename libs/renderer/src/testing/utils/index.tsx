@@ -159,6 +159,5 @@ afterAll(() => {
 
 // Re-export everything from React Testing Library
 export * from "@testing-library/react";
-
 // Override the render method
 export { customRender as render, customRenderHook as renderHook };

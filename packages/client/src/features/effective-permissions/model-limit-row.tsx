@@ -1,6 +1,6 @@
 import type { ModelUsageLimit } from "@semoss/sdk";
 import { ModelUsageLimitRules } from "@semoss/shared";
-import { TableCell, TableRow } from "@semoss/ui/next";
+import { TableCell, TableRow } from "@semoss/ui/table";
 import { AccessIdentity } from "@/features/bulk-access-management/access-identity";
 
 interface ModelLimitRowProps {
@@ -28,27 +28,28 @@ export const ModelLimitRow = ({
 }: ModelLimitRowProps) => {
 	const isTotal = limitType === "MODEL_TOTAL";
 
+	// a quiet tint marks the model-wide limits pinned above the people
 	return (
-		<TableRow className="bg-muted/30">
-			<TableCell className="pl-6">
+		<TableRow className="bg-muted/40">
+			<TableCell>
 				<AccessIdentity
 					category={isTotal ? "MODEL" : "PUBLIC"}
 					type=""
 					name={isTotal ? "Model Total" : "Public Use Limit"}
 				/>
 			</TableCell>
-			<TableCell className="text-muted-foreground text-sm">-</TableCell>
-			<TableCell className="text-sm">
+			<TableCell className="text-muted-foreground">-</TableCell>
+			<TableCell>
 				{isTotal ? "Everyone Together" : isPublic ? "Everyone" : "-"}
 			</TableCell>
-			<TableCell className="min-w-40 whitespace-normal text-muted-foreground text-sm">
+			<TableCell className="text-muted-foreground min-w-40 whitespace-normal">
 				{isTotal
 					? "A ceiling on every call to this model"
 					: isPublic
 						? "This model is public"
 						: "Applies while this model is public"}
 			</TableCell>
-			<TableCell className="min-w-40 whitespace-normal text-sm">
+			<TableCell className="min-w-40 whitespace-normal">
 				{isTotal ? (
 					<span className="text-muted-foreground">
 						Always Checked
@@ -57,7 +58,7 @@ export const ModelLimitRow = ({
 					"Public Use Limit"
 				)}
 			</TableCell>
-			<TableCell className="min-w-52 whitespace-normal text-sm">
+			<TableCell className="min-w-52 whitespace-normal">
 				<ModelUsageLimitRules
 					limit={usageLimit}
 					source={isTotal ? "MODEL_TOTAL" : "PUBLIC"}

@@ -9,14 +9,14 @@ import {
 	type Paths,
 	type PathValue,
 } from "@semoss/renderer";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { BAR_CHART_DATA, LINE_CHART_DATA } from "../../Visualization.constants";
 
@@ -259,6 +259,13 @@ export const ToggleTrendline = observer(
 						Trendlines Toggle
 					</span>
 					<Select
+						items={[
+							{ value: "", label: "No Trendline" },
+							...trendLineOptions.map((trendOption, index) => ({
+								value: trendOption.value,
+								label: trendOption.label,
+							})),
+						]}
 						value={toggleTrendlines}
 						onValueChange={handleToggleTrendLine}
 					>

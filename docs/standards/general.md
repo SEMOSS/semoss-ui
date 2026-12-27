@@ -61,7 +61,7 @@ Dependencies point inward, toward stable policy. Inner code never imports outer 
   | Model | Types, rules, invariants, pure transforms | Other model files, `@semoss/utility` | React, SDK, browser APIs |
   | Hooks | Use cases: orchestration, state, workflows | Model, `api/`, stores, SDK React hooks | JSX |
   | `api/` | Gateways: SDK transport, validation, mapping to the model | `@semoss/sdk`, model | React, components |
-  | Components | Humble presenters: render and wire events | Hooks, model types, `@semoss/ui/next` | SDK calls, business branching |
+  | Components | Humble presenters: render and wire events | Hooks, model types, `@semoss/ui/<file>` | SDK calls, business branching |
   | Pages | Thin route shells composing features | Features | Feature logic |
 
   `features/bulk-access-management/permission-batch.ts` (pure model) with
@@ -137,7 +137,7 @@ Dependencies point inward, toward stable policy. Inner code never imports outer 
 ## Exports and Imports
 
 - Keep curated package and public subpath entry points. Cross-package code imports from public
-  paths (`@semoss/ui/next`, `@semoss/sdk/react`), never another package's `src/`.
+  paths (`@semoss/ui/button`, `@semoss/sdk/react`), never another package's `src/`.
 - Within a package, import from the defining file, not internal barrels or the package's own
   public barrel. Do not create an `index.ts` in every folder.
 - Preserve compatibility export chains used by untouched code; prefer direct re-exports when
@@ -166,6 +166,14 @@ Dependencies point inward, toward stable policy. Inner code never imports outer 
 - **Page or stream large results**; never hold unbounded lists in client state.
 - **Classify failures:** programmer errors throw; expected failures (not found, refused, signed
   out) are typed results the UI renders; nothing falls back silently.
+- **Write each pixel value with `JSON.stringify`**, for text, numbers, lists and maps alike:
+  `name=[${JSON.stringify(name)}]`. The backend reads a quoted pixel value the way JSON does, so
+  the reactor gets the text exactly as typed, with its quotes, backslashes and line breaks. A
+  value that is one whole encode block is read as a block on purpose: text a user types as
+  `<encode>hi</encode>` reaches the reactor as `hi`. Never wrap a value in `<encode>` tags in
+  code: a block passes its text through as written, so in
+  `` JSON.stringify(`<encode>${text}</encode>`) `` a typed `"` reaches the reactor as `\"` and a
+  line break as `\n`. Never quote a value by hand (`"${text}"`).
 
 ## Scope and Deprecations
 

@@ -1,4 +1,5 @@
 import { File } from "lucide-react";
+import { getI18n } from "@semoss/i18n";
 import {
 	type AppIcon,
 	OneDriveIcon,
@@ -20,31 +21,32 @@ export const TWIN_SOURCES = {
 		label: "Outlook",
 		icon: OutlookIcon,
 		description:
-			"Your mailbox. Save an email to add its whole conversation to this twin.",
+			"Save an email to add its whole conversation, or check subfolders to review their conversations together.",
 	},
 	calendar: {
 		label: "Calendar",
 		icon: OutlookCalendarIcon,
 		description:
-			"Your Outlook calendar. Save a meeting to add when it was, who was invited and what it was about to this twin.",
+			"Your Outlook calendar. Save a meeting to add when it was, who was invited and what it was about to this persona.",
 	},
 	"teams-chats": {
 		label: "Teams chats",
 		icon: TeamsChatsIcon,
 		description:
-			"Your Teams chats. Save one to add its latest messages to this twin.",
+			"Your Teams chats. Save one to add its latest messages to this persona.",
 	},
 	onedrive: {
 		label: "OneDrive",
 		icon: OneDriveIcon,
 		description:
-			"Your OneDrive files and the files shared with you. Save one to add it to this twin.",
+			"Your OneDrive files and the files shared with you. Save one to add it to this persona.",
 	},
 	"teams-files": {
 		label: "Teams files",
 		icon: TeamsFilesIcon,
-		description:
-			"The files of a Teams channel. Choose a team and a channel, then save a file to add it to this twin.",
+		get description() {
+			return getI18n().t("connectors:teams.filesHelp");
+		},
 	},
 } as const;
 
@@ -59,8 +61,10 @@ export const TWIN_FINDER = {
 	id: "find",
 	label: "Find with AI",
 	icon: TwinFinderIcon,
-	description:
-		"Describe what this twin should know. Your Outlook, Teams chats and OneDrive are searched, and the emails, chats and files that fit are suggested for you to add.",
+	// The wizard and the contents page share this entry before translation resources have loaded.
+	get description() {
+		return getI18n().t("workspace:personaSearch.description");
+	},
 } as const;
 
 // The mail viewer knows an email by its thread, or by itself when it has none, and a file attached to one by

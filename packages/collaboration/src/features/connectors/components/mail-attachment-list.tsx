@@ -1,7 +1,9 @@
 import { Download, FileText } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription, Button, P } from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { P } from "@semoss/ui/typography";
 import type { InsightActions } from "@/lib/pixel";
 import { downloadMailAttachmentIsolated } from "../api/mail-attachment-download";
 import { stageMailAttachment } from "../api/microsoft";
@@ -102,14 +104,14 @@ export function MailAttachmentList({
 			{attachments.map((attachment) => (
 				<div
 					key={attachment.id}
-					className="flex min-w-0 flex-wrap items-center gap-3 rounded-lg border border-border p-3"
+					className="border-border flex min-w-0 flex-wrap items-center gap-3 rounded-lg border p-3"
 				>
 					<FileText
-						className="size-5 shrink-0 text-muted-foreground"
+						className="text-muted-foreground size-5 shrink-0"
 						aria-hidden="true"
 					/>
 					<div className="min-w-0 flex-1">
-						<P className="break-words font-medium text-sm">
+						<P className="text-sm font-medium break-words">
 							{attachment.name}
 						</P>
 						<P className="text-muted-foreground text-sm">
@@ -156,7 +158,7 @@ export function MailAttachmentList({
 					<AlertDescription>{error}</AlertDescription>
 				</Alert>
 			)}
-			<output className="block text-muted-foreground text-sm">
+			<output className="text-muted-foreground block text-sm">
 				{status}
 			</output>
 		</div>

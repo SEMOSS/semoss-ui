@@ -10,23 +10,19 @@ import {
 	MessageSquareText,
 	NotebookPen,
 	Sparkles,
+	Tag,
 	UserRound,
 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	cn,
-	Form,
-	H2,
-	P,
-	useForm,
-	zodResolver,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import { Form, useForm, zodResolver } from "@semoss/ui/form";
+import { H2, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { sleep } from "@semoss/utility/async";
+import { stringifyJsonWithSortedKeys } from "@semoss/utility/json";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import { CollaborationPageHeader } from "@/features/collaboration/components/collaboration-page-header";
 import type { CatalogSkill } from "@/features/routines/custom-routine-schema";
@@ -45,7 +41,14 @@ import {
 	type TwinSource,
 	twinSetupSteps,
 } from "./api/digital-twin";
+import { ARCHETYPE_NONE, archetypeLabel } from "./api/twin-archetype";
 import { TwinBirthScene } from "./twin-birth-scene";
+import {
+	clearTwinCreateDraft,
+	type KeptTwinCreateDraft,
+	readTwinCreateDraft,
+	saveTwinCreateDraft,
+} from "./twin-create-draft";
 import { TwinKnowledgeStep } from "./twin-knowledge-step";
 import { TwinProfileFields } from "./twin-profile-fields";
 import {
@@ -62,10 +65,10 @@ const STEPS = [
 	{
 		id: "identity",
 		label: "Identity",
-		title: "Who is the new twin?",
+		title: "Who is the new persona?",
 		description:
 			"Give it a name and a face. People see both when they chat with it.",
-		fields: ["image", "name"],
+		fields: ["image", "name", "archetype"],
 	},
 	{
 		id: "voice",
@@ -88,7 +91,7 @@ const STEPS = [
 		label: "Knowledge",
 		title: "What should it know?",
 		description:
-			"Choose the emails, Teams chats and files it answers from. Copies of them go into the new twin when it is created, where the people you share it with can open them. You can also skip this and add them later.",
+			"Choose the emails, Teams chats and files it answers from. Copies of them go into the new persona when it is created, where the people you share it with can open them. You can also skip this and add them later.",
 		fields: [],
 	},
 	{
@@ -96,7 +99,7 @@ const STEPS = [
 		label: "Review",
 		title: "Ready to bring it to life?",
 		description:
-			"This is what you chose. The new twin stays private until you name the people who can chat with it.",
+			"This is what you chose. The new persona stays private until you name the people who can chat with it.",
 		fields: [],
 	},
 ] as const;
@@ -108,12 +111,13 @@ const SETUP: Record<
 	TwinSetupStep | "finish",
 	{ label: string; icon: LucideIcon }
 > = {
-	twin: { label: "Create the twin", icon: UserRound },
+	twin: { label: "Create the persona", icon: UserRound },
 	folder: { label: "Make room for what it knows", icon: FolderOpen },
 	greeting: { label: "Save its greeting", icon: MessageSquareText },
 	image: { label: "Upload its image", icon: ImageIcon },
 	note: { label: "Save your note", icon: NotebookPen },
-	persona: { label: "Switch your persona off for it", icon: Fingerprint },
+	persona: { label: "Switch your style off for it", icon: Fingerprint },
+	archetype: { label: "Save its archetype", icon: Tag },
 	knowledge: { label: "Add what you chose", icon: Library },
 	finish: { label: "Finish setting it up", icon: Sparkles },
 };
@@ -122,13 +126,41 @@ const STEP_PAUSE_MS = 700;
 // the orbit has room for this many chosen items beside the steps; the count says how the rest are doing
 const MAX_ORBITING_ITEMS = 8;
 
+// what came back of a persona left part-way through: a file does not outlive the page it was chosen on
+function keptDraftNote({
+	isImageLost,
+	lostKnowledge,
+	twinId,
+}: KeptTwinCreateDraft): string {
+	const lost = [
+		isImageLost && "its image",
+		lostKnowledge === 1 && "the item you chose for it to know",
+		lostKnowledge > 1 &&
+			`the ${lostKnowledge} items you chose for it to know`,
+	].filter(Boolean);
+	return [
+		"You started this persona earlier, and what you entered is back",
+		lost.length
+			? `, except ${lost.join(" and ")}, which you can choose again.`
+			: ".",
+		twinId &&
+			" It has been created, and its setup is still to finish on the last step.",
+	]
+		.filter(Boolean)
+		.join("");
+}
+
 interface TwinCreateWizardProps {
 	/** The owner as a new twin's instructions name them. */
 	ownerName: string;
+	/** The owner, whose draft this browser keeps: their email, or their id without one. */
+	person: string;
 	/** The owner's skill catalog; the twin can follow any of them. */
 	skills: CatalogSkill[];
 	/** Whether the owner has a persona, which the new twin uses unless they switch it off here. */
 	hasPersona: boolean;
+	/** At the active limit, the owner may only finish a persona already created. */
+	canStartOver?: boolean;
 	/** Called when the owner goes on from the new twin to its own page. */
 	onOpenSettings: () => void;
 }
@@ -140,35 +172,50 @@ interface TwinCreateWizardProps {
  * chose for it to know waits in the page's files until then. A create that
  * makes the twin and then fails says which part, keeps what was entered, and
  * finishes on the next try instead of creating a duplicate or copying anything twice.
+ * What is entered is kept in the browser as the owner goes, so leaving the page
+ * part-way does not lose it: it is back, with a way to start over, when they return.
  */
 export function TwinCreateWizard({
 	ownerName,
+	person,
 	skills,
 	hasPersona,
+	canStartOver = true,
 	onOpenSettings,
 }: TwinCreateWizardProps) {
-	const { actions } = useInsight();
+	const { actions, insightId } = useInsight();
 	const [createdSkills, setCreatedSkills] = useState<CatalogSkill[]>([]);
 	const availableSkills = [...skills, ...createdSkills];
 	const id = useId();
+	// read once, as the page opens: what an untouched persona holds, and the one the owner left part-way through
+	const [start] = useState(() => {
+		const blank = newTwinProfile(ownerName, hasPersona);
+		return {
+			blank,
+			blankText: stringifyJsonWithSortedKeys(blank),
+			kept: readTwinCreateDraft(person, insightId),
+		};
+	});
 	const form = useForm<TwinProfile>({
 		resolver: zodResolver(twinProfileSchema),
-		defaultValues: newTwinProfile(ownerName, hasPersona),
+		defaultValues: start.kept?.profile ?? start.blank,
 	});
 	const { errors, isSubmitting } = form.formState;
 	const values = form.watch();
 	const preview = useImagePreview(values.image);
-	const [step, setStep] = useState(0);
+	const [step, setStep] = useState(
+		Math.min(start.kept?.step ?? 0, LAST_STEP),
+	);
 	// the furthest step opened: the knowledge step reads the owner's mailbox, so it waits until it is asked for
-	const [reached, setReached] = useState(0);
+	const [reached, setReached] = useState(step);
 	// which way the last move went, for the step's entrance; none until the owner moves, so the page does not open on one
 	const [travel, setTravel] = useState<"none" | "forward" | "back">("none");
 	// what the owner chose for the twin to know, and which of it a create has already copied in
 	const [knowledge, setKnowledge] = useState<
 		{ source: TwinSource; isCopied: boolean }[]
-	>([]);
+	>(start.kept?.knowledge ?? []);
 	// set by a create that made the twin, even one whose later steps failed
-	const [twinId, setTwinId] = useState<string>();
+	const [twinId, setTwinId] = useState(start.kept?.twinId);
 	// what each copy holds is described for the twin's chats a moment after the twin exists
 	const requestIndex = useTwinIndex(twinId);
 	// what the server is doing, and how far it is, while the twin is made; null while the steps show
@@ -176,6 +223,40 @@ export function TwinCreateWizard({
 		steps: (TwinSetupStep | "finish")[];
 		done: number;
 	} | null>(null);
+	// said above the steps until the owner starts over: what came back, and what could not
+	const [restored, setRestored] = useState(start.kept);
+	// false once the browser will not keep the draft, as one with its storage full or switched off will not
+	const [isDraftKept, setIsDraftKept] = useState(true);
+	const isCreating = setup !== null;
+	useEffect(() => {
+		const keep = (profile: TwinProfile): void => {
+			// a persona being made, or made, is no draft any more: kept, it would come back to be created a
+			// second time. Nor is one that nothing has been entered for.
+			if (
+				isCreating ||
+				(!twinId &&
+					knowledge.length === 0 &&
+					stringifyJsonWithSortedKeys(profile) === start.blankText)
+			) {
+				clearTwinCreateDraft(person);
+				setIsDraftKept(true);
+			} else
+				setIsDraftKept(
+					saveTwinCreateDraft(person, insightId, {
+						profile,
+						step,
+						knowledge,
+						twinId,
+					}),
+				);
+		};
+		keep(form.getValues());
+		// what is typed is kept as it is typed
+		return form.subscribe({
+			formState: { values: true },
+			callback: ({ values }) => keep(values),
+		});
+	}, [form, person, insightId, step, knowledge, twinId, isCreating, start]);
 	const headings = useRef<(HTMLHeadingElement | null)[]>([]);
 	useEffect(() => {
 		// a new step, or the review again after a create that failed, starts at its title
@@ -213,8 +294,9 @@ export function TwinCreateWizard({
 						: item,
 				),
 			);
-			// each one is seen to land, without a long list taking long
-			return sleep(pause / 2);
+			// each one is seen to land, without a long list taking long: past what the orbit shows, as with a
+			// whole folder chosen at once, none waits
+			return sleep(pending.length > MAX_ORBITING_ITEMS ? 0 : pause / 2);
 		};
 		let madeId = twinId;
 		try {
@@ -271,7 +353,7 @@ export function TwinCreateWizard({
 				message:
 					cause instanceof Error
 						? cause.message
-						: "The new twin could not be created.",
+						: "The new persona could not be created.",
 			});
 			return;
 		}
@@ -281,6 +363,14 @@ export function TwinCreateWizard({
 		setSetup(
 			(current) => current && { ...current, done: current.steps.length },
 		);
+	};
+	const handleStartOver = (): void => {
+		form.reset(start.blank);
+		clearTwinCreateDraft(person);
+		setKnowledge([]);
+		setTwinId(undefined);
+		setRestored(null);
+		goTo(0);
 	};
 	// a problem on a step the owner is not looking at would leave the button doing nothing
 	const handleInvalid = (
@@ -292,7 +382,7 @@ export function TwinCreateWizard({
 		if (first >= 0 && first !== step) goTo(first);
 	};
 
-	const name = values.name.trim() || "New Twin";
+	const name = values.name.trim() || "New Persona";
 	const copied = knowledge.filter((item) => item.isCopied).length;
 	const skillNames = new Map(
 		availableSkills.map((skill) => [skill.id, skill.name]),
@@ -304,21 +394,29 @@ export function TwinCreateWizard({
 			value: (
 				<span className="flex min-w-0 items-center gap-3">
 					<AgentAvatar agent={{ name, avatar: preview }} size="md" />
-					<span className="wrap-anywhere min-w-0">{name}</span>
+					<span className="min-w-0 wrap-anywhere">{name}</span>
 				</span>
 			),
 		},
 		...(hasPersona
 			? [
 					{
-						term: "Persona",
+						term: "Your Style",
 						step: 1,
 						value: values.usePersona
-							? "It answers in your voice, as your persona describes it."
-							: "Off for this twin. It answers plainly.",
+							? "It answers in your voice, as your style describes it."
+							: "Off for this persona. It answers plainly.",
 					},
 				]
 			: []),
+		{
+			term: "Archetype",
+			step: 0,
+			value:
+				values.archetype === ARCHETYPE_NONE
+					? "None"
+					: archetypeLabel(values.archetype),
+		},
 		{
 			term: "Instructions",
 			step: 1,
@@ -363,7 +461,7 @@ export function TwinCreateWizard({
 			step: KNOWLEDGE_STEP,
 			value:
 				describeTwinSources(knowledge.map((item) => item.source)) ||
-				"Nothing yet. You can add it once the new twin is created.",
+				"Nothing yet. You can add it once the new persona is created.",
 		},
 	];
 	// where to go from the new twin, the thing it needs next last, as the one to press
@@ -418,11 +516,11 @@ export function TwinCreateWizard({
 								headings.current[index] = node;
 							}}
 							tabIndex={-1}
-							className="rounded-sm font-medium text-xl leading-snug focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
+							className="focus-visible:outline-ring rounded-sm text-xl leading-snug font-medium focus-visible:outline-2 focus-visible:outline-offset-4"
 						>
 							{entry.title}
 						</H2>
-						<P className="max-w-prose text-muted-foreground text-sm">
+						<P className="text-muted-foreground max-w-prose text-sm">
 							{entry.description}
 						</P>
 					</div>
@@ -475,7 +573,7 @@ export function TwinCreateWizard({
 							}),
 					]}
 				>
-					<div className="fade-in-0 slide-in-from-bottom-2 flex w-full animate-in flex-col items-center gap-5 fill-mode-backwards delay-300 duration-500 ease-out">
+					<div className="fade-in-0 slide-in-from-bottom-2 animate-in fill-mode-backwards flex w-full flex-col items-center gap-5 delay-300 duration-500 ease-out">
 						<P className="text-muted-foreground text-sm">
 							{copied > 0
 								? "It is private, and it knows what you chose. Name the people who can ask it, or give it more to answer from."
@@ -483,20 +581,22 @@ export function TwinCreateWizard({
 						</P>
 						<div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
 							{nextMoves.map((move, index) => (
-								<Button
+								<Link
+									to={move.to}
+									onClick={move.onClick}
 									key={move.label}
-									asChild
-									variant={
-										index === nextMoves.length - 1
-											? "default"
-											: "outline"
-									}
-									className="pointer-coarse:min-h-11"
+									className={cn(
+										buttonVariants({
+											variant:
+												index === nextMoves.length - 1
+													? "default"
+													: "outline",
+										}),
+										"pointer-coarse:min-h-11",
+									)}
 								>
-									<Link to={move.to} onClick={move.onClick}>
-										{move.label}
-									</Link>
-								</Button>
+									{move.label}
+								</Link>
 							))}
 						</div>
 					</div>
@@ -518,22 +618,20 @@ export function TwinCreateWizard({
 						<span className="flex min-w-0 items-center gap-4">
 							{/* the portrait leaves the first step with the owner and stays in sight from there on */}
 							{step > 0 && (
-								<span className="zoom-in-50 fade-in-0 flex animate-in duration-300 ease-out motion-reduce:animate-none">
+								<span className="zoom-in-50 fade-in-0 animate-in flex duration-300 ease-out motion-reduce:animate-none">
 									<AgentAvatar
 										agent={{ name, avatar: preview }}
 										size="lg"
 									/>
 								</span>
 							)}
-							<span className="min-w-0">
-								Create a Twin to Share
-							</span>
+							<span className="min-w-0">Create a Persona</span>
 						</span>
 					}
-					description="An AI that answers questions about you from the emails, Teams chats and files you copy into it. Each twin has its own knowledge and the people you choose to share it with."
+					description="An AI that answers questions about you from the emails, Teams chats and files you copy into it. Each persona has its own knowledge and the people you choose to share it with."
 				/>
 				<ol
-					aria-label="Steps to create a twin to share"
+					aria-label="Steps to create a persona"
 					className="flex items-center gap-2"
 				>
 					{STEPS.map((entry, index) => (
@@ -544,7 +642,7 @@ export function TwinCreateWizard({
 						>
 							<span
 								className={cn(
-									"flex size-7 shrink-0 items-center justify-center rounded-full border font-medium text-xs tabular-nums transition-colors duration-300",
+									"flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-medium tabular-nums transition-colors duration-300",
 									index < step &&
 										"border-primary bg-primary text-primary-foreground",
 									index === step &&
@@ -578,11 +676,11 @@ export function TwinCreateWizard({
 							{index < LAST_STEP && (
 								<span
 									aria-hidden="true"
-									className="relative h-px min-w-3 flex-1 overflow-hidden bg-border"
+									className="bg-border relative h-px min-w-3 flex-1 overflow-hidden"
 								>
 									<span
 										className={cn(
-											"absolute inset-0 origin-left bg-primary transition-transform duration-500 ease-out motion-reduce:transition-none",
+											"bg-primary absolute inset-0 origin-left transition-transform duration-500 ease-out motion-reduce:transition-none",
 											index < step
 												? "scale-x-100"
 												: "scale-x-0",
@@ -594,7 +692,25 @@ export function TwinCreateWizard({
 					))}
 				</ol>
 				{/* a card around every step and the buttons under them */}
-				<div className="flex min-w-0 flex-col gap-6 overflow-hidden rounded-xl border bg-card p-4 sm:p-6">
+				<div className="bg-card flex min-w-0 flex-col gap-6 overflow-hidden rounded-xl border p-4 sm:p-6">
+					{restored && (
+						<Alert>
+							<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+								{keptDraftNote(restored)}
+								{canStartOver && (
+									<Button
+										type="button"
+										variant="outline"
+										size="sm"
+										className="pointer-coarse:min-h-11"
+										onClick={handleStartOver}
+									>
+										Start Over
+									</Button>
+								)}
+							</AlertDescription>
+						</Alert>
+					)}
 					{/* above the step, not by the buttons: a create that fails comes back at the step's title, and a long review would leave the reason below the fold */}
 					{errors.root?.server?.message && (
 						<Alert variant="destructive">
@@ -637,14 +753,14 @@ export function TwinCreateWizard({
 																{term}
 															</dt>
 															<dd className="mt-1 flex min-w-0 items-start gap-3 text-sm">
-																<span className="wrap-anywhere min-w-0 flex-1">
+																<span className="min-w-0 flex-1 wrap-anywhere">
 																	{value}
 																</span>
 																<Button
 																	type="button"
 																	variant="ghost"
 																	size="sm"
-																	className="pointer-coarse:min-h-11 shrink-0"
+																	className="shrink-0 pointer-coarse:min-h-11"
 																	aria-label={`Change ${term.toLowerCase()}`}
 																	onClick={() =>
 																		goTo(
@@ -717,13 +833,15 @@ export function TwinCreateWizard({
 								Back
 							</Button>
 						) : (
-							<Button
-								asChild
-								variant="ghost"
-								className="pointer-coarse:min-h-11"
+							<Link
+								to="/twins"
+								className={cn(
+									buttonVariants({ variant: "ghost" }),
+									"pointer-coarse:min-h-11",
+								)}
 							>
-								<Link to="/twins">Cancel</Link>
-							</Button>
+								Cancel
+							</Link>
 						)}
 						<Button
 							type="submit"
@@ -739,11 +857,24 @@ export function TwinCreateWizard({
 							) : twinId ? (
 								"Finish setting up"
 							) : (
-								"Create Twin"
+								"Create Persona"
 							)}
 						</Button>
 					</div>
 				</div>
+				<output
+					aria-label="Save status"
+					className={cn(
+						"text-xs",
+						isDraftKept
+							? "text-muted-foreground"
+							: "text-destructive",
+					)}
+				>
+					{isDraftKept
+						? "Your draft is saved in this browser as you go."
+						: "Your draft could not be saved in this browser. Stay on this page until you create the persona."}
+				</output>
 			</div>
 		</>
 	);

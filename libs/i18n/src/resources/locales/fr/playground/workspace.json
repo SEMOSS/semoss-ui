@@ -169,5 +169,74 @@
 			"newest": "Plus récents",
 			"edited": "Modifiés récemment"
 		}
+	},
+	"routineSchedule": {
+		"saveWhileOff": "Vous pouvez enregistrer les horaires même si cette routine est désactivée.",
+		"pauseToEdit": "Mettez cette routine en pause pour enregistrer les nouveaux horaires tant que la configuration est incomplète."
+	},
+	"executiveEmail": {
+		"title": "Assistant de messagerie de direction",
+		"description": "Examine les messages Outlook des dernières 24 heures et vérifie les éléments envoyés. Il prépare des réponses dans votre style uniquement pour les messages qui attendent encore votre réponse.",
+		"enable": "Activer l’assistant de messagerie de direction",
+		"hint": "Les modifications sont enregistrées automatiquement. Les réponses restent dans les brouillons Outlook avec le fil de discussion d’origine. Aucun message n’est envoyé.",
+		"unavailable": "Connectez votre boîte de réception et vérifiez la disponibilité du service avant d’activer cette routine.",
+		"report": "Dernier rapport",
+		"empty": "Votre premier rapport s’affichera ici",
+		"scheduled": "Après chaque examen, consultez les messages qui demandaient une réponse, les brouillons enregistrés et les messages ignorés.",
+		"disabled": "Choisissez un horaire et activez l’assistant pour commencer à examiner votre boîte de réception.",
+		"running": "Examen de votre boîte de réception et préparation des brouillons de réponse.",
+		"failed": "L’examen de la boîte de réception n’a pas pu aboutir"
+	},
+	"personaStatus": {
+		"activeOnly": "Personas actifs : {{active}}",
+		"limit_one": "Vous ne pouvez avoir qu’un seul persona actif. Désactivez-le dans ses paramètres avant d’en créer ou d’en réactiver un autre.",
+		"storageUsed": "{{used}} utilisés",
+		"storageOf": "{{used}} utilisés sur {{max}}",
+		"storageFull": "{{used}} utilisés sur {{max}}. Supprimez des fichiers pour en ajouter d’autres.",
+		"create": "Créer un persona",
+		"finish": "Terminer la configuration",
+		"active": "{{active}} sur {{max}} actifs",
+		"limit": "Vous pouvez avoir jusqu’à {{max}} personas actifs. Désactivez un persona dans ses paramètres avant d’en créer ou d’en réactiver un autre.",
+		"inactive": "Personas inactifs",
+		"reactivate": "Réactiver",
+		"reactivating": "Réactivation...",
+		"reactivated": "{{name}} est de nouveau actif.",
+		"reactivateError": "Impossible de réactiver ce persona.",
+		"deactivatePersona": "Désactiver le persona",
+		"confirm": "Désactiver {{name}} ?",
+		"description": "Personne ne peut discuter avec ce persona tant qu’il est inactif. Ses fichiers, son profil et ses paramètres de partage sont conservés. Vous pouvez le réactiver depuis la page Personas.",
+		"deactivate": "Désactiver",
+		"deactivating": "Désactivation...",
+		"deactivated": "Persona désactivé.",
+		"deactivateError": "Impossible de désactiver ce persona."
+	},
+	"personaFiles": {
+		"confirm": "Supprimer le fichier de {{persona}} ?",
+		"description": "La copie sera supprimée pour toutes les personnes qui utilisent ce persona. Le fichier d’origine restera à son emplacement actuel.",
+		"deleting": "Suppression…",
+		"deleted": "Vous avez supprimé « {{name}} » de ce persona.",
+		"failed": "Impossible de supprimer ce fichier. Veuillez réessayer."
+	},
+	"personaTeams": {
+		"addTitle": "Ajouter {{files}} à ce persona ?",
+		"chooseTitle": "Choisir {{files}} pour le nouveau persona ?",
+		"adding": "Ajout de fichiers",
+		"choosing": "Sélection de fichiers",
+		"added": "Vous avez ajouté {{files}} à ce persona.",
+		"chose": "Vous avez choisi {{files}} pour le nouveau persona. La sélection sera ajoutée à la création du persona.",
+		"failed": "Impossible d’enregistrer {{files}}.",
+		"skipped": "La copie de {{files}} a été ignorée pour éviter les doublons dans ce persona.",
+		"skippedChosen": "La sélection de {{files}} a été ignorée pour éviter les doublons dans vos choix.",
+		"add": "Ajouter",
+		"choose": "Choisir",
+		"keepOpen": "Gardez cette page ouverte jusqu’à la fin de la copie des fichiers.",
+		"copyingFrom": "Copie des fichiers depuis « {{location}} ». Gardez cette page ouverte."
+	},
+	"personaSearch": {
+		"description": "Décrivez ce que ce persona doit savoir. Recherchez dans Outlook, les conversations Teams, OneDrive et les fichiers Teams, puis choisissez les résultats à ajouter.",
+		"signIn": "Connectez-vous à Microsoft 365 pour effectuer une recherche dans les sources sélectionnées.",
+		"searching": "Recherche dans {{source}}",
+		"messageFrom": "Message de",
+		"lastChangedBy": "Dernière modification par"
 	}
 }

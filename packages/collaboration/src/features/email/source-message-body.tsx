@@ -1,4 +1,5 @@
-import { cn, P, Small } from "@semoss/ui/next";
+import { P, Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { EmailAttachmentReferences } from "./email-attachment-references";
 import { EmailBody } from "./email-body";
 import { teamsHtml } from "./email-html";
@@ -31,7 +32,7 @@ export function SourceMessageBody({
 			{body.contentType === "html" ? (
 				channel === "teams" ? (
 					<div
-						className="min-w-0 overflow-x-auto break-words leading-relaxed [&_[data-mention]]:font-semibold [&_a]:text-primary [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_code]:font-mono [&_li]:ml-5 [&_ol]:list-decimal [&_p]:my-2 [&_pre]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_td]:border [&_td]:p-2 [&_th]:border [&_th]:p-2 [&_ul]:list-disc"
+						className="[&_a]:text-primary min-w-0 overflow-x-auto leading-relaxed break-words [&_[data-mention]]:font-semibold [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_code]:font-mono [&_li]:ml-5 [&_ol]:list-decimal [&_p]:my-2 [&_pre]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_td]:border [&_td]:p-2 [&_th]:border [&_th]:p-2 [&_ul]:list-disc"
 						// biome-ignore lint/security/noDangerouslySetInnerHtml: teamsHtml returns an allowlisted, sanitized fragment with no source CSS or media.
 						dangerouslySetInnerHTML={{
 							__html: teamsHtml(body.content),
@@ -47,7 +48,7 @@ export function SourceMessageBody({
 			) : (
 				<P
 					className={cn(
-						"whitespace-pre-wrap break-words",
+						"break-words whitespace-pre-wrap",
 						channel !== "teams" && "max-w-prose leading-relaxed",
 					)}
 				>
@@ -58,8 +59,9 @@ export function SourceMessageBody({
 				channel === "teams" ? (
 					body.attachments.map((attachment, index) => (
 						<Small
+							// biome-ignore lint/suspicious/noArrayIndexKey: display-only names can repeat and carry no identity, so the position is part of the key
 							key={`${index}:${attachment.name}`}
-							className="block text-muted-foreground"
+							className="text-muted-foreground block"
 						>
 							{attachment.name} — open in Teams
 						</Small>
@@ -69,7 +71,7 @@ export function SourceMessageBody({
 				)
 			) : null}
 			{body.isTruncated && (
-				<Small className="block text-warning">
+				<Small className="text-warning block">
 					Original formatting is too large to display. Showing source
 					text.
 				</Small>

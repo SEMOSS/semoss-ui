@@ -1,4 +1,7 @@
+import { useMemo } from "react";
+import type { AgentConfiguration } from "@/features/agents/types/agent";
 import { personPhotoUrl } from "@/features/collaboration/api/person-photo";
+import { WEB_SEARCH_MCP } from "@/features/collaboration/collaboration-web-search";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { getThreadAgent } from "@/features/thread-assistant/thread-context";
 
@@ -43,7 +46,7 @@ interface ChatAgentInput {
 	/** The agent the chat is set to; blank runs the seeded agent. */
 	agentId: string;
 	/** That agent once it has loaded. A new draft's is the seeded agent, under its own name. */
-	agent?: { name: string } | null;
+	agent?: { name: string; mcp?: AgentConfiguration["mcp"] } | null;
 	/** The room's saved options, which mark a delegation room. */
 	options?: Record<string, unknown> | null;
 	/** The page is one agent's own, such as a twin's chat page, where the address names the agent. */
@@ -52,6 +55,8 @@ interface ChatAgentInput {
 
 interface ChatAgent {
 	name: string;
+	/** Server-provided tools shown as locked in settings and excluded from room saves. */
+	inheritedMcp: AgentConfiguration["mcp"];
 	/** The person's own twin's picture; none for any other agent, which keeps its own. */
 	avatar: string | undefined;
 	/** Whose chat it is: the person's own twin, a delegated task's agent, or any other agent. */
@@ -77,8 +82,33 @@ export function useChatAgent({
 	const isDelegation =
 		delegation != null &&
 		(typeof delegation !== "string" || delegation.trim() !== "");
-	if (isSeeded && !isOwnPage && !isDelegation)
-		return { name: twin.name, avatar: twin.avatar, kind: "mainTwin" };
+	const isMainTwin = isSeeded && !isOwnPage && !isDelegation;
+	const { webSearchEnabled, digitalTwinMcpApps } =
+		useOptionalCollaborationSession()?.state.settings ?? {};
+	const isUnattended =
+		options?.collaboration_routine === true &&
+		options.collaboration_routine_handed_over !== true;
+	const inheritsTwinTools =
+		isMainTwin && !isUnattended && options?.subagent_parent_room_id == null;
+	// A new list resets the open room settings form. Keep it stable across chat updates.
+	const inheritedMcp = useMemo(() => {
+		const tools = agent?.mcp ?? [];
+		if (!inheritsTwinTools) return tools;
+		const inherited = new Map(tools.map((tool) => [tool.id, tool]));
+		if (webSearchEnabled && !inherited.has(WEB_SEARCH_MCP.id))
+			inherited.set(WEB_SEARCH_MCP.id, WEB_SEARCH_MCP);
+		for (const app of digitalTwinMcpApps ?? []) {
+			if (!inherited.has(app.id)) inherited.set(app.id, app);
+		}
+		return [...inherited.values()];
+	}, [agent?.mcp, inheritsTwinTools, webSearchEnabled, digitalTwinMcpApps]);
+	if (isMainTwin)
+		return {
+			name: twin.name,
+			avatar: twin.avatar,
+			kind: "mainTwin",
+			inheritedMcp,
+		};
 	// The seeded agent's own name is never shown. An agent's own page starts its draft on that agent, until
 	// the one its address names is applied; a delegated task's room can be saved with it.
 	const seededName = isOwnPage ? "Digital Twin" : "Agent";
@@ -86,5 +116,6 @@ export function useChatAgent({
 		name: isSeeded ? seededName : (agent?.name ?? "Agent"),
 		avatar: undefined,
 		kind: isDelegation ? "delegation" : "agent",
+		inheritedMcp,
 	};
 }

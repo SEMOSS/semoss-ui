@@ -10,26 +10,26 @@ import {
 } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
-	cn,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
 	DropdownMenuTrigger,
-	Input,
+} from "@semoss/ui/dropdown-menu";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
+import { Input } from "@semoss/ui/input";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-	useDebouncedValue,
-	useInfiniteScroll,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import type {
 	WorkbenchComponent,
 	WorkbenchPanelConfig,
@@ -200,7 +200,10 @@ const ModelChatConversations: WorkbenchComponent = ({ id }) => {
 	const handleRename = async (roomId: string) => {
 		const trimmed = draftRoomName.trim();
 		if (!trimmed) {
-			toast.error("Conversation name cannot be empty.");
+			toast.add({
+				type: "error",
+				title: "Conversation name cannot be empty.",
+			});
 			return;
 		}
 
@@ -218,7 +221,10 @@ const ModelChatConversations: WorkbenchComponent = ({ id }) => {
 			stopEditing();
 		} catch (error) {
 			console.error("Failed to rename conversation:", error);
-			toast.error("Could not rename conversation.");
+			toast.add({
+				type: "error",
+				title: "Could not rename conversation.",
+			});
 		} finally {
 			setIsRenaming(false);
 		}
@@ -233,7 +239,10 @@ const ModelChatConversations: WorkbenchComponent = ({ id }) => {
 			await deleteConversation(roomId);
 		} catch (error) {
 			console.error("Failed to delete conversation:", error);
-			toast.error("Could not delete conversation.");
+			toast.add({
+				type: "error",
+				title: "Could not delete conversation.",
+			});
 			void fetchPage(0);
 		}
 	};
@@ -272,20 +281,24 @@ const ModelChatConversations: WorkbenchComponent = ({ id }) => {
 				</InputGroup>
 
 				<DropdownMenu>
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<DropdownMenuTrigger asChild>
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									className="shrink-0 text-muted-foreground"
-									aria-label={`Sort conversations: ${activeSortLabel}`}
-									data-testid="model-chat-conversations-sort"
-								>
-									<ArrowUpDownIcon aria-hidden />
-								</Button>
-							</DropdownMenuTrigger>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<DropdownMenuTrigger
+									render={
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon-sm"
+											className="text-muted-foreground shrink-0"
+											aria-label={`Sort conversations: ${activeSortLabel}`}
+											data-testid="model-chat-conversations-sort"
+										/>
+									}
+								/>
+							}
+						>
+							<ArrowUpDownIcon aria-hidden />
 						</TooltipTrigger>
 						<TooltipContent>Sort: {activeSortLabel}</TooltipContent>
 					</Tooltip>
@@ -316,7 +329,7 @@ const ModelChatConversations: WorkbenchComponent = ({ id }) => {
 			 */}
 			<div
 				ref={setScroll}
-				className="min-h-0 flex-1 overflow-y-auto rounded-md border border-border"
+				className="border-border min-h-0 flex-1 overflow-y-auto rounded-md border"
 				data-testid="model-chat-conversations-list"
 			>
 				{isLoading ? (
@@ -324,7 +337,7 @@ const ModelChatConversations: WorkbenchComponent = ({ id }) => {
 						<Spinner />
 					</div>
 				) : rooms.length === 0 ? (
-					<p className="px-4 py-6 text-center text-muted-foreground text-sm">
+					<p className="text-muted-foreground px-4 py-6 text-center text-sm">
 						{search
 							? "No conversations match that search."
 							: "No previous conversations with this model yet."}
@@ -341,7 +354,7 @@ const ModelChatConversations: WorkbenchComponent = ({ id }) => {
 								<div
 									key={room.roomId}
 									className={cn(
-										"group flex w-full items-start gap-2 border-border border-b px-3 py-2.5 text-left text-sm transition last:border-b-0 hover:bg-accent/50",
+										"group border-border hover:bg-accent/50 flex w-full items-start gap-2 border-b px-3 py-2.5 text-left text-sm transition last:border-b-0",
 										isActive && "bg-accent",
 									)}
 								>
@@ -373,7 +386,7 @@ const ModelChatConversations: WorkbenchComponent = ({ id }) => {
 											disabled={isRenaming}
 										/>
 									) : isConfirming ? (
-										<span className="min-w-0 flex-1 py-1 text-muted-foreground">
+										<span className="text-muted-foreground min-w-0 flex-1 py-1">
 											Delete this conversation?
 										</span>
 									) : (
@@ -388,7 +401,7 @@ const ModelChatConversations: WorkbenchComponent = ({ id }) => {
 											}}
 											className="flex min-w-0 flex-1 flex-col items-start gap-1.5 text-left"
 										>
-											<span className="line-clamp-2 w-full font-medium leading-snug">
+											<span className="line-clamp-2 w-full leading-snug font-medium">
 												{room.roomName ||
 													"New conversation"}
 											</span>
@@ -456,7 +469,7 @@ const ModelChatConversations: WorkbenchComponent = ({ id }) => {
 											</Button>
 										</div>
 									) : (
-										<div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+										<div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
 											<Button
 												type="button"
 												variant="ghost"

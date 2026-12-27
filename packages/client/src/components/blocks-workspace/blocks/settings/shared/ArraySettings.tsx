@@ -1,15 +1,10 @@
 import { Plus, Trash2 } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
-import {
-	Button,
-	Input,
-	Muted,
-	Small,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { Muted, Small } from "@semoss/ui/typography";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 interface ArraySettingsProps {
@@ -165,28 +160,30 @@ export const ArraySettings = observer(
 								}
 								placeholder={placeholder}
 							/>
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<span
-										className="inline-flex"
-										tabIndex={
-											items.length <= minItems
-												? 0
-												: undefined
-										}
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<span
+											className="inline-flex"
+											tabIndex={
+												items.length <= minItems
+													? 0
+													: undefined
+											}
+										/>
+									}
+								>
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-label={"Remove item"}
+										type="button"
+										onClick={() => removeItem(index)}
+										disabled={items.length <= minItems}
+										className="text-destructive hover:bg-destructive/10 rounded p-1 disabled:opacity-40"
 									>
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											aria-label={"Remove item"}
-											type="button"
-											onClick={() => removeItem(index)}
-											disabled={items.length <= minItems}
-											className="rounded p-1 text-destructive hover:bg-destructive/10 disabled:opacity-40"
-										>
-											<Trash2 className="size-4" />
-										</Button>
-									</span>
+										<Trash2 className="size-4" />
+									</Button>
 								</TooltipTrigger>
 								<TooltipContent
 									sideOffset={4}

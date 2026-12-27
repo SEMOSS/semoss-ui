@@ -26,7 +26,7 @@ describe("messageActivityLabel", () => {
 					],
 				}),
 			),
-		).toBe("Thinking…");
+		).toBe("Understanding your request…");
 		expect(
 			messageActivityLabel(
 				liveMessage({

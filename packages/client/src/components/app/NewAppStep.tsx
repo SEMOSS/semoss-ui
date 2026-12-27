@@ -15,18 +15,18 @@ export const NewAppStep = (props: NewAppStepProps) => {
 					<button
 						type="button"
 						onClick={() => navigate("/")}
-						className="cursor-pointer text-base text-foreground leading-6"
+						className="text-foreground cursor-pointer text-base leading-6"
 					>
 						Home
 					</button>
-					<span className="text-base text-muted-foreground leading-6">
+					<span className="text-muted-foreground text-base leading-6">
 						/
 					</span>
-					<span className="text-base text-muted-foreground/60 leading-6">
+					<span className="text-muted-foreground/60 text-base leading-6">
 						Start from prompt
 					</span>
 				</div>
-				<h4 className="font-semibold text-2xl">Agent Builder</h4>
+				<h4 className="text-2xl font-semibold">Agent Builder</h4>
 			</div>
 			{children}
 		</div>

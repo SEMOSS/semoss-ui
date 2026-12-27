@@ -31,6 +31,8 @@ export const SETTINGS_ROUTES: {
 
 	admin?: boolean;
 	hidden?: boolean;
+	/** The page draws its own breadcrumb, such as one that ends in the open item's name. */
+	ownBreadcrumb?: boolean;
 }[] = [
 	{
 		title: "Settings",
@@ -172,6 +174,15 @@ export const SETTINGS_ROUTES: {
 		admin: true,
 	},
 	{
+		title: "Enterprise Ontology",
+		path: "ontology",
+		description:
+			"See how every engine and project depends on the others, explore what an item uses and what uses it, check a user's access, and sync automatic dependencies.",
+		history: ["settings/"],
+		group: "ACCESS",
+		admin: true,
+	},
+	{
 		title: "Enterprise Usage & Activity",
 		path: "enterprise-usage",
 		description:
@@ -224,6 +235,14 @@ export const SETTINGS_ROUTES: {
 		admin: true,
 	},
 	{
+		title: "Edit Theme",
+		path: "admin-theme/:id",
+		description: "Change a theme and preview it on each app.",
+		history: ["admin-theme", "admin-theme/:id"],
+		admin: true,
+		ownBreadcrumb: true,
+	},
+	{
 		title: "GitHub App",
 		path: "github-app",
 		description:
@@ -233,26 +252,34 @@ export const SETTINGS_ROUTES: {
 		admin: true,
 	},
 	{
+		title: "Model Serving",
+		path: "model-serving",
+		description:
+			"Start, stop, and watch served models on NVIDIA Run:ai or KServe, manage templates and catalogs, and link SEMOSS engines.",
+		history: ["settings/"],
+		group: "PLATFORM",
+		admin: true,
+	},
+	{
 		title: "Jobs",
 		path: "jobs",
-		description: "Manage and schedule cron jobs for the platform",
+		description:
+			"Schedule pixels to run on their own, and see how each run went.",
 		history: ["jobs"],
 		group: "PLATFORM",
 		admin: true,
 	},
 	{
-		title: "Add Jobs",
+		title: "Add Job",
 		path: "jobs/add-new-job",
-		description:
-			"Fill out all the details in order to add the model to the catalog.",
+		description: "Set what the job runs and when it runs.",
 		history: ["jobs", "add-new-job"],
 		admin: true,
 	},
 	{
-		title: "Edit Jobs",
+		title: "Edit Job",
 		path: "jobs/edit-job/:id",
-		description:
-			"Fill out all the details in order to edit the model in the catalog.",
+		description: "Change what the job runs and when it runs.",
 		history: ["jobs", "edit-job/:id"],
 		admin: true,
 	},

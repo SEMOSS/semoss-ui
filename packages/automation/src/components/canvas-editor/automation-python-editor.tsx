@@ -5,7 +5,12 @@ import {
 	useImperativeHandle,
 	useRef,
 } from "react";
-import { MonacoEditor, type monaco, type OnMount } from "@semoss/shared";
+import {
+	CodeEditor,
+	type CodeEditorMonaco,
+	DEFAULT_CODE_EDITOR_MENU_ITEMS,
+} from "@semoss/ui/code-editor";
+import type { monaco } from "@semoss/ui/monaco-loader";
 import {
 	type AutomationScopeEntry,
 	getAutomationScopeExpression,
@@ -87,7 +92,6 @@ interface AutomationPythonEditorProps {
 	value: string;
 	onChange: (value: string) => void;
 	scopeEntries: AutomationScopeEntry[];
-	theme?: "vs" | "vs-dark";
 	readOnly?: boolean;
 	fontSize?: number;
 }
@@ -101,12 +105,12 @@ export const AutomationPythonEditor = forwardRef<
 	AutomationPythonEditorHandle,
 	AutomationPythonEditorProps
 >(function AutomationPythonEditor(
-	{ value, onChange, scopeEntries, theme, readOnly = false, fontSize = 13 },
+	{ value, onChange, scopeEntries, readOnly = false, fontSize },
 	ref,
 ) {
 	const entriesRef = useRef(scopeEntries);
 	const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
-	const monacoRef = useRef<typeof monaco | null>(null);
+	const monacoRef = useRef<CodeEditorMonaco | null>(null);
 	const providerDisposablesRef = useRef<monaco.IDisposable[]>([]);
 
 	const updateMarkers = useCallback(() => {
@@ -178,8 +182,11 @@ export const AutomationPythonEditor = forwardRef<
 		[readOnly],
 	);
 
-	const handleMount = useCallback<OnMount>(
-		(editor, monacoApi) => {
+	const handleMount = useCallback(
+		(
+			editor: monaco.editor.IStandaloneCodeEditor,
+			monacoApi: CodeEditorMonaco,
+		) => {
 			editorRef.current = editor;
 			monacoRef.current = monacoApi;
 			const model = editor.getModel();
@@ -317,24 +324,23 @@ export const AutomationPythonEditor = forwardRef<
 	);
 
 	return (
-		<MonacoEditor
-			height="100%"
-			width="100%"
+		<CodeEditor
+			className="h-full"
+			frameClassName="h-full"
+			menuItems={DEFAULT_CODE_EDITOR_MENU_ITEMS}
 			language="python"
-			theme={theme}
-			value={value}
+			code={value}
 			onChange={(nextValue) => onChange(nextValue ?? "")}
 			onMount={handleMount}
+			disabled={readOnly}
 			options={{
 				automaticLayout: true,
-				fontSize,
+				...(fontSize ? { fontSize } : {}),
 				lineNumbers: "on",
 				minimap: { enabled: false },
 				folding: true,
 				scrollBeyondLastLine: false,
 				wordWrap: "on",
-				readOnly,
-				padding: { top: 12, bottom: 12 },
 			}}
 		/>
 	);

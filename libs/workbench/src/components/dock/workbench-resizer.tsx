@@ -1,5 +1,6 @@
+import { GripVerticalIcon } from "lucide-react";
 import type { FC, PointerEvent as ReactPointerEvent } from "react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { useWorkbench } from "../../hooks";
 import type {
 	WorkbenchContainer,
@@ -219,16 +220,29 @@ export const WorkbenchResizer: FC<WorkbenchResizerProps> = (props) => {
 							: "h-2",
 			)}
 		>
-			{/* a full-length 2px line, as the app's navigation edge shows */}
+			{/* the divider line shows on hover, drag and keyboard focus; the
+			    board's 12x20 grip sits on it for the dock's own gutters */}
 			<span
 				className={cn(
 					"rounded-full bg-transparent transition-colors",
-					"group-hover:bg-sidebar-border group-focus-visible:bg-ring group-active:bg-sidebar-border",
+					"group-hover:bg-border group-focus-visible:bg-ring group-active:bg-border",
 					horizontal
 						? "my-1 w-0.5 self-stretch"
 						: "mx-1 h-0.5 w-full",
 				)}
 			/>
+			{thin ? null : (
+				<span
+					aria-hidden
+					className={cn(
+						"bg-card text-muted-foreground absolute z-10 flex h-5 w-3 items-center justify-center rounded-sm border opacity-0 transition-opacity",
+						"group-hover:opacity-100 group-focus-visible:opacity-100 group-active:opacity-100",
+						!horizontal && "rotate-90",
+					)}
+				>
+					<GripVerticalIcon className="size-2.5" />
+				</span>
+			)}
 		</div>
 	);
 };

@@ -2,25 +2,20 @@ import type { RefObject } from "react";
 import { useHref } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
 import type { AddMembersCandidate } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Form,
-	FormTextarea,
-	P,
-	Spinner,
-	toast,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Form, FormTextarea, useForm, z, zodResolver } from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { P } from "@semoss/ui/typography";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import { twinChatPath } from "@/lib/workspace-paths";
 import { sendTwinNote } from "./api/digital-twin";
@@ -77,7 +72,7 @@ export function TwinInviteDialog({
 		resolver: zodResolver(schema),
 		defaultValues: {
 			note: [
-				`I've shared a Digital Twin of mine, "${twin.name}", with you. It is an AI that answers questions about my work from the copies of emails, chats and files I chose to put into it, so you can ask it things when I'm not around.`,
+				`I've shared a persona of mine, "${twin.name}", with you. It is an AI that answers questions about my work from the copies of emails, chats and files I chose to put into it, so you can ask it things when I'm not around.`,
 				"It only knows what I put into it, and it cannot see your mail, calendar or files. Check anything important with me.",
 				...(accessEnds
 					? [`You can chat with it until ${accessEnds}.`]
@@ -92,7 +87,7 @@ export function TwinInviteDialog({
 			await sendTwinNote(
 				actions,
 				emails,
-				`I shared a Digital Twin with you: ${twin.name}`,
+				`I shared a persona with you: ${twin.name}`,
 				`${note}\n\nChat with it here:\n${link}`,
 			);
 		} catch (cause) {
@@ -105,7 +100,7 @@ export function TwinInviteDialog({
 			});
 			return;
 		}
-		toast.success("Note sent");
+		toast.add({ type: "success", title: "Note sent" });
 		onClose(true);
 	};
 
@@ -119,16 +114,7 @@ export function TwinInviteDialog({
 			<DialogContent
 				showCloseButton={!isSubmitting}
 				// opened without a trigger, so the dialog knows of nothing to go back to
-				onCloseAutoFocus={(event) => {
-					event.preventDefault();
-					returnFocusRef.current?.focus();
-				}}
-				onEscapeKeyDown={(event) => {
-					if (isSubmitting) event.preventDefault();
-				}}
-				onInteractOutside={(event) => {
-					if (isSubmitting) event.preventDefault();
-				}}
+				finalFocus={returnFocusRef}
 			>
 				<DialogHeader>
 					<DialogTitle className="wrap-anywhere">
@@ -147,7 +133,7 @@ export function TwinInviteDialog({
 					className="flex min-w-0 flex-col gap-4"
 				>
 					{emails.length > 0 ? (
-						<P className="wrap-anywhere text-sm">
+						<P className="text-sm wrap-anywhere">
 							<span className="font-medium">To: </span>
 							{emails.join(", ")}
 							{emails.length > 1 &&
@@ -161,7 +147,7 @@ export function TwinInviteDialog({
 						</P>
 					)}
 					{emails.length > 0 && unreached.length > 0 && (
-						<P className="wrap-anywhere text-muted-foreground text-sm">
+						<P className="text-muted-foreground text-sm wrap-anywhere">
 							No email address on file for {unreached.join(", ")},
 							so this does not reach them.
 						</P>
@@ -192,11 +178,15 @@ export function TwinInviteDialog({
 							onClick={() =>
 								void copyTextToClipboard(link, {
 									onSuccess: () =>
-										toast.success("Link copied"),
+										toast.add({
+											type: "success",
+											title: "Link copied",
+										}),
 									onError: () =>
-										toast.error(
-											"The link could not be copied. Select it under the note and copy it yourself.",
-										),
+										toast.add({
+											type: "error",
+											title: "The link could not be copied. Select it under the note and copy it yourself.",
+										}),
 								})
 							}
 						>

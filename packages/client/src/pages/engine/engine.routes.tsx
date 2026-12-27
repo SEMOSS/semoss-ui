@@ -1,15 +1,10 @@
-import { Navigate, Outlet } from "react-router";
-import { DatabasePageContent } from "@/components/import/database/database-page-content";
-import { FunctionImport } from "@/components/import/function/function-import";
-import { GuardrailImport } from "@/components/import/guardrail/guardrail-import";
-import { StorageImport } from "@/components/import/storage/storage-import";
-import { VectorImport } from "@/components/import/vector/vector-import";
+import { Navigate, Outlet, type RouteObject } from "react-router";
 import { ImportLayout } from "../import/import-layout";
-import { ModelImportPage } from "../import/model-import.page";
 import { DatabaseWorkbenchPage } from "./database-workbench-page";
 import { EngineLayout } from "./engine.layout";
 import { EngineActivityPage } from "./engine-activity-page";
 import { EngineAuditPage } from "./engine-audit.page";
+import { EngineDependenciesPage } from "./engine-dependencies.page";
 import { EngineIndexPage } from "./engine-index.page";
 import { EngineMcpUsagePage } from "./engine-mcp-usage.page";
 import { EngineMetadataPage } from "./engine-metadata.page";
@@ -31,8 +26,11 @@ interface EngineRoute {
 	/** Name of the specific path (omitted for pathless layout routes) */
 	path: string;
 
-	/** Element to render */
-	element: React.ReactNode;
+	/** Element to render (omit when `lazy` loads the page) */
+	element?: React.ReactNode;
+
+	/** Loads the page's chunk on first visit, for pages heavy enough to leave out of the main bundle */
+	lazy?: RouteObject["lazy"];
 
 	/** Child routes */
 	children?: EngineRoute[];
@@ -80,7 +78,12 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 			},
 			{
 				path: "new",
-				element: <FunctionImport name="Function" />,
+				lazy: async () => {
+					const { FunctionImport } = await import(
+						"@/components/import/function/function-import"
+					);
+					return { element: <FunctionImport name="Function" /> };
+				},
 			},
 			{
 				element: (
@@ -115,6 +118,15 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 									{
 										name: "Usage",
 										path: "usage",
+										restrict: [
+											"READ_ONLY",
+											"EDIT",
+											"OWNER",
+										],
+									},
+									{
+										name: "Ontology",
+										path: "ontology",
 										restrict: [
 											"READ_ONLY",
 											"EDIT",
@@ -165,6 +177,21 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 						children: [
 							{ path: "", element: <EngineOverviewPage /> },
 							{ path: "usage", element: <EngineUsagePage /> },
+							{
+								path: "ontology",
+								element: <EngineDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
+								path: "dependencies",
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
+							},
 							{
 								path: "mcp-usage",
 								element: <EngineMcpUsagePage />,
@@ -218,11 +245,18 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 			},
 			{
 				path: "new",
-				element: (
-					<ImportLayout>
-						<ModelImportPage />
-					</ImportLayout>
-				),
+				lazy: async () => {
+					const { ModelImportPage } = await import(
+						"../import/model-import.page"
+					);
+					return {
+						element: (
+							<ImportLayout>
+								<ModelImportPage />
+							</ImportLayout>
+						),
+					};
+				},
 			},
 			{
 				element: (
@@ -257,6 +291,15 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 									{
 										name: "Usage",
 										path: "usage",
+										restrict: [
+											"READ_ONLY",
+											"EDIT",
+											"OWNER",
+										],
+									},
+									{
+										name: "Ontology",
+										path: "ontology",
 										restrict: [
 											"READ_ONLY",
 											"EDIT",
@@ -307,6 +350,21 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 						children: [
 							{ path: "", element: <EngineOverviewPage /> },
 							{ path: "usage", element: <EngineUsagePage /> },
+							{
+								path: "ontology",
+								element: <EngineDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
+								path: "dependencies",
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
+							},
 							{
 								path: "mcp-usage",
 								element: <EngineMcpUsagePage />,
@@ -360,7 +418,12 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 			},
 			{
 				path: "new",
-				element: <DatabasePageContent name="Database" />,
+				lazy: async () => {
+					const { DatabasePageContent } = await import(
+						"@/components/import/database/database-page-content"
+					);
+					return { element: <DatabasePageContent name="Database" /> };
+				},
 			},
 			{
 				element: (
@@ -395,6 +458,15 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 									{
 										name: "Usage",
 										path: "usage",
+										restrict: [
+											"READ_ONLY",
+											"EDIT",
+											"OWNER",
+										],
+									},
+									{
+										name: "Ontology",
+										path: "ontology",
 										restrict: [
 											"READ_ONLY",
 											"EDIT",
@@ -455,6 +527,21 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 							{ path: "", element: <EngineOverviewPage /> },
 							{ path: "usage", element: <EngineUsagePage /> },
 							{
+								path: "ontology",
+								element: <EngineDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
+								path: "dependencies",
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
+							},
+							{
 								path: "mcp-usage",
 								element: <EngineMcpUsagePage />,
 							},
@@ -511,7 +598,12 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 			},
 			{
 				path: "new",
-				element: <VectorImport name="Vector" />,
+				lazy: async () => {
+					const { VectorImport } = await import(
+						"@/components/import/vector/vector-import"
+					);
+					return { element: <VectorImport name="Vector" /> };
+				},
 			},
 			{
 				element: (
@@ -546,6 +638,15 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 									{
 										name: "Usage",
 										path: "usage",
+										restrict: [
+											"READ_ONLY",
+											"EDIT",
+											"OWNER",
+										],
+									},
+									{
+										name: "Ontology",
+										path: "ontology",
 										restrict: [
 											"READ_ONLY",
 											"EDIT",
@@ -596,6 +697,21 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 						children: [
 							{ path: "", element: <EngineOverviewPage /> },
 							{ path: "usage", element: <EngineUsagePage /> },
+							{
+								path: "ontology",
+								element: <EngineDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
+								path: "dependencies",
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
+							},
 							{
 								path: "mcp-usage",
 								element: <EngineMcpUsagePage />,
@@ -649,7 +765,12 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 			},
 			{
 				path: "new",
-				element: <StorageImport name="Storage" />,
+				lazy: async () => {
+					const { StorageImport } = await import(
+						"@/components/import/storage/storage-import"
+					);
+					return { element: <StorageImport name="Storage" /> };
+				},
 			},
 			{
 				element: (
@@ -684,6 +805,15 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 									{
 										name: "Usage",
 										path: "usage",
+										restrict: [
+											"READ_ONLY",
+											"EDIT",
+											"OWNER",
+										],
+									},
+									{
+										name: "Ontology",
+										path: "ontology",
 										restrict: [
 											"READ_ONLY",
 											"EDIT",
@@ -734,6 +864,21 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 						children: [
 							{ path: "", element: <EngineOverviewPage /> },
 							{ path: "usage", element: <EngineUsagePage /> },
+							{
+								path: "ontology",
+								element: <EngineDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
+								path: "dependencies",
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
+							},
 							{
 								path: "mcp-usage",
 								element: <EngineMcpUsagePage />,
@@ -787,7 +932,12 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 			},
 			{
 				path: "new",
-				element: <GuardrailImport name="Guardrail" />,
+				lazy: async () => {
+					const { GuardrailImport } = await import(
+						"@/components/import/guardrail/guardrail-import"
+					);
+					return { element: <GuardrailImport name="Guardrail" /> };
+				},
 			},
 			{
 				element: (
@@ -829,6 +979,15 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 										],
 									},
 									{
+										name: "Ontology",
+										path: "ontology",
+										restrict: [
+											"READ_ONLY",
+											"EDIT",
+											"OWNER",
+										],
+									},
+									{
 										name: "Activity Log",
 										path: "activity",
 										restrict: [
@@ -863,6 +1022,21 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 						children: [
 							{ path: "", element: <EngineOverviewPage /> },
 							{ path: "usage", element: <EngineUsagePage /> },
+							{
+								path: "ontology",
+								element: <EngineDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
+								path: "dependencies",
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
+							},
 							{
 								path: "activity",
 								element: <EngineActivityPage />,

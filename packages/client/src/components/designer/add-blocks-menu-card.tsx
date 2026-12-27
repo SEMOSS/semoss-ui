@@ -3,13 +3,8 @@ import { observer } from "mobx-react-lite";
 import { useCallback, useEffect, useState } from "react";
 import { ActionMessages, INPUT_BLOCK_TYPES, useBlocks } from "@semoss/renderer";
 import { useSession } from "@semoss/sdk/react";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { useDesigner } from "@/hooks/useDesigner";
 import type {
 	BlockLocalStorageData,
@@ -109,9 +104,10 @@ export const AddBlocksMenuCard = observer((props: AddBlocksMenuItemProps) => {
 
 		if (sw.widget === "iteration") {
 			if (sw.slots.children.children.length) {
-				toast.error(
-					"Please delete block within iterator before adding another child",
-				);
+				toast.add({
+					title: "Please delete block within iterator before adding another child",
+					type: "error",
+				});
 				return;
 			}
 		}
@@ -137,9 +133,10 @@ export const AddBlocksMenuCard = observer((props: AddBlocksMenuItemProps) => {
 					}
 					if (parent.widget === "iteration") {
 						if (parent.slots.children.children.length) {
-							toast.error(
-								"Please delete block within iterator before adding another child",
-							);
+							toast.add({
+								title: "Please delete block within iterator before adding another child",
+								type: "error",
+							});
 							designer.deactivateDrag();
 							return;
 						}
@@ -225,37 +222,35 @@ export const AddBlocksMenuCard = observer((props: AddBlocksMenuItemProps) => {
 	return (
 		<div className="flex h-full flex-col items-center justify-end gap-1">
 			<div
-				className="flex select-none flex-wrap items-center justify-center gap-1 text-center font-medium text-foreground text-xs"
+				className="text-foreground flex flex-wrap items-center justify-center gap-1 text-center text-xs font-medium select-none"
 				style={{ width: addBlocksCardWidth, overflowWrap: "anywhere" }}
 			>
 				{item.name}
 				{item.recentChanges && (
-					<TooltipProvider>
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<span className="inline-flex items-center">
-									<Info className="size-4 text-primary" />
-								</span>
-							</TooltipTrigger>
-							<TooltipContent>
-								{item.recentChanges}
-							</TooltipContent>
-						</Tooltip>
-					</TooltipProvider>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<span className="inline-flex items-center" />
+							}
+						>
+							<Info className="text-info size-4" />
+						</TooltipTrigger>
+						<TooltipContent>{item.recentChanges}</TooltipContent>
+					</Tooltip>
 				)}
 				{item.isBeta && (
-					<TooltipProvider>
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<span className="inline-flex items-center">
-									<AlertTriangle className="size-4 text-warning" />
-								</span>
-							</TooltipTrigger>
-							<TooltipContent>
-								This block is currently in beta
-							</TooltipContent>
-						</Tooltip>
-					</TooltipProvider>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<span className="inline-flex items-center" />
+							}
+						>
+							<AlertTriangle className="text-warning size-4" />
+						</TooltipTrigger>
+						<TooltipContent>
+							This block is currently in beta
+						</TooltipContent>
+					</Tooltip>
 				)}
 			</div>
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: drag container — keyboard drag not applicable */}
@@ -267,7 +262,7 @@ export const AddBlocksMenuCard = observer((props: AddBlocksMenuItemProps) => {
 			>
 				{hovered && isCommunity && isAdmin && (
 					<div
-						className="-right-6 absolute top-2.5 z-[1000] flex flex-col gap-1 rounded-lg border border-border bg-popover p-2"
+						className="border-border bg-popover absolute top-2.5 -right-6 z-[1000] flex flex-col gap-1 rounded-lg border p-2"
 						style={{
 							boxShadow:
 								"0px 5px 22px rgba(0, 0, 0, 0.10), 0px 4px 4px 0.5px rgba(0, 0, 0, 0.03)",
@@ -275,7 +270,7 @@ export const AddBlocksMenuCard = observer((props: AddBlocksMenuItemProps) => {
 					>
 						<button
 							type="button"
-							className="flex size-8 items-center justify-center rounded hover:bg-accent"
+							className="hover:bg-accent flex size-8 items-center justify-center rounded"
 							onClick={(e) => {
 								e.stopPropagation();
 								if (
@@ -285,13 +280,14 @@ export const AddBlocksMenuCard = observer((props: AddBlocksMenuItemProps) => {
 								) {
 									handleOnTrashClick(item.id, item.name);
 								} else {
-									toast.error(
-										"Community block is missing its ID",
-									);
+									toast.add({
+										title: "Community block is missing its ID",
+										type: "error",
+									});
 								}
 							}}
 						>
-							<Trash2 className="size-4 text-muted-foreground" />
+							<Trash2 className="text-muted-foreground size-4" />
 						</button>
 					</div>
 				)}
@@ -300,34 +296,26 @@ export const AddBlocksMenuCard = observer((props: AddBlocksMenuItemProps) => {
 					className="cursor-grab rounded-md border transition-colors"
 					style={{
 						justifyContent: "center",
-						borderColor: hovered
-							? "var(--primary)"
-							: "var(--border)",
+						borderColor: hovered ? "var(--ring)" : "var(--border)",
 					}}
 				>
-					<TooltipProvider>
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<div>
-									<BlockCardContent
-										image={
-											isCommunity
-												? undefined
-												: item.activeImage
-										}
-										name={item.name}
-										width={addBlocksCardWidth}
-										height={addBlocksCardHeight}
-										paddingX={0.75}
-										paddingY={1}
-									/>
-								</div>
-							</TooltipTrigger>
-							<TooltipContent>
-								{item.helperText ?? item.name}
-							</TooltipContent>
-						</Tooltip>
-					</TooltipProvider>
+					<Tooltip>
+						<TooltipTrigger render={<div />}>
+							<BlockCardContent
+								image={
+									isCommunity ? undefined : item.activeImage
+								}
+								name={item.name}
+								width={addBlocksCardWidth}
+								height={addBlocksCardHeight}
+								paddingX={0.75}
+								paddingY={1}
+							/>
+						</TooltipTrigger>
+						<TooltipContent>
+							{item.helperText ?? item.name}
+						</TooltipContent>
+					</Tooltip>
 				</div>
 			</div>
 		</div>

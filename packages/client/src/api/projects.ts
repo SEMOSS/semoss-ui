@@ -1,4 +1,11 @@
-import { Env, get, post, runPixel } from "@semoss/sdk/react";
+import { getI18n } from "@semoss/i18n";
+import {
+	Env,
+	get,
+	post,
+	runPixel,
+	type SessionInsightStore,
+} from "@semoss/sdk/react";
 
 export const setProjectFavorite = async (
 	projectId: string,
@@ -309,10 +316,44 @@ export const setProjectDisplayName = async (
 	name: string,
 ): Promise<void> => {
 	const response = await runPixel<[boolean]>(
-		`SetProjectDisplayName(project=[${JSON.stringify(projectId)}], name=[${JSON.stringify(`<encode>${name}</encode>`)}]);`,
+		`SetProjectDisplayName(project=[${JSON.stringify(projectId)}], name=[${JSON.stringify(name)}]);`,
 		insightId,
 	);
 	if (response.errors.length > 0) {
 		throw new Error(response.errors.join(""));
 	}
+};
+
+/** Replace the app's assets from a ZIP and publish only after extraction and compilation succeed. */
+export const updateAppFromZip = async (
+	insight: Pick<SessionInsightStore, "run" | "upload">,
+	projectId: string,
+	file: File,
+): Promise<void> => {
+	const assetsPath = "version/assets/";
+	const project = JSON.stringify(projectId);
+	const runStep = async (pixel: string, ignoredError?: string) => {
+		const { errors } = await insight.run(pixel);
+		const failures = errors.filter((error) => error !== ignoredError);
+		if (failures.length) {
+			throw new Error(failures.join("\n"));
+		}
+	};
+
+	// A retry after a failed upload can find the previous assets already cleared.
+	await runStep(
+		`DeleteAsset(filePath=["${assetsPath}"], space=[${project}]);`,
+		"Could not find any of the files passed in to delete",
+	);
+	const [uploaded] = await insight.upload([file], projectId, assetsPath);
+	if (!uploaded?.fileName) {
+		throw new Error(getI18n().t("common:fileExplorer.toasts.uploadFailed"));
+	}
+
+	// UnzipFile starts in the project's assets directory, while upload starts at the project root.
+	await runStep(
+		`UnzipFile(filePath=${JSON.stringify([uploaded.fileName])}, space=[${project}]);`,
+	);
+	await runStep(`CompileAppReactors(project=${project}, release=true);`);
+	await runStep(`PublishProject(project=${project}, release=true);`);
 };

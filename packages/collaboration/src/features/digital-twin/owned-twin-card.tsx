@@ -1,14 +1,14 @@
 import { ArrowUpRight, Brain, Ellipsis, Settings } from "lucide-react";
 import { Link } from "react-router";
+import { Button, buttonVariants } from "@semoss/ui/button";
 import {
-	Button,
-	cn,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	H3,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { H3, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import { agentImageUrl } from "@/features/agents/api/agent-image";
 import { topicTone } from "@/features/collaboration/topic-tone";
@@ -18,6 +18,7 @@ import {
 	twinSettingsPath,
 } from "@/lib/workspace-paths";
 import type { DigitalTwin } from "./api/digital-twin";
+import { TwinArchetypeBadge } from "./twin-archetype-badge";
 import "./twin-gallery.css";
 
 /** An owned twin's portrait, chat, knowledge and settings in the gallery. */
@@ -48,13 +49,13 @@ export function OwnedTwinCard({
 			? "1 update to review"
 			: `${updateCount} updates to review`;
 	return (
-		<li className="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card text-card-foreground">
-			<div className="flex min-w-0 grow @lg/twins:flex-col items-center @lg/twins:items-stretch">
-				<div className="twin-gallery-cover relative isolate flex @lg/twins:aspect-[2.15/1] min-w-0 grow @lg/twins:items-end items-center gap-3 overflow-hidden @5xl/twins:p-5 @lg/twins:p-4 p-2">
+		<li className="bg-card text-card-foreground flex min-w-0 flex-col overflow-hidden rounded-xl border">
+			<div className="flex min-w-0 grow items-center @lg/twins:flex-col @lg/twins:items-stretch">
+				<div className="twin-gallery-cover relative isolate flex min-w-0 grow items-center gap-3 overflow-hidden p-2 @lg/twins:aspect-[2.15/1] @lg/twins:items-end @lg/twins:p-4 @5xl/twins:p-5">
 					<div
 						aria-hidden="true"
 						className={cn(
-							"twin-gallery-art -z-10 pointer-events-none absolute inset-0 @lg/twins:block hidden overflow-hidden",
+							"twin-gallery-art pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden @lg/twins:block",
 							topicTone(twin.id),
 						)}
 					>
@@ -68,67 +69,80 @@ export function OwnedTwinCard({
 						shape="rounded"
 						className="twin-gallery-portrait size-10"
 					/>
-					<H3 className="wrap-anywhere relative z-10 min-w-0 @lg/twins:max-w-3/5 @lg/twins:text-balance font-semibold @3xl/twins:text-3xl @6xl/twins:text-4xl @lg/twins:text-primary-foreground @lg/twins:text-xl text-sm @lg/twins:leading-none leading-tight tracking-tight">
+					<H3 className="@lg/twins:text-primary-foreground relative z-10 min-w-0 text-sm leading-tight font-semibold tracking-tight wrap-anywhere @lg/twins:max-w-3/5 @lg/twins:text-xl @lg/twins:leading-none @lg/twins:text-balance @3xl/twins:text-3xl @6xl/twins:text-4xl">
 						{twin.name}
 					</H3>
+					{twin.archetype && (
+						<TwinArchetypeBadge
+							archetype={twin.archetype}
+							className="relative z-10 @lg/twins:absolute @lg/twins:top-3 @lg/twins:left-4"
+						/>
+					)}
 				</div>
-				<div className="flex shrink-0 flex-wrap items-center @lg/twins:justify-start justify-end gap-1 p-2 @lg/twins:px-3 @lg/twins:py-2.5">
-					<Button
-						asChild
-						size="sm"
-						className="@lg/twins:me-auto pointer-coarse:min-h-11 bg-foreground text-background hover:bg-foreground/85"
+				<div className="flex shrink-0 flex-wrap items-center justify-end gap-1 p-2 @lg/twins:justify-start @lg/twins:px-3 @lg/twins:py-2.5">
+					<Link
+						to={twinChatPath(twin.id)}
+						aria-label={`Chat: ${twin.name}`}
+						className={cn(
+							buttonVariants({ size: "sm" }),
+							"bg-foreground text-background hover:bg-foreground/85 @lg/twins:me-auto pointer-coarse:min-h-11",
+						)}
 					>
-						<Link
-							to={twinChatPath(twin.id)}
-							aria-label={`Chat: ${twin.name}`}
-						>
-							Chat <ArrowUpRight aria-hidden="true" />
-						</Link>
-					</Button>
+						Chat <ArrowUpRight aria-hidden="true" />
+					</Link>
 					{links.map(({ to, label, icon }) => (
-						<Button
+						<Link
+							to={to}
+							aria-label={`${label}: ${twin.name}`}
 							key={to}
-							asChild
-							size="sm"
-							variant="ghost"
-							className="@lg/twins:inline-flex hidden pointer-coarse:min-h-11 px-2 text-muted-foreground"
+							className={cn(
+								buttonVariants({
+									variant: "ghost",
+									size: "sm",
+								}),
+								"text-muted-foreground hidden px-2 @lg/twins:inline-flex pointer-coarse:min-h-11",
+							)}
 						>
-							<Link to={to} aria-label={`${label}: ${twin.name}`}>
-								{icon}
-								{label}
-							</Link>
-						</Button>
+							{icon}
+							{label}
+						</Link>
 					))}
 					<DropdownMenu>
-						<DropdownMenuTrigger asChild>
-							<Button
-								type="button"
-								size="icon-sm"
-								variant="ghost"
-								aria-label={`More options for ${twin.name}`}
-								className="@lg/twins:hidden pointer-coarse:size-11"
-							>
-								<Ellipsis aria-hidden="true" />
-							</Button>
+						<DropdownMenuTrigger
+							render={
+								<Button
+									type="button"
+									size="icon-sm"
+									variant="ghost"
+									aria-label={`More options for ${twin.name}`}
+									className="@lg/twins:hidden pointer-coarse:size-11"
+								/>
+							}
+						>
+							<Ellipsis aria-hidden="true" />
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end">
 							{links.map(({ to, label, icon }) => (
-								<DropdownMenuItem key={to} asChild>
-									<Link to={to}>
-										{icon}
-										{label}
-									</Link>
+								<DropdownMenuItem
+									key={to}
+									render={<Link to={to} />}
+								>
+									{icon}
+									{label}
 								</DropdownMenuItem>
 							))}
 						</DropdownMenuContent>
 					</DropdownMenu>
 				</div>
 			</div>
+			<P className="text-muted-foreground border-t px-3 py-1.5 text-xs">
+				Snapshot · Sees only what you copied
+			</P>
 			{updateCount > 0 && (
 				<Link
 					to={twinContentsPath("updates", twin.id)}
 					aria-label={`${updates}: ${twin.name}`}
-					className="focus-visible:-outline-offset-2 flex min-h-8 pointer-coarse:min-h-11 items-center border-t px-3 py-1 text-sm underline underline-offset-2 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+					className="hover:text-primary focus-visible:outline-ring flex min-h-8 items-center border-t px-3 py-1 text-sm underline underline-offset-2 focus-visible:outline-2 focus-visible:-outline-offset-2 pointer-coarse:min-h-11"
 				>
 					{updates}
 				</Link>

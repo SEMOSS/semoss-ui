@@ -1,17 +1,10 @@
 import { useRef, useState } from "react";
 import type { ToolViewProps } from "@semoss/shared";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	Form,
-	FormField,
-	Muted,
-	Spinner,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Form, FormField, useForm, z, zodResolver } from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { Muted } from "@semoss/ui/typography";
 import type { ConversationTool } from "@/features/messages/types/message";
 import {
 	findToolArgumentError,
@@ -161,7 +154,7 @@ export function CollaborationToolApproval({
 										)
 									}
 								>
-									<summary className="cursor-pointer rounded-sm py-2 font-medium text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+									<summary className="focus-visible:ring-ring cursor-pointer rounded-sm py-2 text-sm font-medium focus-visible:ring-2 focus-visible:outline-none">
 										More fields
 									</summary>
 									<div className="mt-3 space-y-4">
@@ -178,7 +171,7 @@ export function CollaborationToolApproval({
 					<AlertDescription>{error}</AlertDescription>
 				</Alert>
 			)}
-			<div className="flex flex-wrap justify-end gap-2 border-border border-t pt-3">
+			<div className="border-border flex flex-wrap justify-end gap-2 border-t pt-3">
 				<Button
 					type="button"
 					variant="outline"

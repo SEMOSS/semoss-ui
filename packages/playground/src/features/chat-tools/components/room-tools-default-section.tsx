@@ -1,4 +1,14 @@
-import { useId } from "react";
+import {
+	FilePenIcon,
+	FileTextIcon,
+	FolderIcon,
+	FolderPlusIcon,
+	FolderSearchIcon,
+	MoveIcon,
+	PencilIcon,
+	Trash2Icon,
+} from "lucide-react";
+import { type ReactNode, useId } from "react";
 import { useTranslation } from "@semoss/i18n";
 import {
 	Select,
@@ -6,7 +16,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import type { RoomStore } from "@/stores/room/room.store";
 import { listToolParameters } from "../tools/chat-tool-info";
 import {
@@ -29,6 +39,21 @@ import { ToolList } from "./tool-list";
  */
 const isMode = (value: string): value is DefaultToolMode =>
 	(DEFAULT_TOOL_MODES as readonly string[]).includes(value);
+
+/** The media tile icon for each default tool. */
+const DEFAULT_TOOL_ICONS: Record<
+	(typeof DEFAULT_TOOL_NAMES)[number],
+	ReactNode
+> = {
+	folder_list: <FolderIcon aria-hidden />,
+	folder_read: <FileTextIcon aria-hidden />,
+	folder_search: <FolderSearchIcon aria-hidden />,
+	folder_write: <FilePenIcon aria-hidden />,
+	folder_edit: <PencilIcon aria-hidden />,
+	folder_create_directory: <FolderPlusIcon aria-hidden />,
+	folder_move: <MoveIcon aria-hidden />,
+	folder_delete: <Trash2Icon aria-hidden />,
+};
 
 /** What the model is told about each default tool, whatever its mode. */
 const DEFAULT_TOOL_DEFINITIONS = new Map(
@@ -87,6 +112,7 @@ export const RoomToolsDefaultSection = ({
 					return (
 						<ChatToolRow
 							key={name}
+							icon={DEFAULT_TOOL_ICONS[name]}
 							tool={{
 								name: name,
 								title: t(`tools.titles.${name}`),
@@ -99,9 +125,19 @@ export const RoomToolsDefaultSection = ({
 							renderMode={(titleId) => (
 								<Select
 									disabled={disabled}
+									items={DEFAULT_TOOL_MODES.map((option) => ({
+										value: option,
+										label: t(
+											`defaultTools.modes.${option}`,
+										),
+									}))}
 									value={mode}
 									onValueChange={(value) => {
-										if (!disabled && isMode(value)) {
+										if (
+											!disabled &&
+											value &&
+											isMode(value)
+										) {
 											onChange(
 												setDefaultToolMode(
 													defaultTools,

@@ -5,12 +5,8 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { HtmlPreview, JsonViewer, PopoutModal } from "@semoss/shared";
-import {
-	Markdown,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Markdown } from "@semoss/ui/markdown";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { isTabularArray, tryParseJson } from "@semoss/utility/json";
 import {
 	looksLikeHtmlDocument,
@@ -55,7 +51,7 @@ function AutomationOutputModalContent({
 			meta={`${formatted.split("\n").length} lines`}
 			actions={
 				<div className="inline-flex items-center gap-1">
-					<div className="inline-flex overflow-hidden rounded border border-current/30 font-medium text-[10px]">
+					<div className="inline-flex overflow-hidden rounded border border-current/30 text-[10px] font-medium">
 						<button
 							type="button"
 							className={`px-1.5 py-0 ${!raw ? "bg-current/15" : "hover:bg-current/10"}`}
@@ -65,7 +61,7 @@ function AutomationOutputModalContent({
 						</button>
 						<button
 							type="button"
-							className={`border-current/30 border-l px-1.5 py-0 ${raw ? "bg-current/15" : "hover:bg-current/10"}`}
+							className={`border-l border-current/30 px-1.5 py-0 ${raw ? "bg-current/15" : "hover:bg-current/10"}`}
 							onClick={() => setRaw(true)}
 						>
 							RAW
@@ -74,57 +70,63 @@ function AutomationOutputModalContent({
 					{!raw && isObjectOutput && (
 						<div className="inline-flex overflow-hidden rounded border border-current/30">
 							<Tooltip>
-								<TooltipTrigger asChild>
-									<button
-										type="button"
-										className="flex items-center px-1 py-0.5"
-										onClick={() => {
-											setExpandAll(true);
-											setExpandVersion(
-												(version) => version + 1,
-											);
-										}}
-										aria-label="Expand all"
-									>
-										<PlusIcon className="size-3" />
-									</button>
+								<TooltipTrigger
+									render={
+										<button
+											type="button"
+											className="flex items-center px-1 py-0.5"
+											onClick={() => {
+												setExpandAll(true);
+												setExpandVersion(
+													(version) => version + 1,
+												);
+											}}
+											aria-label="Expand all"
+										/>
+									}
+								>
+									<PlusIcon className="size-3" />
 								</TooltipTrigger>
 								<TooltipContent>Expand all</TooltipContent>
 							</Tooltip>
 							<Tooltip>
-								<TooltipTrigger asChild>
-									<button
-										type="button"
-										className="flex items-center border-current/30 border-l px-1 py-0.5"
-										onClick={() => {
-											setExpandAll(false);
-											setExpandVersion(
-												(version) => version + 1,
-											);
-										}}
-										aria-label="Collapse all"
-									>
-										<MinusIcon className="size-3" />
-									</button>
+								<TooltipTrigger
+									render={
+										<button
+											type="button"
+											className="flex items-center border-l border-current/30 px-1 py-0.5"
+											onClick={() => {
+												setExpandAll(false);
+												setExpandVersion(
+													(version) => version + 1,
+												);
+											}}
+											aria-label="Collapse all"
+										/>
+									}
+								>
+									<MinusIcon className="size-3" />
 								</TooltipTrigger>
 								<TooltipContent>Collapse all</TooltipContent>
 							</Tooltip>
 						</div>
 					)}
 					<Tooltip>
-						<TooltipTrigger asChild>
-							<button
-								type="button"
-								className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-								onClick={() =>
-									void navigator.clipboard.writeText(
-										raw ? value : formatted,
-									)
-								}
-								aria-label="Copy output"
-							>
-								<CopyIcon className="size-3.5" />
-							</button>
+						<TooltipTrigger
+							render={
+								<button
+									type="button"
+									className="text-muted-foreground hover:bg-muted hover:text-foreground rounded p-0.5"
+									onClick={() =>
+										void navigator.clipboard.writeText(
+											raw ? value : formatted,
+										)
+									}
+									aria-label="Copy output"
+								/>
+							}
+						>
+							<CopyIcon className="size-3.5" />
 						</TooltipTrigger>
 						<TooltipContent>Copy output</TooltipContent>
 					</Tooltip>
@@ -149,7 +151,7 @@ function AutomationOutputModalContent({
 					<HtmlPreview html={htmlText} forceFullHeight />
 				</div>
 			) : (
-				<pre className="whitespace-pre-wrap break-all font-mono text-foreground text-sm">
+				<pre className="text-foreground font-mono text-sm break-all whitespace-pre-wrap">
 					{raw ? value : formatted}
 				</pre>
 			)}
@@ -163,11 +165,11 @@ function DataTable({ rows }: { rows: Record<string, unknown>[] }) {
 		<div className="overflow-auto">
 			<table className="w-full border-collapse text-xs">
 				<thead>
-					<tr className="border-b bg-muted/50">
+					<tr className="bg-secondary border-b">
 						{columns.map((column) => (
 							<th
 								key={column}
-								className="whitespace-nowrap px-2 py-1.5 text-left font-semibold text-muted-foreground"
+								className="text-muted-foreground px-2 py-1.5 text-left font-semibold whitespace-nowrap"
 							>
 								{column}
 							</th>
@@ -177,13 +179,14 @@ function DataTable({ rows }: { rows: Record<string, unknown>[] }) {
 				<tbody>
 					{rows.map((row, index) => (
 						<tr
+							// biome-ignore lint/suspicious/noArrayIndexKey: result rows have no unique id
 							key={`row-${index}-${String(row[columns[0]] ?? index)}`}
-							className="border-b last:border-0 hover:bg-muted/30"
+							className="hover:bg-secondary border-b last:border-0"
 						>
 							{columns.map((column) => (
 								<td
 									key={column}
-									className="whitespace-nowrap px-2 py-1 text-foreground"
+									className="text-foreground px-2 py-1 whitespace-nowrap"
 								>
 									{String(row[column] ?? "")}
 								</td>

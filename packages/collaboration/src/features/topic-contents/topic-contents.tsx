@@ -9,7 +9,9 @@ import {
 import type { ReactNode } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { type MailFolder, useMailFolders } from "@semoss/connectors";
-import { Button, cn, H1, P } from "@semoss/ui/next";
+import { buttonVariants } from "@semoss/ui/button";
+import { H2, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import {
 	OneDriveIcon,
 	TeamsFilesIcon,
@@ -50,6 +52,8 @@ const UNREAD_FOLDERS = new Set([
 	"conversation history",
 	"sync issues",
 	"clutter",
+	// the archive mailbox, which the folder listing itself names, so it reads the same in every language
+	"online archive",
 ]);
 
 /** The folders mail can be filed from: the listing without Outlook's system folders and what is under them. */
@@ -198,16 +202,15 @@ export function TopicContents() {
 				threadView === "teams" &&
 				isSaved &&
 				!state.settings.sourcesJson.teams && (
-					<Button
-						asChild
-						variant="outline"
-						size="sm"
-						className="pointer-coarse:min-h-11"
+					<Link
+						to="/brain/sources"
+						className={cn(
+							buttonVariants({ variant: "outline", size: "sm" }),
+							"pointer-coarse:min-h-11",
+						)}
 					>
-						<Link to="/brain/sources">
-							Turn on Teams chats in Connections
-						</Link>
-					</Button>
+						Turn on Teams chats in Connections
+					</Link>
 				)
 			}
 		/>
@@ -238,24 +241,21 @@ export function TopicContents() {
 	}
 
 	return (
-		<div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+		<div className="bg-background flex min-h-0 min-w-0 flex-1 flex-col">
 			<header className="flex shrink-0 items-center gap-2 border-b px-3 py-3 md:gap-3 md:px-4">
-				<Button
-					asChild
-					variant="ghost"
-					size="icon-sm"
-					className="pointer-coarse:size-11 shrink-0"
+				<Link
+					to={topicPath(topic.id)}
+					state={backState}
+					aria-label={`Back to ${topic.name}`}
+					className={cn(
+						buttonVariants({ variant: "ghost", size: "icon-sm" }),
+						"shrink-0 pointer-coarse:size-11",
+					)}
 				>
-					<Link
-						to={topicPath(topic.id)}
-						state={backState}
-						aria-label={`Back to ${topic.name}`}
-					>
-						<ArrowLeft aria-hidden="true" />
-					</Link>
-				</Button>
+					<ArrowLeft aria-hidden="true" />
+				</Link>
 				<div className="min-w-0 flex-1">
-					<H1 className="flex min-w-0 items-start gap-2 font-medium text-base leading-snug tracking-normal sm:text-lg">
+					<H2 className="flex min-w-0 items-start gap-2 text-base leading-snug font-medium tracking-normal sm:text-lg">
 						<span
 							aria-hidden="true"
 							className={cn(
@@ -263,21 +263,26 @@ export function TopicContents() {
 								topicTone(topic.id),
 							)}
 						/>
-						<span className="wrap-anywhere line-clamp-2 min-w-0">
+						<span className="line-clamp-2 min-w-0 wrap-anywhere">
 							Emails, chats and files in {topic.name}
 						</span>
-					</H1>
+					</H2>
 					{/* a phone keeps the room for the list; the page says the same as it is used */}
-					<P className="hidden text-muted-foreground text-sm sm:block">
+					<P className="text-muted-foreground hidden text-sm sm:block">
 						Check what belongs in this topic. Changes save as you
 						go.
 					</P>
 				</div>
-				<Button asChild className="pointer-coarse:min-h-11 shrink-0">
-					<Link to={topicPath(topic.id)} state={backState}>
-						Done
-					</Link>
-				</Button>
+				<Link
+					to={topicPath(topic.id)}
+					state={backState}
+					className={cn(
+						buttonVariants(),
+						"shrink-0 pointer-coarse:min-h-11",
+					)}
+				>
+					Done
+				</Link>
 			</header>
 			<div className="flex min-h-0 flex-1 flex-col md:flex-row">
 				<TopicContentsNav

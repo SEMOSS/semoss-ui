@@ -13,16 +13,19 @@ import {
 	useLoadingMessage,
 	useToolView,
 } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
+import { Spinner } from "@semoss/ui/spinner";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import {
-	Button,
-	cn,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-	useIsMobile,
-} from "@semoss/ui/next";
+	TraceDescription,
+	TraceIcon,
+	TraceLine,
+	TraceTitle,
+} from "@semoss/ui/trace";
+import { cn } from "@semoss/ui/utils";
 import { ChatToolCard } from "@/features/chat-tools/components/chat-tool-card";
 import {
 	isChatToolCall,
@@ -158,11 +161,13 @@ export const ResponseMessageTool = observer(
 				else await message.saveToolExecution(tool, "", "cancelled", {});
 				tool.closeTool();
 			} catch (error) {
-				toast.error(
-					error instanceof Error
-						? error.message
-						: t("activity.cancelError"),
-				);
+				toast.add({
+					type: "error",
+					title:
+						error instanceof Error
+							? error.message
+							: t("activity.cancelError"),
+				});
 			} finally {
 				setIsCancelling(false);
 			}
@@ -201,47 +206,60 @@ export const ResponseMessageTool = observer(
 		return (
 			<div
 				className={cn(
-					"bg-accent/60 hover:bg-accent dark:bg-accent/30 dark:hover:bg-accent/50 min-w-0 rounded-lg transition-colors",
-					isLarge && "border",
-					isActive &&
-						"bg-accent hover:bg-accent dark:bg-accent/70 dark:hover:bg-accent/70",
+					"min-w-0",
+					// a tool open in the active dock panel stays highlighted in the chat
+					isActive && !isExpanded && "bg-accent rounded-xl",
+					isExpanded &&
+						cn(
+							surfaceVariants({ material: "card" }),
+							"overflow-hidden rounded-3xl",
+						),
 				)}
 			>
-				<div className="flex min-w-0 items-center gap-0.5 px-1">
+				<div
+					className={cn(
+						"flex min-w-0 items-center gap-0.5 px-1",
+						isExpanded && "bg-control border-b py-1",
+					)}
+				>
 					<Button
 						variant="ghost"
 						size="sm"
 						onClick={handleToggle}
-						className="h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 px-2 py-1 text-start whitespace-normal hover:bg-transparent dark:hover:bg-transparent"
+						className="h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 px-2 py-1 text-start whitespace-normal"
 						aria-expanded={opensInSidebar ? undefined : isExpanded}
 						aria-label={`${tool.displayName}: ${status}. ${openAction}`}
 					>
-						<span
-							aria-hidden="true"
-							className={cn(
-								"text-muted-foreground shrink-0",
-								succeeded && "text-success",
-								failed && "text-destructive/60",
-							)}
+						<TraceLine
+							className="min-w-0 flex-1"
+							status={
+								running
+									? "running"
+									: failed || cancelled
+										? "error"
+										: "done"
+							}
 						>
-							{running ? (
-								<Spinner />
-							) : succeeded ? (
-								<CheckIcon className="size-4" />
-							) : failed || cancelled ? (
-								<XCircleIcon className="size-4" />
-							) : (
-								<HammerIcon className="size-4" />
-							)}
-						</span>
-						<span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-							<span className="max-w-full min-w-0 text-sm break-words">
+							<TraceIcon
+								className={cn(succeeded && "text-success")}
+							>
+								{running ? (
+									<Spinner />
+								) : succeeded ? (
+									<CheckIcon />
+								) : failed || cancelled ? (
+									<XCircleIcon />
+								) : (
+									<HammerIcon />
+								)}
+							</TraceIcon>
+							<TraceTitle className="text-foreground">
 								{tool.displayName}
-							</span>
-							<span className="text-muted-foreground max-w-full min-w-0 text-xs font-normal break-words">
+							</TraceTitle>
+							<TraceDescription className="truncate text-xs font-normal">
 								{status}
-							</span>
-						</span>
+							</TraceDescription>
+						</TraceLine>
 						{!opensInSidebar && (
 							<ChevronDownIcon
 								aria-hidden="true"
@@ -254,18 +272,20 @@ export const ResponseMessageTool = observer(
 					</Button>
 					{canUseSidebar && (
 						<Tooltip>
-							<TooltipTrigger asChild>
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									className="text-muted-foreground shrink-0"
-									aria-label={sidebarAction}
-									aria-pressed={isOpenInSidebar}
-									onClick={handleSidebar}
-								>
-									<PanelRightIcon aria-hidden="true" />
-								</Button>
+							<TooltipTrigger
+								render={
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										className="text-muted-foreground shrink-0"
+										aria-label={sidebarAction}
+										aria-pressed={isOpenInSidebar}
+										onClick={handleSidebar}
+									/>
+								}
+							>
+								<PanelRightIcon aria-hidden="true" />
 							</TooltipTrigger>
 							<TooltipContent>{sidebarAction}</TooltipContent>
 						</Tooltip>
@@ -290,7 +310,7 @@ export const ResponseMessageTool = observer(
 				</div>
 				{showDecision ? (
 					componentView ? (
-						<div className="min-w-0 border-t p-2">
+						<div className="min-w-0 p-3">
 							<ComponentToolView
 								tool={tool}
 								view={componentView}
@@ -299,7 +319,7 @@ export const ResponseMessageTool = observer(
 							/>
 						</div>
 					) : (
-						<div className="h-80 min-w-0 overflow-auto border-t">
+						<div className="h-112 min-w-0 overflow-auto">
 							<ToolsView
 								room={room}
 								app={getToolAppId(tool.json._meta)}
@@ -310,7 +330,14 @@ export const ResponseMessageTool = observer(
 					)
 				) : (
 					isOpenInline && (
-						<div className="p-2 pt-0">
+						// the work folder and connector card pads itself, its header being an item
+						<div
+							className={
+								!componentView && isChatToolCall(tool.json)
+									? undefined
+									: "p-3"
+							}
+						>
 							{componentView ? (
 								<ComponentToolView
 									tool={tool}

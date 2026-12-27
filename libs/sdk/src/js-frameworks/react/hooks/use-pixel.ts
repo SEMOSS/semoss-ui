@@ -18,6 +18,14 @@ interface PixelState<D> {
 	error?: Error;
 }
 
+/** The state of a pixel call, with the request it answers */
+interface PixelResult<D> extends PixelState<D> {
+	/** The pixel the state answers */
+	pixel: string;
+	/** The insight the pixel runs in */
+	insightId: string | undefined;
+}
+
 export interface PixelConfig<D> {
 	/** Initial Data */
 	data: D;
@@ -46,6 +54,12 @@ interface usePixel<D> extends PixelState<D> {
  * remain valid. Only implicit InsightContext fallback is deprecated; use
  * useInsightPixel instead. Passing an insightId bypasses context, and an empty
  * ID lets the backend create an insight.
+ *
+ * The state always answers the pixel and insight of the current render. From
+ * the render either one changes, it is `LOADING` (`INITIAL` for an empty pixel)
+ * with the initial data, never the previous pixel's result, so a page reading
+ * an id from the address never shows the item it showed before under the new
+ * id.
  *
  * @param pixel - pixel string to call
  * @param config - Initial data and callbacks
@@ -89,7 +103,9 @@ export function usePixel<D>(
 
 	// store the state
 	const [count, setCount] = useState(0);
-	const [state, setState] = useState<PixelState<D>>({
+	const [state, setState] = useState<PixelResult<D>>({
+		pixel,
+		insightId: resolvedInsightId,
 		status: "INITIAL",
 		data: config?.data,
 	});
@@ -117,6 +133,8 @@ export function usePixel<D>(
 		// no command reset it
 		if (!pixel) {
 			setState({
+				pixel,
+				insightId: resolvedInsightId,
 				status: "INITIAL",
 				data: initialData,
 			});
@@ -128,6 +146,8 @@ export function usePixel<D>(
 		let isCancelled = false;
 
 		setState({
+			pixel,
+			insightId: resolvedInsightId,
 			status: "LOADING",
 			data: initialData,
 		});
@@ -152,6 +172,8 @@ export function usePixel<D>(
 
 				// set as success
 				setState({
+					pixel,
+					insightId: resolvedInsightId,
 					status: "SUCCESS",
 					data: output,
 				});
@@ -165,6 +187,8 @@ export function usePixel<D>(
 				}
 
 				setState({
+					pixel,
+					insightId: resolvedInsightId,
 					status: "ERROR",
 					data: initialData,
 					error: error,
@@ -186,8 +210,15 @@ export function usePixel<D>(
 		};
 	}, [count, pixel, resolvedInsightId, initialData]);
 
+	const current: PixelState<D> =
+		state.pixel === pixel && state.insightId === resolvedInsightId
+			? state
+			: { status: pixel ? "LOADING" : "INITIAL", data: initialData };
+
 	return {
-		...state,
+		status: current.status,
+		data: current.data,
+		error: current.error,
 		refresh: refresh,
 		update: update,
 	};

@@ -1,21 +1,26 @@
 import { ListChecks, Upload, X } from "lucide-react";
 import { useId, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
-	cn,
-	FileDropzone,
-	H3,
-	P,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+	Empty,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyTitle,
+} from "@semoss/ui/empty";
+import { FileDropzone } from "@semoss/ui/file-dropzone";
+import { Spinner } from "@semoss/ui/spinner";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { toast } from "@semoss/ui/toast";
+import { H4, Muted, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { uploadRoomFiles } from "@/features/rooms/api/upload-room-files";
 import {
 	TopicContentsNav,
 	type TopicPlaceGroup,
 } from "@/features/topic-contents/topic-contents-nav";
 import type { TwinSource } from "./api/digital-twin";
+import { TwinFolderAddDialog } from "./twin-folder-add-dialog";
 import { TwinKnowledgeFinder } from "./twin-knowledge-finder";
 import { TwinSourceViewer } from "./twin-source-viewer";
 import {
@@ -24,6 +29,7 @@ import {
 	type TwinSourceId,
 	twinSourceKind,
 } from "./twin-sources";
+import { useTwinFolderAdd } from "./use-twin-folder-add";
 import {
 	attachmentsSummary,
 	useTwinMailAttachments,
@@ -33,12 +39,12 @@ import {
 const CHOSEN = {
 	label: "What you chose",
 	description:
-		"Copies of these go into the new twin when it is created. Until then they wait here, and you can take any of them back out.",
+		"Copies of these go into the new persona when it is created. Until then they wait here, and you can take any of them back out.",
 };
 const UPLOAD = {
 	label: "Your computer",
 	description:
-		"Files from this computer, such as a project plan or a slide deck. They are added to the new twin as they are.",
+		"Files from this computer, such as a project plan or a slide deck. They are added to the new persona as they are.",
 };
 const isSource = (place: string): place is TwinSourceId =>
 	place in TWIN_SOURCES;
@@ -59,7 +65,8 @@ interface TwinKnowledgeStepProps {
  * of what was picked. There is no twin yet to copy into, so each pick only
  * waits in the page's files for the create that copies it, marked in the list
  * it was picked from until it is taken back out. After an email, its
- * attachments can be chosen in one go.
+ * attachments can be chosen in one go. Select All previews Outlook
+ * conversations or Teams files before choosing them.
  */
 export function TwinKnowledgeStep({
 	items,
@@ -73,12 +80,14 @@ export function TwinKnowledgeStep({
 	const [status, setStatus] = useState("");
 	// the emails chosen here, whose attachments can be chosen too
 	const attachments = useTwinMailAttachments();
+	// A batch is staged here until the persona is created.
+	const folderAdd = useTwinFolderAdd({ isNew: true });
 
 	const handleAdd = (source: TwinSource): void => {
 		onAdd(source);
 		attachments.offer(source);
 		setStatus(
-			`Chose "${source.name}". It is added when the new twin is created.`,
+			`Chose "${source.name}". It is added when the new persona is created.`,
 		);
 	};
 	const handleAddAttachments = async (): Promise<void> => {
@@ -91,12 +100,14 @@ export function TwinKnowledgeStep({
 					found.saved.length,
 					found.skipped,
 					(what) =>
-						`Chose ${what}. They are added when the new twin is created.`,
+						`Chose ${what}. They are added when the new persona is created.`,
 				),
 			);
 		} catch (cause) {
 			setStatus("The attachments were not chosen.");
-			toast.error("Could not take the attachments.", {
+			toast.add({
+				type: "error",
+				title: "Could not take the attachments.",
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 		}
@@ -108,7 +119,9 @@ export function TwinKnowledgeStep({
 			for (const file of uploaded)
 				handleAdd({ path: file.fileLocation, name: file.fileName });
 		} catch (cause) {
-			toast.error("Could not take those files.", {
+			toast.add({
+				type: "error",
+				title: "Could not take those files.",
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 		} finally {
@@ -118,7 +131,7 @@ export function TwinKnowledgeStep({
 
 	const groups: TopicPlaceGroup[] = [
 		{
-			title: "For This Twin",
+			title: "For This Persona",
 			places: [
 				{
 					id: "chosen",
@@ -132,10 +145,13 @@ export function TwinKnowledgeStep({
 			title: "Add from",
 			places: [
 				TWIN_FINDER,
-				...Object.entries(TWIN_SOURCES).map(([id, source]) => ({
-					id,
-					...source,
-				})),
+				...Object.entries(TWIN_SOURCES).map(
+					([id, { label, icon }]) => ({
+						id,
+						label,
+						icon,
+					}),
+				),
 				{ id: "upload", label: UPLOAD.label, icon: Upload },
 			],
 		},
@@ -152,10 +168,15 @@ export function TwinKnowledgeStep({
 	const savedItems = {
 		isSaved: (itemKey: string) =>
 			items.some((item) => item.itemKey === itemKey),
-		label: "Chosen for This Twin",
+		label: "Chosen for This Persona",
 	};
 	return (
-		<div className="flex min-w-0 flex-col overflow-hidden rounded-lg border md:h-128 md:flex-row">
+		<div
+			className={cn(
+				surfaceVariants({ material: "card" }),
+				"flex min-w-0 flex-col overflow-hidden rounded-2xl md:h-128 md:flex-row",
+			)}
+		>
 			<TopicContentsNav
 				groups={groups}
 				place={place}
@@ -166,13 +187,8 @@ export function TwinKnowledgeStep({
 				className="flex min-h-0 min-w-0 flex-1 flex-col"
 			>
 				<div className="shrink-0 border-b px-4 py-3">
-					<H3
-						id={labelId}
-						className="font-medium text-base leading-snug"
-					>
-						{current.label}
-					</H3>
-					<P className="text-muted-foreground text-sm">
+					<H4 id={labelId}>{current.label}</H4>
+					<P className="text-muted-foreground">
 						{current.description}
 					</P>
 				</div>
@@ -201,6 +217,9 @@ export function TwinKnowledgeStep({
 							source={place}
 							savedItems={savedItems}
 							onSaved={handleAdd}
+							onSelectAll={(found) =>
+								folderAdd.offer(found, savedItems.isSaved)
+							}
 						/>
 					) : place === "upload" ? (
 						<div className="flex flex-col gap-3 p-4">
@@ -219,7 +238,7 @@ export function TwinKnowledgeStep({
 								}}
 							/>
 							{isUploading && (
-								<output className="flex items-center gap-2 text-muted-foreground text-sm">
+								<output className="text-muted-foreground flex items-center gap-2 text-sm">
 									<Spinner aria-hidden="true" />
 									Taking your files…
 								</output>
@@ -236,21 +255,21 @@ export function TwinKnowledgeStep({
 									>
 										<kind.icon
 											aria-hidden="true"
-											className="size-4 shrink-0 text-muted-foreground"
+											className="text-muted-foreground size-4 shrink-0"
 										/>
 										<div className="min-w-0 flex-1">
-											<P className="wrap-anywhere text-sm">
+											<P className="text-sm wrap-anywhere">
 												{item.name}
 											</P>
-											<P className="text-muted-foreground text-xs">
+											<Muted className="block">
 												{kind.label}
-											</P>
+											</Muted>
 										</div>
 										<Button
 											type="button"
 											variant="ghost"
 											size="icon-sm"
-											className="pointer-coarse:size-11 shrink-0"
+											className="shrink-0 pointer-coarse:size-11"
 											aria-label={`Remove ${item.name}`}
 											onClick={() => {
 												onRemove(item);
@@ -266,29 +285,34 @@ export function TwinKnowledgeStep({
 							})}
 						</ul>
 					) : (
-						<P className="p-4 text-muted-foreground text-sm">
-							Nothing chosen yet. Pick a place under Add from,
-							then save the emails, Teams chats and files the new
-							twin should answer from. You can also skip this and
-							add them after it is created.
-						</P>
+						<Empty>
+							<EmptyHeader>
+								<EmptyTitle>Nothing chosen yet</EmptyTitle>
+								<EmptyDescription>
+									Pick a place under Add from, then save the
+									emails, Teams chats and files the new
+									persona should answer from. You can also
+									skip this and add them after it is created.
+								</EmptyDescription>
+							</EmptyHeader>
+						</Empty>
 					)}
 				</div>
 				{/* always there and tall enough for its button, so neither the first pick nor the offer moves the list; the count beside What you chose changes with it */}
 				<div className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t px-4 py-2">
 					{/* wide enough to read before the button is let onto its line */}
-					<output className="wrap-anywhere line-clamp-2 min-w-0 flex-1 basis-48 text-muted-foreground text-sm">
+					<output className="text-muted-foreground line-clamp-2 min-w-0 flex-1 basis-48 text-sm wrap-anywhere">
 						{status ||
 							(isFinding
-								? "Add a suggestion to choose it for the new twin."
-								: "Save an item to choose it for the new twin.")}
+								? "Add a suggestion to choose it for the new persona."
+								: "Save an item to choose it for the new persona.")}
 					</output>
 					{attachments.pending > 0 && (
 						<Button
 							type="button"
 							variant="outline"
 							size="sm"
-							className="pointer-coarse:min-h-11 shrink-0"
+							className="shrink-0 pointer-coarse:min-h-11"
 							disabled={attachments.isSaving}
 							onClick={() => void handleAddAttachments()}
 						>
@@ -302,6 +326,14 @@ export function TwinKnowledgeStep({
 					)}
 				</div>
 			</section>
+			<TwinFolderAddDialog
+				folderAdd={folderAdd}
+				// chosen as a single pick is; the run says how many once it is over
+				onAdd={async (file) => {
+					onAdd(file);
+					return true;
+				}}
+			/>
 		</div>
 	);
 }

@@ -1,16 +1,12 @@
 import { RefreshCw } from "lucide-react";
-import {
-	Button,
-	cn,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { checkTime } from "@/features/collaboration/live/work-refresh-status";
 import { useWorkUpdates } from "@/features/collaboration/live/work-updates.context";
 import { useDashboard } from "./dashboard.context";
 
-/** When Microsoft 365 was last read, after a button that reads it again; the same line on every hero page. */
+/** When Microsoft 365 was last read (12px), then the board's ghost button that reads it again; the same line on every hero page. */
 export function MailCheckStatus() {
 	const { refreshSources } = useDashboard();
 	const updates = useWorkUpdates();
@@ -20,29 +16,28 @@ export function MailCheckStatus() {
 		updates?.isSyncing || check?.status === "running",
 	);
 	return (
-		// the button leads, pulled left so its icon sits on the text edge whether or not a time follows
-		<div className="-ms-1.5 flex items-center gap-1">
-			<Tooltip disableHoverableContent={false}>
-				<TooltipTrigger asChild>
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						aria-label="Check for new mail"
-						disabled={!updates || isChecking}
-						className="pointer-coarse:size-11 size-7 text-muted-foreground"
-						onClick={() => {
-							updates?.syncMail();
-							refreshSources();
-						}}
-					>
-						<RefreshCw
-							aria-hidden="true"
-							className={cn(
-								"size-3.5",
-								isChecking && "animate-spin",
-							)}
+		// the status text leads and the secondary refresh button ends the row, on the right of the heading
+		<div className="flex flex-row-reverse items-center gap-1 text-xs">
+			<Tooltip>
+				<TooltipTrigger
+					render={
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							aria-label="Check for new mail"
+							disabled={!updates || isChecking}
+							className="pointer-coarse:size-11"
+							onClick={() => {
+								updates?.syncMail();
+								refreshSources();
+							}}
 						/>
-					</Button>
+					}
+				>
+					<RefreshCw
+						aria-hidden="true"
+						className={cn(isChecking && "animate-spin")}
+					/>
 				</TooltipTrigger>
 				<TooltipContent>Check for new mail</TooltipContent>
 			</Tooltip>

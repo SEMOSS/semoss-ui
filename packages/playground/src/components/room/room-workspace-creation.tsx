@@ -1,24 +1,20 @@
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "@semoss/i18n";
+import { getResourceNameError } from "@semoss/sdk";
+import { CatalogNewFormInput } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Form,
-	FormInput,
-	FormTextarea,
-	Spinner,
-	toast,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Form, FormTextarea, useForm, z, zodResolver } from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { useChat } from "@/hooks";
 import type { MCPConfig } from "@/types";
@@ -42,7 +38,18 @@ export const SaveWorkspaceDialog = observer(
 		const form = useForm({
 			resolver: zodResolver(
 				z.object({
-					name: z.string().trim().min(1, t("workspace.nameRequired")),
+					name: z
+						.string()
+						.trim()
+						.min(1, t("workspace.nameRequired"))
+						// a new agent's name follows the backend's name rule
+						.superRefine((name, ctx) => {
+							const message = name
+								? getResourceNameError(name)
+								: null;
+							if (message)
+								ctx.addIssue({ code: "custom", message });
+						}),
 					description: z.string(),
 				}),
 			),
@@ -79,7 +86,10 @@ export const SaveWorkspaceDialog = observer(
 				});
 				return;
 			}
-			toast.success(t("workspace.publishSuccess"));
+			toast.add({
+				type: "success",
+				title: t("workspace.publishSuccess"),
+			});
 			onOpenChange(false);
 			form.reset();
 		};
@@ -108,7 +118,8 @@ export const SaveWorkspaceDialog = observer(
 						aria-busy={isLoading}
 						className="flex flex-col gap-4"
 					>
-						<FormInput
+						<CatalogNewFormInput
+							kind="project"
 							name="name"
 							label={t("workspace.nameLabel")}
 							placeholder={t("workspace.namePlaceholder")}

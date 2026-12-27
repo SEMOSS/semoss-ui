@@ -1,7 +1,7 @@
 import { observer } from "mobx-react-lite";
 import { lazy, Suspense } from "react";
 import { InsightProvider } from "@semoss/sdk/react";
-import { Spinner } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
 import { SkillPublicFiles } from "@/components/skill";
 import {
 	NOTEBOOK_VIEW_WORKBENCH_COMPONENTS,
@@ -34,7 +34,7 @@ export const ProjectView = observer(({ insightId }: ProjectViewProps) => {
 	const { project, type } = useProject();
 
 	const loadingFallback = (
-		<div className="absolute inset-0 z-1501 flex items-center justify-center bg-background/50">
+		<div className="bg-background/50 absolute inset-0 z-1501 flex items-center justify-center">
 			<Spinner className="size-4" />
 		</div>
 	);

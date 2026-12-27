@@ -17,10 +17,16 @@ export interface NotificationRecord {
 	notification_priority?: "High" | "Medium" | "Low" | string;
 	notification_type?: NotificationType | string;
 	catalog_name?: string;
+	/** User id of the login that made the notification. */
 	notification_createdby?: string | null;
+	/** Login type of the login that made the notification, when the server has one. */
+	notification_createdby_type?: string | null;
 	notification_createddate?: string;
 	notification_source?: string;
+	/** User id of the person the notification is about. */
 	recipient_user_id?: string;
+	/** Login type of the person the notification is about, when the server has one. */
+	notification_usertype?: string | null;
 	recipient_user_name?: string;
 	user_existingrole?: Role | null;
 	user_newrole?: Role;

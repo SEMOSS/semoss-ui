@@ -78,9 +78,10 @@
 		"event_one": "{{count}} gebeurtenis",
 		"event_other": "{{count}} gebeurtenissen",
 		"groupMeta": "{{latency}}ms · {{tokens}} tokens",
-		"rowsPerPage": "Rijen per pagina:",
+		"rowsPerPage": "Rijen per pagina",
 		"pageRange": "{{first}} - {{last}} van {{total}}",
-		"showingResults": "{{shown}} van {{total}} resultaten weergegeven"
+		"previousPage": "Vorige pagina",
+		"nextPage": "Volgende pagina"
 	},
 	"timeline": {
 		"title": "Gebeurtenisgeschiedenis",

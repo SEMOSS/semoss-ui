@@ -5,26 +5,26 @@ import type {
 	PermissionTargetResource,
 	TeamRole,
 } from "@semoss/sdk";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	FieldLegend,
-	FieldSet,
-	Label,
-	RadioGroup,
+} from "@semoss/ui/dialog";
+import { FieldLegend, FieldSet } from "@semoss/ui/field";
+import { Label } from "@semoss/ui/label";
+import { RadioGroup } from "@semoss/ui/radio-group";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { getErrorMessage } from "@semoss/utility/error";
 import { getTeams, toTeamSummaries } from "@/api/teams";
 import { GROUP_ACCESS_LEVELS } from "@/features/group-access/group-access-levels";
@@ -197,7 +197,7 @@ export const CopyTeamPeopleDialog = ({
 		>
 			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						{isTeamTarget
 							? `Copy People Into ${isManagers ? "Managers" : "Members"}`
 							: "Copy People From a Team"}
@@ -213,13 +213,23 @@ export const CopyTeamPeopleDialog = ({
 
 				<div className="flex flex-col gap-2">
 					<Label htmlFor={teamId}>Team</Label>
-					<Select value={team} onValueChange={handleTeamChange}>
+					<Select
+						value={team}
+						onValueChange={handleTeamChange}
+						items={teams.map((name) => ({
+							value: name,
+							label:
+								isTeamTarget && name === target.id
+									? `${name} (this team)`
+									: name,
+						}))}
+					>
 						<SelectTrigger id={teamId} className="w-full">
 							<SelectValue placeholder="Choose a team" />
 						</SelectTrigger>
 						<SelectContent>
 							{teams.length === 0 ? (
-								<div className="px-2 py-1.5 text-muted-foreground text-sm">
+								<div className="text-muted-foreground px-2 py-1.5 text-sm">
 									{managedTeams === null
 										? "Loading teams..."
 										: "No teams to copy from"}
@@ -266,6 +276,7 @@ export const CopyTeamPeopleDialog = ({
 						<Label htmlFor={levelId}>Access Level</Label>
 						<Select
 							value={level}
+							items={levels}
 							onValueChange={(value) => {
 								const option = levels.find(
 									(item) => item.value === value,

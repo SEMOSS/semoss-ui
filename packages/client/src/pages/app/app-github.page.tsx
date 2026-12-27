@@ -15,18 +15,18 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { useTranslation } from "@semoss/i18n";
 import { useSessionInsight } from "@semoss/sdk/react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import {
 	buildInstallAppUrl,
 	disconnectProject,
@@ -174,10 +174,12 @@ export const AppGithubPage = () => {
 				Array.isArray(output?.deliveries) ? output.deliveries : [],
 			);
 		} catch (error) {
-			toast.error(
-				(error as Error).message ||
+			toast.add({
+				title:
+					(error as Error).message ||
 					t("project.toasts.deliveriesFailed"),
-			);
+				type: "error",
+			});
 			setDeliveries([]);
 		} finally {
 			setIsDeliveriesLoading(false);
@@ -217,11 +219,17 @@ export const AppGithubPage = () => {
 			const fresh = await getProjectLink(appId);
 			setLink(fresh.linked ? fresh : null);
 			setIsBranchOpen(false);
-			toast.success(t("project.toasts.branchUpdated"));
+			toast.add({
+				title: t("project.toasts.branchUpdated"),
+				type: "success",
+			});
 		} catch (error) {
-			toast.error(
-				(error as Error).message || t("project.toasts.branchFailed"),
-			);
+			toast.add({
+				title:
+					(error as Error).message ||
+					t("project.toasts.branchFailed"),
+				type: "error",
+			});
 		} finally {
 			setIsSubmitting(false);
 		}
@@ -261,14 +269,17 @@ export const AppGithubPage = () => {
 				htmlUrl: repoHtmlUrl(result.repoFullName),
 			});
 			setIsChangeOpen(false);
-			toast.success(t("project.toasts.changed"));
+			toast.add({ title: t("project.toasts.changed"), type: "success" });
 		} catch (error) {
 			if (handleNeedsAuth(error, appId, t("project.toasts.needsAuth"))) {
 				return;
 			}
-			toast.error(
-				(error as Error).message || t("project.toasts.changeFailed"),
-			);
+			toast.add({
+				title:
+					(error as Error).message ||
+					t("project.toasts.changeFailed"),
+				type: "error",
+			});
 		} finally {
 			setIsSubmitting(false);
 		}
@@ -294,14 +305,20 @@ export const AppGithubPage = () => {
 			const fresh = await getProjectLink(appId);
 			setLink(fresh.linked ? fresh : null);
 			setIsConnectOpen(false);
-			toast.success(t("project.toasts.connected"));
+			toast.add({
+				title: t("project.toasts.connected"),
+				type: "success",
+			});
 		} catch (error) {
 			if (handleNeedsAuth(error, appId, t("project.toasts.needsAuth"))) {
 				return;
 			}
-			toast.error(
-				(error as Error).message || t("project.toasts.connectFailed"),
-			);
+			toast.add({
+				title:
+					(error as Error).message ||
+					t("project.toasts.connectFailed"),
+				type: "error",
+			});
 		} finally {
 			setIsSubmitting(false);
 		}
@@ -313,12 +330,17 @@ export const AppGithubPage = () => {
 			await disconnectProject(appId);
 			setLink(null);
 			setIsDisconnectOpen(false);
-			toast.success(t("project.toasts.disconnected"));
+			toast.add({
+				title: t("project.toasts.disconnected"),
+				type: "success",
+			});
 		} catch (error) {
-			toast.error(
-				(error as Error).message ||
+			toast.add({
+				title:
+					(error as Error).message ||
 					t("project.toasts.disconnectFailed"),
-			);
+				type: "error",
+			});
 		} finally {
 			setIsSubmitting(false);
 		}
@@ -327,7 +349,7 @@ export const AppGithubPage = () => {
 	return (
 		<div className="flex w-full flex-col gap-4">
 			<div className="flex flex-col gap-1">
-				<div className="flex items-center gap-2 font-semibold text-base">
+				<div className="flex items-center gap-2 text-base font-semibold">
 					<Github className="size-4" />
 					<span>{t("project.title")}</span>
 				</div>
@@ -337,17 +359,17 @@ export const AppGithubPage = () => {
 			</div>
 
 			{isLinkLoading ? (
-				<div className="flex items-center gap-2 py-6 text-muted-foreground text-sm">
+				<div className="text-muted-foreground flex items-center gap-2 py-6 text-sm">
 					<Spinner className="size-4" />
 					<span>{t("project.loading")}</span>
 				</div>
 			) : link?.linked ? (
 				<>
 					{installationValid === false ? (
-						<div className="flex flex-wrap items-start gap-3 rounded-lg border border-destructive/40 bg-destructive/10 p-4">
-							<ShieldAlert className="mt-0.5 size-5 shrink-0 text-destructive" />
+						<div className="border-destructive/40 bg-destructive/10 flex flex-wrap items-start gap-3 rounded-lg border p-4">
+							<ShieldAlert className="text-destructive mt-0.5 size-5 shrink-0" />
 							<div className="flex min-w-0 flex-1 flex-col gap-1">
-								<span className="font-medium text-destructive">
+								<span className="text-destructive font-medium">
 									{t("project.installation.invalidTitle")}
 								</span>
 								<span className="text-muted-foreground text-sm">
@@ -366,7 +388,7 @@ export const AppGithubPage = () => {
 						</div>
 					) : null}
 
-					<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4">
+					<div className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
 						<div className="flex flex-col gap-1">
 							<span className="text-muted-foreground text-sm">
 								{t("project.connectedRepo")}
@@ -384,10 +406,10 @@ export const AppGithubPage = () => {
 								{link.repoFullName}
 								<ExternalLink className="size-3.5" />
 							</a>
-							<span className="mt-1 flex flex-wrap items-center gap-1.5 text-muted-foreground text-sm">
+							<span className="text-muted-foreground mt-1 flex flex-wrap items-center gap-1.5 text-sm">
 								<GitBranch className="size-3.5" />
 								<span>{t("project.branch.label")}</span>
-								<span className="font-medium text-foreground">
+								<span className="text-foreground font-medium">
 									{link.branch || t("project.branch.default")}
 								</span>
 								<Button
@@ -400,16 +422,16 @@ export const AppGithubPage = () => {
 								</Button>
 							</span>
 							{link.subdir ? (
-								<span className="mt-1 flex flex-wrap items-center gap-1.5 text-muted-foreground text-sm">
+								<span className="text-muted-foreground mt-1 flex flex-wrap items-center gap-1.5 text-sm">
 									<FolderOpen className="size-3.5" />
 									<span>{t("project.subdir.display")}</span>
-									<code className="font-medium text-foreground text-xs">
+									<code className="text-foreground text-xs font-medium">
 										{link.subdir}
 									</code>
 								</span>
 							) : null}
 							{installationValid === true ? (
-								<span className="mt-1 flex items-center gap-1.5 text-green-600 text-xs dark:text-green-500">
+								<span className="text-success mt-1 flex items-center gap-1.5 text-xs">
 									<ShieldCheck className="size-3.5" />
 									{t("project.installation.valid")}
 								</span>
@@ -435,12 +457,12 @@ export const AppGithubPage = () => {
 						</div>
 					</div>
 
-					<div className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-amber-700 text-xs dark:text-amber-400">
+					<div className="border-warning/30 bg-warning/10 text-warning flex items-start gap-2 rounded-md border p-3 text-xs">
 						<TriangleAlert className="mt-0.5 size-4 shrink-0" />
 						<span>{t("project.syncWarning")}</span>
 					</div>
 
-					<div className="flex flex-col gap-3 rounded-lg border bg-card p-4">
+					<div className="bg-card flex flex-col gap-3 rounded-lg border p-4">
 						<div className="flex flex-wrap items-center justify-between gap-2">
 							<div className="flex items-center gap-2 font-medium">
 								<Webhook className="size-4" />
@@ -461,12 +483,12 @@ export const AppGithubPage = () => {
 						</p>
 
 						{isDeliveriesLoading ? (
-							<div className="flex items-center gap-2 py-2 text-muted-foreground text-sm">
+							<div className="text-muted-foreground flex items-center gap-2 py-2 text-sm">
 								<Spinner className="size-4" />
 								<span>{t("project.webhooks.loading")}</span>
 							</div>
 						) : deliveries.length === 0 ? (
-							<div className="rounded-md border border-dashed p-4 text-center text-muted-foreground text-sm">
+							<div className="text-muted-foreground rounded-md border border-dashed p-4 text-center text-sm">
 								{t("project.webhooks.empty")}
 							</div>
 						) : (
@@ -488,12 +510,12 @@ export const AppGithubPage = () => {
 										>
 											<div className="flex min-w-0 flex-1 items-center gap-2">
 												<Badge
-													variant="outline"
-													className={`w-14 shrink-0 justify-center ${
+													variant={
 														ok
-															? "border-green-600/30 bg-green-600/10 text-green-600 dark:text-green-500"
-															: "border-destructive/30 bg-destructive/10 text-destructive"
-													}`}
+															? "success"
+															: "destructive"
+													}
+													className="w-14 shrink-0 justify-center"
 												>
 													{delivery.statusCode ??
 														delivery.status ??
@@ -523,7 +545,7 @@ export const AppGithubPage = () => {
 													</Badge>
 												) : null}
 											</div>
-											<span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-muted-foreground text-xs">
+											<span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs whitespace-nowrap">
 												<Clock className="size-3.5" />
 												{formatDelivered(
 													delivery.deliveredAt,
@@ -537,7 +559,7 @@ export const AppGithubPage = () => {
 					</div>
 				</>
 			) : available === null ? (
-				<div className="flex items-center gap-2 py-6 text-muted-foreground text-sm">
+				<div className="text-muted-foreground flex items-center gap-2 py-6 text-sm">
 					<Spinner className="size-4" />
 					<span>{t("project.checking")}</span>
 				</div>
@@ -546,7 +568,7 @@ export const AppGithubPage = () => {
 					<div className="font-medium">
 						{t("project.unavailableTitle")}
 					</div>
-					<p className="mt-1 text-muted-foreground text-sm">
+					<p className="text-muted-foreground mt-1 text-sm">
 						{t("project.unavailableDescription")}
 					</p>
 				</div>
@@ -555,7 +577,7 @@ export const AppGithubPage = () => {
 					<div className="font-medium">
 						{t("project.notConnectedTitle")}
 					</div>
-					<p className="mt-1 text-muted-foreground text-sm">
+					<p className="text-muted-foreground mt-1 text-sm">
 						{t("project.notConnectedDescription")}
 					</p>
 					<div className="mt-4">
@@ -577,7 +599,7 @@ export const AppGithubPage = () => {
 			>
 				<DialogContent className="sm:max-w-lg">
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							{t("project.connectDialog.title")}
 						</DialogTitle>
 						<DialogDescription>
@@ -604,7 +626,7 @@ export const AppGithubPage = () => {
 			>
 				<DialogContent className="sm:max-w-lg">
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							{t("project.changeDialog.title")}
 						</DialogTitle>
 						<DialogDescription>
@@ -636,7 +658,7 @@ export const AppGithubPage = () => {
 			>
 				<DialogContent className="sm:max-w-md">
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							{t("project.disconnectDialog.title")}
 						</DialogTitle>
 						<DialogDescription>
@@ -675,7 +697,7 @@ export const AppGithubPage = () => {
 			>
 				<DialogContent className="sm:max-w-md">
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							{t("project.branchDialog.title")}
 						</DialogTitle>
 						<DialogDescription>

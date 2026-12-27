@@ -13,7 +13,7 @@ export const PromptTokenTextButton = ({
 		className={`border-none bg-transparent px-1 py-0 font-[inherit] text-inherit outline-inherit ${
 			disableHover
 				? "cursor-default"
-				: "cursor-pointer hover:bg-primary/10"
+				: "hover:bg-primary/10 cursor-pointer"
 		} ${className ?? ""}`}
 		style={{ marginLeft: "-2px", marginRight: "-2px" }}
 		{...props}

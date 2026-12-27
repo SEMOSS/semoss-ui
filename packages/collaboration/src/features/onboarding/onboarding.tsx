@@ -1,6 +1,9 @@
 import { Lock } from "lucide-react";
 import { useEffect, useState } from "react";
-import { cn, P, Progress } from "@semoss/ui/next";
+import { Progress } from "@semoss/ui/progress";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
+import { BrandName } from "@/components/common/brand";
 import type { InsightActions } from "@/lib/pixel";
 import type { MailboxOverview } from "./onboarding-api";
 import {
@@ -68,7 +71,7 @@ export function Onboarding({
 	}, [step]);
 
 	return (
-		<div className="min-h-dvh bg-background text-foreground">
+		<div className="bg-background text-foreground min-h-dvh">
 			<div
 				className={cn(
 					"mx-auto flex flex-col gap-4 p-4 md:p-6",
@@ -77,8 +80,8 @@ export function Onboarding({
 				)}
 			>
 				<header className="flex flex-col gap-2">
-					<P className="font-bold text-lg tracking-tight">
-						collaboration<span className="text-primary">.</span>
+					<P className="text-lg font-semibold tracking-tight">
+						<BrandName accentClassName="text-primary" />
 					</P>
 					<Progress
 						value={started ? ((step + 1) / STEPS.length) * 100 : 0}
@@ -101,7 +104,7 @@ export function Onboarding({
 				</header>
 				<main
 					key={step}
-					className="fade-in-0 flex min-w-0 animate-in flex-col gap-6 rounded-xl border bg-card p-4 duration-200 motion-reduce:animate-none sm:p-6"
+					className="fade-in-0 animate-in bg-card flex min-w-0 flex-col gap-6 rounded-xl border p-4 duration-200 motion-reduce:animate-none sm:p-6"
 				>
 					{!started && !isResuming && !error && (
 						<WelcomeStep
@@ -155,7 +158,7 @@ export function Onboarding({
 					{started && step === 6 && <TopicsStep {...common} />}
 					{started && step === 7 && <FilingStep {...common} />}
 				</main>
-				<P className="flex items-center gap-2 text-muted-foreground text-xs">
+				<P className="text-muted-foreground flex items-center gap-2 text-xs">
 					<Lock className="size-3.5 shrink-0" aria-hidden="true" />{" "}
 					Your keep-out preferences apply throughout setup.
 				</P>

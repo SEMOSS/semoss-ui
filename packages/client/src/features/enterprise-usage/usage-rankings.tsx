@@ -1,23 +1,19 @@
 import { useState } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	H3,
-	Muted,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { H3, Muted } from "@semoss/ui/typography";
 import { rankingQuery, summaryQuery } from "@/api/enterprise-usage-requests";
 import type { UsageDimension, UsageFilters, UsageRow } from "./usage.types";
+import { UsageConsumer } from "./usage-consumer";
 import { formatCost, formatMetric, numeric } from "./usage-metrics";
 import { UsageNotes } from "./usage-notes";
 import { UsageShareBar } from "./usage-share-bar";
@@ -98,7 +94,7 @@ export function UsageRankings({ filters, onDrill }: UsageRankingsProps) {
 		"Cost",
 	);
 	return (
-		<section className="min-w-0 space-y-2">
+		<section className="flex min-w-0 flex-col gap-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex items-center gap-1">
 					<H3>Top Consumers</H3>
@@ -128,7 +124,7 @@ export function UsageRankings({ filters, onDrill }: UsageRankingsProps) {
 			<output
 				className={
 					isExporting || exportStatus
-						? "block text-muted-foreground text-xs"
+						? "text-muted-foreground block text-xs"
 						: "sr-only"
 				}
 			>
@@ -164,12 +160,9 @@ export function UsageRankings({ filters, onDrill }: UsageRankingsProps) {
 								aria-label="Top Consumers"
 								// biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard scrolling of the bounded table requires a focus target.
 								tabIndex={0}
-								className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
+								className="focus-visible:outline-ring overflow-x-auto focus-visible:outline-2"
 							>
-								<Table
-									wrapperClassName="overflow-visible"
-									className="text-xs [&_td]:py-1 [&_th]:h-8"
-								>
+								<Table>
 									<TableHeader>
 										<TableRow>
 											{[
@@ -201,35 +194,19 @@ export function UsageRankings({ filters, onDrill }: UsageRankingsProps) {
 														"unattributed",
 												)}
 											>
-												<TableCell className="max-w-64 whitespace-normal break-words">
-													{row.ENTITY_ID ? (
-														<>
-															<Button
-																variant="link"
-																className="h-auto max-w-full whitespace-normal break-words p-0 text-left"
-																onClick={() =>
-																	onDrill(
-																		dimension,
-																		String(
-																			row.ENTITY_ID,
-																		),
-																	)
-																}
-															>
-																{String(
-																	row.ENTITY_NAME ||
-																		row.ENTITY_ID,
-																)}
-															</Button>
-															<div className="text-muted-foreground text-xs">
-																{String(
+												<TableCell className="max-w-64 break-words whitespace-normal">
+													<UsageConsumer
+														dimension={dimension}
+														row={row}
+														onOpen={() =>
+															onDrill(
+																dimension,
+																String(
 																	row.ENTITY_ID,
-																)}
-															</div>
-														</>
-													) : (
-														"Unattributed"
-													)}
+																),
+															)
+														}
+													/>
 												</TableCell>
 												<TableCell>
 													{formatMetric(
@@ -289,7 +266,7 @@ export function UsageRankings({ filters, onDrill }: UsageRankingsProps) {
 														),
 													)}
 												</TableCell>
-												<TableCell className="tabular-nums">
+												<TableCell>
 													{formatCost(
 														numeric(
 															row,

@@ -9,7 +9,17 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
+import { SidebarProvider } from "@semoss/ui/sidebar";
 import { ChatHistoryList } from "./chat-history-list";
+
+// the list's rows are sidebar menu buttons, which read the sidebar's context
+function ChatHistoryInSidebar() {
+	return (
+		<SidebarProvider>
+			<ChatHistoryList />
+		</SidebarProvider>
+	);
+}
 
 const dashboard = vi.hoisted(() => ({
 	history: {
@@ -56,6 +66,11 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
+/** Chats starts folded: open it, as a person does before reaching a chat. */
+function unfoldChats(): void {
+	fireEvent.click(screen.getByRole("button", { name: "Chats" }));
+}
+
 it("keeps five recent chats and the older active chat reachable, with the archive available on request", async () => {
 	dashboard.history.rooms = Array.from({ length: 8 }, (_, index) => ({
 		roomId: `room-${index}`,
@@ -63,10 +78,11 @@ it("keeps five recent chats and the older active chat reachable, with the archiv
 	}));
 	const user = userEvent.setup();
 	const router = createMemoryRouter(
-		[{ path: "/thread/:threadId", Component: ChatHistoryList }],
+		[{ path: "/thread/:threadId", Component: ChatHistoryInSidebar }],
 		{ initialEntries: ["/thread/room%3Aroom-7"] },
 	);
 	render(<RouterProvider router={router} />);
+	unfoldChats();
 	expect(
 		screen.getByRole("button", { name: "Conversation 4" }),
 	).toBeVisible();
@@ -98,10 +114,15 @@ it.each(["empty", "loading", "error"])(
 			state === "error" ? "Sessions could not be loaded." : "";
 		const user = userEvent.setup();
 		const router = createMemoryRouter(
-			[{ path: "/", Component: ChatHistoryList }],
+			[{ path: "/", Component: ChatHistoryInSidebar }],
 			{ initialEntries: ["/"] },
 		);
 		render(<RouterProvider router={router} />);
+		expect(screen.getByRole("button", { name: "Chats" })).toHaveAttribute(
+			"aria-expanded",
+			"false",
+		);
+		unfoldChats();
 		const content =
 			state === "loading"
 				? screen.getByRole("status", { name: "Loading chats" })
@@ -132,10 +153,11 @@ it("pauses automatic pagination while Sessions is collapsed and resumes on reope
 	dashboard.history.hasMore = true;
 	const user = userEvent.setup();
 	const router = createMemoryRouter(
-		[{ path: "/", Component: ChatHistoryList }],
+		[{ path: "/", Component: ChatHistoryInSidebar }],
 		{ initialEntries: ["/"] },
 	);
 	render(<RouterProvider router={router} />);
+	unfoldChats();
 	expect(observe).not.toHaveBeenCalled();
 	await user.click(screen.getByRole("button", { name: "All chats" }));
 	expect(observe).toHaveBeenCalledOnce();
@@ -149,10 +171,11 @@ it("pauses automatic pagination while Sessions is collapsed and resumes on reope
 it("collapses by keyboard without losing the mounted sessions, selection, or scroll position", async () => {
 	const user = userEvent.setup();
 	const router = createMemoryRouter(
-		[{ path: "/thread/:threadId", Component: ChatHistoryList }],
+		[{ path: "/thread/:threadId", Component: ChatHistoryInSidebar }],
 		{ initialEntries: ["/thread/room%3Aroom-one"] },
 	);
 	render(<RouterProvider router={router} />);
+	unfoldChats();
 	const trigger = screen.getByRole("button", { name: "Chats" });
 	const session = screen.getByRole("button", {
 		name: "Pricing conversation",
@@ -192,10 +215,11 @@ it("collapses by keyboard without losing the mounted sessions, selection, or scr
 
 it("marks a directly opened room from its canonical conversation URL", () => {
 	const router = createMemoryRouter(
-		[{ path: "/thread/:threadId", Component: ChatHistoryList }],
+		[{ path: "/thread/:threadId", Component: ChatHistoryInSidebar }],
 		{ initialEntries: ["/thread/room%3Aroom-one"] },
 	);
 	render(<RouterProvider router={router} />);
+	unfoldChats();
 	expect(
 		screen.getByRole("button", { name: "Pricing conversation" }),
 	).toHaveAttribute("aria-current", "page");
@@ -206,7 +230,7 @@ it("marks a directly opened room from its canonical conversation URL", () => {
 
 it("marks the saved session opened into a Work thread and moves the selection to the next session", async () => {
 	const router = createMemoryRouter(
-		[{ path: "/thread/:threadId", Component: ChatHistoryList }],
+		[{ path: "/thread/:threadId", Component: ChatHistoryInSidebar }],
 		{
 			initialEntries: [
 				{
@@ -217,6 +241,7 @@ it("marks the saved session opened into a Work thread and moves the selection to
 		},
 	);
 	render(<RouterProvider router={router} />);
+	unfoldChats();
 	expect(
 		screen.getByRole("button", { name: "Pricing conversation" }),
 	).toHaveAttribute("aria-current", "page");
@@ -241,11 +266,12 @@ it("closes the current chat from its menu by keyboard and returns to Today", asy
 	const router = createMemoryRouter(
 		[
 			{ path: "/", element: <p>Today</p> },
-			{ path: "/thread/:threadId", Component: ChatHistoryList },
+			{ path: "/thread/:threadId", Component: ChatHistoryInSidebar },
 		],
 		{ initialEntries: ["/thread/room%3Aroom-one"] },
 	);
 	render(<RouterProvider router={router} />);
+	unfoldChats();
 	act(() =>
 		screen
 			.getByRole("button", {
@@ -255,9 +281,11 @@ it("closes the current chat from its menu by keyboard and returns to Today", asy
 	);
 	await user.keyboard("{Enter}");
 	await waitFor(() =>
-		expect(screen.getByRole("menuitem", { name: "Rename…" })).toHaveFocus(),
+		expect(
+			screen.getByRole("menuitem", { name: "Pin chat" }),
+		).toHaveFocus(),
 	);
-	await user.keyboard("{ArrowDown}{Enter}");
+	await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
 	await waitFor(() =>
 		expect(dashboard.history.setRoomClosed).toHaveBeenCalledWith(
 			"room-one",
@@ -275,15 +303,16 @@ it("renames a chat from its menu, keeping the dialog and the typed name when sav
 		.mockResolvedValueOnce(undefined);
 	const user = userEvent.setup();
 	const router = createMemoryRouter(
-		[{ path: "/", Component: ChatHistoryList }],
+		[{ path: "/", Component: ChatHistoryInSidebar }],
 		{ initialEntries: ["/"] },
 	);
 	render(<RouterProvider router={router} />);
+	unfoldChats();
 	const trigger = screen.getByRole("button", {
 		name: "More actions for Pricing conversation",
 	});
 	await user.click(trigger);
-	await user.click(screen.getByRole("menuitem", { name: "Rename…" }));
+	await user.click(await screen.findByRole("menuitem", { name: "Rename…" }));
 	const dialog = await screen.findByRole("dialog", { name: "Rename chat" });
 	const field = within(dialog).getByRole("textbox", {
 		name: "Name (required)",

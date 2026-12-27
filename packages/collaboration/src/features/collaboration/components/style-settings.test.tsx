@@ -133,7 +133,7 @@ describe("StyleSettings", () => {
 		).toBeTruthy();
 		expect(
 			within(section).getByText(
-				/^For email only, on top of your persona\./,
+				/^For email only, on top of Your Style\./,
 			),
 		).toBeTruthy();
 		// "How you write" is left as the name of the general style's box alone
@@ -157,7 +157,7 @@ describe("StyleSettings", () => {
 		});
 		expect(dialog).toHaveAccessibleDescription(
 			expect.stringContaining(
-				"Email drafts will not use an email style until you confirm a new one. Your persona is not touched.",
+				"Email drafts will not use an email style until you confirm a new one. Your Style is not touched.",
 			),
 		);
 		await user.click(

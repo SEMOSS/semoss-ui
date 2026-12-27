@@ -13,27 +13,26 @@ import {
 	Users,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	cn,
 	Form,
 	FormActions,
 	FormTextarea,
-	H2,
-	H3,
-	P,
+	useFieldArray,
+	useForm,
+	z,
+	zodResolver,
+} from "@semoss/ui/form";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	useFieldArray,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { H2, H3, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import {
 	PERSONA_SECTIONS,
 	type PersonaSections,
@@ -80,6 +79,7 @@ export function PersonaSectionReader({
 	const [isEditing, setIsEditing] = useState(false);
 	const id = useId();
 	const currentText = sections[section.key];
+	const isSingleBox = section.key === "short";
 	const points = parsePersonaPoints(currentText);
 	const form = useForm<PointFields>({
 		resolver: zodResolver(pointsSchema),
@@ -90,7 +90,14 @@ export function PersonaSectionReader({
 		name: "points",
 	});
 	const { isSubmitting, errors } = form.formState;
+	const validationError = errors.root?.validation?.message;
 	const { setFocus } = form;
+	useEffect(() => {
+		const subscription = form.watch(() =>
+			form.clearErrors("root.validation"),
+		);
+		return () => subscription.unsubscribe();
+	}, [form]);
 	const editButton = useRef<HTMLButtonElement>(null);
 	const addButton = useRef<HTMLButtonElement>(null);
 	const returnFocus = useRef<"edit" | "add" | null>(null);
@@ -114,7 +121,10 @@ export function PersonaSectionReader({
 	}, [isEditing, fields, setFocus]);
 
 	const startEditing = (action: "edit" | "add"): void => {
-		const draft = points.map(({ text, prefix }) => ({ text, prefix }));
+		// "In short" is one box holding the whole text, so editing never splits it into points.
+		const draft = isSingleBox
+			? [{ text: currentText, prefix: "" }]
+			: points.map(({ text, prefix }) => ({ text, prefix }));
 		if (!draft.length || action === "add") {
 			draft.push({ text: "", prefix: draft.length ? "- " : "" });
 		}
@@ -137,16 +147,12 @@ export function PersonaSectionReader({
 				value.trim(),
 			)
 		) {
-			form.setError(
-				"points.0.text",
-				{
-					type: "validate",
-					message: parsed.success
-						? "Write at least one section first."
-						: parsed.error.issues[0].message,
-				},
-				{ shouldFocus: true },
-			);
+			form.setError("root.validation", {
+				type: "validate",
+				message: parsed.success
+					? "Write at least one section first."
+					: parsed.error.issues[0].message,
+			});
 			return;
 		}
 		try {
@@ -158,7 +164,7 @@ export function PersonaSectionReader({
 				message:
 					cause instanceof Error
 						? cause.message
-						: "Your persona could not be saved.",
+						: "Your style could not be saved.",
 			});
 			return;
 		}
@@ -171,13 +177,17 @@ export function PersonaSectionReader({
 			aria-labelledby={id}
 			className="@container/reader min-w-0 space-y-3"
 		>
-			<H2 id={id} className="font-semibold text-lg">
-				Persona sections
+			<H2 id={id} className="text-lg font-semibold">
+				Style Sections
 			</H2>
-			<div className="flex min-w-0 @2xl/reader:flex-row flex-col overflow-hidden rounded-xl border bg-card text-card-foreground">
-				<div className="@2xl/reader:hidden border-b p-3">
+			<div className="bg-card text-card-foreground flex min-w-0 flex-col overflow-hidden rounded-xl border @2xl/reader:flex-row">
+				<div className="border-b p-3 @2xl/reader:hidden">
 					<Select
 						value={section.key}
+						items={PERSONA_SECTIONS.map((entry) => ({
+							value: entry.key,
+							label: entry.label,
+						}))}
 						disabled={isEditing}
 						onValueChange={(key) => {
 							const next = PERSONA_SECTIONS.find(
@@ -187,8 +197,8 @@ export function PersonaSectionReader({
 						}}
 					>
 						<SelectTrigger
-							aria-label="Choose a persona section"
-							className="pointer-coarse:min-h-11 w-full"
+							aria-label="Choose a style section"
+							className="w-full pointer-coarse:min-h-11"
 						>
 							<SelectValue />
 						</SelectTrigger>
@@ -202,8 +212,8 @@ export function PersonaSectionReader({
 					</Select>
 				</div>
 				<nav
-					aria-label="Choose a persona section"
-					className="@2xl/reader:flex hidden w-64 shrink-0 flex-col gap-0.5 border-e bg-muted/20 p-2"
+					aria-label="Choose a style section"
+					className="bg-muted/20 hidden w-64 shrink-0 flex-col gap-0.5 border-e p-2 @2xl/reader:flex"
 				>
 					{PERSONA_SECTIONS.map((entry) => {
 						const isActive = section.key === entry.key;
@@ -217,17 +227,17 @@ export function PersonaSectionReader({
 								aria-pressed={isActive}
 								aria-controls={`${id}-detail`}
 								className={cn(
-									"h-auto min-h-9 pointer-coarse:min-h-11 w-full justify-start gap-3 whitespace-normal px-3 py-2 text-start font-normal",
+									"h-auto min-h-9 w-full justify-start gap-3 px-3 py-2 text-start font-normal whitespace-normal pointer-coarse:min-h-11",
 									isActive &&
-										"bg-assistant/10 font-semibold hover:bg-assistant/15",
+										"bg-chart-5/10 hover:bg-chart-5/15 font-semibold",
 								)}
 								onClick={() => setSection(entry)}
 							>
 								<ItemIcon
 									aria-hidden="true"
 									className={cn(
-										"size-4 text-muted-foreground",
-										isActive && "text-assistant",
+										"text-muted-foreground size-4",
+										isActive && "text-chart-5",
 									)}
 								/>
 								<span className="min-w-0 flex-1">
@@ -236,7 +246,7 @@ export function PersonaSectionReader({
 								{isActive && (
 									<ChevronRight
 										aria-hidden="true"
-										className="size-4 text-assistant rtl:rotate-180"
+										className="text-chart-5 size-4 rtl:rotate-180"
 									/>
 								)}
 							</Button>
@@ -245,19 +255,19 @@ export function PersonaSectionReader({
 				</nav>
 				<div
 					id={`${id}-detail`}
-					className="min-w-0 flex-1 space-y-5 @2xl/reader:p-6 @4xl/reader:p-8 p-4"
+					className="min-w-0 flex-1 space-y-5 p-4 @2xl/reader:p-6 @4xl/reader:p-8"
 				>
 					<div className="flex flex-wrap items-center justify-between gap-2">
 						<div className="flex min-w-0 flex-1 items-center gap-3">
 							<span
 								aria-hidden="true"
-								className="grid size-9 shrink-0 place-items-center rounded-lg bg-assistant/10 text-assistant"
+								className="bg-chart-5/10 text-chart-5 grid size-9 shrink-0 place-items-center rounded-lg"
 							>
 								<Icon className="size-5" />
 							</span>
 							<H3
 								id={`${id}-section`}
-								className="wrap-anywhere font-display font-medium text-2xl leading-tight"
+								className="font-display text-2xl leading-tight font-medium wrap-anywhere"
 							>
 								{section.label}
 							</H3>
@@ -286,7 +296,7 @@ export function PersonaSectionReader({
 						>
 							<P
 								id={`${id}-hint`}
-								className="max-w-prose text-muted-foreground text-sm"
+								className="text-muted-foreground max-w-prose text-sm"
 							>
 								{section.hint}
 							</P>
@@ -303,11 +313,15 @@ export function PersonaSectionReader({
 													? section.label
 													: `${section.label} point ${index + 1}`
 											}
-											aria-describedby={
-												errors.root?.server
-													? `${id}-hint ${id}-error`
-													: `${id}-hint`
-											}
+											aria-describedby={[
+												`${id}-hint`,
+												validationError &&
+													`${id}-validation`,
+												errors.root?.server &&
+													`${id}-error`,
+											]
+												.filter(Boolean)
+												.join(" ")}
 											className={cn(
 												"min-w-0 flex-1",
 												fields.length === 1 &&
@@ -320,7 +334,7 @@ export function PersonaSectionReader({
 											type="button"
 											variant="ghost"
 											size="icon"
-											className="pointer-coarse:size-11 shrink-0 text-muted-foreground"
+											className="text-muted-foreground shrink-0 pointer-coarse:size-11"
 											aria-label={`Remove point ${index + 1}`}
 											disabled={isSubmitting}
 											onClick={() => handleRemove(index)}
@@ -330,24 +344,26 @@ export function PersonaSectionReader({
 									</div>
 								))}
 							</div>
-							<Button
-								type="button"
-								size="sm"
-								variant="outline"
-								className="pointer-coarse:min-h-11 self-start"
-								disabled={isSubmitting}
-								onClick={() =>
-									append(
-										{ text: "", prefix: "- " },
-										{
-											focusName: `points.${fields.length}.text`,
-										},
-									)
-								}
-							>
-								<Plus aria-hidden="true" />
-								Add point
-							</Button>
+							{!isSingleBox && (
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									className="self-start pointer-coarse:min-h-11"
+									disabled={isSubmitting}
+									onClick={() =>
+										append(
+											{ text: "", prefix: "- " },
+											{
+												focusName: `points.${fields.length}.text`,
+											},
+										)
+									}
+								>
+									<Plus aria-hidden="true" />
+									Add point
+								</Button>
+							)}
 							{errors.root?.server?.message && (
 								<Alert variant="destructive">
 									<AlertDescription id={`${id}-error`}>
@@ -355,12 +371,25 @@ export function PersonaSectionReader({
 									</AlertDescription>
 								</Alert>
 							)}
-							<FormActions
-								isSubmitting={isSubmitting}
-								submitLabel={isSubmitting ? "Saving…" : "Save"}
-								onCancel={() => setIsEditing(false)}
-								className="flex-wrap pointer-coarse:[&_button]:min-h-11"
-							/>
+							<div className="flex flex-wrap items-center gap-3">
+								{validationError && (
+									<P
+										id={`${id}-validation`}
+										role="alert"
+										className="text-destructive min-w-0 text-sm"
+									>
+										{validationError}
+									</P>
+								)}
+								<FormActions
+									isSubmitting={isSubmitting}
+									submitLabel={
+										isSubmitting ? "Saving…" : "Save"
+									}
+									onCancel={() => setIsEditing(false)}
+									className="ml-auto flex-wrap pointer-coarse:[&_button]:min-h-11"
+								/>
+							</div>
 						</Form>
 					) : (
 						<>
@@ -375,7 +404,7 @@ export function PersonaSectionReader({
 											dir="auto"
 											className="py-3"
 										>
-											<P className="wrap-anywhere max-w-prose whitespace-pre-wrap leading-relaxed">
+											<P className="max-w-prose leading-relaxed wrap-anywhere whitespace-pre-wrap">
 												{text}
 											</P>
 										</li>
@@ -384,13 +413,13 @@ export function PersonaSectionReader({
 							) : currentText.trim() ? (
 								<P
 									dir="auto"
-									className="wrap-anywhere max-w-prose whitespace-pre-wrap leading-relaxed"
+									className="max-w-prose leading-relaxed wrap-anywhere whitespace-pre-wrap"
 								>
 									{currentText}
 								</P>
 							) : (
-								<div className="flex flex-col items-start gap-4 rounded-xl border border-dashed bg-muted/25 p-6">
-									<P className="max-w-prose text-muted-foreground text-sm leading-relaxed">
+								<div className="bg-muted/25 flex flex-col items-start gap-4 rounded-xl border border-dashed p-6">
+									<P className="text-muted-foreground max-w-prose text-sm leading-relaxed">
 										{section.hint}
 									</P>
 									<Button
@@ -398,7 +427,7 @@ export function PersonaSectionReader({
 										type="button"
 										size="sm"
 										variant="outline"
-										className="pointer-coarse:min-h-11 bg-background"
+										className="bg-background pointer-coarse:min-h-11"
 										onClick={() => startEditing("edit")}
 									>
 										<Pencil aria-hidden="true" />
@@ -406,7 +435,7 @@ export function PersonaSectionReader({
 									</Button>
 								</div>
 							)}
-							{points.length > 0 && (
+							{points.length > 0 && !isSingleBox && (
 								<Button
 									ref={addButton}
 									type="button"

@@ -1,20 +1,20 @@
 import { RefreshCw } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
+import { usePlatformTheme } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Progress } from "@semoss/ui/progress";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	P,
-	Progress,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { P } from "@semoss/ui/typography";
 import { safeHttpsUrl } from "@semoss/utility/browser";
 import { tryParseJson } from "@semoss/utility/json";
 import { isRecord } from "@semoss/utility/object";
@@ -47,7 +47,7 @@ const CHECK_CHOICES = [
 
 // what a check is doing, by the step its job reports
 const STEPS: Record<string, string> = {
-	twins: "Reading what the twins you share hold...",
+	twins: "Reading what the personas you share hold...",
 	mail: "Reading your Outlook conversations…",
 	chats: "Reading your Teams chats…",
 	files: "Reading your files…",
@@ -160,6 +160,7 @@ interface TwinUpdatesProps {
  * often the server checks by itself.
  */
 export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
+	const appName = usePlatformTheme<"collaboration">().brand.name;
 	const { actions, insightId } = useInsight();
 	const session = useOptionalCollaborationSession();
 	const id = useId();
@@ -204,7 +205,7 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 			setCheckError({
 				needsSignIn,
 				message: needsSignIn
-					? "Sign in to Microsoft 365 to check the twins you share."
+					? "Sign in to Microsoft 365 to check the personas you share."
 					: reason || "The check did not work. Try again.",
 			});
 		} finally {
@@ -217,7 +218,9 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 			// called before the first await, so the sign in window opens inside the click
 			await connectMicrosoft();
 		} catch (cause) {
-			toast.error("Could not sign in to Microsoft 365.", {
+			toast.add({
+				type: "error",
+				title: "Could not sign in to Microsoft 365.",
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 			return;
@@ -237,10 +240,12 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 		try {
 			await work();
 			setSettled((current) => new Set(current).add(signature(update)));
-			toast.success(done);
+			toast.add({ type: "success", title: done });
 			return true;
 		} catch (cause) {
-			toast.error(failed, {
+			toast.add({
+				type: "error",
+				title: failed,
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 			return false;
@@ -258,8 +263,8 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 		return act(
 			entry,
 			() => applyTwinUpdate(actions, insightId, entry),
-			`Updated "${name}" in this twin.`,
-			`Could not update "${name}".`,
+			`Included the latest of "${name}" in this persona.`,
+			`Could not include "${name}".`,
 		);
 	};
 	const handleUpdate = async (entry: TwinUpdate): Promise<void> => {
@@ -281,7 +286,7 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 		const isRemoved = await act(
 			entry,
 			() => removeTwinCopy(actions, entry),
-			`Removed "${name}" from this twin.`,
+			`Removed "${name}" from this persona.`,
 			`Could not remove "${name}".`,
 		);
 		if (isRemoved) onChanged();
@@ -316,10 +321,10 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 						className="mt-0.5 size-4 shrink-0"
 					/>
 					<div className="min-w-0 flex-1">
-						<P className="wrap-anywhere font-medium text-sm">
+						<P className="text-sm font-medium wrap-anywhere">
 							{name}
 						</P>
-						<P className="wrap-anywhere text-muted-foreground text-sm">
+						<P className="text-muted-foreground text-sm wrap-anywhere">
 							{reasonFor(entry)}
 							{original && (
 								<>
@@ -328,7 +333,7 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 										href={original}
 										target="_blank"
 										rel="noreferrer"
-										className="underline underline-offset-2 hover:text-foreground"
+										className="hover:text-foreground underline underline-offset-2"
 									>
 										Open original
 									</a>
@@ -345,7 +350,7 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 								size="sm"
 								className="pointer-coarse:min-h-11"
 								disabled={isBusy}
-								aria-label={`Update: ${name}`}
+								aria-label={`Include: ${name}`}
 								onClick={() => void handleUpdate(entry)}
 							>
 								{busyIds.has(entry.id) && (
@@ -354,7 +359,7 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 										data-icon="inline-start"
 									/>
 								)}
-								Update
+								Include
 							</Button>
 							<Button
 								type="button"
@@ -426,7 +431,7 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 				? "The copy here could not be checked this time."
 				: `None of the ${compared.copies} copies here could be checked this time.`;
 	const nothingWaits = !compared
-		? "Check now to see whether the emails, Teams chats and files this Digital Twin holds a copy of have changed since."
+		? "Check now to see whether the emails, Teams chats and files this persona holds a copy of have changed since."
 		: compared.copies === 0
 			? "A check found nothing here that it can compare. It compares the email conversations, Teams chats and files added from Outlook, Teams and OneDrive."
 			: compared.unknown >= compared.copies
@@ -459,7 +464,7 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 					{isChecking ? "Checking…" : "Check now"}
 				</Button>
 				{!isChecking && (
-					<P className="min-w-0 flex-1 basis-40 text-muted-foreground text-sm">
+					<P className="text-muted-foreground min-w-0 flex-1 basis-40 text-sm">
 						{lastChecked}
 					</P>
 				)}
@@ -478,8 +483,8 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 							/>
 						)}
 						{isUpdatingAll
-							? "Updating…"
-							: `Update all ${changed.length}`}
+							? "Including…"
+							: `Include All ${changed.length}`}
 					</Button>
 				)}
 			</div>
@@ -490,6 +495,10 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 					</P>
 					<Select
 						value={String(every)}
+						items={CHECK_CHOICES.map((choice) => ({
+							value: String(choice.hours),
+							label: choice.label,
+						}))}
 						onValueChange={(value) =>
 							session.dispatch({
 								type: "settings.save",
@@ -514,10 +523,10 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 							))}
 						</SelectContent>
 					</Select>
-					<P className="min-w-0 flex-1 basis-56 text-muted-foreground text-sm">
+					<P className="text-muted-foreground min-w-0 flex-1 basis-56 text-sm">
 						{every === 0
-							? "Off. The twins you share are checked only when you press Check now."
-							: "For all the twins you share, while Collaboration is open, and while it is closed when background access is on."}
+							? "Off. The personas you share are checked only when you press Check now."
+							: `For all the personas you share, while ${appName} is open, and while it is closed when background access is on.`}
 					</P>
 				</div>
 			)}
@@ -576,21 +585,21 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 						</AlertDescription>
 					</Alert>
 				) : (
-					<output className="block p-4 text-muted-foreground text-sm">
+					<output className="text-muted-foreground block p-4 text-sm">
 						Reading what waits for you…
 					</output>
 				)
 			) : rows.length === 0 ? (
 				// while a check runs, its step above says where things stand
 				!isChecking && (
-					<P className="max-w-prose p-4 text-muted-foreground text-sm">
+					<P className="text-muted-foreground max-w-prose p-4 text-sm">
 						{nothingWaits}
 					</P>
 				)
 			) : (
 				<>
 					{unchecked !== "" && !isChecking && (
-						<P className="shrink-0 border-b px-4 py-2 text-muted-foreground text-sm">
+						<P className="text-muted-foreground shrink-0 border-b px-4 py-2 text-sm">
 							{unchecked}
 						</P>
 					)}

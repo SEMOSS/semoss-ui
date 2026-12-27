@@ -10,7 +10,16 @@ import {
 } from "react";
 import { useTranslation } from "@semoss/i18n";
 import type { ModelUsageLimit } from "@semoss/sdk";
-import { Button, cn, ToggleGroup, ToggleGroupItem } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import {
+	Field,
+	FieldContent,
+	FieldDescription,
+	FieldLabel,
+	FieldTitle,
+} from "@semoss/ui/field";
+import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
+import { cn } from "@semoss/ui/utils";
 import { checkModelUsageLimitRules } from "./model-usage-limit-checks";
 import {
 	isAcrossAllModels,
@@ -127,6 +136,27 @@ export const ModelUsageLimitEditor = ({
 	);
 	const title = label ?? t("usageLimit.title");
 	const isUnlimitedShown = isUnlimitedOffered(source) || mode === "UNLIMITED";
+	const modesId = useId();
+	/** The modes offered as choice cards, each with the hint that says what it means here */
+	const modeOptions = [
+		{
+			value: "NOT_DEFINED",
+			label: t("usageLimit.modes.notDefined"),
+			hint: notDefinedHint ?? t(`usageLimit.notDefinedHint.${source}`),
+		},
+		...(isUnlimitedShown
+			? [
+					{
+						value: "UNLIMITED",
+						label: t("usageLimit.modes.unlimited"),
+						hint: isUnlimitedOffered(source)
+							? t(`usageLimit.unlimitedHint.${source}`)
+							: t(`usageLimit.notDefinedHint.${source}`),
+					},
+				]
+			: []),
+		{ value: "RULES", label: t("usageLimit.modes.rules"), hint: null },
+	];
 	const value = toModelUsageLimit(mode, drafts);
 	const rules = value && !value.unlimited ? value.rules : [];
 	const checks = checkModelUsageLimitRules(value, {
@@ -176,7 +206,7 @@ export const ModelUsageLimitEditor = ({
 		onChange?.(toModelUsageLimit(nextMode, next));
 	};
 
-	const handleModeChange = (next: string) => {
+	const handleModeChange = (next: string | undefined) => {
 		if (
 			next !== "NOT_DEFINED" &&
 			next !== "UNLIMITED" &&
@@ -195,13 +225,13 @@ export const ModelUsageLimitEditor = ({
 	if (readOnlyReason) {
 		return (
 			<div className={cn("flex flex-col gap-2", className)}>
-				<span className="font-medium text-sm">{title}</span>
+				<span className="text-sm font-medium">{title}</span>
 				<ModelUsageLimitRules
 					limit={value}
 					source={source}
 					className="text-sm"
 				/>
-				<p className="flex items-start gap-1.5 text-muted-foreground text-xs">
+				<p className="text-muted-foreground flex items-start gap-1.5 text-xs">
 					<Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
 					{readOnlyReason}
 				</p>
@@ -215,45 +245,51 @@ export const ModelUsageLimitEditor = ({
 			disabled={disabled}
 			className={cn("min-w-0", className)}
 		>
-			<legend className="mb-3 font-medium text-sm leading-none">
+			<legend className="mb-3 text-sm leading-none font-medium">
 				{title}
 			</legend>
 			<div className="flex flex-col gap-3">
-				<ToggleGroup
-					type="single"
-					variant="outline"
+				{/* choice cards: the selected mode takes a dot, a ring border and a tinted fill, so it
+				reads at a glance on the dialog's popover surface, and each mode carries its own hint */}
+				<RadioGroup
 					value={mode}
-					onValueChange={handleModeChange}
+					onValueChange={(next) => handleModeChange(next as string)}
 					disabled={disabled}
 					aria-label={t("usageLimit.modes.label")}
-					className="w-full flex-wrap"
+					className="gap-2"
 				>
-					<ToggleGroupItem value="NOT_DEFINED" className="flex-1">
-						{t("usageLimit.modes.notDefined")}
-					</ToggleGroupItem>
-					{isUnlimitedShown ? (
-						<ToggleGroupItem value="UNLIMITED" className="flex-1">
-							{t("usageLimit.modes.unlimited")}
-						</ToggleGroupItem>
-					) : null}
-					<ToggleGroupItem value="RULES" className="flex-1">
-						{t("usageLimit.modes.rules")}
-					</ToggleGroupItem>
-				</ToggleGroup>
-
-				{mode === "NOT_DEFINED" ? (
-					<p className="text-muted-foreground text-xs">
-						{notDefinedHint ??
-							t(`usageLimit.notDefinedHint.${source}`)}
-					</p>
-				) : null}
-				{mode === "UNLIMITED" ? (
-					<p className="text-muted-foreground text-xs">
-						{isUnlimitedOffered(source)
-							? t(`usageLimit.unlimitedHint.${source}`)
-							: t(`usageLimit.notDefinedHint.${source}`)}
-					</p>
-				) : null}
+					{modeOptions.map((option) => {
+						const itemId = `${modesId}-${option.value}`;
+						return (
+							<FieldLabel key={option.value} htmlFor={itemId}>
+								<Field orientation="horizontal">
+									<RadioGroupItem
+										value={option.value}
+										id={itemId}
+										aria-labelledby={`${itemId}-title`}
+										aria-describedby={
+											option.hint
+												? `${itemId}-hint`
+												: undefined
+										}
+									/>
+									<FieldContent>
+										<FieldTitle id={`${itemId}-title`}>
+											{option.label}
+										</FieldTitle>
+										{option.hint ? (
+											<FieldDescription
+												id={`${itemId}-hint`}
+											>
+												{option.hint}
+											</FieldDescription>
+										) : null}
+									</FieldContent>
+								</Field>
+							</FieldLabel>
+						);
+					})}
+				</RadioGroup>
 
 				{mode === "RULES" ? (
 					<div className="flex flex-col gap-2">
@@ -270,11 +306,11 @@ export const ModelUsageLimitEditor = ({
 											// the sentence above says every rule applies, so the joiner is only seen
 											<li
 												aria-hidden
-												className="flex items-center gap-2 font-medium text-muted-foreground text-xs uppercase"
+												className="text-muted-foreground flex items-center gap-2 text-xs font-medium uppercase"
 											>
-												<span className="h-px flex-1 bg-border" />
+												<span className="bg-border h-px flex-1" />
 												{t("usageLimit.ruleJoiner")}
-												<span className="h-px flex-1 bg-border" />
+												<span className="bg-border h-px flex-1" />
 											</li>
 										) : null}
 										<ModelUsageRuleRow

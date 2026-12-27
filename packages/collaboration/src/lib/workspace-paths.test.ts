@@ -60,11 +60,11 @@ it("names the twin to chat with, and the place its contents page opens on, in th
 	);
 });
 
-it("gives the persona an address of its own, beside the one under Digital Twins that stays", () => {
+it("gives the persona an address of its own, beside the one under Personas that stays", () => {
 	expect(personaPath()).toBe("/persona");
 	expect(personaInterviewPath()).toBe("/persona/interview");
 	expect(personaInterviewPath("more")).toBe("/persona/interview?go=more");
-	// the sidebar lights Digital Twins on anything under /twins, and Persona on anything under /persona
+	// the sidebar lights Personas on anything under /twins, and Persona on anything under /persona
 	expect(twinPersonaPath().startsWith(personaPath())).toBe(false);
 });
 

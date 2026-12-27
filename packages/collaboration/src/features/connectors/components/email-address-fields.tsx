@@ -1,11 +1,7 @@
 import { useLayoutEffect, useState } from "react";
-import {
-	Button,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	type UseFormReturn,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import type { UseFormReturn } from "@semoss/ui/form";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import type { EmailDraftValues } from "../api/email-draft-values";
 import { EmailRecipientField } from "./email-recipient-field";
 
@@ -36,23 +32,25 @@ export function EmailAddressFields({
 				disabled={disabled}
 				actions={(["cc", "bcc"] as const).map((name) =>
 					(name === "cc" ? showCc : showBcc) ? null : (
-						<Tooltip key={name} disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<Button
-									type="button"
-									variant="ghost"
-									className="min-h-9 pointer-coarse:min-h-11 px-2 text-muted-foreground"
-									disabled={disabled}
-									onClick={() => {
-										setRevealed((current) => ({
-											...current,
-											[name]: true,
-										}));
-										setFocusField(name);
-									}}
-								>
-									{name === "cc" ? "Cc" : "Bcc"}
-								</Button>
+						<Tooltip key={name}>
+							<TooltipTrigger
+								render={
+									<Button
+										type="button"
+										variant="ghost"
+										className="text-muted-foreground min-h-9 px-2 pointer-coarse:min-h-11"
+										disabled={disabled}
+										onClick={() => {
+											setRevealed((current) => ({
+												...current,
+												[name]: true,
+											}));
+											setFocusField(name);
+										}}
+									/>
+								}
+							>
+								{name === "cc" ? "Cc" : "Bcc"}
 							</TooltipTrigger>
 							<TooltipContent>
 								{name === "cc"

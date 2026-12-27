@@ -1,12 +1,12 @@
 import { ChevronDown, Info } from "lucide-react";
 import { type ReactElement, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
-} from "@semoss/ui/next";
+} from "@semoss/ui/collapsible";
+import { cn } from "@semoss/ui/utils";
 
 /** How the dashboard's numbers are gathered and counted, in short groups. */
 const NOTES: { title: string; items: string[] }[] = [
@@ -50,23 +50,25 @@ export function UsageMetricNotes(): ReactElement {
 			onOpenChange={setIsOpen}
 			className="border-t pt-2"
 		>
-			<CollapsibleTrigger asChild>
-				<Button
-					type="button"
-					variant="ghost"
-					size="sm"
-					className="-ml-2 text-muted-foreground"
-				>
-					<Info aria-hidden="true" />
-					About These Metrics
-					<ChevronDown
-						aria-hidden="true"
-						className={cn(
-							"transition-transform",
-							isOpen && "rotate-180",
-						)}
+			<CollapsibleTrigger
+				render={
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						className="text-muted-foreground -ml-2"
 					/>
-				</Button>
+				}
+			>
+				<Info aria-hidden="true" />
+				About These Metrics
+				<ChevronDown
+					aria-hidden="true"
+					className={cn(
+						"transition-transform",
+						isOpen && "rotate-180",
+					)}
+				/>
 			</CollapsibleTrigger>
 			<CollapsibleContent>
 				<div className="grid gap-4 pt-2 md:grid-cols-3">
@@ -75,10 +77,10 @@ export function UsageMetricNotes(): ReactElement {
 							key={group.title}
 							className="min-w-0 space-y-1"
 						>
-							<h4 className="font-medium text-xs">
+							<h4 className="text-xs font-medium">
 								{group.title}
 							</h4>
-							<ul className="list-disc space-y-1 pl-4 text-muted-foreground text-xs">
+							<ul className="text-muted-foreground list-disc space-y-1 pl-4 text-xs">
 								{group.items.map((item) => (
 									<li key={item}>{item}</li>
 								))}

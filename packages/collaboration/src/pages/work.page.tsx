@@ -1,14 +1,18 @@
 import { Navigate, useLocation } from "react-router";
 import { WorkItemsList } from "@/features/collaboration/components/work-items-list";
 import { WorkTopics } from "@/features/collaboration/components/work-topics";
+import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
+import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 
-/** Work items lead (D25); topics stay one link away. */
+/** Work items lead; topics stay a route away. */
 export function WorkPage() {
 	const { pathname } = useLocation();
+	const brainEnabled = isBrainEnabled(
+		useOptionalCollaborationSession()?.state.settings,
+	);
 	const path = pathname.replace(/\/$/, "");
 	if (path === "/work") return <WorkItemsList />;
-	if (path === "/work/review") return <WorkItemsList review />;
-	if (path === "/work/topics") return <WorkTopics />;
-	// retired feed paths land on the work items list
+	if (brainEnabled && path === "/work/topics") return <WorkTopics />;
+	// retired feed paths (and topics in live mode) land on the work items list
 	return <Navigate to="/work" replace />;
 }

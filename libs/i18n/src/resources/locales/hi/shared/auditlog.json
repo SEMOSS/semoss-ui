@@ -78,9 +78,10 @@
 		"event_one": "{{count}} इवेंट",
 		"event_other": "{{count}} इवेंट",
 		"groupMeta": "{{latency}}ms · {{tokens}} टोकन",
-		"rowsPerPage": "प्रति पृष्ठ पंक्तियाँ:",
+		"rowsPerPage": "प्रति पृष्ठ पंक्तियाँ",
 		"pageRange": "{{total}} में से {{first}} - {{last}}",
-		"showingResults": "{{total}} में से {{shown}} परिणाम दिखाए जा रहे हैं"
+		"previousPage": "पिछला पृष्ठ",
+		"nextPage": "अगला पृष्ठ"
 	},
 	"timeline": {
 		"title": "इवेंट इतिहास",

@@ -1,12 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Env } from "../env";
 import { get } from "../utility";
-import { confirmOTP, connectLogin, loginOTP, oauth, parseLogins } from "./auth";
+import { leavePage } from "../utility/leave-page";
+import {
+	confirmOTP,
+	connectLogin,
+	loginOTP,
+	loginSAML,
+	logout,
+	oauth,
+	parseLogins,
+} from "./auth";
 
 vi.mock("../utility", async (importOriginal) => ({
 	...(await importOriginal<typeof import("../utility")>()),
 	get: vi.fn(),
 }));
+
+vi.mock("../utility/leave-page", () => ({ leavePage: vi.fn() }));
 
 const mockGet = vi.mocked(get);
 
@@ -17,6 +28,90 @@ describe("parseLogins", () => {
 		).toEqual({ NATIVE: "Ada", MICROSOFT: "Ada" });
 		expect(parseLogins(null)).toEqual({});
 		expect(parseLogins("NATIVE")).toEqual({});
+	});
+});
+
+describe("logout", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+	});
+
+	it("leaves for the page the backend names", async () => {
+		mockGet.mockResolvedValueOnce({
+			response: new Response(),
+			data: {
+				success: true,
+				redirectUrl: "https://login.example/logout",
+			},
+		});
+
+		await expect(logout()).resolves.toBe(true);
+		expect(leavePage).toHaveBeenCalledWith("https://login.example/logout");
+	});
+
+	it.each([{ success: true }, null])(
+		"stays on the page when the backend names none",
+		async (data) => {
+			mockGet.mockResolvedValueOnce({
+				response: new Response(),
+				data: data,
+			});
+
+			await expect(logout()).resolves.toBe(true);
+			expect(leavePage).not.toHaveBeenCalled();
+		},
+	);
+});
+
+describe("loginSAML", () => {
+	const originalModule = Env.MODULE;
+	const assign = vi.fn();
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		Env.update({ MODULE: "/Monolith" });
+		vi.stubGlobal("window", {
+			location: {
+				href: "https://semoss.example/SemossWeb/#/login",
+				assign: assign,
+			},
+		});
+	});
+
+	afterEach(() => {
+		Env.update({ MODULE: originalModule });
+		vi.unstubAllGlobals();
+	});
+
+	it.each([
+		{
+			name: "the page's own address",
+			returnUrl: undefined,
+			expected: "https://semoss.example/SemossWeb/#/login",
+		},
+		{
+			name: "an address relative to the page",
+			returnUrl: "#/app/a?b=1",
+			expected: "https://semoss.example/SemossWeb/#/app/a?b=1",
+		},
+		{
+			name: "a full address",
+			returnUrl: "https://semoss.example/Playground/#/",
+			expected: "https://semoss.example/Playground/#/",
+		},
+	])("leaves to sign in, coming back to $name", ({ returnUrl, expected }) => {
+		loginSAML(returnUrl);
+
+		expect(assign).toHaveBeenCalledTimes(1);
+		const [path, query] = assign.mock.calls[0][0].split("?");
+		expect(path).toBe("/Monolith/SpSSOServlet");
+		expect(new URLSearchParams(query).get("redirect")).toBe(expected);
+	});
+
+	it("needs a browser", () => {
+		vi.stubGlobal("window", undefined);
+
+		expect(() => loginSAML()).toThrow("Signing in needs a browser");
 	});
 });
 

@@ -1,6 +1,6 @@
 {
 	"$schema": "https://ui.shadcn.com/schema.json",
-	"style": "new-york",
+	"style": "base-vega",
 	"rsc": false,
 	"tsx": true,
 	"tailwind": {
@@ -16,6 +16,6 @@
 		"hooks": "@/hooks",
 		"lib": "@/lib",
 		"utils": "@semoss/ui/lib/utils",
-		"ui": "@semoss/ui/next"
+		"ui": "@semoss/ui/components"
 	}
 }

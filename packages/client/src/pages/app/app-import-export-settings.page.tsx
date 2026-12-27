@@ -1,21 +1,21 @@
 import { DownloadIcon, UploadIcon } from "lucide-react";
 import { useState } from "react";
 import { useSession, useSessionInsight } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Card,
 	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-	Controller,
-	FileDropzone,
-	Spinner,
-	toast,
-	useForm,
-} from "@semoss/ui/next";
+} from "@semoss/ui/card";
+import { FileDropzone } from "@semoss/ui/file-dropzone";
+import { Controller, useForm } from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
+import { updateAppFromZip } from "@/api/projects";
 import { useAppExport } from "@/features/app-export/use-app-export";
 import { useProject } from "@/hooks/use-project";
 import { AutomationImportExportCard } from "./app-detail-tabs/automation-import-export-card";
@@ -31,7 +31,7 @@ type UpdateAppForm = {
  */
 export const AppImportExportSettingsPage = () => {
 	const { project } = useProject();
-	const { run: sessionRunPixel, upload: sessionUpload } = useSessionInsight();
+	const insight = useSessionInsight();
 	const canPerform = useSession((state) => state.canPerform);
 	const [isLoading, setIsLoading] = useState<boolean>(false);
 	const { isExporting, exportApp } = useAppExport(project.project_id);
@@ -59,40 +59,20 @@ export const AppImportExportSettingsPage = () => {
 				);
 			}
 
-			const path = "version/assets/";
-
-			// clear the current assets
-			await sessionRunPixel(
-				`DeleteAsset(filePath=["${path}"], space=["${project.project_id}"]);`,
-			);
-
-			// upload the file
-			const uploaded = await sessionUpload(
-				[data.PROJECT_UPLOAD],
+			await updateAppFromZip(
+				insight,
 				project.project_id,
-				path,
+				data.PROJECT_UPLOAD,
 			);
-
-			// unzip the file in the app
-			await sessionRunPixel(
-				`UnzipFile(filePath=["${`${path}${uploaded[0].fileName}`}"], space=["${project.project_id}"]);`,
-			);
-
-			// load the insight classes
-			await sessionRunPixel(
-				`CompileAppReactors(project='${project.project_id}', release=true);`,
-			);
-
-			// publish the app
-			await sessionRunPixel(
-				`PublishProject(project='${project.project_id}', release=true);`,
-			);
-			toast.success("Updated the app");
+			toast.add({ title: "Updated the app", type: "success" });
 
 			reset();
 		} catch (e) {
 			console.error(e);
-			toast.error(getErrorMessage(e, "An unexpected error occurred."));
+			toast.add({
+				title: getErrorMessage(e, "An unexpected error occurred."),
+				type: "error",
+			});
 		} finally {
 			setIsLoading(false);
 		}

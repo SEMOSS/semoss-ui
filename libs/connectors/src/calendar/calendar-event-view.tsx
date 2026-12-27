@@ -1,7 +1,7 @@
 import { VideoIcon } from "lucide-react";
-import { useCallback } from "react";
+import { type ReactNode, useCallback } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import { safeHttpsUrl } from "@semoss/utility/browser";
 import { ConnectorActionBar } from "../components/connector-action-bar";
 import { ConnectorDetailView } from "../components/connector-detail-view";
@@ -44,6 +44,8 @@ interface CalendarEventViewProps
 	isSummaryComplete?: boolean;
 	/** Every explicit open, including selecting an existing tab, requests focus. */
 	focusRequestId?: number;
+	/** What the host says about the event, shown above its description. */
+	extra?: ReactNode;
 }
 
 /**
@@ -60,6 +62,7 @@ export const CalendarEventView = ({
 	isVisible = true,
 	onControlsChange,
 	focusRequestId,
+	extra,
 }: CalendarEventViewProps) => {
 	const { t } = useTranslation("connectors");
 	const describeTime = useEventTime();
@@ -164,21 +167,27 @@ export const CalendarEventView = ({
 						onSave={() => saver.save(request(event))}
 					>
 						{joinUrl ? (
-							<Button variant="ghost" size="sm" asChild>
-								<a
-									href={joinUrl}
-									target="_blank"
-									rel="noopener noreferrer"
-								>
-									<VideoIcon aria-hidden />
-									{t("calendar.join")}
-								</a>
+							<Button
+								variant="ghost"
+								size="sm"
+								nativeButton={false}
+								render={
+									<a
+										href={joinUrl}
+										target="_blank"
+										rel="noopener noreferrer"
+									/>
+								}
+							>
+								<VideoIcon aria-hidden />
+								{t("calendar.join")}
 							</Button>
 						) : null}
 					</ConnectorActionBar>
 				) : null
 			}
 		>
+			{extra}
 			{event ? (
 				<ConnectorTextBody
 					text={event.body}

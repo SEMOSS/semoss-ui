@@ -20,6 +20,12 @@ interface APIState<A extends keyof ApiType> {
 	error?: Error;
 }
 
+/** The state of an api call, with the request it answers */
+interface APIResult<A extends keyof ApiType> extends APIState<A> {
+	/** The api and arguments the state answers, as JSON */
+	request: string;
+}
+
 interface APIConfig<A extends keyof ApiType> {
 	/** Initial Data */
 	data: APIState<A>["data"];
@@ -43,6 +49,11 @@ interface useAPI<A extends keyof ApiType> extends APIState<A> {
 
 /**
  * Execute an api on the backend and recieve a response
+ *
+ * The state always answers the api and arguments of the current render. From
+ * the render either changes, it is `LOADING` (`INITIAL` with the initial data
+ * when there is no api), never the previous call's result, so a page reading an
+ * id from the address never shows the item it showed before under the new id.
  *
  * @param api - api string to call
  *
@@ -77,9 +88,13 @@ export function useAPI<A extends keyof ApiType>(
 		};
 	}, [config?.onSuccess, config?.onError, config?.onFinal]);
 
+	const request = JSON.stringify(api);
+	const hasApi = Boolean(api && api.length > 0);
+
 	// store the state
 	const [count, setCount] = useState(0);
-	const [state, setState] = useState<APIState<A>>({
+	const [state, setState] = useState<APIResult<A>>({
+		request,
 		status: "INITIAL",
 		data: config?.data,
 	});
@@ -111,6 +126,7 @@ export function useAPI<A extends keyof ApiType>(
 			// no api reset it
 			if (!api || api.length === 0) {
 				setState({
+					request,
 					status: "INITIAL",
 					data: initialData,
 				});
@@ -119,6 +135,7 @@ export function useAPI<A extends keyof ApiType>(
 			}
 
 			setState({
+				request,
 				status: "LOADING",
 			});
 
@@ -142,6 +159,7 @@ export function useAPI<A extends keyof ApiType>(
 
 				// set as success
 				setState({
+					request,
 					status: "SUCCESS",
 					data: wrappedResponse,
 				});
@@ -161,6 +179,7 @@ export function useAPI<A extends keyof ApiType>(
 				}
 
 				setState({
+					request,
 					status: "ERROR",
 					error: wrappedError,
 				});
@@ -180,10 +199,19 @@ export function useAPI<A extends keyof ApiType>(
 		return () => {
 			isCancelled = true;
 		};
-	}, [count, JSON.stringify(api), initialData]);
+	}, [count, request, initialData]);
+
+	const current: APIState<A> =
+		state.request === request
+			? state
+			: hasApi
+				? { status: "LOADING" }
+				: { status: "INITIAL", data: initialData };
 
 	return {
-		...state,
+		status: current.status,
+		data: current.data,
+		error: current.error,
 		refresh: refresh,
 		update: update,
 	};

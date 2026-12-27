@@ -1,5 +1,7 @@
 import { ChevronDown, ListChecks } from "lucide-react";
-import { Button, cn, Muted } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { ToolFailureTooltip } from "@/features/tools/components/tool-failure-tooltip";
 import type { OwnedMessagePart } from "../utils/message-presentation";
 
@@ -30,18 +32,18 @@ export function MessageToolSummary({
 				type="button"
 				data-testid="message-tool-summary-toggle"
 				variant="ghost"
-				className="my-1 h-auto min-h-10 w-full justify-start gap-2 whitespace-normal rounded-xl px-3 py-2 text-start text-muted-foreground hover:text-foreground"
+				className="text-muted-foreground hover:text-foreground my-1 h-auto min-h-10 w-full justify-start gap-2 rounded-xl px-3 py-2 text-start whitespace-normal"
 				aria-expanded={isExpanded}
 				aria-controls={controls}
 				onClick={onToggle}
 			>
 				<ListChecks aria-hidden="true" className="size-4 shrink-0" />
 				<span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1">
-					<Muted className="wrap-anywhere text-sm">
+					<Muted className="text-sm wrap-anywhere">
 						{tools.length} tool{" "}
 						{tools.length === 1 ? "call" : "calls"}
 					</Muted>
-					<Muted className="wrap-anywhere text-xs">
+					<Muted className="text-xs wrap-anywhere">
 						{completedCount} completed
 						{failureCount > 0 && ` · ${failureCount} unsuccessful`}
 					</Muted>

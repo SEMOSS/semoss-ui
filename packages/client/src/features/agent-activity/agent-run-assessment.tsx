@@ -1,22 +1,23 @@
 import { AlertTriangle, ChevronRight, Copy, Sparkles } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@semoss/ui/button";
+import { Code, CodeContainer } from "@semoss/ui/code";
 import {
-	Button,
-	Code,
-	CodeContainer,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	Input,
-	Progress,
+} from "@semoss/ui/collapsible";
+import { Input } from "@semoss/ui/input";
+import { Progress } from "@semoss/ui/progress";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import type {
 	AgentRunAssessment,
 	AgentRunDetail,
@@ -70,8 +71,8 @@ const stringItems = (values?: string[]): string[] =>
 const BulletSection = ({ title, items }: { title: string; items: string[] }) =>
 	items.length > 0 ? (
 		<div>
-			<p className="mb-1 font-medium text-xs">{title}</p>
-			<ul className="flex list-disc flex-col gap-1 pl-4 text-muted-foreground text-xs">
+			<p className="mb-1 text-xs font-medium">{title}</p>
+			<ul className="text-muted-foreground flex list-disc flex-col gap-1 pl-4 text-xs">
 				{items.map((item) => (
 					<li key={item}>{item}</li>
 				))}
@@ -119,6 +120,21 @@ export const AnalyzeRunPanel = ({
 		!run.modelId ||
 		options.some((option) => option.engineId === run.modelId);
 	const running = state?.status === "running";
+	// the Select reads a model's name from its id
+	const judgeModelItems = [
+		...(runModelListed || !run.modelId
+			? []
+			: [
+					{
+						value: run.modelId,
+						label: engineInfo[run.modelId]?.name ?? run.modelId,
+					},
+				]),
+		...options.map((option) => ({
+			value: option.engineId,
+			label: option.engineName,
+		})),
+	];
 
 	const resolveModelName = (engineId: string): string =>
 		options.find((option) => option.engineId === engineId)?.engineName ??
@@ -128,10 +144,13 @@ export const AnalyzeRunPanel = ({
 	const handleCopy = async (output: AssessAgentEffectivenessOutput) => {
 		try {
 			await navigator.clipboard.writeText(toPrettyJson(output));
-			toast.success("Assessment copied to clipboard");
+			toast.add({
+				type: "success",
+				title: "Assessment copied to clipboard",
+			});
 		} catch (error) {
 			console.error("Error copying assessment:", error);
-			toast.error("Unable to copy to clipboard");
+			toast.add({ type: "error", title: "Unable to copy to clipboard" });
 		}
 	};
 
@@ -139,13 +158,13 @@ export const AnalyzeRunPanel = ({
 		<div className="flex flex-col gap-3">
 			<div>
 				<p
-					className="truncate font-medium text-sm"
+					className="truncate text-sm font-medium"
 					title={run.input || run.runId}
 				>
 					{run.input || run.runId}
 				</p>
 				<p
-					className="truncate font-mono text-[10px] text-muted-foreground"
+					className="text-muted-foreground truncate font-mono text-xs"
 					title={run.runId}
 				>
 					{run.runId}
@@ -154,7 +173,8 @@ export const AnalyzeRunPanel = ({
 
 			<Select
 				value={judgeModelId}
-				onValueChange={setJudgeModelId}
+				items={judgeModelItems}
+				onValueChange={(value) => setJudgeModelId(value ?? "")}
 				disabled={loadingModels || running}
 			>
 				<SelectTrigger className="w-full">
@@ -211,7 +231,7 @@ export const AnalyzeRunPanel = ({
 			)}
 
 			{state?.status === "running" && (
-				<div className="flex items-center gap-2 rounded-lg border bg-muted/40 p-3 text-muted-foreground text-xs">
+				<div className="bg-muted/40 text-muted-foreground flex items-center gap-2 rounded-lg border p-3 text-xs">
 					<Spinner className="shrink-0" />
 					Assessing with {resolveModelName(state.judgeModelId)}...
 					this can take a minute.
@@ -219,7 +239,7 @@ export const AnalyzeRunPanel = ({
 			)}
 
 			{state?.status === "error" && (
-				<div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-destructive text-xs">
+				<div className="border-destructive/40 bg-destructive/10 text-destructive rounded-lg border p-3 text-xs">
 					<p className="mb-1 flex items-center gap-1 font-medium">
 						<AlertTriangle className="size-3.5 shrink-0" />
 						Assessment failed
@@ -257,14 +277,14 @@ const AssessmentResult = ({
 			{assessment ? (
 				<>
 					{overall !== null && (
-						<div className="flex flex-col gap-1.5 rounded-lg border bg-muted/40 p-3">
+						<div className="bg-muted/40 flex flex-col gap-1.5 rounded-lg border p-3">
 							<div className="flex items-baseline justify-between gap-2">
-								<span className="font-medium text-muted-foreground text-xs">
+								<span className="text-muted-foreground text-xs font-medium">
 									Overall score
 								</span>
-								<span className="font-semibold text-lg">
+								<span className="text-lg font-semibold">
 									{overall}
-									<span className="font-normal text-muted-foreground text-xs">
+									<span className="text-muted-foreground text-xs font-normal">
 										{" "}
 										/ 100
 									</span>
@@ -325,13 +345,13 @@ const AssessmentResult = ({
 				</>
 			) : (
 				<div className="flex flex-col gap-2">
-					<p className="flex items-center gap-1 text-destructive text-xs">
+					<p className="text-destructive flex items-center gap-1 text-xs">
 						<AlertTriangle className="size-3.5 shrink-0" />
 						{output.parseError ??
 							"The judge did not return structured output."}
 					</p>
 					{output.assessmentRaw && (
-						<CodeContainer className="max-h-64 overflow-auto bg-muted text-xs">
+						<CodeContainer className="bg-muted max-h-64 overflow-auto text-xs">
 							<Code code={output.assessmentRaw} language="text" />
 						</CodeContainer>
 					)}
@@ -340,12 +360,12 @@ const AssessmentResult = ({
 
 			{output.metrics && (
 				<Collapsible>
-					<CollapsibleTrigger className="group flex items-center gap-1 font-medium text-muted-foreground text-xs">
-						<ChevronRight className="size-3.5 transition-transform group-data-[state=open]:rotate-90" />
+					<CollapsibleTrigger className="text-muted-foreground flex items-center gap-1 text-xs font-medium">
+						<ChevronRight className="size-3.5 transition-transform group-data-panel-open/collapsible-trigger:rotate-90" />
 						Deterministic metrics
 					</CollapsibleTrigger>
 					<CollapsibleContent className="pt-2">
-						<CodeContainer className="max-h-64 overflow-auto bg-muted text-xs">
+						<CodeContainer className="bg-muted max-h-64 overflow-auto text-xs">
 							<Code
 								code={toPrettyJson(output.metrics)}
 								language="json"
@@ -355,7 +375,7 @@ const AssessmentResult = ({
 				</Collapsible>
 			)}
 
-			<div className="flex items-center justify-between gap-2 border-t pt-2 text-muted-foreground text-xs">
+			<div className="text-muted-foreground flex items-center justify-between gap-2 border-t pt-2 text-xs">
 				<span className="min-w-0 truncate">
 					Generated by {judgeModelName} in{" "}
 					{(state.elapsedMs / 1000).toFixed(1)}s

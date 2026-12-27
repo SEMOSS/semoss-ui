@@ -1,3 +1,5 @@
+import { H2, P } from "@semoss/ui/typography";
+
 interface CatalogLayoutProps {
 	/** Main title for the catalog page */
 	title: React.ReactNode;
@@ -16,9 +18,11 @@ interface CatalogLayoutProps {
 }
 
 /**
- * Catalog Layout Component
- * Main layout wrapper that combines all catalog components
- * Follows the clean structure from engine-index-page
+ * The catalog page body, per the board: a title row holding the `H2` and the header actions (the
+ * primary Add button), a 14px muted description (`max-w-244`, 976px), the toolbar row (search,
+ * sort, and view controls), then a `gap-5` body. With a filter box the body is
+ * `grid-cols-[320px_minmax(0,1fr)]` (filters beside the list); the list section stacks its tabs
+ * and rows at `gap-2.5`. Shared by every catalog, so one change covers them all.
  */
 export const CatalogLayout = ({
 	title,
@@ -30,33 +34,35 @@ export const CatalogLayout = ({
 	filterBox,
 }: CatalogLayoutProps) => {
 	return (
-		<div className="flex flex-col gap-4">
-			<div className="flex flex-col gap-2">
-				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
-					<p className="font-semibold text-3xl leading-normal">
-						{title}
-					</p>
+		<div className="flex flex-col gap-5">
+			<header className="flex flex-col gap-2">
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<H2>{title}</H2>
 					{headerActions}
 				</div>
 				{description && (
-					<div className="flex flex-row items-center justify-between gap-8 pt-2.5">
-						<p className="font-weight-normal text-md text-muted-foreground leading-normal">
-							{description}
-						</p>
-					</div>
+					<P className="text-muted-foreground max-w-244">
+						{description}
+					</P>
 				)}
-			</div>
-			{searchBar}
-			<div className="flex flex-col gap-6 pt-2 pb-2 md:h-full md:flex-row">
+			</header>
+			<div className="flex w-full min-w-0">{searchBar}</div>
+			<div
+				className={
+					filterBox
+						? "grid grid-cols-1 gap-5 md:grid-cols-[320px_minmax(0,1fr)]"
+						: "flex flex-col"
+				}
+			>
 				{filterBox && (
 					<div className="md:sticky md:top-4 md:self-start">
 						{filterBox}
 					</div>
 				)}
-				<div className="flex w-full flex-1 flex-col gap-6 overflow-x-hidden">
+				<section className="flex min-w-0 flex-1 flex-col gap-2.5">
 					{tabs}
 					{children}
-				</div>
+				</section>
 			</div>
 		</div>
 	);

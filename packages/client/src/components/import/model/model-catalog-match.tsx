@@ -1,20 +1,18 @@
 import { Check, ChevronsUpDown, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
-	Muted,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Muted } from "@semoss/ui/typography";
 
 /** One entry from the `matches` list returned by MatchStaticModelMetadata. */
 export interface CatalogMatchSuggestion {
@@ -62,6 +60,8 @@ interface ModelCatalogMatchProps {
 	pickedKey: string | null;
 	onPick: (catalogKey: string | null) => void;
 	messages?: CatalogMatchMessages;
+	/** Set true inside a modal Dialog so the catalog browser list scrolls cleanly. */
+	modal?: boolean;
 }
 
 /** How many ranked suggestions to offer before falling back to the full list. */
@@ -79,7 +79,7 @@ const describeSuggestion = (suggestion: CatalogMatchSuggestion) => {
  * saved as CATALOG_MODEL_KEY.
  */
 export const ModelCatalogMatch = (props: ModelCatalogMatchProps) => {
-	const { state, pickedKey, onPick, messages } = props;
+	const { state, pickedKey, onPick, messages, modal = false } = props;
 	const [browserOpen, setBrowserOpen] = useState(false);
 
 	if (!state) {
@@ -87,18 +87,20 @@ export const ModelCatalogMatch = (props: ModelCatalogMatchProps) => {
 	}
 
 	const catalogBrowser = (label: string) => (
-		<Popover open={browserOpen} onOpenChange={setBrowserOpen}>
-			<PopoverTrigger asChild>
-				<Button
-					type="button"
-					variant="outline"
-					size="sm"
-					className="justify-between gap-2"
-					data-testid="model-catalog-match-browse"
-				>
-					{label}
-					<ChevronsUpDown className="size-3.5 opacity-60" />
-				</Button>
+		<Popover modal={modal} open={browserOpen} onOpenChange={setBrowserOpen}>
+			<PopoverTrigger
+				render={
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						className="justify-between gap-2"
+						data-testid="model-catalog-match-browse"
+					/>
+				}
+			>
+				{label}
+				<ChevronsUpDown className="size-3.5 opacity-60" />
 			</PopoverTrigger>
 			<PopoverContent className="w-[320px] p-0" align="start">
 				<Command>
@@ -145,7 +147,7 @@ export const ModelCatalogMatch = (props: ModelCatalogMatchProps) => {
 					{messages?.picked ?? (
 						<>
 							Using catalog entry{" "}
-							<span className="font-mono text-foreground">
+							<span className="text-foreground font-mono">
 								{pickedKey}
 							</span>
 							. Its metadata has been filled in below and saved
@@ -201,7 +203,7 @@ export const ModelCatalogMatch = (props: ModelCatalogMatchProps) => {
 					{messages?.matched ?? (
 						<>
 							Recognized as{" "}
-							<span className="font-mono text-foreground">
+							<span className="text-foreground font-mono">
 								{state.exactMatch}
 							</span>
 							. The metadata below was filled in from the catalog.
@@ -221,7 +223,7 @@ export const ModelCatalogMatch = (props: ModelCatalogMatchProps) => {
 			<Muted className="text-sm">
 				{messages?.unmatched ?? (
 					<>
-						<span className="font-mono text-foreground">
+						<span className="text-foreground font-mono">
 							{state.modelId}
 						</span>{" "}
 						is not in the model catalog. Pick the entry it
@@ -250,7 +252,7 @@ export const ModelCatalogMatch = (props: ModelCatalogMatchProps) => {
 										{suggestion.key}
 									</span>
 									{describeSuggestion(suggestion) && (
-										<span className="font-normal text-[11px] text-muted-foreground">
+										<span className="text-muted-foreground text-xs font-normal">
 											{describeSuggestion(suggestion)}
 										</span>
 									)}

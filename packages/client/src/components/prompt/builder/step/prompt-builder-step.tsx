@@ -32,6 +32,6 @@ export const PromptBuilderStep = (props: {
 		case PROMPT_BUILDER_PREVIEW_STEP:
 			return <PromptBuilderPreviewStep {...props} />;
 		default:
-			return <div className="m-1 bg-background p-8 shadow-sm" />;
+			return <div className="bg-background m-1 p-8 shadow-sm" />;
 	}
 };

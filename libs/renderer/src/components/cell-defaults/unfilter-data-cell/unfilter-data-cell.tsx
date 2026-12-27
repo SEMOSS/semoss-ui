@@ -8,7 +8,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { useBlocks } from "../../../hooks";
 import {
 	ActionMessages,
@@ -37,6 +37,7 @@ export const UnFilterDataCell: CellComponent<UnFilterDataCellDef> = observer(
 		const myDbs =
 			usePixel<{ app_id: string; app_name: string }[]>(`GetFrames();`);
 
+		// biome-ignore lint/correctness/useExhaustiveDependencies: load frames once when the pixel resolves; handleFrame is redeclared each render and the frame name is only an initial value
 		useEffect(() => {
 			if (myDbs.status !== "SUCCESS") return;
 			handleFrame();
@@ -88,6 +89,7 @@ export const UnFilterDataCell: CellComponent<UnFilterDataCellDef> = observer(
 			);
 		}).get();
 
+		// biome-ignore lint/correctness/useExhaustiveDependencies: selectedFrame is not read but must re-trigger the frame refresh; handleFrame is redeclared each render
 		useEffect(() => {
 			if (doesFrameExist && targetCell.isExecuted !== undefined) {
 				handleFrame();

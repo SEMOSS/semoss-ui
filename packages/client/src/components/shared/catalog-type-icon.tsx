@@ -16,7 +16,7 @@ import {
 	Sigma,
 	Workflow,
 } from "lucide-react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 
 /**
  * Each type's icon: the sidebar's icon for its catalog, one for each kind of
@@ -26,7 +26,7 @@ const TYPE_ICONS: Readonly<Record<string, LucideIcon>> = {
 	ALL: Boxes,
 	CODE: CodeXml,
 	BLOCKS: Blocks,
-	INSIGHT: ChartColumn,
+	INSIGHTS: ChartColumn,
 	WORKSPACE: Bot,
 	SKILL: Puzzle,
 	NOTEBOOK: NotebookText,
@@ -60,7 +60,7 @@ export const CatalogTypeIcon = ({ type, className }: CatalogTypeIconProps) => {
 	const Icon = TYPE_ICONS[type] ?? Box;
 	return (
 		<Icon
-			className={cn("size-4 shrink-0 text-muted-foreground", className)}
+			className={cn("text-muted-foreground size-4 shrink-0", className)}
 			aria-hidden
 		/>
 	);

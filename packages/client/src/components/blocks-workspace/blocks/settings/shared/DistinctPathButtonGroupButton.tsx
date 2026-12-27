@@ -9,13 +9,9 @@ import {
 	type PathValue,
 	useBlock,
 } from "@semoss/renderer";
-import {
-	Button,
-	cn,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { formatToDataTestId } from "@/utility";
 
@@ -141,26 +137,28 @@ export const DistinctPathButtonGroupButton = observer(
 		const isActive = value === styleValue || (isDefault ? !value : false);
 
 		return (
-			<Tooltip disableHoverableContent={false}>
-				<TooltipTrigger asChild>
-					<span
-						className="inline-flex"
-						tabIndex={isDisabled ? 0 : undefined}
+			<Tooltip>
+				<TooltipTrigger
+					render={
+						<span
+							className="inline-flex"
+							tabIndex={isDisabled ? 0 : undefined}
+						/>
+					}
+				>
+					<Button
+						aria-label={title}
+						variant="ghost"
+						size="icon-sm"
+						className={cn(isActive && "text-primary")}
+						onClick={onClick}
+						disabled={isDisabled}
+						data-testid={formatToDataTestId(
+							`distinctPathButtonGroupButton-${title}-btn`,
+						)}
 					>
-						<Button
-							aria-label={title}
-							variant="ghost"
-							size="icon-sm"
-							className={cn(isActive && "text-primary")}
-							onClick={onClick}
-							disabled={isDisabled}
-							data-testid={formatToDataTestId(
-								`distinctPathButtonGroupButton-${title}-btn`,
-							)}
-						>
-							<ButtonIcon />
-						</Button>
-					</span>
+						<ButtonIcon />
+					</Button>
 				</TooltipTrigger>
 				<TooltipContent sideOffset={4} className="max-w-xs break-words">
 					{isDisabled

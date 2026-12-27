@@ -123,7 +123,7 @@ describe("ProjectGridItem images", () => {
 		"WORKSPACE",
 		"BLOCKS",
 		"CODE",
-		"INSIGHT",
+		"INSIGHTS",
 		"NOTEBOOK",
 		"AUTOMATION",
 	] as const)("requests the themed project image for %s", async (type) => {

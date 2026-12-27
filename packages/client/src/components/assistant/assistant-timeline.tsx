@@ -1,14 +1,9 @@
 import { MoveDownIcon, SparklesIcon, XIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { useAssistant } from "@/hooks/use-assistant";
 import type { AssistantNotice } from "@/stores/assistant";
 import { parseTime } from "./assistant-format";
@@ -66,7 +61,7 @@ const NoticeCard = ({ notice, onDismiss }: NoticeCardProps) => {
 	}
 
 	return (
-		<p className="text-center text-muted-foreground text-xs">
+		<p className="text-muted-foreground text-center text-xs">
 			{notice.text}
 		</p>
 	);
@@ -212,7 +207,7 @@ export const AssistantTimeline = () => {
 	if (isInitializing) {
 		return (
 			<div className="relative min-h-0 flex-1">
-				<div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground text-sm">
+				<div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-2 text-sm">
 					<Spinner className="size-5" />
 					<span>Preparing the assistant…</span>
 				</div>
@@ -224,11 +219,11 @@ export const AssistantTimeline = () => {
 		return (
 			<div className="relative min-h-0 flex-1">
 				<div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
-					<div className="flex size-16 items-center justify-center rounded-2xl bg-muted">
-						<SparklesIcon className="size-8 text-emerald-500" />
+					<div className="bg-muted flex size-16 items-center justify-center rounded-2xl">
+						<SparklesIcon className="text-success size-8" />
 					</div>
 					<div className="flex max-w-sm flex-col gap-2">
-						<p className="font-semibold text-foreground text-lg">
+						<p className="text-foreground text-lg font-semibold">
 							What can I help you with?
 						</p>
 						<p className="text-muted-foreground text-sm">
@@ -236,7 +231,7 @@ export const AssistantTimeline = () => {
 							changes, or get help in plain language.
 						</p>
 					</div>
-					<p className="max-w-sm text-muted-foreground/80 text-xs">
+					<p className="text-muted-foreground/80 max-w-sm text-xs">
 						Examples: &quot;Create an intake app for internal
 						requests&quot; or &quot;Turn this spreadsheet into a
 						dashboard&quot; or &quot;How do I pass data between
@@ -269,18 +264,20 @@ export const AssistantTimeline = () => {
 			</div>
 
 			{showScrollDown ? (
-				<Tooltip disableHoverableContent={false}>
-					<TooltipTrigger asChild>
-						<Button
-							type="button"
-							variant="outline"
-							size="icon-sm"
-							aria-label="Latest message"
-							onClick={scrollToLatestActivity}
-							className="-translate-x-1/2 absolute bottom-3 left-1/2 z-10 rounded-full bg-background shadow-md"
-						>
-							<MoveDownIcon />
-						</Button>
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<Button
+								type="button"
+								variant="outline"
+								size="icon-sm"
+								aria-label="Latest message"
+								onClick={scrollToLatestActivity}
+								className="bg-background absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full shadow-md"
+							/>
+						}
+					>
+						<MoveDownIcon />
 					</TooltipTrigger>
 					<TooltipContent>Latest message</TooltipContent>
 				</Tooltip>

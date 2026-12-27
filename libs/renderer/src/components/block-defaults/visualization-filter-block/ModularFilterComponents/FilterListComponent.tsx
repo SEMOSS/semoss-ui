@@ -1,6 +1,6 @@
 import { Minus } from "lucide-react";
 import { useEffect } from "react";
-import { Checkbox } from "@semoss/ui/next";
+import { Checkbox } from "@semoss/ui/checkbox";
 
 const FilterListComponent = ({
 	listOptions,
@@ -63,7 +63,7 @@ const FilterListComponent = ({
 			{multi && (
 				// biome-ignore lint/a11y/useKeyWithClickEvents: click-only interaction by design
 				<li
-					className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 hover:bg-muted"
+					className="hover:bg-muted flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1"
 					onClick={handleToggle("Select All")}
 				>
 					<div className="relative">
@@ -82,7 +82,7 @@ const FilterListComponent = ({
 				// biome-ignore lint/a11y/useKeyWithClickEvents: click-only interaction by design
 				<li
 					key={option}
-					className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 hover:bg-muted"
+					className="hover:bg-muted flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1"
 					onClick={handleToggle(option)}
 				>
 					<Checkbox
@@ -96,4 +96,4 @@ const FilterListComponent = ({
 	);
 };
 
-export default FilterListComponent;
+export { FilterListComponent };

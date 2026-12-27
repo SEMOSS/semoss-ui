@@ -1,5 +1,5 @@
 import { AppCatalogAvatar } from "@semoss/shared";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 
 /** Props for {@link RoomAgentAvatar}. */
 export interface RoomAgentAvatarProps {

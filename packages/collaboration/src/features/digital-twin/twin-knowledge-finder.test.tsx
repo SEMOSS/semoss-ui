@@ -7,9 +7,10 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type { ConnectorSavedFile, MicrosoftItemRef } from "@semoss/connectors";
-import { toast } from "@semoss/ui/next";
+import { I18nBuilder, playgroundResources } from "@semoss/i18n";
+import { toast } from "@semoss/ui/toast";
 import { connectMicrosoft } from "@/features/connectors/api/microsoft";
 import { TwinKnowledgeFinder } from "./twin-knowledge-finder";
 
@@ -91,7 +92,7 @@ function Host({
 		<TwinKnowledgeFinder
 			savedItems={{
 				isSaved: (itemKey) => held.includes(itemKey),
-				label: "In This Twin",
+				label: "In This Persona",
 			}}
 			onSaved={async (file) => {
 				await onSaved(file);
@@ -105,7 +106,7 @@ async function find(prompt = "Everything about Apollo") {
 	const user = userEvent.setup();
 	await user.type(
 		screen.getByRole("textbox", {
-			name: "What Should This Twin Know?",
+			name: "What Should This Persona Know?",
 		}),
 		prompt,
 	);
@@ -114,7 +115,9 @@ async function find(prompt = "Everything about Apollo") {
 }
 const group = (kind: "email" | "chat" | "file", count: number) => {
 	const region = screen.getByTestId(`twin-knowledge-finder-group-${kind}`);
-	const label = { email: "Emails", chat: "Teams chats", file: "Files" }[kind];
+	const label = { email: "Emails", chat: "Teams Chats", file: "OneDrive" }[
+		kind
+	];
 	expect(region).toHaveRole("region");
 	expect(region).toHaveAccessibleName(new RegExp(`^${label}\\s*${count}$`));
 	return region;
@@ -122,9 +125,12 @@ const group = (kind: "email" | "chat" | "file", count: number) => {
 /** What is said above the list once all four of the server's suggestions are in it. */
 const foundAll = () =>
 	screen.findByText(
-		"4 suggestions. Add the ones this twin should answer from.",
+		"4 suggestions. Add the ones this persona should answer from.",
 	);
 
+beforeAll(async () => {
+	await new I18nBuilder(playgroundResources, { lockToEnglish: true }).ready;
+});
 beforeEach(() => {
 	answer = FOUND;
 	insight.actions.run.mockReset();
@@ -142,14 +148,16 @@ beforeEach(() => {
 			service: "onedrive",
 			itemKey:
 				item.kind === "email"
-					? `conversation:${item.conversationId}`
+					? "conversationId" in item
+						? `conversation:${item.conversationId}`
+						: `message:${item.messageId}`
 					: item.kind === "chat"
 						? item.chatId
 						: item.itemId,
 		}),
 	);
 	vi.mocked(connectMicrosoft).mockReset();
-	vi.spyOn(toast, "error").mockImplementation(() => "");
+	vi.spyOn(toast, "add").mockImplementation(() => "");
 });
 afterEach(() => {
 	cleanup();
@@ -165,7 +173,7 @@ it("asks what the twin should know before it searches anything", async () => {
 
 	await user.click(screen.getByRole("button", { name: "Find suggestions" }));
 	expect(
-		await screen.findByText("Say what this twin should know."),
+		await screen.findByText("Say what this persona should know."),
 	).toBeVisible();
 	expect(insight.actions.run).not.toHaveBeenCalled();
 });
@@ -175,9 +183,17 @@ it("keeps a search to the places and the stretch of time the owner chose", async
 	const user = userEvent.setup();
 	render(<Host />);
 	// everything is searched until the owner says otherwise
-	for (const name of ["Emails", "Teams chats", "Files"])
+	for (const name of [
+		"Emails",
+		"Teams Chats",
+		"OneDrive",
+		"Teams Channel Files",
+	])
 		expect(screen.getByRole("checkbox", { name })).toBeChecked();
-	await user.click(screen.getByRole("checkbox", { name: "Teams chats" }));
+	await user.click(screen.getByRole("checkbox", { name: "Teams Chats" }));
+	await user.click(
+		screen.getByRole("checkbox", { name: "Teams Channel Files" }),
+	);
 	// by keyboard: the list's pointer handling is not in the test's DOM
 	const when = screen.getByRole("combobox", { name: "When" });
 	expect(when).toHaveTextContent("Any time");
@@ -196,10 +212,45 @@ it("keeps a search to the places and the stretch of time the owner chose", async
 	]);
 });
 
+it("requires a source for Find new material and honors Teams files even without a prompt", async () => {
+	answer = { suggestions: [], notes: [] };
+	const user = userEvent.setup();
+	render(
+		<TwinKnowledgeFinder
+			twinId="twin-1"
+			savedItems={{ isSaved: () => false, label: "In This Persona" }}
+			onSaved={vi.fn()}
+		/>,
+	);
+	for (const checkbox of screen.getAllByRole("checkbox")) {
+		await user.click(checkbox);
+	}
+	const button = screen.getByRole("button", { name: "Find new material" });
+	await user.click(button);
+	expect(
+		await screen.findByText("Choose at least one place to look in."),
+	).toBeVisible();
+	expect(insight.actions.run).not.toHaveBeenCalled();
+	await user.click(
+		screen.getByRole("checkbox", { name: "Teams Channel Files" }),
+	);
+	await user.click(button);
+	await waitFor(() =>
+		expect(ran()).toEqual([
+			'WorkSuggestTwinKnowledge(kinds=["teams-files"], twinId=["twin-1"], excludeExisting=[true]);',
+		]),
+	);
+});
+
 it("asks for at least one place to look in before it searches", async () => {
 	const user = userEvent.setup();
 	render(<Host />);
-	for (const name of ["Emails", "Teams chats", "Files"])
+	for (const name of [
+		"Emails",
+		"Teams Chats",
+		"OneDrive",
+		"Teams Channel Files",
+	])
 		await user.click(screen.getByRole("checkbox", { name }));
 	await find();
 	expect(
@@ -223,7 +274,7 @@ it("lists what was found by kind with the reason for each, and marks what the tw
 	expect(emails[0]).toHaveTextContent("Sets the cutover date");
 	expect(emails[0]).toHaveTextContent("Confirmed for the 14th");
 	// held already: it says so in place of offering it again
-	expect(emails[1]).toHaveTextContent("In This Twin");
+	expect(emails[1]).toHaveTextContent("In This Persona");
 	expect(within(emails[1]).queryByRole("button")).toBeNull();
 	expect(within(group("chat", 1)).getByRole("listitem")).toHaveTextContent(
 		"Teams chatMessage from Grace",
@@ -286,7 +337,7 @@ it("adds a suggestion the way its own viewer saves it, and marks it once the hos
 	await waitFor(() =>
 		expect(
 			within(group("file", 1)).getByRole("listitem"),
-		).toHaveTextContent("In This Twin"),
+		).toHaveTextContent("In This Persona"),
 	);
 	expect(save).toHaveBeenCalledExactlyOnceWith("insight-1", {
 		kind: "file",
@@ -310,7 +361,9 @@ it("adds all that are left one after another, and says which one could not be ad
 				service: "onedrive",
 				itemKey:
 					item.kind === "email"
-						? `conversation:${item.conversationId}`
+						? "conversationId" in item
+							? `conversation:${item.conversationId}`
+							: `message:${item.messageId}`
 						: item.itemId,
 			};
 		},
@@ -328,10 +381,11 @@ it("adds all that are left one after another, and says which one could not be ad
 		"file",
 		"chat",
 	]);
-	expect(toast.error).toHaveBeenCalledExactlyOnceWith(
-		'Could not add "Teams chat".',
-		{ description: "That chat is gone." },
-	);
+	expect(toast.add).toHaveBeenCalledExactlyOnceWith({
+		type: "error",
+		title: 'Could not add "Teams chat".',
+		description: "That chat is gone.",
+	});
 	expect(
 		screen.getByRole("button", { name: "Add Teams chat" }),
 	).toBeEnabled();
@@ -365,7 +419,7 @@ it("says why a search failed and keeps what was asked, so it can be tried again"
 	).toBeNull();
 	expect(
 		screen.getByRole("textbox", {
-			name: "What Should This Twin Know?",
+			name: "What Should This Persona Know?",
 		}),
 	).toHaveValue("Everything about Apollo");
 
@@ -386,7 +440,7 @@ it("offers the Microsoft sign-in when that is what is missing, then searches aga
 	render(<Host />);
 	const user = await find();
 	expect(await screen.findByRole("alert")).toHaveTextContent(
-		"Sign in to Microsoft 365 to search your Outlook, Teams chats and OneDrive.",
+		"Sign in to Microsoft 365 to search your selected sources.",
 	);
 
 	await user.click(
@@ -395,4 +449,81 @@ it("offers the Microsoft sign-in when that is what is missing, then searches aga
 	expect(await foundAll()).toBeVisible();
 	expect(connectMicrosoft).toHaveBeenCalledOnce();
 	expect(ran()).toHaveLength(2);
+});
+
+it("supports Find new material with twinId + excludeExisting and requires confirmation for sensitivity-labeled items", async () => {
+	answer = {
+		suggestions: [
+			{
+				kind: "file",
+				id: "item-sensitive",
+				driveId: "drive-1",
+				title: "Client Deal Terms.docx",
+				from: "Legal",
+				date: "2026-11-30T12:00:00Z",
+				preview: "Confidential terms",
+				reason: "Updated since last snapshot",
+				sensitivityLabel: "Confidential",
+				sensitivityWarning:
+					"Marked Confidential - verify before sharing.",
+			},
+			{
+				kind: "email",
+				id: "mail-raw-guid",
+				title: "Weekly Finance Update",
+				from: "Finance",
+				date: "2026-11-30T11:00:00Z",
+				preview: "Summary",
+				reason: "Financial update",
+				sensitivityLabel: "ea60d57e-af5b-4752-ac57-3e4f28ca11dc",
+				sensitivityWarning:
+					'Sensitivity label "ea60d57e-af5b-4752-ac57-3e4f28ca11dc" detected - verify before copying.',
+			},
+		],
+		notes: [],
+	};
+	save.mockResolvedValue({
+		path: "Client Deal Terms.docx",
+		name: "Client Deal Terms.docx",
+		service: "onedrive",
+		itemKey: "file:drive-1:item-sensitive",
+	});
+	const onSaved = vi.fn();
+	const user = userEvent.setup();
+	render(
+		<TwinKnowledgeFinder
+			twinId="twin-1"
+			sharedCount={3}
+			savedItems={{ isSaved: () => false, label: "In This Persona" }}
+			onSaved={onSaved}
+		/>,
+	);
+	await user.click(screen.getByRole("button", { name: "Find new material" }));
+	expect(await screen.findByText("Client Deal Terms.docx")).toBeVisible();
+	expect(screen.getByText("Confidential")).toBeVisible();
+	expect(
+		screen.queryByText("ea60d57e-af5b-4752-ac57-3e4f28ca11dc"),
+	).not.toBeInTheDocument();
+	expect(ran()[0]).toContain(
+		'WorkSuggestTwinKnowledge(twinId=["twin-1"], excludeExisting=[true]);',
+	);
+
+	await user.click(
+		screen.getByRole("button", { name: "Add Client Deal Terms.docx" }),
+	);
+	const dialog = await screen.findByRole("dialog", {
+		name: "Confirm sensitivity warning",
+	});
+	expect(within(dialog).getByText(/Shared with 3 people/)).toBeVisible();
+	expect(
+		within(dialog).getByText(
+			"Marked Confidential - verify before sharing.",
+		),
+	).toBeVisible();
+	expect(onSaved).not.toHaveBeenCalled();
+
+	await user.click(
+		within(dialog).getByRole("button", { name: "Copy to Persona Anyway" }),
+	);
+	await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
 });

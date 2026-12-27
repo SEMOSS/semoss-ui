@@ -1,28 +1,37 @@
 import { useEffect } from "react";
+import { getResourceNameError } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
-import type { Project } from "@semoss/shared";
+import { CatalogNewFormInput, type Project } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	FieldGroup,
+} from "@semoss/ui/dialog";
+import { FieldGroup } from "@semoss/ui/field";
+import {
 	Form,
-	FormInput,
 	FormSwitch,
 	FormTextarea,
-	Spinner,
-	toast,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 
 const schema = z.object({
-	name: z.string().min(1, "Name is required"),
+	name: z
+		.string()
+		.trim()
+		// a clone's name follows the rule for a new project's name
+		.superRefine((name, ctx) => {
+			const message = getResourceNameError(name);
+			if (message) ctx.addIssue({ code: "custom", message });
+		}),
 	description: z.string().default(""),
 	isGlobal: z.boolean().default(false),
 });
@@ -124,12 +133,15 @@ export const CloneProjectDialog = (props: CloneProjectDialogProps) => {
 				}
 			}
 
-			toast.success(`${label} cloned successfully`);
+			toast.add({
+				type: "success",
+				title: `${label} cloned successfully`,
+			});
 			onClose(clonedProjectId);
 		} catch (error) {
 			console.error(error);
 			const message = `There was an error cloning your ${label.toLowerCase()}. Please try again.`;
-			toast.error(message);
+			toast.add({ type: "error", title: message });
 		}
 	};
 
@@ -144,7 +156,7 @@ export const CloneProjectDialog = (props: CloneProjectDialogProps) => {
 		>
 			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Clone {label}
 					</DialogTitle>
 					<DialogDescription>
@@ -154,7 +166,8 @@ export const CloneProjectDialog = (props: CloneProjectDialogProps) => {
 
 				<Form form={form} onSubmit={handleSubmit}>
 					<FieldGroup className="py-2">
-						<FormInput
+						<CatalogNewFormInput
+							kind="project"
 							name="name"
 							label="Name"
 							placeholder={`Enter ${label.toLowerCase()} name`}

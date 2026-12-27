@@ -1,39 +1,16 @@
 import { Sparkles } from "lucide-react";
 import { type CSSProperties, useEffect, useState } from "react";
-import { cn, P } from "@semoss/ui/next";
+import { useTranslation } from "@semoss/i18n";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import {
-	OneDriveIcon,
-	OutlookIcon,
-	TeamsChatsIcon,
-} from "@/components/common/app-icons";
-import type { TwinSuggestion } from "./api/twin-suggestions";
+	type TwinSearchSource,
+	useTwinSearchSources,
+} from "./use-twin-search-sources";
 // the scene a room opens with (room-loading.tsx), drawn here smaller with the same classes: the search's lens
 // stands where the room's tile does, and the places it searches circle it. That stylesheet's reduced-motion rule
 // and its aura, a deliberate exception to DESIGN.md's no-gradients rule, come with it.
 import "@/features/rooms/components/room-loading.css";
-
-// the places the server searches, each as its own mark, with the kind of item it holds
-const PLACES = [
-	{ id: "outlook", kind: "email", icon: OutlookIcon },
-	{ id: "teams", kind: "chat", icon: TeamsChatsIcon },
-	{ id: "onedrive", kind: "file", icon: OneDriveIcon },
-] as const;
-
-// What the search does, in the order the server does it, and how long each line shows; the last one holds. The
-// server sends no progress, so these keep time by the clock: the three places are searched at once, which makes
-// each of their lines true while any of them shows. A place the search leaves out loses its line.
-const STEPS: readonly {
-	text: string;
-	ms?: number;
-	place?: (typeof PLACES)[number]["id"];
-}[] = [
-	{ text: "Working out what to look for", ms: 2500 },
-	{ text: "Searching your Outlook", ms: 2500, place: "outlook" },
-	{ text: "Searching your Teams chats", ms: 2500, place: "teams" },
-	{ text: "Searching your OneDrive", ms: 2500, place: "onedrive" },
-	{ text: "Reading what turned up", ms: 4000 },
-	{ text: "Picking what fits this twin" },
-];
 
 const RIPPLE_DELAYS = ["0s", "-1.2s", "-2.4s"];
 
@@ -44,19 +21,20 @@ interface TwinKnowledgeSearchSceneProps {
 	 * The kinds the search looks for: only their places circle the lens and
 	 * are named. All of them when left out.
 	 */
-	kinds?: readonly TwinSuggestion["kind"][];
+	kinds?: readonly TwinSearchSource["kind"][];
 }
 
 /**
  * The wait for a twin's suggestions, and the place they will be listed
  * before the first search: a lens, and once a search starts the owner's
- * Outlook, Teams chats and OneDrive flying in to circle it, each lit as the
+ * Outlook, Teams chats, OneDrive and Teams files flying in to circle it, each lit as the
  * line beside the scene names it. The one place the finder spends motion.
  */
 export function TwinKnowledgeSearchScene({
 	isSearching,
 	kinds,
 }: TwinKnowledgeSearchSceneProps) {
+	const { t } = useTranslation("workspace");
 	const [step, setStep] = useState(0);
 	// every search starts from its first line, with no effect to wait for
 	const [wasSearching, setWasSearching] = useState(isSearching);
@@ -64,13 +42,26 @@ export function TwinKnowledgeSearchScene({
 		setWasSearching(isSearching);
 		setStep(0);
 	}
-	const places = PLACES.filter(
+	const places = useTwinSearchSources().filter(
 		(place) => !kinds || kinds.includes(place.kind),
 	);
-	const current = STEPS.filter(
-		(line) =>
-			!line.place || places.some((place) => place.id === line.place),
-	)[step];
+	// The server searches the selected sources together and sends no progress.
+	// Name each selection once, then hold on the final line.
+	const steps: {
+		text: string;
+		ms?: number;
+		place?: TwinSearchSource["kind"];
+	}[] = [
+		{ text: "Working out what to look for", ms: 2500 },
+		...places.map(({ kind, place }) => ({
+			text: t("personaSearch.searching", { source: place }),
+			ms: 2500,
+			place: kind,
+		})),
+		{ text: "Reading what turned up", ms: 4000 },
+		{ text: "Picking what fits this persona" },
+	];
+	const current = steps[step];
 	const wait = isSearching ? current?.ms : undefined;
 	useEffect(() => {
 		if (wait === undefined) return;
@@ -96,7 +87,7 @@ export function TwinKnowledgeSearchScene({
 			>
 				<div
 					className={cn(
-						"absolute inset-0 m-auto size-28 rounded-full bg-conic from-primary via-chart-2 to-primary blur-xl transition-opacity duration-700",
+						"from-primary via-chart-2 to-primary absolute inset-0 m-auto size-28 rounded-full bg-conic blur-xl transition-opacity duration-700",
 						// the light turns only while there is something to wait for
 						isSearching
 							? "room-loading-aura opacity-40 dark:opacity-50"
@@ -108,16 +99,16 @@ export function TwinKnowledgeSearchScene({
 						RIPPLE_DELAYS.map((delay) => (
 							<span
 								key={delay}
-								className="room-loading-ripple absolute inset-0 m-auto size-34 rounded-full border-2 border-primary/40"
+								className="room-loading-ripple border-primary/40 absolute inset-0 m-auto size-34 rounded-full border-2"
 								style={
 									{ "--ripple-delay": delay } as CSSProperties
 								}
 							/>
 						))}
-					<span className="absolute inset-0 m-auto size-34 rounded-full border border-primary/25" />
+					<span className="border-primary/25 absolute inset-0 m-auto size-34 rounded-full border" />
 					<span
 						className={cn(
-							"absolute inset-0 m-auto size-44 rounded-full border border-primary/20 border-dashed",
+							"border-primary/20 absolute inset-0 m-auto size-44 rounded-full border border-dashed",
 							isSearching && "room-loading-drift",
 						)}
 					/>
@@ -126,13 +117,13 @@ export function TwinKnowledgeSearchScene({
 						<div
 							key={step}
 							className={cn(
-								"relative grid size-full place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 ring-1 ring-primary-foreground/20 ring-inset",
+								"bg-primary text-primary-foreground shadow-primary/30 ring-primary-foreground/20 relative grid size-full place-items-center rounded-full shadow-lg ring-1 ring-inset",
 								isSearching &&
 									step > 0 &&
 									"room-loading-absorb",
 							)}
 						>
-							<span className="absolute inset-0 rounded-full bg-radial-[at_30%_20%] from-primary-foreground/45 to-65% to-transparent" />
+							<span className="from-primary-foreground/45 absolute inset-0 rounded-full bg-radial-[at_30%_20%] to-transparent to-65%" />
 							<Sparkles
 								className="relative size-6"
 								strokeWidth={1.75}
@@ -140,9 +131,9 @@ export function TwinKnowledgeSearchScene({
 						</div>
 					</div>
 					{isSearching &&
-						places.map(({ id, icon: Icon }, index) => (
+						places.map(({ kind, icon: Icon }, index) => (
 							<div
-								key={id}
+								key={kind}
 								className="room-loading-arm absolute inset-0"
 								style={
 									{
@@ -158,10 +149,10 @@ export function TwinKnowledgeSearchScene({
 											{/* the place the line names is the one lit */}
 											<span
 												data-active={
-													current?.place === id ||
+													current?.place === kind ||
 													undefined
 												}
-												className="grid size-9 place-items-center rounded-full bg-card shadow-md ring-1 ring-border transition-[scale,box-shadow] duration-500 ease-out data-active:scale-125 data-active:shadow-lg data-active:ring-2 data-active:ring-primary"
+												className="bg-card ring-border data-active:ring-primary grid size-9 place-items-center rounded-full shadow-md ring-1 transition-[scale,box-shadow] duration-500 ease-out data-active:scale-125 data-active:shadow-lg data-active:ring-2"
 											>
 												<Icon className="size-4.5" />
 											</span>
@@ -177,7 +168,7 @@ export function TwinKnowledgeSearchScene({
 					{/* keyed per line, so each one arrives rather than swaps */}
 					<P
 						key={step}
-						className="fade-in-0 wrap-anywhere animate-in font-medium text-base duration-500 motion-reduce:animate-none"
+						className="fade-in-0 animate-in text-base font-medium wrap-anywhere duration-500 motion-reduce:animate-none"
 					>
 						{current?.text}…
 					</P>
@@ -186,7 +177,7 @@ export function TwinKnowledgeSearchScene({
 					</P>
 				</div>
 			) : (
-				<P className="max-w-prose text-center text-muted-foreground text-sm sm:text-start">
+				<P className="text-muted-foreground max-w-prose text-center text-sm sm:text-start">
 					The emails, Teams chats and files that fit are listed here,
 					each with the reason it was picked.
 				</P>

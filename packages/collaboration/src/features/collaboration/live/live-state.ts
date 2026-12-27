@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import type { SourceAttachment } from "@/features/connectors/types";
 import { readDisplayBody } from "@/features/email/message-body";
 import type { InsightActions } from "@/lib/pixel";
@@ -159,8 +159,23 @@ export function mapStyle(style: Row): ProfileStyle {
 	};
 }
 
+const digitalTwinMcpAppSchema = z.object({
+	id: z.string().trim().min(1),
+	name: z.string().trim().min(1),
+	type: z.literal("PROJECT"),
+});
+
+// Older servers enforce five active personas without reporting the limit.
+const personaMaxActiveSchema = z
+	.number()
+	.int()
+	.positive()
+	.or(z.literal(-1))
+	.catch(5);
+
 function mapSettings(row: Row): Settings {
 	return {
+		brainEnabled: row.brainEnabled !== false,
 		classifierEngineId: str(row.classifierEngineId),
 		fileAt: Number(row.fileAt ?? 85),
 		askAt: Number(row.askAt ?? 40),
@@ -179,10 +194,16 @@ function mapSettings(row: Row): Settings {
 		syncEveryMinutes: Number(row.syncEveryMinutes ?? 15),
 		// older servers send none and cannot make avatars
 		avatarGeneration: row.avatarGeneration === true,
+		twinStudio: row.twinStudio === true,
+		personaMaxActive: personaMaxActiveSchema.parse(row.personaMaxActive),
 		// older servers send none and offer no transcripts
 		meetingTranscripts: row.meetingTranscripts === true,
+		webSearchEnabled: row.webSearchEnabled === true,
+		digitalTwinMcpApps: list(row.digitalTwinMcpApps).flatMap((app) => {
+			const result = digitalTwinMcpAppSchema.safeParse(app);
+			return result.success ? [result.data] : [];
+		}),
 		newTopicsEveryHours: Number(row.newTopicsEveryHours ?? 24),
-		closeAcrossThreads: row.closeAcrossThreads !== false,
 		// older servers send none and check no twins
 		twinCheckEveryHours: Number(row.twinCheckEveryHours ?? 24),
 		version: Number(row.version ?? 0),
@@ -269,6 +290,7 @@ export function mapMainTwin(
 	const image = str(row.image);
 	return {
 		name,
+		...(row.hasStudio === true && { hasStudio: true }),
 		// sent as bare base64: its address is built once here, not on each render
 		avatar: image ? `data:image/png;base64,${image}` : "",
 		agentId,
@@ -507,13 +529,50 @@ function mapReview(row: Row, topics: Topic[]): ReviewEntry {
 	};
 }
 
-/** Loads everything the Work and Brain screens read, in two requests. */
+/** Loads Collaboration state. Checks `BrainGetSettings` first so live mode (`brainEnabled === false`) runs only 4 small calls. */
 export async function loadLiveState(
 	actions: InsightActions,
 ): Promise<CollaborationState> {
+	const [settingsRow] = (await runBatch(actions, [
+		pixel("BrainGetSettings"),
+	])) as [Row];
+	const settings = mapSettings(settingsRow);
+	const threadAgent = mapThreadAgent(settingsRow.assistantAgent);
+	setThreadAgent(threadAgent);
+	const mainTwin = mapMainTwin(settingsRow.mainTwin, threadAgent?.id ?? "");
+
+	if (settings.brainEnabled === false) {
+		const [profileRow, rulesPage, memoriesPage] = (await runBatch(actions, [
+			pixel("BrainGetProfile"),
+			pixel("BrainListRules"),
+			LISTED_MEMORIES,
+		])) as [Row, Page, Page];
+		const profile = mapProfile(profileRow, undefined);
+		return {
+			today: new Date().toISOString().slice(0, 10),
+			topics: [],
+			people: [],
+			threads: [],
+			items: [],
+			reviews: [],
+			accounts: [],
+			profile,
+			liveProfile: profile,
+			mainTwin,
+			settings,
+			rules: rulesPage.items.map(
+				(row) => ({ ...row, isSample: false }) as unknown as Rule,
+			),
+			sources: mapSources(settings),
+			workspaces: {},
+			memories: memoriesPage.items.map(mapMemory),
+			openThreadIds: [],
+			sequence: 1,
+		};
+	}
+
 	const [
 		profileRow,
-		settingsRow,
 		accountsPage,
 		topicsPage,
 		peoplePage,
@@ -528,7 +587,6 @@ export async function loadLiveState(
 		memoriesPage,
 	] = (await runBatch(actions, [
 		pixel("BrainGetProfile"),
-		pixel("BrainGetSettings"),
 		pixel("BrainListAccounts", { limit: 1000 }),
 		pixel("BrainListTopics", { limit: 1000 }),
 		pixel("BrainListPeople", { limit: 5000 }),
@@ -542,7 +600,6 @@ export async function loadLiveState(
 		pixel("WorkListWorkspaces"),
 		LISTED_MEMORIES,
 	])) as [
-		Row,
 		Row,
 		Page,
 		Page,
@@ -571,9 +628,6 @@ export async function loadLiveState(
 	const people = peoplePage.items.map(mapPerson);
 	const self = people.find((person) => person.relationship === "self");
 	const profile = mapProfile(profileRow, self?.id);
-	const settings = mapSettings(settingsRow);
-	const threadAgent = mapThreadAgent(settingsRow.assistantAgent);
-	setThreadAgent(threadAgent);
 
 	return {
 		today: new Date().toISOString().slice(0, 10),
@@ -589,7 +643,7 @@ export async function loadLiveState(
 		accounts: accountsPage.items as unknown as Account[],
 		profile,
 		liveProfile: profile,
-		mainTwin: mapMainTwin(settingsRow.mainTwin, threadAgent?.id ?? ""),
+		mainTwin,
 		settings,
 		rules: rulesPage.items.map(
 			(row) => ({ ...row, isSample: false }) as unknown as Rule,

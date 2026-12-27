@@ -7,12 +7,16 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type {
 	ConnectorSavedItemsProps,
 	ConnectorViewerProps,
 	ConnectorViewerService,
+	MailboxViewProps,
 } from "@semoss/connectors";
+import { I18nBuilder, playgroundResources } from "@semoss/i18n";
+import { toast } from "@semoss/ui/toast";
+import { clearTwinCreateDraft } from "./twin-create-draft";
 import { TwinCreateWizard } from "./twin-create-wizard";
 
 // one insight, as the provider gives: a viewer saves into it, and the create copies out of the same one
@@ -25,6 +29,7 @@ const uploadToPage = vi.hoisted(() => vi.fn());
 // saving a found item reads the owner's Microsoft 365, which is the library's own to do
 const saveItem = vi.hoisted(() => vi.fn());
 const saveAttachments = vi.hoisted(() => vi.fn());
+const readWithSubfolders = vi.hoisted(() => vi.fn());
 
 vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk/react")>()),
@@ -42,7 +47,10 @@ vi.mock("@semoss/connectors", async (importOriginal) => {
 			saveTargetName,
 			savedItems,
 			onSaved,
-		}: ConnectorViewerProps & ConnectorSavedItemsProps) => {
+			onSelectAll,
+		}: ConnectorViewerProps &
+			ConnectorSavedItemsProps &
+			Pick<MailboxViewProps, "onSelectAll">) => {
 			// the mail viewer knows an email by its thread; the others know an item by its id
 			const itemKey =
 				service === "outlook-mail" ? `conversation:${file}` : file;
@@ -65,6 +73,25 @@ vi.mock("@semoss/connectors", async (importOriginal) => {
 							}
 						>
 							Save to {saveTargetName}
+						</button>
+					)}
+					{/* a whole folder of two conversations, where the host lets the mailbox hand one over */}
+					{onSelectAll && (
+						<button
+							type="button"
+							onClick={() =>
+								onSelectAll({
+									folderName: "Project X",
+									threads: [
+										{ conversationId: "c-1" },
+										{ conversationId: "c-2" },
+									],
+									isCapped: false,
+									readWithSubfolders,
+								})
+							}
+						>
+							Select All
 						</button>
 					)}
 				</div>
@@ -129,6 +156,9 @@ const copies = (): string[] =>
 		.map(([statement]) => String(statement))
 		.filter((statement) => statement.startsWith("Copy("));
 
+beforeAll(async () => {
+	await new I18nBuilder(playgroundResources, { lockToEnglish: true }).ready;
+});
 beforeEach(() => {
 	answers = {
 		AddDigitalTwin: "twin-1",
@@ -169,18 +199,25 @@ beforeEach(() => {
 	saveAttachments.mockReset();
 	index.request.mockReset();
 	index.twinId = undefined;
+	// each test starts in a browser that keeps no draft, on the first page
+	clearTwinCreateDraft(OWNER);
+	localStorage.clear();
+	insight.insightId = "insight-1";
 	// jsdom has no object URLs; the preview only needs an address
 	URL.createObjectURL = vi.fn(() => "blob:preview");
 	URL.revokeObjectURL = vi.fn();
 });
 afterEach(cleanup);
 
-function renderWizard(hasPersona = false) {
+const OWNER = "robin@example.com";
+
+function renderWizard(hasPersona = false, person = OWNER) {
 	const onOpenSettings = vi.fn();
 	render(
 		<MemoryRouter>
 			<TwinCreateWizard
 				ownerName="Robin Reyes"
+				person={person}
 				skills={[
 					{
 						id: "skill-1",
@@ -196,15 +233,27 @@ function renderWizard(hasPersona = false) {
 	return { onOpenSettings, user: userEvent.setup() };
 }
 
+/** Leave the page for another one, which keeps the page's files and a chosen image in hand. */
+const leave = cleanup;
+/** Reload: only what the browser stored is left, on a new page with files of its own. */
+function reload(): void {
+	cleanup();
+	const key = localStorage.key(0) ?? "";
+	const stored = localStorage.getItem(key) ?? "";
+	clearTwinCreateDraft(OWNER);
+	localStorage.setItem(key, stored);
+	insight.insightId = "insight-2";
+}
+const restoredNote = () => screen.queryByRole("alert");
+const saveStatus = () => screen.getByRole("status", { name: "Save status" });
+
 type User = ReturnType<typeof userEvent.setup>;
 const step = (name: string) => screen.getByRole("heading", { level: 2, name });
 const next = (label: string) =>
 	screen.getByRole("button", { name: `Next: ${label}` });
 const nameField = () => screen.getByLabelText("Name (required)");
 const stepList = () =>
-	within(
-		screen.getByRole("list", { name: "Steps to create a twin to share" }),
-	)
+	within(screen.getByRole("list", { name: "Steps to create a persona" }))
 		.getAllByRole("listitem")
 		.map((entry) => entry.textContent);
 const place = (name: string | RegExp) =>
@@ -222,7 +271,7 @@ async function reachKnowledge(user: User) {
 	await user.click(next("Knowledge"));
 }
 const create = (user: User) =>
-	user.click(screen.getByRole("button", { name: "Create Twin" }));
+	user.click(screen.getByRole("button", { name: "Create Persona" }));
 
 it("creates a skill during setup and carries its selection and name through review into the twin", async () => {
 	answers.CreateSkill = { project_id: "skill-new", name: "Brief replies" };
@@ -260,6 +309,8 @@ it("creates a skill during setup and carries its selection and name through revi
 			String(statement).startsWith("AddDigitalTwin"),
 		)?.[0],
 	).toContain('skills=["skill-new"]');
+	// the rest of the setup finishes inside this test, not in the one that follows it
+	await screen.findByRole("heading", { level: 1, name: /^Meet / });
 });
 
 it("starts on who the twin is, one step of five, with nothing sent or read", () => {
@@ -267,10 +318,10 @@ it("starts on who the twin is, one step of five, with nothing sent or read", () 
 	expect(
 		screen.getByRole("heading", {
 			level: 1,
-			name: "Create a Twin to Share",
+			name: "Create a Persona",
 		}),
 	).toBeVisible();
-	expect(step("Who is the new twin?")).toBeVisible();
+	expect(step("Who is the new persona?")).toBeVisible();
 	expect(stepList()).toEqual([
 		"1Identity",
 		"2Voice",
@@ -315,7 +366,7 @@ it.each([
 	await user.click(next("Voice"));
 	expect(await screen.findByText(problem)).toBeVisible();
 	expect(nameField()).toBeInvalid();
-	expect(step("Who is the new twin?")).toBeVisible();
+	expect(step("Who is the new persona?")).toBeVisible();
 	expect(insight.actions.run).not.toHaveBeenCalled();
 });
 
@@ -328,7 +379,7 @@ it("moves a step at a time, starts each at its title, and keeps what was entered
 	await user.type(screen.getByLabelText("Greeting"), "Ask me anything.");
 
 	await user.click(screen.getByRole("button", { name: "Back" }));
-	expect(step("Who is the new twin?")).toHaveFocus();
+	expect(step("Who is the new persona?")).toHaveFocus();
 	expect(nameField()).toHaveValue("Robin Twin");
 
 	await user.click(next("Voice"));
@@ -345,7 +396,7 @@ it("moves a step at a time, starts each at its title, and keeps what was entered
 	expect(reviewOf("Greeting")).toHaveTextContent("Ask me anything.");
 	expect(reviewOf("Skills and toolboxes")).toHaveTextContent("None");
 	expect(reviewOf("What it knows")).toHaveTextContent(
-		"Nothing yet. You can add it once the new twin is created.",
+		"Nothing yet. You can add it once the new persona is created.",
 	);
 	expect(stepList()).toEqual([
 		"Identity (done)",
@@ -358,7 +409,7 @@ it("moves a step at a time, starts each at its title, and keeps what was entered
 	await user.click(
 		screen.getByRole("button", { name: "Change name and image" }),
 	);
-	expect(step("Who is the new twin?")).toHaveFocus();
+	expect(step("Who is the new persona?")).toHaveFocus();
 	expect(insight.actions.run).not.toHaveBeenCalled();
 });
 
@@ -372,21 +423,19 @@ it("chooses emails, Teams chats and files for the twin, and lets one be taken ba
 	expect(step("What should it know?").closest("form")).toBeNull();
 	expect(screen.getByText("The Outlook mailbox")).toBeVisible();
 	expect(
-		screen.getByText("Save an item to choose it for the new twin."),
+		screen.getByText("Save an item to choose it for the new persona."),
 	).toBeVisible();
 
-	await user.click(
-		screen.getByRole("button", { name: "Save to Digital Twin" }),
-	);
+	await user.click(screen.getByRole("button", { name: "Save to Persona" }));
 	expect(
 		screen.getByText(
-			'Chose "Budget review.md". It is added when the new twin is created.',
+			'Chose "Budget review.md". It is added when the new persona is created.',
 		),
 	).toBeVisible();
 	// its viewer marks it from here on, in place of offering it again
-	expect(screen.getByText("Chosen for This Twin")).toBeVisible();
+	expect(screen.getByText("Chosen for This Persona")).toBeVisible();
 	expect(
-		screen.queryByRole("button", { name: "Save to Digital Twin" }),
+		screen.queryByRole("button", { name: "Save to Persona" }),
 	).toBeNull();
 	for (const [source, viewer] of [
 		["Teams chats", "The Teams chat list"],
@@ -396,7 +445,7 @@ it("chooses emails, Teams chats and files for the twin, and lets one be taken ba
 		await user.click(place(source));
 		expect(screen.getByText(viewer)).toBeVisible();
 		await user.click(
-			screen.getByRole("button", { name: "Save to Digital Twin" }),
+			screen.getByRole("button", { name: "Save to Persona" }),
 		);
 	}
 	await user.click(place("Your computer"));
@@ -431,10 +480,10 @@ it("chooses emails, Teams chats and files for the twin, and lets one be taken ba
 	// taken back out, it is offered again where it was picked; what stayed is still marked
 	await user.click(place("Teams files"));
 	expect(
-		screen.getByRole("button", { name: "Save to Digital Twin" }),
+		screen.getByRole("button", { name: "Save to Persona" }),
 	).toBeVisible();
 	await user.click(place("OneDrive"));
-	expect(screen.getByText("Chosen for This Twin")).toBeVisible();
+	expect(screen.getByText("Chosen for This Persona")).toBeVisible();
 
 	// nothing has left the page yet
 	expect(insight.actions.run).not.toHaveBeenCalled();
@@ -469,11 +518,11 @@ it("finds what to choose from a description, and chooses a suggestion as a viewe
 	await reachKnowledge(user);
 	await user.click(place("Find with AI"));
 	expect(
-		screen.getByText("Add a suggestion to choose it for the new twin."),
+		screen.getByText("Add a suggestion to choose it for the new persona."),
 	).toBeVisible();
 	const question = () =>
 		screen.getByRole("textbox", {
-			name: "What Should This Twin Know?",
+			name: "What Should This Persona Know?",
 		});
 	await user.type(question(), "The Apollo cutover");
 	await user.click(screen.getByRole("button", { name: "Find suggestions" }));
@@ -485,7 +534,7 @@ it("finds what to choose from a description, and chooses a suggestion as a viewe
 
 	expect(
 		await screen.findByText(
-			'Chose "Apollo cutover.md". It is added when the new twin is created.',
+			'Chose "Apollo cutover.md". It is added when the new persona is created.',
 		),
 	).toBeVisible();
 	expect(saveItem).toHaveBeenCalledExactlyOnceWith("insight-1", {
@@ -504,7 +553,7 @@ it("finds what to choose from a description, and chooses a suggestion as a viewe
 		within(
 			screen.getByTestId("twin-knowledge-finder-group-email"),
 		).getByRole("listitem"),
-	).toHaveTextContent("Chosen for This Twin");
+	).toHaveTextContent("Chosen for This Persona");
 	expect(
 		screen.queryByRole("button", { name: "Add Apollo cutover" }),
 	).toBeNull();
@@ -540,9 +589,7 @@ it("makes the twin step by step once the review is confirmed, copies in what was
 	await user.type(screen.getByLabelText("Greeting"), "Ask me anything.");
 	await user.click(next("Abilities"));
 	await user.click(next("Knowledge"));
-	await user.click(
-		screen.getByRole("button", { name: "Save to Digital Twin" }),
-	);
+	await user.click(screen.getByRole("button", { name: "Save to Persona" }));
 	await user.click(next("Review"));
 	await create(user);
 
@@ -554,14 +601,15 @@ it("makes the twin step by step once the review is confirmed, copies in what was
 	expect(
 		screen.getAllByRole("listitem").map((entry) => entry.textContent),
 	).toEqual([
-		"Create the twin",
+		"Create the persona",
 		"Make room for what it knows",
 		"Save its greeting",
 		"Upload its image",
 		"Add what you chose (0 of 1)",
 	]);
+	// the persona is made a moment after the scene opens, so the step it is on is waited for
 	expect(
-		screen.getByText("Step 2 of 5: Make room for what it knows"),
+		await screen.findByText("Step 2 of 5: Make room for what it knows"),
 	).toBeInTheDocument();
 	// the steps are out of the way while it is made
 	expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
@@ -658,7 +706,7 @@ it("comes back to the review with what failed once the twin exists, keeps what w
 
 	const alert = await screen.findByRole("alert");
 	expect(alert).toHaveTextContent(
-		"The new twin was created, but its greeting could not be saved: The agent is locked. Everything you entered is still here: finish setting it up to try that part again.",
+		"The new persona was created, but its greeting could not be saved: The agent is locked. Everything you entered is still here: finish setting it up to try that part again.",
 	);
 	expect(step("Ready to bring it to life?")).toHaveFocus();
 	// the reason sits above the title the page comes back at: under a long review it would be out of sight
@@ -668,7 +716,7 @@ it("comes back to the review with what failed once the twin exists, keeps what w
 	).toBeTruthy();
 	expect(nameField()).toHaveValue("Robin Twin");
 	expect(screen.getByLabelText("Greeting")).toHaveValue("Ask me anything.");
-	expect(screen.queryByRole("button", { name: "Create Twin" })).toBeNull();
+	expect(screen.queryByRole("button", { name: "Create Persona" })).toBeNull();
 
 	delete answers.EditWorkspace;
 	await user.click(screen.getByRole("button", { name: "Finish setting up" }));
@@ -693,18 +741,14 @@ it("says which chosen item could not be added, and on the next try copies only t
 	refusedCopies = ["Design sync.md"];
 	const { user } = renderWizard();
 	await reachKnowledge(user);
-	await user.click(
-		screen.getByRole("button", { name: "Save to Digital Twin" }),
-	);
+	await user.click(screen.getByRole("button", { name: "Save to Persona" }));
 	await user.click(place("Teams chats"));
-	await user.click(
-		screen.getByRole("button", { name: "Save to Digital Twin" }),
-	);
+	await user.click(screen.getByRole("button", { name: "Save to Persona" }));
 	await user.click(next("Review"));
 	await create(user);
 
 	expect(await screen.findByRole("alert")).toHaveTextContent(
-		'The new twin was created, but not everything you chose could be added: "Design sync.md": The file is no longer there. Everything you entered is still here',
+		'The new persona was created, but not everything you chose could be added: "Design sync.md": The file is no longer there. Everything you entered is still here',
 	);
 	expect(copies()).toHaveLength(2);
 	// the email is in the twin by now, so only the chat is still a choice
@@ -746,7 +790,9 @@ it("keeps a refused create a create, so it can be tried again", async () => {
 	expect(await screen.findByRole("alert")).toHaveTextContent(
 		/^You are not allowed to create an agent$/,
 	);
-	expect(screen.getByRole("button", { name: "Create Twin" })).toBeEnabled();
+	expect(
+		screen.getByRole("button", { name: "Create Persona" }),
+	).toBeEnabled();
 	expect(ran()).toEqual(["AddDigitalTwin"]);
 });
 
@@ -768,7 +814,7 @@ it("goes to the step that holds a problem when it is not the one on screen", asy
 	expect(step("How should it answer?")).toBeVisible();
 });
 
-it("takes a note about the owner with how the twin answers, and saves it into the new twin", async () => {
+it("takes a note about the owner with how the twin answers, and saves it into the new persona", async () => {
 	const { user } = renderWizard();
 	await user.type(nameField(), "Robin Twin");
 	await user.click(next("Voice"));
@@ -854,9 +900,7 @@ it("chooses a picked email's attachments with it, as files of their own", async 
 	await reachKnowledge(user);
 	expect(screen.queryByRole("button", { name: /attachments/ })).toBeNull();
 	// an email picked in the mailbox
-	await user.click(
-		screen.getByRole("button", { name: "Save to Digital Twin" }),
-	);
+	await user.click(screen.getByRole("button", { name: "Save to Persona" }));
 	expect(
 		screen.getByRole("button", { name: "Add the email's attachments" }),
 	).toBeVisible();
@@ -864,7 +908,7 @@ it("chooses a picked email's attachments with it, as files of their own", async 
 	await user.click(place("Find with AI"));
 	await user.type(
 		screen.getByRole("textbox", {
-			name: "What Should This Twin Know?",
+			name: "What Should This Persona Know?",
 		}),
 		"The Apollo cutover",
 	);
@@ -881,7 +925,7 @@ it("chooses a picked email's attachments with it, as files of their own", async 
 	);
 	expect(
 		await screen.findByText(
-			"Chose 2 attachments. They are added when the new twin is created.",
+			"Chose 2 attachments. They are added when the new persona is created.",
 		),
 	).toBeVisible();
 	expect(saveAttachments.mock.calls).toEqual([
@@ -902,15 +946,15 @@ it("makes a twin that uses its owner's persona without a step for it, and with n
 	const { user } = renderWizard(true);
 	await user.type(nameField(), "Robin Twin");
 	await user.click(next("Voice"));
-	expect(
-		screen.getByRole("switch", { name: "Use my persona" }),
-	).toBeChecked();
+	expect(screen.getByRole("switch", { name: "Use My Style" })).toBeChecked();
 	// their persona says how it sounds, so no line about that is waiting in the box
 	expect(screen.getByLabelText("Instructions")).toHaveValue("");
 	await user.click(next("Abilities"));
 	await user.click(next("Knowledge"));
 	await user.click(next("Review"));
-	expect(reviewOf("Persona")).toHaveTextContent("It answers in your voice");
+	expect(reviewOf("Your Style")).toHaveTextContent(
+		"It answers in your voice",
+	);
 	expect(reviewOf("Instructions")).toHaveTextContent("None");
 	await create(user);
 	expect(
@@ -931,11 +975,11 @@ it("makes a plain twin for an owner who switches their persona off: it gets how 
 	const { user } = renderWizard(true);
 	await user.type(nameField(), "Robin Twin");
 	await user.click(next("Voice"));
-	await user.click(screen.getByRole("switch", { name: "Use my persona" }));
+	await user.click(screen.getByRole("switch", { name: "Use My Style" }));
 	await user.click(next("Abilities"));
 	await user.click(next("Knowledge"));
 	await user.click(next("Review"));
-	expect(reviewOf("Persona")).toHaveTextContent("Off for this twin");
+	expect(reviewOf("Your Style")).toHaveTextContent("Off for this persona");
 	// with neither a persona nor instructions it would have nothing on how to sound
 	expect(reviewOf("Instructions")).toHaveTextContent(
 		"Answer the way Robin Reyes would explain it to a colleague",
@@ -947,7 +991,7 @@ it("makes a plain twin for an owner who switches their persona off: it gets how 
 	});
 	await create(user);
 	expect(
-		await screen.findByText("Step 3 of 3: Switch your persona off for it"),
+		await screen.findByText("Step 3 of 3: Switch your style off for it"),
 	).toBeInTheDocument();
 	finishSwitch();
 	await screen.findByRole("heading", { level: 1, name: "Meet Robin Twin" });
@@ -967,23 +1011,206 @@ it("keeps instructions an owner wrote whichever way the persona switch is, and s
 	await user.type(nameField(), "Robin Twin");
 	await user.click(next("Voice"));
 	await user.type(screen.getByLabelText("Instructions"), "Answer in Dutch.");
-	await user.click(screen.getByRole("switch", { name: "Use my persona" }));
+	await user.click(screen.getByRole("switch", { name: "Use My Style" }));
 	await user.click(next("Abilities"));
 	await user.click(next("Knowledge"));
 	await user.click(next("Review"));
 	expect(reviewOf("Instructions")).toHaveTextContent("Answer in Dutch.");
 	cleanup();
 
-	const plain = renderWizard();
+	// someone else, in a browser that keeps nothing of the first one's
+	const plain = renderWizard(false, "sam@example.com");
 	await plain.user.type(nameField(), "Robin Twin");
 	await plain.user.click(next("Voice"));
-	expect(screen.queryByRole("switch", { name: "Use my persona" })).toBeNull();
-	expect(screen.getByText(/You have no persona yet/)).toBeVisible();
-	// someone without one may still make a twin with no instructions, as before
+	expect(screen.queryByRole("switch", { name: "Use My Style" })).toBeNull();
+	expect(screen.getByText(/You have no style yet/)).toBeVisible();
+	// someone without one may still make a persona with no instructions, as before
 	await plain.user.clear(screen.getByLabelText("Instructions"));
 	await plain.user.click(next("Abilities"));
 	await plain.user.click(next("Knowledge"));
 	await plain.user.click(next("Review"));
-	expect(screen.queryByText("Persona", { selector: "dt" })).toBeNull();
+	expect(screen.queryByText("Your Style", { selector: "dt" })).toBeNull();
 	expect(reviewOf("Instructions")).toHaveTextContent("None");
+});
+
+it("chooses an Outlook folder and its subfolders for the new persona, to be copied when it is created", async () => {
+	const said = vi.spyOn(toast, "add").mockImplementation(() => "");
+	readWithSubfolders.mockResolvedValue({
+		threads: ["c-1", "c-2", "nested"].map((conversationId) => ({
+			conversationId,
+		})),
+		isCapped: false,
+	});
+	saveItem.mockImplementation(
+		async (_insightId: string, item: { conversationId: string }) => ({
+			path: `${item.conversationId}.md`,
+			name: `${item.conversationId}.md`,
+			service: "outlook-mail",
+			itemKey: `conversation:${item.conversationId}`,
+		}),
+	);
+	const { user } = renderWizard();
+	await reachKnowledge(user);
+	await user.click(screen.getByRole("button", { name: "Select All" }));
+	const dialog = within(
+		await screen.findByRole("dialog", {
+			name: "Choose 2 Conversations for the New Persona?",
+		}),
+	);
+	expect(readWithSubfolders).not.toHaveBeenCalled();
+	await user.click(
+		dialog.getByRole("checkbox", { name: "Include subfolders" }),
+	);
+	expect(saveItem).not.toHaveBeenCalled();
+	await user.click(await dialog.findByRole("button", { name: "Choose 3" }));
+	await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	// each is in the page's files, waiting with what was picked one by one; nothing is created yet
+	expect(place(/What you chose/)).toHaveTextContent("3");
+	expect(saveItem.mock.calls.map(([, item]) => item.conversationId)).toEqual([
+		"c-1",
+		"c-2",
+		"nested",
+	]);
+	expect(ran()).not.toContain("AddDigitalTwin");
+	expect(said).toHaveBeenCalledExactlyOnceWith({
+		type: "success",
+		title: "Chose 3 conversations for the new persona. They are added when the new persona is created.",
+		description: undefined,
+	});
+	said.mockRestore();
+});
+
+it("brings back what was entered and the step when the owner returns, until they start over", async () => {
+	const first = renderWizard();
+	expect(saveStatus()).toHaveTextContent(
+		"Your draft is saved in this browser as you go.",
+	);
+	await first.user.type(nameField(), "Robin Twin");
+	await first.user.click(next("Voice"));
+	await first.user.type(
+		screen.getByLabelText("Greeting"),
+		"Ask me anything.",
+	);
+	leave();
+
+	const { user } = renderWizard();
+	expect(step("How should it answer?")).toBeVisible();
+	expect(nameField()).toHaveValue("Robin Twin");
+	expect(screen.getByLabelText("Greeting")).toHaveValue("Ask me anything.");
+	expect(restoredNote()).toHaveTextContent(
+		"You started this persona earlier, and what you entered is back.",
+	);
+	// nothing was created or read to bring it back
+	expect(insight.actions.run).not.toHaveBeenCalled();
+
+	await user.click(screen.getByRole("button", { name: "Start Over" }));
+	expect(step("Who is the new persona?")).toHaveFocus();
+	expect(nameField()).toHaveValue("");
+	expect(screen.getByLabelText("Greeting")).toHaveValue("");
+	expect(restoredNote()).toBeNull();
+	leave();
+
+	// started over, there is nothing to bring back; nor is there for a page that was only opened
+	renderWizard();
+	expect(step("Who is the new persona?")).toBeVisible();
+	expect(nameField()).toHaveValue("");
+	expect(restoredNote()).toBeNull();
+});
+
+it("keeps the image and what was chosen across a look at another page, and says what a reload could not keep", async () => {
+	const first = renderWizard();
+	await first.user.upload(
+		screen.getByLabelText("Image"),
+		new File(["x"], "robin.png", { type: "image/png" }),
+	);
+	await reachKnowledge(first.user);
+	await first.user.click(
+		screen.getByRole("button", { name: "Save to Persona" }),
+	);
+	await first.user.click(place("Teams chats"));
+	await first.user.click(
+		screen.getByRole("button", { name: "Save to Persona" }),
+	);
+	leave();
+
+	const back = renderWizard();
+	expect(step("What should it know?")).toBeVisible();
+	expect(place(/What you chose/)).toHaveTextContent("2");
+	expect(restoredNote()).toHaveTextContent(
+		"You started this persona earlier, and what you entered is back.",
+	);
+	await back.user.click(next("Review"));
+	expect(reviewOf("Name and image")?.querySelector("img")).toHaveAttribute(
+		"src",
+		"blob:preview",
+	);
+
+	reload();
+	renderWizard();
+	expect(step("Ready to bring it to life?")).toBeVisible();
+	expect(nameField()).toHaveValue("Robin Twin");
+	expect(restoredNote()).toHaveTextContent(
+		"You started this persona earlier, and what you entered is back, except its image and the 2 items you chose for it to know, which you can choose again.",
+	);
+	expect(reviewOf("Name and image")?.querySelector("img")).toBeNull();
+	expect(reviewOf("What it knows")).toHaveTextContent("Nothing yet.");
+});
+
+it("forgets the draft once the persona is made", async () => {
+	const { user } = renderWizard();
+	await reachKnowledge(user);
+	await user.click(next("Review"));
+	await create(user);
+	await screen.findByRole("heading", { level: 1, name: "Meet Robin Twin" });
+	leave();
+
+	renderWizard();
+	expect(nameField()).toHaveValue("");
+	expect(restoredNote()).toBeNull();
+});
+
+it("comes back to finish a persona whose setup failed, not to create it a second time", async () => {
+	answers.EditWorkspace = new Error("The agent is locked");
+	const first = renderWizard();
+	await first.user.type(nameField(), "Robin Twin");
+	await first.user.click(next("Voice"));
+	await first.user.type(
+		screen.getByLabelText("Greeting"),
+		"Ask me anything.",
+	);
+	await first.user.click(next("Abilities"));
+	await first.user.click(next("Knowledge"));
+	await first.user.click(next("Review"));
+	await create(first.user);
+	await screen.findByRole("button", { name: "Finish setting up" });
+	reload();
+
+	delete answers.EditWorkspace;
+	insight.actions.run.mockClear();
+	const { user } = renderWizard();
+	expect(restoredNote()).toHaveTextContent(
+		"You started this persona earlier, and what you entered is back. It has been created, and its setup is still to finish on the last step.",
+	);
+	await user.click(screen.getByRole("button", { name: "Finish setting up" }));
+	expect(
+		await screen.findByRole("heading", {
+			level: 1,
+			name: "Meet Robin Twin",
+		}),
+	).toBeVisible();
+	expect(ran()).toEqual(["GetWorkspace", "EditWorkspace"]);
+});
+
+it("says so when the browser cannot keep the draft", async () => {
+	const full = vi
+		.spyOn(Storage.prototype, "setItem")
+		.mockImplementation(() => {
+			throw new DOMException("The quota has been exceeded.");
+		});
+	const { user } = renderWizard();
+	await user.type(nameField(), "R");
+	expect(saveStatus()).toHaveTextContent(
+		"Your draft could not be saved in this browser. Stay on this page until you create the persona.",
+	);
+	full.mockRestore();
 });

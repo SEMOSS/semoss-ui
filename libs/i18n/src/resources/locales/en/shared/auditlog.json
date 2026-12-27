@@ -78,9 +78,10 @@
 		"event_one": "{{count}} event",
 		"event_other": "{{count}} events",
 		"groupMeta": "{{latency}}ms · {{tokens}} tokens",
-		"rowsPerPage": "Rows per page:",
+		"rowsPerPage": "Rows per Page",
 		"pageRange": "{{first}} - {{last}} of {{total}}",
-		"showingResults": "Showing {{shown}} of {{total}} results"
+		"previousPage": "Previous Page",
+		"nextPage": "Next Page"
 	},
 	"timeline": {
 		"title": "Event History",

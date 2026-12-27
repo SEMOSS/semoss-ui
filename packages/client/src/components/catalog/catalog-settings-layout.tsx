@@ -53,7 +53,8 @@ const getSegmentsBelow = (pathname: string, basePath: string): string[] => {
  * Layout for a catalog entry's Settings tab: a small left sidebar that
  * switches between the settings sections, with the active section rendered
  * beside it. A path that opens no section, or one the viewer cannot open,
- * goes to the first section, and a path below a section goes to the section.
+ * goes to the first section, and a path below a section goes to the section;
+ * the sidebar shows meanwhile, so the tab is never blank.
  */
 export const CatalogSettingsLayout = ({
 	sections,
@@ -69,12 +70,12 @@ export const CatalogSettingsLayout = ({
 	const [firstSection] = sections;
 	const isSection = sections.some((section) => section.path === sectionPath);
 
-	if (firstSection && !isSection) {
-		return <Navigate to={firstSection.path} replace />;
-	}
-	// a section has no pages below it
-	if (isSection && belowSection.length > 0) {
-		return <Navigate to={sectionPath} replace />;
+	let redirectTo: string | undefined;
+	if (!isSection) {
+		redirectTo = firstSection?.path;
+	} else if (belowSection.length > 0) {
+		// a section has no pages below it
+		redirectTo = sectionPath;
 	}
 
 	return (
@@ -93,7 +94,11 @@ export const CatalogSettingsLayout = ({
 				</NavLink>
 			))}
 		>
-			<Outlet />
+			{redirectTo === undefined ? (
+				<Outlet />
+			) : (
+				<Navigate to={redirectTo} replace />
+			)}
 		</CatalogSettingsFrame>
 	);
 };

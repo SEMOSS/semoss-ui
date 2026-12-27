@@ -74,6 +74,12 @@ export class ConnectorsStore {
 	offeredProviders: ConnectorProviderId[] | null = null;
 
 	/**
+	 * The providers the theme keeps from this user, as if the server did not
+	 * offer them, but without saying so: no notice names them.
+	 */
+	hiddenProviders: ConnectorProviderId[] = [];
+
+	/**
 	 * Accounts whose missing permissions notice the user put away until the
 	 * page reloads.
 	 */
@@ -101,6 +107,7 @@ export class ConnectorsStore {
 			dismissedSignIns: observable.ref,
 			connectorAccess: observable.ref,
 			offeredProviders: observable.ref,
+			hiddenProviders: observable.ref,
 			dismissedScopeNotices: observable.ref,
 		});
 	}
@@ -150,6 +157,7 @@ export class ConnectorsStore {
 		})).filter(
 			(entry) =>
 				entry.services.length > 0 &&
+				!this.hiddenProviders.includes(entry.providerId) &&
 				!this.dismissedScopeNotices.includes(entry.providerId),
 		);
 	}
@@ -185,6 +193,7 @@ export class ConnectorsStore {
 		return CONNECTOR_PROVIDERS.filter(
 			(provider) =>
 				!this.isProviderOffered(provider.id) &&
+				!this.hiddenProviders.includes(provider.id) &&
 				!this.dismissedSignIns.includes(provider.id) &&
 				provider.services.some((service) =>
 					this.services.includes(service),
@@ -298,16 +307,26 @@ export class ConnectorsStore {
 	 * known.
 	 * @param session.connectorAccess - The config's `connectorAccess`, if any.
 	 * @param session.availableProviders - The config's `availableProviders`.
+	 * @param session.hiddenProviders - The providers the theme keeps from the
+	 * user. Left as they were when not given.
 	 */
 	setSessionLogins = ({
 		logins,
 		connectorAccess,
 		availableProviders,
+		hiddenProviders,
 	}: {
 		logins: Record<string, string> | null;
 		connectorAccess: unknown;
 		availableProviders: unknown;
+		hiddenProviders?: readonly ConnectorProviderId[];
 	}): void => {
+		if (
+			hiddenProviders !== undefined &&
+			!isSameProviderList(this.hiddenProviders, hiddenProviders)
+		) {
+			this.hiddenProviders = [...hiddenProviders];
+		}
 		const connected =
 			logins === null
 				? null
@@ -363,8 +382,9 @@ export class ConnectorsStore {
 	 * @return False only when the server is known not to offer it.
 	 */
 	isProviderOffered = (providerId: ConnectorProviderId): boolean =>
-		this.offeredProviders === null ||
-		this.offeredProviders.includes(providerId);
+		!this.hiddenProviders.includes(providerId) &&
+		(this.offeredProviders === null ||
+			this.offeredProviders.includes(providerId));
 
 	/**
 	 * Whether this server's sign in lets a service's account use it, as the

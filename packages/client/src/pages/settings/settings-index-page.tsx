@@ -14,6 +14,7 @@ import {
 	Palette,
 	ScrollText,
 	SearchIcon,
+	Server,
 	Settings,
 	ShieldUser,
 	Users2,
@@ -23,16 +24,19 @@ import type { ReactNode } from "react";
 import { useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
-	Card,
-	CardContent,
-	cn,
-	H2,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupButton,
 	InputGroupInput,
-	P,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import {
+	Item,
+	ItemContent,
+	ItemDescription,
+	ItemMedia,
+	ItemTitle,
+} from "@semoss/ui/item";
+import { Overline, P } from "@semoss/ui/typography";
 import { formatToDataTestId } from "@semoss/utility/text";
 import { useSettings } from "@/hooks/useSettings";
 import { SETTINGS_GROUPS, SETTINGS_ROUTES } from "./settings.constants";
@@ -61,6 +65,14 @@ const CardMapper: Record<string, CardConfig> = {
 	"All Resource Delegated Access": {
 		icon: <Network className={ICON_CLASS} />,
 		className: "bg-chart-2/10 text-chart-2",
+	},
+	"Enterprise Ontology": {
+		icon: <Network className={ICON_CLASS} aria-hidden="true" />,
+		className: "bg-chart-2/10 text-chart-2",
+	},
+	"Model Serving": {
+		icon: <Server className={ICON_CLASS} />,
+		className: "bg-chart-1/10 text-chart-1",
 	},
 	"Member Settings": {
 		icon: <Users2 className={ICON_CLASS} />,
@@ -159,10 +171,10 @@ export const SettingsIndexPage = () => {
 	return (
 		<div className="flex w-full flex-col gap-6">
 			<div className="flex w-full min-w-0 flex-wrap items-end gap-2 md:flex-nowrap">
-				<InputGroup className="flex-1">
+				<InputGroup className="flex-1 gap-2 px-3">
 					<InputGroupAddon>
 						<SearchIcon
-							className="size-4 text-muted-foreground"
+							className="text-muted-foreground size-4"
 							aria-hidden="true"
 						/>
 					</InputGroupAddon>
@@ -199,55 +211,45 @@ export const SettingsIndexPage = () => {
 					aria-labelledby={`${headingId}-${group.value}`}
 					className="flex flex-col gap-3"
 				>
-					<H2
-						id={`${headingId}-${group.value}`}
-						className="font-medium text-muted-foreground text-sm"
-					>
+					<Overline id={`${headingId}-${group.value}`}>
 						{group.label}
-					</H2>
-					<div className="grid w-full grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
+					</Overline>
+					<div className="grid w-full grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-5">
 						{group.cards.map((card) => (
-							<Link
+							<Item
 								key={card.path}
-								to={`/settings/${card.path}`}
-								data-testid={formatToDataTestId(
-									`settingsIndexPage-${card.title}-card`,
-								)}
-								className="min-w-0 rounded-xl focus-visible:outline-2 focus-visible:outline-ring"
+								variant="outline"
+								render={
+									<Link
+										to={`/settings/${card.path}`}
+										data-testid={formatToDataTestId(
+											`settingsIndexPage-${card.title}-card`,
+										)}
+									/>
+								}
+								className="min-w-0 items-start"
 							>
-								<Card className="h-full w-full gap-4 py-4 hover:bg-accent/50">
-									<CardContent>
-										<div className="flex flex-col items-start gap-3">
-											<div className="flex items-center gap-2">
-												{CardMapper[card.title] ? (
-													<div
-														aria-hidden="true"
-														className={cn(
-															"flex size-8 shrink-0 items-center justify-center rounded-md p-1",
-															CardMapper[
-																card.title
-															].className,
-														)}
-													>
-														{
-															CardMapper[
-																card.title
-															].icon
-														}
-													</div>
-												) : null}
-												<span>
-													{CardMapper[card.title]
-														?.label ?? card.title}
-												</span>
-											</div>
-											<P className="text-muted-foreground text-sm leading-5">
-												{card.description}
-											</P>
-										</div>
-									</CardContent>
-								</Card>
-							</Link>
+								{CardMapper[card.title] ? (
+									<ItemMedia
+										variant="icon"
+										aria-hidden="true"
+										className={
+											CardMapper[card.title].className
+										}
+									>
+										{CardMapper[card.title].icon}
+									</ItemMedia>
+								) : null}
+								<ItemContent>
+									<ItemTitle>
+										{CardMapper[card.title]?.label ??
+											card.title}
+									</ItemTitle>
+									<ItemDescription>
+										{card.description}
+									</ItemDescription>
+								</ItemContent>
+							</Item>
 						))}
 					</div>
 				</section>

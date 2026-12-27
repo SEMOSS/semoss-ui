@@ -8,39 +8,31 @@ import {
 	Trash2,
 	Users,
 } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
 import {
 	Alert,
+	AlertAction,
 	AlertDescription,
 	AlertTitle,
-	Button,
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-	DialogTrigger,
-	H1,
-	H2,
-	Label,
-	P,
-	Skeleton,
-	Switch,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
+import { Label } from "@semoss/ui/label";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Switch } from "@semoss/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
+import { H2, H3, H4, Large, P, Small } from "@semoss/ui/typography";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
+import { lexicon } from "@/lib/lexicon";
 import {
 	personaInterviewPath,
 	twinPersonaInterviewPath,
 } from "@/lib/workspace-paths";
+import { MainTwinCard } from "../main-twin-card";
 import { useMainTwin } from "../use-main-twin";
 import { useTwinRead } from "../use-twin-read";
 import {
@@ -65,8 +57,9 @@ interface PersonaPageProps {
 }
 
 /**
- * The owner can read and edit their persona, open the interview, and choose
- * whether their own Digital Twin uses it.
+ * The signed-in person's Digital Twin page: who their own Digital Twin is, then
+ * their style (the code's persona) to read and edit, the interview that writes
+ * it, and whether their own Digital Twin uses it.
  */
 export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 	const { actions } = useInsight();
@@ -78,7 +71,7 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 	const summary = parsePersonaPoints(persona?.sections.short ?? "");
 	const [tab, setTab] = useState("persona");
 	const personaTab = useRef<HTMLButtonElement>(null);
-	const focusPersonaAfterDelete = useRef(false);
+	const deleteButton = useRef<HTMLButtonElement>(null);
 	const [isSaving, setIsSaving] = useState(false);
 	// A confirmed deletion discards open section drafts.
 	const [deletes, setDeletes] = useState(0);
@@ -90,12 +83,25 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 	// where the switch was just put, until the server has answered
 	const [wanted, setWanted] = useState<boolean>();
 	const [assistantError, setAssistantError] = useState("");
+	const usageBusy = isSaving || isDeleting || wanted !== undefined;
 	const interview =
 		persona &&
 		interviewLink(
 			persona,
 			isFromTwins ? twinPersonaInterviewPath : personaInterviewPath,
 		);
+
+	// The confirmation adds a row below the last control on the page.
+	useEffect(() => {
+		if (!isDeleteOpen) return;
+		deleteButton.current?.focus();
+		deleteButton.current?.scrollIntoView?.({ block: "nearest" });
+	}, [isDeleteOpen]);
+
+	// The Style tab becomes focusable again after the delete request finishes.
+	useEffect(() => {
+		if (deletes > 0) personaTab.current?.focus();
+	}, [deletes]);
 
 	const handleSave = async (
 		sections: Partial<PersonaSections>,
@@ -104,13 +110,14 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 		try {
 			const saved = await saveTwinPersona(actions, sections);
 			setChanged(saved);
-			toast.success("Persona saved");
+			toast.add({ type: "success", title: "Style saved" });
 			return saved.sections;
 		} finally {
 			setIsSaving(false);
 		}
 	};
 	const handleDelete = async (): Promise<void> => {
+		if (!isDeleteOpen || usageBusy) return;
 		setIsDeleting(true);
 		setDeleteError("");
 		try {
@@ -119,23 +126,23 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 			setDeleteError(
 				cause instanceof Error
 					? cause.message
-					: "Your persona could not be deleted.",
+					: "Your style could not be deleted.",
 			);
 			return;
 		} finally {
 			setIsDeleting(false);
 		}
 		setDeletes((count) => count + 1);
-		focusPersonaAfterDelete.current = true;
 		setIsDeleteOpen(false);
 		setTab("persona");
 		// the switch goes with the persona, and what was said of it with the switch
 		setAssistantError("");
-		toast.success("Persona deleted");
+		toast.add({ type: "success", title: "Style deleted" });
 	};
 	const handleAssistantChange = async (isEnabled: boolean): Promise<void> => {
 		// one at a time: the switch shows where it was put until that one is answered
-		if (wanted !== undefined || isSaving) return;
+		if (usageBusy) return;
+		setIsDeleteOpen(false);
 		setWanted(isEnabled);
 		setAssistantError("");
 		try {
@@ -161,88 +168,89 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 			<div className="@container/persona mx-auto flex w-full max-w-6xl flex-col gap-5">
 				{isFromTwins && (
 					<Button
-						asChild
 						variant="ghost"
 						size="sm"
-						className="-ms-2 pointer-coarse:min-h-11 self-start"
+						nativeButton={false}
+						role="link"
+						render={<Link to="/twins" />}
+						className="-ms-2 self-start pointer-coarse:min-h-11"
 					>
-						<Link to="/twins">
-							<ArrowLeft
-								aria-hidden="true"
-								className="rtl:rotate-180"
-							/>{" "}
-							Digital Twins
-						</Link>
+						<ArrowLeft
+							aria-hidden="true"
+							className="rtl:rotate-180"
+						/>{" "}
+						{lexicon.personas}
 					</Button>
 				)}
-				<header className="flex min-w-0 overflow-hidden rounded-xl border border-assistant/20 bg-assistant/5">
-					<div className="flex min-w-0 flex-1 flex-col items-start gap-3 @3xl/persona:p-8 @md/persona:p-6 p-4">
-						<H1 className="flex items-center gap-2 font-semibold @lg/persona:text-2xl text-xl tracking-tight">
+				<MainTwinCard sections={persona?.sections} />
+				<Card className="min-w-0 flex-row gap-0 py-0">
+					<div className="flex min-w-0 flex-1 flex-col items-start gap-3 p-4 @md/persona:p-6 @3xl/persona:p-8">
+						<H2 className="flex items-center gap-2 text-xl">
 							<span
 								aria-hidden="true"
-								className="persona-fingerprint @2xl/persona:hidden h-8 w-7 shrink-0 bg-assistant"
+								className="persona-fingerprint bg-chart-5 h-8 w-7 shrink-0 @2xl/persona:hidden"
 							/>
-							Your persona
-						</H1>
+							{lexicon.style}
+						</H2>
 						{summary.some((point) => point.prefix) ? (
 							<ul
-								aria-label="Persona summary"
-								className="w-full max-w-prose divide-y divide-assistant/20 font-display @lg/persona:text-2xl text-xl leading-snug"
+								aria-label="Style summary"
+								className="divide-border w-full max-w-prose divide-y text-lg font-medium"
 							>
 								{summary.map(({ text, offset }) => (
 									<li
 										key={offset}
 										dir="auto"
-										className="wrap-anywhere whitespace-pre-line py-2 first:pt-0 last:pb-0"
+										className="py-2 wrap-anywhere whitespace-pre-line first:pt-0 last:pb-0"
 									>
 										{text}
 									</li>
 								))}
 							</ul>
 						) : summary.length ? (
-							<P
+							<Large
 								dir="auto"
-								className="wrap-anywhere max-w-prose whitespace-pre-line font-display @4xl/persona:text-3xl @lg/persona:text-2xl text-xl leading-snug"
+								className="max-w-prose wrap-anywhere whitespace-pre-line"
 							>
 								{summary[0].text}
-							</P>
+							</Large>
 						) : persona ? (
-							<P className="max-w-prose text-foreground/80 leading-relaxed">
+							<P className="text-muted-foreground max-w-prose">
 								{persona.exists
 									? "How you communicate, make decisions, and set boundaries."
-									: "A short interview can draft your persona in under ten minutes. You can also write your first section below."}
+									: "A short interview can draft your style in under ten minutes. You can also write your first section below."}
 							</P>
 						) : (
 							!read.error && <Skeleton className="h-6 w-3/4" />
 						)}
 						{interview && (
 							<Button
-								asChild
 								variant={
 									persona?.exists ? "outline" : "default"
 								}
 								size="sm"
+								nativeButton={false}
+								role="link"
+								render={<Link to={interview.to} />}
 								className="mt-1 pointer-coarse:min-h-11"
 							>
-								<Link to={interview.to}>
-									<MessagesSquare aria-hidden="true" />
-									{interview.label}
-								</Link>
+								<MessagesSquare aria-hidden="true" />
+								{interview.label}
 							</Button>
 						)}
 					</div>
 					<div
 						aria-hidden="true"
-						className="persona-print-field @2xl/persona:flex hidden w-1/5 shrink-0 items-center justify-center border-assistant/15 border-s bg-assistant/10 text-assistant/15"
+						className="persona-print-field border-chart-5/15 bg-chart-5/15 dark:bg-chart-5/20 text-chart-5/15 hidden w-1/5 shrink-0 items-center justify-center border-s @2xl/persona:flex"
 					>
-						<span className="persona-fingerprint -rotate-9 @4xl/persona:h-44 h-32 @4xl/persona:w-32 w-24 bg-assistant/75" />
+						<span className="persona-fingerprint bg-chart-5/75 h-32 w-24 -rotate-9 @4xl/persona:h-44 @4xl/persona:w-32" />
 					</div>
-				</header>
+				</Card>
 				{read.error && !persona && (
 					<Alert variant="destructive">
-						<AlertTitle>Could not load your persona</AlertTitle>
-						<AlertDescription>
-							{read.error}
+						<AlertTitle>Could not load your style</AlertTitle>
+						<AlertDescription>{read.error}</AlertDescription>
+						<AlertAction>
 							<Button
 								type="button"
 								variant="outline"
@@ -251,31 +259,34 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 							>
 								Try again
 							</Button>
-						</AlertDescription>
+						</AlertAction>
 					</Alert>
 				)}
 				<Tabs
 					value={tab}
-					onValueChange={setTab}
+					onValueChange={(value) => {
+						setTab(value);
+						setIsDeleteOpen(false);
+					}}
 					className="min-w-0 gap-5"
 				>
 					<TabsList
-						aria-label="Your persona"
-						className="min-h-10 pointer-coarse:min-h-12 w-full sm:w-fit"
+						aria-label={lexicon.style}
+						className="w-full sm:w-fit"
 					>
 						<TabsTrigger
 							value="persona"
 							ref={personaTab}
 							disabled={wanted !== undefined || isDeleting}
-							className="pointer-coarse:min-h-11 sm:px-4"
+							className="pointer-coarse:min-h-11"
 						>
 							<Fingerprint aria-hidden="true" />
-							Persona
+							Style
 						</TabsTrigger>
 						<TabsTrigger
 							value="usage"
 							disabled={!persona}
-							className="pointer-coarse:min-h-11 sm:px-4"
+							className="pointer-coarse:min-h-11"
 						>
 							<SlidersHorizontal aria-hidden="true" />
 							Usage
@@ -283,8 +294,7 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 					</TabsList>
 					<TabsContent
 						value="persona"
-						forceMount
-						hidden={tab !== "persona"}
+						keepMounted
 						className="space-y-3"
 					>
 						{persona ? (
@@ -294,12 +304,12 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 									sections={persona.sections}
 									onSave={handleSave}
 								/>
-								<P className="flex max-w-prose items-start gap-2 text-muted-foreground text-sm">
+								<P className="text-muted-foreground flex max-w-prose items-start gap-2 text-sm">
 									<Shield
 										aria-hidden="true"
 										className="mt-0.5 size-4 shrink-0"
 									/>
-									Only you can open this page. A twin you
+									Only you can open this page. A persona you
 									share may quote what you write here.
 								</P>
 							</>
@@ -309,20 +319,18 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 									<Skeleton className="h-8 w-40" />
 									<Skeleton className="h-64 w-full" />
 									<output className="sr-only">
-										Loading your persona…
+										Loading your style…
 									</output>
 								</div>
 							)
 						)}
 					</TabsContent>
 					<TabsContent value="usage" className="max-w-3xl space-y-5">
-						<H2 className="font-semibold text-xl">
-							Where your persona is used
-						</H2>
+						<H3>Where Your Style Is Used</H3>
 						{persona?.exists ? (
 							<>
-								<div className="divide-y rounded-xl border bg-card @lg/persona:px-6 px-4">
-									<div className="flex items-start gap-3 py-5">
+								<Card className="gap-0 divide-y py-0">
+									<div className="flex items-start gap-3 px-(--card-spacing) py-4">
 										<AgentAvatar
 											agent={{
 												name: twin.name,
@@ -332,7 +340,7 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 										/>
 										<div className="min-w-0 flex-1 space-y-1">
 											<Label htmlFor={assistantId}>
-												Use My Persona With My Digital
+												Use My Style With My Digital
 												Twin
 											</Label>
 											<div
@@ -365,9 +373,7 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 												persona.assistant !== false
 											}
 											aria-describedby={`${assistantId}-about`}
-											aria-disabled={
-												wanted !== undefined || isSaving
-											}
+											aria-disabled={usageBusy}
 											className="mt-1 shrink-0"
 											onCheckedChange={(enabled) =>
 												void handleAssistantChange(
@@ -376,154 +382,138 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 											}
 										/>
 									</div>
-									<div className="flex items-start gap-3 py-5">
+									<div className="flex items-start gap-3 px-(--card-spacing) py-4">
 										{/* as wide as the picture in the row above, so the two rows' text lines up */}
 										<span
 											aria-hidden="true"
 											className="flex size-8 shrink-0 items-center justify-center"
 										>
-											<Users className="size-5 text-assistant" />
+											<Users className="text-chart-5 size-5" />
 										</span>
 										<div className="min-w-0 space-y-1">
-											<P className="font-semibold">
-												Twins You Share
-											</P>
+											<Small>Personas You Share</Small>
 											<P className="text-muted-foreground text-sm">
-												The twins you share use your
-												persona by default. You can
-												switch it off in each twin's
+												The personas you share use your
+												style by default. You can switch
+												it off in each persona's
 												profile.
 											</P>
 											<Button
-												asChild
 												variant="link"
 												size="sm"
-												className="h-auto pointer-coarse:min-h-11 px-0"
+												nativeButton={false}
+												role="link"
+												render={<Link to="/twins" />}
+												className="h-auto px-0 pointer-coarse:min-h-11"
 											>
-												<Link to="/twins">
-													Manage twins{" "}
-													<ArrowRight
-														aria-hidden="true"
-														className="size-3.5 rtl:rotate-180"
-													/>
-												</Link>
+												Manage Personas{" "}
+												<ArrowRight
+													aria-hidden="true"
+													className="rtl:rotate-180"
+												/>
 											</Button>
 										</div>
 									</div>
-								</div>
+								</Card>
 								<section
 									aria-labelledby={deleteId}
+									aria-describedby={`${deleteId}-about`}
+									aria-busy={isDeleting}
 									className="flex flex-wrap items-center justify-between gap-3 border-t pt-5"
+									onKeyDown={(event) => {
+										if (
+											event.key === "Escape" &&
+											isDeleteOpen &&
+											!isDeleting
+										) {
+											event.stopPropagation();
+											setIsDeleteOpen(false);
+											deleteButton.current?.focus();
+										}
+									}}
 								>
-									<div className="min-w-0 flex-1 basis-60">
-										<H2
-											id={deleteId}
-											className="font-medium text-base"
+									<div
+										className="min-w-0 flex-1 basis-60 space-y-1"
+										aria-live="polite"
+									>
+										<H4 id={deleteId}>
+											{isDeleteOpen
+												? "Delete Your Style?"
+												: "Delete Your Style"}
+										</H4>
+										<P
+											id={`${deleteId}-about`}
+											className="text-muted-foreground text-sm"
 										>
-											Delete your persona
-										</H2>
-										<P className="text-muted-foreground text-sm">
-											Removes your persona from your
-											Digital Twin and the twins you
-											share.
+											{isDeleteOpen
+												? "Every section of your style is deleted. Your Digital Twin stops using it, and the personas you share stop answering in your voice. This cannot be undone."
+												: "Removes your style from your Digital Twin and the personas you share."}
 										</P>
 									</div>
-									<Dialog
-										open={isDeleteOpen}
-										onOpenChange={(isOpen) => {
-											if (isDeleting) return;
-											setIsDeleteOpen(isOpen);
-											if (isOpen) setDeleteError("");
-										}}
+									{isDeleteOpen && deleteError && (
+										<Alert variant="destructive">
+											<AlertDescription>
+												{deleteError}
+											</AlertDescription>
+										</Alert>
+									)}
+									<div
+										className={
+											isDeleteOpen
+												? "flex w-full flex-wrap gap-2"
+												: undefined
+										}
 									>
-										<DialogTrigger asChild>
-											<Button
-												type="button"
-												variant="outline"
-												disabled={
-													isSaving ||
-													wanted !== undefined
-												}
-												className="pointer-coarse:min-h-11 text-destructive"
-											>
-												<Trash2 aria-hidden="true" />
-												Delete persona
-											</Button>
-										</DialogTrigger>
-										<DialogContent
-											aria-busy={isDeleting}
-											showCloseButton={!isDeleting}
-											onCloseAutoFocus={(event) => {
-												// On success the trigger disappears with the deleted persona.
-												if (
-													focusPersonaAfterDelete.current
-												) {
-													event.preventDefault();
-													personaTab.current?.focus();
-													focusPersonaAfterDelete.current = false;
-												}
-											}}
-											onEscapeKeyDown={(event) => {
-												if (isDeleting)
-													event.preventDefault();
-											}}
-											onInteractOutside={(event) => {
-												if (isDeleting)
-													event.preventDefault();
+										<Button
+											ref={deleteButton}
+											type="button"
+											variant={
+												isDeleteOpen
+													? "secondary"
+													: "destructive"
+											}
+											disabled={usageBusy}
+											className="pointer-coarse:min-h-11"
+											aria-expanded={isDeleteOpen}
+											onClick={() => {
+												setIsDeleteOpen(
+													(open) => !open,
+												);
+												setDeleteError("");
 											}}
 										>
-											<DialogHeader>
-												<DialogTitle>
-													Delete your persona?
-												</DialogTitle>
-												<DialogDescription>
-													Every section of your
-													persona is deleted. Your
-													Digital Twin stops using it,
-													and the twins you share stop
-													answering in your voice.
-													This cannot be undone.
-												</DialogDescription>
-											</DialogHeader>
-											{deleteError && (
-												<Alert variant="destructive">
-													<AlertDescription>
-														{deleteError}
-													</AlertDescription>
-												</Alert>
+											{isDeleteOpen ? (
+												"Cancel"
+											) : (
+												<>
+													<Trash2 aria-hidden="true" />
+													Delete Style
+												</>
 											)}
-											<DialogFooter>
-												<Button
-													type="button"
-													variant="outline"
-													disabled={isDeleting}
-													onClick={() =>
-														setIsDeleteOpen(false)
-													}
-												>
-													Cancel
-												</Button>
-												<Button
-													type="button"
-													variant="destructive"
-													disabled={isDeleting}
-													onClick={() =>
-														void handleDelete()
-													}
-												>
-													{isDeleting
-														? "Deleting…"
-														: "Delete"}
-												</Button>
-											</DialogFooter>
-										</DialogContent>
-									</Dialog>
+										</Button>
+										{isDeleteOpen && (
+											<Button
+												type="button"
+												variant="destructive"
+												disabled={usageBusy}
+												aria-describedby={`${deleteId}-about`}
+												className="pointer-coarse:min-h-11"
+												onClick={() =>
+													void handleDelete()
+												}
+											>
+												{isDeleting
+													? "Deleting…"
+													: "Delete"}
+											</Button>
+										)}
+									</div>
 								</section>
 							</>
 						) : (
 							<P className="text-muted-foreground">
-								Write your first section to use your persona
-								with your Digital Twin and the twins you share.
+								Write your first section to use your style with
+								your Digital Twin and the personas you share.
 							</P>
 						)}
 					</TabsContent>

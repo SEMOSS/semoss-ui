@@ -22,7 +22,7 @@ the other web apps in this repo.
 - **File tree** — `<FileExplorer>` from `@semoss/shared` (the same one
   the client uses). Honors INSIGHT / APP / USER modes via the shared
   file reactors (`Browse*Assets`, `Get*Assets`, `Save*Assets`, etc.).
-- **File editor** — `CodeEditor` from `@semoss/ui/next` (Monaco-based) driven
+- **File editor** — `CodeEditor` from `@semoss/ui/code-editor` (Monaco-based) driven
   by `useFilePanel`/`useFileBuffer` from `@semoss/panels`, the same hooks the
   client's workbench panels use. Tabs remember the scope they were opened in.
 - **REPL** — `<TerminalConsole />`, Ace-based input editor with a Pixel
@@ -43,7 +43,7 @@ the other web apps in this repo.
 
 ```
 src/
-├── app.tsx                        # InsightProvider + ThemeProvider + LoginPage + Toaster
+├── app.tsx                        # InsightProvider + ThemeProvider + LoginGate + Toaster
 ├── main.tsx                       # ReactDOM root
 ├── index.css                      # @semoss/ui + @semoss/shared globals + @source
 ├── index.ts                       # public exports
@@ -60,7 +60,7 @@ src/
         ├── terminal-context.tsx   # shared bridge (fileMode, selectedApp, openFile, submitToConsole, …)
         ├── scope-picker.tsx       # Insight | App | User segmented control + MyProjects() picker
         ├── help-dialog.tsx        # GetEngineUsage(type=...) tabbed cheat sheet
-        ├── user-menu.tsx          # avatar + Logout popover (@semoss/ui/next Popover)
+        ├── user-menu.tsx          # avatar + Logout popover (@semoss/ui/popover)
         ├── save-modal.tsx
         ├── upload-modal.tsx
     └── terminal-console/
@@ -95,7 +95,7 @@ the insight bootstraps against the right monolith path.
 
 ## Auth gate
 
-The app is wrapped in `<LoginPage>` from `@semoss/shared`. Until
+The app is wrapped in its own `<LoginGate>` (`components/login-gate/`). Until
 `useInsight().isAuthorized` is true the user sees the shared `<LoginForm>`
 (native + OAuth providers configured server-side). After login the
 page renders `<EmbedTerminal />` directly.

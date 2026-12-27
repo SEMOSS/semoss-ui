@@ -12,6 +12,8 @@ import type {
 
 const dayMs = 86_400_000;
 export const USAGE_PAGE_SIZE = 25;
+/** How many choices an entity filter reads at a time. */
+export const USAGE_OPTIONS_PAGE_SIZE = 50;
 const USAGE_EXPORT_LIMIT = 5000;
 
 /** Requests a bounded catalog page or resolves a selected identity by exact ID. */
@@ -33,7 +35,13 @@ export function usageFilterOptionsPixel(
 	}
 	if (!Number.isSafeInteger(page) || page < 0 || page > 42949670)
 		throw new Error("Invalid Options Page");
-	const args = { dimension, search, id, limit: 50, offset: page * 50 };
+	const args = {
+		dimension,
+		search,
+		id,
+		limit: USAGE_OPTIONS_PAGE_SIZE,
+		offset: page * USAGE_OPTIONS_PAGE_SIZE,
+	};
 	return `AdminGetEnterpriseUsageFilterOptions(${Object.entries(args)
 		.map(([key, value]) => `${key}=[${JSON.stringify(value)}]`)
 		.join(", ")});`;

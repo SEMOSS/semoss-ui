@@ -1,13 +1,10 @@
 import { Check, Plus, X } from "lucide-react";
 import { useId, useState } from "react";
-import {
-	Button,
-	Input,
-	Label,
-	ToggleGroup,
-	ToggleGroupItem,
-	z,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { z } from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
 import type { ChoiceStep as ChoiceStepData } from "../api/persona-interview";
 import { PRESSED_CLASS } from "./pressed";
 
@@ -56,7 +53,7 @@ export function ChoiceStep({ step, initial, onChange }: ChoiceStepProps) {
 	return (
 		<div className="flex min-w-0 flex-col gap-4">
 			<ToggleGroup
-				type="multiple"
+				multiple
 				variant="outline"
 				spacing={2}
 				aria-label={step.title}
@@ -79,13 +76,13 @@ export function ChoiceStep({ step, initial, onChange }: ChoiceStepProps) {
 						>
 							{rank > 0 &&
 								(step.ordered ? (
-									<span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary font-medium text-primary-foreground text-xs">
+									<span className="bg-primary text-primary-foreground flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-medium">
 										{rank}
 									</span>
 								) : (
 									<Check
 										aria-hidden="true"
-										className="text-primary"
+										className="text-chart-5"
 									/>
 								))}
 							{option}
@@ -101,7 +98,7 @@ export function ChoiceStep({ step, initial, onChange }: ChoiceStepProps) {
 					{own.map((text) => (
 						<li
 							key={text}
-							className="wrap-anywhere flex min-w-0 items-center gap-1 rounded-md border border-primary bg-primary/10 py-1 ps-3 pe-1 text-sm"
+							className="border-ring bg-ring/10 flex min-w-0 items-center gap-1 rounded-md border py-1 ps-3 pe-1 text-sm wrap-anywhere"
 						>
 							{text}
 							<Button
@@ -109,7 +106,7 @@ export function ChoiceStep({ step, initial, onChange }: ChoiceStepProps) {
 								variant="ghost"
 								size="icon"
 								aria-label={`Remove ${text}`}
-								className="pointer-coarse:size-11 size-6 shrink-0"
+								className="size-6 shrink-0 pointer-coarse:size-11"
 								onClick={() => {
 									const left = own.filter(
 										(entry) => entry !== text,

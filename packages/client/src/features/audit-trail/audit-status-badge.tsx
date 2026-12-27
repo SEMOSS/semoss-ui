@@ -6,7 +6,7 @@ import {
 	TriangleAlert,
 } from "lucide-react";
 import type { ReactElement } from "react";
-import { Badge } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
 import { AUDIT_STATUS_LABELS, auditLabel } from "./audit-labels";
 
 interface AuditStatusBadgeProps {
@@ -22,19 +22,19 @@ export function AuditStatusBadge({
 	return (
 		<Badge variant="outline" className="gap-1">
 			{status === "SUCCESS" ? (
-				<CircleCheck className="size-3.5 text-success" aria-hidden />
+				<CircleCheck className="text-success size-3.5" aria-hidden />
 			) : status === "DENIED" ? (
-				<ShieldX className="size-3.5 text-destructive" aria-hidden />
+				<ShieldX className="text-destructive size-3.5" aria-hidden />
 			) : status === "FAILURE" ? (
-				<CircleX className="size-3.5 text-destructive" aria-hidden />
+				<CircleX className="text-destructive size-3.5" aria-hidden />
 			) : status === "ERROR" ? (
 				<TriangleAlert
-					className="size-3.5 text-destructive"
+					className="text-destructive size-3.5"
 					aria-hidden
 				/>
 			) : (
 				<CircleQuestionMark
-					className="size-3.5 text-muted-foreground"
+					className="text-muted-foreground size-3.5"
 					aria-hidden
 				/>
 			)}

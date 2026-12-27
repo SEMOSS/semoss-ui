@@ -1,7 +1,7 @@
 import type { InsightActions } from "@/lib/pixel";
 import { PixelError, pixel } from "@/lib/pixel";
 
-/** One Outlook folder a draft can be left in; path reads "Inbox / Teamwork" for a subfolder. */
+/** One Outlook folder a draft can be left in; path reads "Inbox / Reports" for a subfolder. */
 export interface DraftFolder {
 	id: string;
 	name: string;

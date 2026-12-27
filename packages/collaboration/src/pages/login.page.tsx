@@ -1,8 +1,14 @@
-import { Navigate, useLocation } from "react-router";
+import { Navigate, useHref, useLocation } from "react-router";
 import { useSession } from "@semoss/sdk/react";
-import { LoginForm } from "@semoss/shared";
-import { H1, Spinner } from "@semoss/ui/next";
-import semossLogo from "@/assets/img/semoss-logo.svg";
+import {
+	LoginForm,
+	PlatformThemeLoginMessage,
+	usePlatformTheme,
+} from "@semoss/shared";
+import { Card, CardContent } from "@semoss/ui/card";
+import { Spinner } from "@semoss/ui/spinner";
+import { H2 } from "@semoss/ui/typography";
+import { BrandLogo } from "@/components/common/brand";
 
 function getReturnTarget(state: unknown): string {
 	if (
@@ -18,13 +24,17 @@ function getReturnTarget(state: unknown): string {
 }
 
 /**
- * The platform login: offers whatever the server's config turns on (native, LDAP, OAuth such as
- * Microsoft), then sends the user back to where they were going.
+ * The platform login: offers whatever the server's config turns on (native, LDAP, SAML, OAuth such
+ * as Microsoft), then sends the user back to where they were going. The platform theme's sign-in
+ * background sits in the page, outside the card, and its heading and message sit in the card
+ * above the form.
  */
 export const LoginPage = () => {
+	const theme = usePlatformTheme<"collaboration">();
 	const status = useSession((state) => state.status);
 	const { state } = useLocation();
 	const target = getReturnTarget(state);
+	const returnUrl = useHref(target);
 
 	// the providers come from the session's config read; wait for it so the form does not flash empty
 	if (status === "INITIALIZING") {
@@ -40,19 +50,21 @@ export const LoginPage = () => {
 	}
 
 	return (
-		<main className="flex min-h-svh items-center justify-center p-6">
-			<div className="w-full max-w-xs space-y-6">
-				<div className="flex items-center justify-center gap-3">
-					<img
-						src={semossLogo}
-						alt=""
-						width={24}
-						height={28}
-						className="h-7 w-6 shrink-0 dark:invert"
-					/>
-					<H1 className="font-medium text-xl">Collaboration</H1>
+		<main className="flex min-h-svh flex-col gap-4 p-6 md:p-10">
+			<div className="flex justify-center md:justify-start">
+				<div className="flex items-center gap-2 font-medium">
+					<BrandLogo className="h-9" />
+					{/* the logo spells the name; the heading says it to a screen reader */}
+					<H2 className="sr-only">{theme.brand.name}</H2>
 				</div>
-				<LoginForm />
+			</div>
+			<div className="flex flex-1 items-center justify-center">
+				<Card className="w-full max-w-sm">
+					<CardContent>
+						<PlatformThemeLoginMessage login={theme.login} />
+						<LoginForm returnUrl={returnUrl} />
+					</CardContent>
+				</Card>
 			</div>
 		</main>
 	);

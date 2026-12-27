@@ -1,15 +1,10 @@
 import { FileText, Paperclip, X } from "lucide-react";
 import { useId, useRef } from "react";
-import {
-	Button,
-	Field,
-	FieldDescription,
-	FieldError,
-	FormField,
-	Input,
-	Small,
-	useFormContext,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Field, FieldDescription, FieldError } from "@semoss/ui/field";
+import { FormField, useFormContext } from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
+import { Small } from "@semoss/ui/typography";
 
 interface DraftAttachment {
 	id: string;
@@ -91,14 +86,14 @@ export function DraftAttachmentField({ disabled }: DraftAttachmentFieldProps) {
 							{field.value.map((attachment, index) => (
 								<li
 									key={attachment.id}
-									className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-muted/20 p-3"
+									className="border-border bg-muted/20 flex min-w-0 items-center gap-3 rounded-xl border p-3"
 								>
 									<FileText
-										className="size-5 shrink-0 text-muted-foreground"
+										className="text-muted-foreground size-5 shrink-0"
 										aria-hidden="true"
 									/>
 									<div className="min-w-0 flex-1">
-										<Small className="break-words font-medium">
+										<Small className="font-medium break-words">
 											{attachment.file.name}
 										</Small>
 										<Small className="text-muted-foreground">

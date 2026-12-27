@@ -16,14 +16,10 @@ import {
 	type ListenerActions,
 	useBlocks,
 } from "@semoss/renderer";
-import {
-	Button,
-	Dialog,
-	DialogContent,
-	ToggleGroup,
-	ToggleGroupItem,
-	toast,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Dialog, DialogContent } from "@semoss/ui/dialog";
+import { toast } from "@semoss/ui/toast";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { ListenerActionOverlay } from "./listener-action-overlay";
 
@@ -41,6 +37,42 @@ interface ListenerSettingsProps<D extends BlockDef = BlockDef> {
 	 */
 	listener: Extract<keyof D["listeners"], string>;
 }
+
+/**
+ * One draggable row of the sortable action list. It lives at module level so
+ * React keeps the same component between renders and a row keeps its state
+ * while it is dragged.
+ */
+const SortableItems = ({
+	id,
+	children,
+}: {
+	id: string;
+	children: React.ReactNode;
+}) => {
+	// Use the sortable context
+	const { attributes, listeners, setNodeRef, transform, transition } =
+		useSortable({ id });
+
+	// Apply styles to the list items based on their state
+	const style: React.CSSProperties = {
+		transform: CSS.Transform.toString(transform),
+		transition,
+		cursor: "grab",
+	};
+
+	return (
+		<div
+			key={`action-${id}`}
+			ref={setNodeRef}
+			{...attributes}
+			{...listeners}
+			style={style}
+		>
+			{children}
+		</div>
+	);
+};
 
 export const ListenerSettings = observer(
 	<D extends BlockDef = BlockDef>({
@@ -66,7 +98,7 @@ export const ListenerSettings = observer(
 				// dispatch it
 				state.dispatch(action);
 			} catch (e) {
-				toast.error((e as Error).message);
+				toast.add({ title: (e as Error).message, type: "error" });
 				console.error(e);
 			}
 		};
@@ -80,11 +112,11 @@ export const ListenerSettings = observer(
 				const notebook = state.getNotebook(a.payload.queryId);
 				if (notebook?.isSuccessful) {
 					return (
-						<span className="inline-block h-2 w-2 rounded-full bg-success" />
+						<span className="bg-success inline-block h-2 w-2 rounded-full" />
 					);
 				} else if (notebook?.isError) {
 					return (
-						<span className="inline-block h-2 w-2 rounded-full bg-destructive" />
+						<span className="bg-destructive inline-block h-2 w-2 rounded-full" />
 					);
 				} else {
 					return;
@@ -151,38 +183,6 @@ export const ListenerSettings = observer(
 		 */
 		const updateExecutionType = (t: "sync" | "async") => {
 			setListener(listener, listeners[listener].order, t);
-		};
-
-		// Sortable encapsulation elements based on the sortable context
-		const SortableItems = ({
-			id,
-			children,
-		}: {
-			id: string;
-			children: React.ReactNode;
-		}) => {
-			// Use the sortable context
-			const { attributes, listeners, setNodeRef, transform, transition } =
-				useSortable({ id });
-
-			// Apply styles to the list items based on their state
-			const style: React.CSSProperties = {
-				transform: CSS.Transform.toString(transform),
-				transition,
-				cursor: "grab",
-			};
-
-			return (
-				<div
-					key={`action-${id}`}
-					ref={setNodeRef}
-					{...attributes}
-					{...listeners}
-					style={style}
-				>
-					{children}
-				</div>
-			);
 		};
 
 		// Transform items for sortable list
@@ -262,7 +262,7 @@ export const ListenerSettings = observer(
 												</p>
 												{content && (
 													<p
-														className="w-4/5 truncate text-muted-foreground text-xs"
+														className="text-muted-foreground w-4/5 truncate text-xs"
 														title={content}
 													>
 														{isLink(content) ? (
@@ -334,10 +334,9 @@ export const ListenerSettings = observer(
 						New Action
 					</Button>
 					<ToggleGroup
-						type="single"
 						variant="outline"
-						value={type}
-						onValueChange={(val) => {
+						value={[type]}
+						onValueChange={([val]) => {
 							if (val)
 								updateExecutionType(val as "sync" | "async");
 						}}

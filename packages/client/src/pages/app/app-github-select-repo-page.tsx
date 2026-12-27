@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { useTranslation } from "@semoss/i18n";
-import { Button, toast } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { toast } from "@semoss/ui/toast";
 import {
 	buildInstallAppUrl,
 	type GithubRepo,
@@ -43,7 +44,10 @@ export const AppGithubSelectRepoPage = () => {
 				branch,
 				subdir,
 			});
-			toast.success(t("project.toasts.connected"));
+			toast.add({
+				title: t("project.toasts.connected"),
+				type: "success",
+			});
 			navigate(`/app/${projectId}/github`, {
 				state: {
 					githubLink: {
@@ -63,9 +67,12 @@ export const AppGithubSelectRepoPage = () => {
 			) {
 				return;
 			}
-			toast.error(
-				(error as Error).message || t("project.toasts.connectFailed"),
-			);
+			toast.add({
+				title:
+					(error as Error).message ||
+					t("project.toasts.connectFailed"),
+				type: "error",
+			});
 		} finally {
 			setIsSubmitting(false);
 		}
@@ -74,7 +81,7 @@ export const AppGithubSelectRepoPage = () => {
 	return (
 		<div className="mx-auto flex w-full max-w-xl flex-col gap-4">
 			<div className="flex flex-col gap-1">
-				<h3 className="font-semibold text-base">
+				<h3 className="text-base font-semibold">
 					{t("project.selectRepo.title")}
 				</h3>
 				<p className="text-muted-foreground text-sm">
@@ -92,7 +99,7 @@ export const AppGithubSelectRepoPage = () => {
 					manageOnGithubUrl={buildInstallAppUrl(projectId)}
 				/>
 			) : (
-				<div className="rounded-lg border border-dashed p-6 text-center text-muted-foreground text-sm">
+				<div className="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm">
 					{t("project.selectRepo.missingInstallation")}
 					<div className="mt-3">
 						<Button

@@ -2,18 +2,16 @@ import { Check, ChevronsUpDown } from "lucide-react";
 import { computed } from "mobx";
 import { observer } from "mobx-react-lite";
 import { type JSX, useEffect, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Spinner } from "@semoss/ui/spinner";
 import { useBlocksPixel } from "../../../../hooks/useBlocksPixel";
 import type { CellState } from "../../../../store";
 import type {
@@ -86,6 +84,7 @@ export const MultiCellColumnTransformationField: MultiCellColumnTransformationFi
 			setFrameHeaders({ loading: false, columns });
 		}, [frameHeaderPixelReturn.status, frameHeaderPixelReturn.data]);
 
+		// biome-ignore lint/correctness/useExhaustiveDependencies: refresh identity is unstable; refetch only when the target cell output changes
 		useEffect(() => {
 			if (targetCell?.output) {
 				frameHeaderPixelReturn.refresh();
@@ -106,29 +105,31 @@ export const MultiCellColumnTransformationField: MultiCellColumnTransformationFi
 			};
 			return (
 				<Popover open={open} onOpenChange={setOpen}>
-					<PopoverTrigger asChild>
-						<Button
-							variant="outline"
-							role="combobox"
-							aria-expanded={open}
-							disabled={disabled}
-							className="w-full justify-between"
-						>
-							<span className="truncate">
-								{selected.length > 0
-									? selected.map((c) => c.name).join(", ")
-									: displayLabel}
-							</span>
-							{frameHeaders.loading ? (
-								<Spinner className="ml-2 size-4 shrink-0" />
-							) : (
-								<ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
-							)}
-						</Button>
+					<PopoverTrigger
+						render={
+							<Button
+								variant="outline"
+								role="combobox"
+								aria-expanded={open}
+								disabled={disabled}
+								className="w-full justify-between"
+							/>
+						}
+					>
+						<span className="truncate">
+							{selected.length > 0
+								? selected.map((c) => c.name).join(", ")
+								: displayLabel}
+						</span>
+						{frameHeaders.loading ? (
+							<Spinner className="ml-2 size-4 shrink-0" />
+						) : (
+							<ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+						)}
 					</PopoverTrigger>
 					<PopoverContent
 						align="start"
-						className="w-[var(--radix-popover-trigger-width)] p-0"
+						className="w-(--anchor-width) p-0"
 					>
 						<Command>
 							<CommandInput placeholder="Search columns..." />
@@ -161,27 +162,29 @@ export const MultiCellColumnTransformationField: MultiCellColumnTransformationFi
 		const singleSelected = selectedColumns as ColumnInfo;
 		return (
 			<Popover open={open} onOpenChange={setOpen}>
-				<PopoverTrigger asChild>
-					<Button
-						variant="outline"
-						role="combobox"
-						aria-expanded={open}
-						disabled={disabled}
-						className="w-full justify-between"
-					>
-						<span className="truncate">
-							{singleSelected?.name ?? displayLabel}
-						</span>
-						{frameHeaders.loading ? (
-							<Spinner className="ml-2 size-4 shrink-0" />
-						) : (
-							<ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
-						)}
-					</Button>
+				<PopoverTrigger
+					render={
+						<Button
+							variant="outline"
+							role="combobox"
+							aria-expanded={open}
+							disabled={disabled}
+							className="w-full justify-between"
+						/>
+					}
+				>
+					<span className="truncate">
+						{singleSelected?.name ?? displayLabel}
+					</span>
+					{frameHeaders.loading ? (
+						<Spinner className="ml-2 size-4 shrink-0" />
+					) : (
+						<ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+					)}
 				</PopoverTrigger>
 				<PopoverContent
 					align="start"
-					className="w-[var(--radix-popover-trigger-width)] p-0"
+					className="w-(--anchor-width) p-0"
 				>
 					<Command>
 						<CommandInput placeholder="Search columns..." />

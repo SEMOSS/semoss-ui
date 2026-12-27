@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import type { InsightActions } from "@/lib/pixel";
 import { finishSetup } from "./onboarding-api";
 import { message } from "./onboarding-ui";
@@ -21,9 +21,10 @@ export function useFinishSetup(actions: InsightActions): FinishSetup {
 			await finishSetup(actions);
 		} catch (cause: unknown) {
 			rememberSetupEnded();
-			toast.error(
-				`Could not save that setup is done, so it may open again next time: ${message(cause)}`,
-			);
+			toast.add({
+				type: "error",
+				title: `Could not save that setup is done, so it may open again next time: ${message(cause)}`,
+			});
 			// no reload, which would clear the message
 			window.location.hash = "#/work";
 			return;

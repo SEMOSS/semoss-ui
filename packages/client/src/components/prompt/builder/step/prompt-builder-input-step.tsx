@@ -382,8 +382,8 @@ export const PromptBuilderInputStep = (props: {
 	return (
 		<StyledStepPaper>
 			<div>
-				<h2 className="font-semibold text-lg">Set Inputs</h2>
-				<p className="mt-1 text-muted-foreground text-sm">
+				<h2 className="text-lg font-semibold">Set Inputs</h2>
+				<p className="text-muted-foreground mt-1 text-sm">
 					Click on a word or consecutive words to set it as a
 					user-defined input. Click a defined input to deselect it.
 				</p>

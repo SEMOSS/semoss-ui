@@ -1,11 +1,17 @@
-import { ArrowUpRight, Fingerprint, Pencil } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { ArrowUpRight, Palette, Pencil } from "lucide-react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Button, H2, P } from "@semoss/ui/next";
+import { useTranslation } from "@semoss/i18n";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
+import { H1, Large, P } from "@semoss/ui/typography";
 import { AgentAvatar } from "@/components/common/agent-avatar";
+import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
-import { newRoomPath, twinPersonaPath } from "@/lib/workspace-paths";
+import { newRoomPath } from "@/lib/workspace-paths";
 import { MainTwinEdit } from "./main-twin-edit";
+import type { PersonaSections } from "./persona/api/persona";
+import { TwinStudio } from "./studio/twin-studio";
 import {
 	FOCUS_ASK_BOX,
 	MAIN_TWIN_PRIVACY,
@@ -16,22 +22,45 @@ import {
 const HEADING = "Your Digital Twin";
 
 /**
- * The signed-in person's own Digital Twin at the top of Digital Twins: who it
- * is, that it is private to them, and the ways into its chat, its persona and
- * its name and picture. It reads only the session, so it shows whatever the
- * lists below it are doing.
+ * The signed-in person's own Digital Twin at the top of its page, whose
+ * heading it is: who it is, that it is private to them, and the ways into its
+ * chat, its personal avatar studio and its name and picture. The page can
+ * supply its saved voice for an optional expression suggestion.
  */
-export function MainTwinCard() {
+export function MainTwinCard({ sections }: { sections?: PersonaSections }) {
+	const { t } = useTranslation("twinStudio");
+	const [editor, setEditor] = useState<"studio" | "profile" | null>(null);
 	const titleId = useId();
 	const twin = useMainTwin();
+	const session = useOptionalCollaborationSession();
+	const brainEnabled = isBrainEnabled(session?.state.settings);
 	// a server that predates the twin has nowhere to save a name or a picture
-	const canEdit =
-		useOptionalCollaborationSession()?.state.mainTwin !== undefined;
-	const editButton = useRef<HTMLButtonElement>(null);
-	const [isEditing, setIsEditing] = useState(false);
+	const canEdit = session?.state.mainTwin !== undefined;
+	const canOpenStudio =
+		canEdit &&
+		session?.state.settings.twinStudio &&
+		(session.state.settings.avatarGeneration ||
+			session.state.mainTwin?.hasStudio);
+	const studioOpen = editor === "studio" && canOpenStudio;
+	const profileOpen = editor === "profile" && canEdit;
+	// Restore focus after the editor unmounts unless the user has moved elsewhere during a save.
+	const opener = useRef<HTMLButtonElement>(null);
+	useLayoutEffect(() => {
+		if (!editor) {
+			if (document.activeElement === document.body)
+				opener.current?.focus();
+			opener.current = null;
+		}
+	}, [editor]);
+	const closeEditor = () => setEditor(null);
 	return (
-		<section aria-labelledby={titleId} className="min-w-0">
-			<div className="flex min-w-0 @2xl/twins:flex-row flex-col @2xl/twins:items-center gap-4 rounded-xl border bg-card @2xl/twins:p-6 p-4 text-card-foreground">
+		// The editors open as full-bleed regions under the header, so the card drops its own padding and gap.
+		<Card
+			role="region"
+			aria-labelledby={titleId}
+			className="@container min-w-0 gap-0 py-0"
+		>
+			<div className="flex min-w-0 flex-col gap-4 p-4 @2xl:p-6 @4xl:flex-row @4xl:items-center">
 				<div className="flex min-w-0 flex-1 items-center gap-4">
 					{/* the Microsoft photo is 96 px wide, so it is drawn smaller than a picture the person chose */}
 					<AgentAvatar
@@ -39,52 +68,59 @@ export function MainTwinCard() {
 						size={twin.isSaved ? "xl" : "lg"}
 					/>
 					<div className="flex min-w-0 flex-col gap-1">
-						<H2
+						<H1
 							id={titleId}
-							className="font-semibold text-xl tracking-tight"
+							className="text-xl font-semibold tracking-tight"
 						>
 							{HEADING}
-						</H2>
+						</H1>
 						{twin.name !== HEADING && (
-							<P className="wrap-anywhere font-display font-medium @2xl/twins:text-3xl text-2xl leading-tight tracking-tight">
-								{twin.name}
-							</P>
+							<Large className="wrap-anywhere">{twin.name}</Large>
 						)}
-						<P className="text-muted-foreground text-sm">
-							{MAIN_TWIN_PRIVACY}. {MAIN_TWIN_REACH}
+						<P className="text-muted-foreground">
+							{brainEnabled
+								? `${MAIN_TWIN_PRIVACY}. ${MAIN_TWIN_REACH}`
+								: "Private to you · Live access to your Microsoft 365"}
 						</P>
 					</div>
 				</div>
-				<div className="flex shrink-0 flex-wrap items-center gap-2">
+				<div className="flex max-w-full flex-wrap items-center gap-2">
 					<Button
-						asChild
-						className="pointer-coarse:min-h-11 bg-foreground text-background hover:bg-foreground/85"
-					>
-						<Link
-							to={newRoomPath()}
-							state={FOCUS_ASK_BOX}
-							aria-label={`Chat: ${twin.name}`}
-						>
-							Chat <ArrowUpRight aria-hidden="true" />
-						</Link>
-					</Button>
-					<Button
-						asChild
-						variant="outline"
+						nativeButton={false}
+						role="link"
+						render={
+							<Link to={newRoomPath()} state={FOCUS_ASK_BOX} />
+						}
+						aria-label={`Chat: ${twin.name}`}
 						className="pointer-coarse:min-h-11"
 					>
-						<Link to={twinPersonaPath()}>
-							<Fingerprint aria-hidden="true" />
-							Persona
-						</Link>
+						Chat <ArrowUpRight aria-hidden="true" />
 					</Button>
+					{canOpenStudio && (
+						<Button
+							type="button"
+							variant="outline"
+							hidden={studioOpen || profileOpen}
+							className="pointer-coarse:min-h-11"
+							onClick={(event) => {
+								opener.current = event.currentTarget;
+								setEditor("studio");
+							}}
+						>
+							<Palette aria-hidden />
+							{t("title")}
+						</Button>
+					)}
 					{canEdit && (
 						<Button
 							type="button"
 							variant="outline"
-							ref={editButton}
+							hidden={studioOpen || profileOpen}
 							className="pointer-coarse:min-h-11"
-							onClick={() => setIsEditing(true)}
+							onClick={(event) => {
+								opener.current = event.currentTarget;
+								setEditor("profile");
+							}}
 						>
 							<Pencil aria-hidden="true" />
 							Name and Picture
@@ -92,12 +128,10 @@ export function MainTwinCard() {
 					)}
 				</div>
 			</div>
-			{isEditing && (
-				<MainTwinEdit
-					returnFocusRef={editButton}
-					onClose={() => setIsEditing(false)}
-				/>
+			{studioOpen && (
+				<TwinStudio sections={sections} onClose={closeEditor} />
 			)}
-		</section>
+			{profileOpen && <MainTwinEdit onClose={closeEditor} />}
+		</Card>
 	);
 }

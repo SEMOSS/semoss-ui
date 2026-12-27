@@ -13,7 +13,7 @@ if (!container) {
 }
 const root = ReactDOM.createRoot(container);
 
-// Read the config, then the user; `LoginPage` waits on the session's status.
+// Read the config, then the user; `LoginGate` waits on the session's status.
 // Started here, after app.tsx set the module, since the SDK's hooks would
 // otherwise start it from their effects.
 void Session.initialize();

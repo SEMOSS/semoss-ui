@@ -1,5 +1,7 @@
 import { type FC, useCallback, useMemo } from "react";
-import { cn, Separator } from "@semoss/ui/next";
+import { Separator } from "@semoss/ui/separator";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { cn } from "@semoss/ui/utils";
 import { WORKBENCH_STYLES } from "../../constants/workbench.constants";
 import { useWorkbench } from "../../hooks";
 import type {
@@ -21,10 +23,10 @@ import { WorkbenchTab } from "./workbench-tab";
  * panel reads as an extension of the button that opened it.
  */
 const BODY_ROUND: Record<WorkbenchSide, string> = {
-	left: "rounded-r-lg border-l-0",
-	right: "rounded-l-lg border-r-0",
-	top: "rounded-b-lg border-t-0",
-	bottom: "rounded-t-lg border-b-0",
+	left: "rounded-r-2xl border-l-0",
+	right: "rounded-l-2xl border-r-0",
+	top: "rounded-b-2xl border-t-0",
+	bottom: "rounded-t-2xl border-b-0",
 };
 /**
  * The corners a side's body slot rounds, mirroring `BODY_ROUND`. The panel
@@ -55,10 +57,10 @@ const bodyCorners = (
 	}
 };
 const RAIL_ROUND: Record<WorkbenchSide, string> = {
-	left: "rounded-l-lg",
-	right: "rounded-r-lg",
-	top: "rounded-t-lg",
-	bottom: "rounded-b-lg",
+	left: "rounded-l-2xl",
+	right: "rounded-r-2xl",
+	top: "rounded-t-2xl",
+	bottom: "rounded-b-2xl",
 };
 
 interface WorkbenchBorderProps {
@@ -140,12 +142,15 @@ export const WorkbenchBorder: FC<WorkbenchBorderProps> = ({ side, slots }) => {
 			key="rail"
 			data-rail={side}
 			className={cn(
-				"flex flex-none items-center gap-1 border border-border bg-card",
-				WORKBENCH_STYLES.railPadding,
+				surfaceVariants({ material: "panel" }),
+				"flex flex-none items-center",
+				vertical
+					? WORKBENCH_STYLES.railPadding.vertical
+					: WORKBENCH_STYLES.railPadding.horizontal,
 				vertical
 					? cn(WORKBENCH_STYLES.railThickness.vertical, "flex-col")
 					: cn(WORKBENCH_STYLES.railThickness.horizontal, "flex-row"),
-				openPid ? RAIL_ROUND[side] : "rounded-lg",
+				openPid ? RAIL_ROUND[side] : "rounded-2xl",
 			)}
 		>
 			{before && (
@@ -161,7 +166,7 @@ export const WorkbenchBorder: FC<WorkbenchBorderProps> = ({ side, slots }) => {
 				className={cn(
 					"flex min-h-0 min-w-0 flex-1 items-center justify-start gap-1",
 					vertical
-						? "flex-col self-stretch overflow-y-auto overflow-x-hidden"
+						? "flex-col self-stretch overflow-x-hidden overflow-y-auto"
 						: "flex-row overflow-x-auto",
 				)}
 			>
@@ -190,7 +195,8 @@ export const WorkbenchBorder: FC<WorkbenchBorderProps> = ({ side, slots }) => {
 			key="body"
 			style={vertical ? { width: border.size } : { height: border.size }}
 			className={cn(
-				"flex min-h-0 min-w-0 flex-col overflow-hidden border border-border bg-card",
+				surfaceVariants({ material: "panel" }),
+				"flex min-h-0 min-w-0 flex-col overflow-hidden",
 				BODY_ROUND[side],
 			)}
 		>
@@ -205,11 +211,11 @@ export const WorkbenchBorder: FC<WorkbenchBorderProps> = ({ side, slots }) => {
 					<div
 						data-border-header={side}
 						className={cn(
-							"flex min-w-0 flex-none items-center gap-1 border-border border-b bg-card px-2",
+							"border-border flex min-w-0 flex-none items-center gap-1 border-b px-2",
 							WORKBENCH_STYLES.borderHeader,
 						)}
 					>
-						<div className="flex min-w-0 flex-1 items-center gap-1.5 text-muted-foreground text-xs">
+						<div className="text-muted-foreground flex min-w-0 flex-1 items-center gap-1.5 text-xs">
 							<WorkbenchPanelHeaderContent pid={openPid} />
 						</div>
 						<WorkbenchPanelControls pid={openPid} />

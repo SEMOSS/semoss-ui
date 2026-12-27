@@ -16,6 +16,8 @@ export interface ToolWorkbenchContextValue {
 	snapshot: WorkbenchSnapshot;
 	roomId: string;
 	insightId: string;
+	/** The room agent's project, used when sharing a linked file from its shared folder. */
+	agentId?: string;
 	openRun: (runId: string) => void;
 	tools: Record<string, ConversationTool>;
 	/** Presentation metadata from each tool's original message. */
@@ -39,6 +41,11 @@ export interface ToolWorkbenchContextValue {
 	 * agent whose files could be opened.
 	 */
 	openAgentFile?: (path: string, name: string) => void;
+	/**
+	 * Open one of the owner's notes in the dock, by its path in their wiki.
+	 * Left out where the dock has no notes panel.
+	 */
+	openNote?: (path: string, title?: string) => void;
 	closeTool: (toolId: string) => void;
 	/** Close the dock; true means it owns returning focus to the opening control. */
 	closeWorkbench: () => boolean;

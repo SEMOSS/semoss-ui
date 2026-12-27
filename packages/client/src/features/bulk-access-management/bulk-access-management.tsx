@@ -1,5 +1,5 @@
 import { Copy, Gauge, Plus, RefreshCw, Users, UsersRound } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type {
 	AccessLevel,
 	AccessPerson,
@@ -14,19 +14,17 @@ import {
 	UsageLimitGuideButton,
 	useIsCurrentLogin,
 } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	Label,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import type { TeamSummary } from "@/api/teams";
 import { AddGroupAccessDialog } from "@/features/group-access/add-group-access-dialog";
 import { GROUP_ACCESS_LEVELS } from "@/features/group-access/group-access-levels";
@@ -43,7 +41,7 @@ import {
 	TEAM_LIMIT_DESCRIPTION,
 } from "@/features/team-usage-limit/team-usage-limit";
 import { AccessViewHeader } from "./access-view-header";
-import { AddPeopleCard } from "./add-people-card";
+import { AddPeopleBar } from "./add-people-bar";
 import type { BringInAccessItem } from "./bring-in-access-menu";
 import { CopyAccessDialog } from "./copy-access-dialog";
 import { CopyTeamPeopleDialog } from "./copy-team-people-dialog";
@@ -54,7 +52,6 @@ import {
 	canSetUsageLimits,
 	describeChangeDetail,
 	describeModelLimitChange,
-	getLevelLabel,
 	getLimitBlockReason,
 	getSubjectKey,
 	type ModelLimitEntry,
@@ -149,7 +146,6 @@ export const BulkAccessManagement = ({
 	isModel = false,
 	headingLevel = 2,
 }: BulkAccessManagementProps) => {
-	const addLevelId = useId();
 	const batch = usePermissionBatch(target, admin);
 	const isCurrentLogin = useIsCurrentLogin();
 	const [dialog, setDialog] = useState<BulkAccessDialog>(null);
@@ -378,20 +374,24 @@ export const BulkAccessManagement = ({
 			: []),
 	];
 
-	const handleAddPerson = (person: AccessPerson) => {
-		// someone who has access now keeps their limit when the user cannot set it
-		const currentLimit =
-			entriesByKey.get(getSubjectKey(person))?.current?.usageLimit ??
-			null;
-		batch.add(
-			[{ subject: person, person }],
-			isModel
-				? {
-						level: addLevel,
-						usageLimit: canGiveAddLimit ? addLimit : currentLimit,
-					}
-				: { level: addLevel },
-		);
+	const handleAddPeople = (people: AccessPerson[]) => {
+		for (const person of people) {
+			// someone who has access now keeps their limit when the user cannot set it
+			const currentLimit =
+				entriesByKey.get(getSubjectKey(person))?.current?.usageLimit ??
+				null;
+			batch.add(
+				[{ subject: person, person }],
+				isModel
+					? {
+							level: addLevel,
+							usageLimit: canGiveAddLimit
+								? addLimit
+								: currentLimit,
+						}
+					: { level: addLevel },
+			);
+		}
 	};
 
 	const openLimit = (editing: LimitEditing) => {
@@ -457,11 +457,14 @@ export const BulkAccessManagement = ({
 		from: string,
 	) => {
 		if (copiedCount === 0) {
-			toast.info(`No one to copy from ${from}`);
+			toast.add({ type: "info", title: `No one to copy from ${from}` });
 			return;
 		}
 		if (count.added === 0 && count.conflicts === 0) {
-			toast.info(`Everyone from ${from} already has this access`);
+			toast.add({
+				type: "info",
+				title: `Everyone from ${from} already has this access`,
+			});
 			return;
 		}
 		const conflicts =
@@ -469,14 +472,16 @@ export const BulkAccessManagement = ({
 				? "1 already has different access; choose what to keep."
 				: `${count.conflicts} already have different access; choose what to keep.`;
 		if (count.added === 0) {
-			toast.success(`From ${from}, ${conflicts}`);
+			toast.add({ type: "success", title: `From ${from}, ${conflicts}` });
 			return;
 		}
-		toast.success(
-			count.conflicts === 0
-				? `Added ${count.added} from ${from} to your changes.`
-				: `Added ${count.added} from ${from} to your changes. ${conflicts}`,
-		);
+		toast.add({
+			type: "success",
+			title:
+				count.conflicts === 0
+					? `Added ${count.added} from ${from} to your changes.`
+					: `Added ${count.added} from ${from} to your changes. ${conflicts}`,
+		});
 	};
 
 	// the team is made right away; its members and its access wait for the batch
@@ -508,11 +513,13 @@ export const BulkAccessManagement = ({
 				? `New team, with ${memberCount} to add`
 				: "New team",
 		);
-		toast.success(
-			members.length > 0
-				? `${team.id} was made. Its ${memberCount} and its Read-Only access are in your changes, and are saved when you apply them.`
-				: `${team.id} was made. Its Read-Only access is in your changes, and is saved when you apply them.`,
-		);
+		toast.add({
+			type: "success",
+			title:
+				members.length > 0
+					? `${team.id} was made. Its ${memberCount} and its Read-Only access are in your changes, and are saved when you apply them.`
+					: `${team.id} was made. Its Read-Only access is in your changes, and is saved when you apply them.`,
+		});
 	};
 
 	/**
@@ -704,140 +711,132 @@ export const BulkAccessManagement = ({
 			) : null}
 
 			{!allowedChanges && batch.isLoading ? (
-				<output className="flex items-center justify-center gap-2 py-12 text-muted-foreground text-sm">
+				<output className="text-muted-foreground flex items-center justify-center gap-2 py-12 text-sm">
 					<Spinner className="size-4" />
 					Loading who has access...
 				</output>
 			) : allowedChanges ? (
-				// the list's column stretches to the card's height, so the two end together
-				<div className="flex @3xl:flex-row flex-col gap-6">
-					<div className="flex min-w-0 flex-1 flex-col gap-6">
-						{hasConflicts ? (
-							<PermissionBatchConflicts
-								conflicts={batch.conflicts}
-								onResolve={batch.resolveConflict}
-								onResolveAll={batch.resolveAllConflicts}
-							/>
-						) : null}
-						<PermissionBatchList
-							entries={batch.entries}
-							allowedChanges={allowedChanges}
-							showModelLimits={isModel}
-							modelLimitEntries={batch.modelLimitEntries}
-							isPublic={batch.isPublic}
-							selectedKeys={selectedKeys}
-							onSelectedKeysChange={setSelectedKeys}
-							onLevelChange={handleLevelChange}
-							onRemove={(entry) => batch.setStaged(entry, null)}
-							onRestore={(entry) => batch.restore(entry.key)}
-							onEditLimit={(entry) =>
-								openLimit({ mode: "ENTRY", entry })
-							}
-							onEditModelLimit={(entry) =>
-								openLimit({ mode: "MODEL_LIMIT", entry })
-							}
-							onRestoreModelLimit={(entry) =>
-								batch.restore(entry.key)
-							}
-							onSetUsageLimits={(entries) =>
-								openLimit({ mode: "MANY", entries })
-							}
+				<div className="flex flex-col gap-6">
+					{hasConflicts ? (
+						<PermissionBatchConflicts
+							conflicts={batch.conflicts}
+							onResolve={batch.resolveConflict}
+							onResolveAll={batch.resolveAllConflicts}
 						/>
-					</div>
-
-					{/* the search stays in view while the list scrolls */}
-					<AddPeopleCard
-						className="@3xl:sticky @3xl:top-4 @3xl:w-80 @5xl:w-96 @3xl:shrink-0 @3xl:self-start"
-						description="Add people one by one, or use Bring In Access to copy people from an app, engine or team, or to give a whole team access."
+					) : null}
+					<AddPeopleBar
+						description="Find people to add, or use Bring In Access to copy people from an app, engine or team, or to give a whole team access."
 						menuItems={bringInItems}
 						isDirectoryAvailable={isDirectoryAvailable}
 						isStaged={(person) =>
 							stagedKeys.has(getSubjectKey(person))
 						}
-						onAdd={handleAddPerson}
+						onAdd={handleAddPeople}
 						disabled={!canAddPeople}
+						note={
+							isModel && canAddPeople && !canGiveAddLimit ? (
+								<p className="text-muted-foreground text-xs">
+									{OWNERS_ONLY_LIMIT_REASON}. People you add
+									get no limit, and anyone who has access
+									keeps their own.
+								</p>
+							) : null
+						}
 					>
-						<div className="flex flex-col gap-2">
-							<Label htmlFor={addLevelId}>Add With</Label>
-							<Select
-								value={addLevel}
-								disabled={!canAddPeople}
-								onValueChange={(value) => {
-									const option = levels.find(
-										(item) => item.value === value,
-									);
-									if (
-										option &&
-										(option.value === "OWNER" ||
-											option.value === "EDIT" ||
-											option.value === "READ_ONLY")
-									) {
-										setAddLevel(option.value);
-									}
-								}}
+						<span
+							className="text-muted-foreground text-sm"
+							aria-hidden
+						>
+							as
+						</span>
+						<Select
+							value={addLevel}
+							items={levels}
+							disabled={!canAddPeople}
+							onValueChange={(value) => {
+								const option = levels.find(
+									(item) => item.value === value,
+								);
+								if (
+									option &&
+									(option.value === "OWNER" ||
+										option.value === "EDIT" ||
+										option.value === "READ_ONLY")
+								) {
+									setAddLevel(option.value);
+								}
+							}}
+						>
+							<SelectTrigger
+								aria-label="Access for the people you add"
+								className="w-40"
 							>
-								<SelectTrigger
-									id={addLevelId}
-									className="w-full"
-								>
-									<SelectValue>
-										{getLevelLabel(addLevel)}
-									</SelectValue>
-								</SelectTrigger>
-								<SelectContent>
-									{levels.map((option) => (
-										<SelectItem
-											key={option.value}
-											value={option.value}
-										>
-											{option.label}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-							{isModel ? (
-								<>
-									<Button
-										type="button"
-										variant="outline"
-										className="h-auto w-full justify-start whitespace-normal py-2 text-start"
-										disabled={
-											!canAddPeople || !canGiveAddLimit
-										}
-										onClick={() =>
-											openLimit({ mode: "ADD" })
-										}
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								{levels.map((option) => (
+									<SelectItem
+										key={option.value}
+										value={option.value}
 									>
-										<Gauge
-											className="size-4 shrink-0"
-											aria-hidden
-										/>
-										<span className="sr-only">
-											Usage limit for the people you add:{" "}
-										</span>
-										<span
-											className={
-												getAddLimitFor(addLevel)
-													? undefined
-													: "text-muted-foreground"
-											}
-										>
-											{describeModelUsageLimit(
-												getAddLimitFor(addLevel),
-											)}
-										</span>
-									</Button>
-									{canGiveAddLimit || !canAddPeople ? null : (
-										<p className="text-muted-foreground text-xs">
-											{OWNERS_ONLY_LIMIT_REASON}. People
-											you add get no limit, and anyone who
-											has access keeps their own.
-										</p>
+										{option.label}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+						{isModel ? (
+							<Button
+								type="button"
+								variant="outline"
+								className="max-w-64"
+								disabled={!canAddPeople || !canGiveAddLimit}
+								onClick={() => openLimit({ mode: "ADD" })}
+							>
+								<Gauge
+									className="size-4 shrink-0"
+									aria-hidden
+								/>
+								<span className="sr-only">
+									Usage limit for the people you add:{" "}
+								</span>
+								<span
+									className={
+										getAddLimitFor(addLevel)
+											? "truncate"
+											: "text-muted-foreground truncate"
+									}
+								>
+									{describeModelUsageLimit(
+										getAddLimitFor(addLevel),
 									)}
-								</>
-							) : null}
-						</div>
-					</AddPeopleCard>
+								</span>
+							</Button>
+						) : null}
+					</AddPeopleBar>
+					<PermissionBatchList
+						entries={batch.entries}
+						allowedChanges={allowedChanges}
+						showModelLimits={isModel}
+						modelLimitEntries={batch.modelLimitEntries}
+						isPublic={batch.isPublic}
+						selectedKeys={selectedKeys}
+						onSelectedKeysChange={setSelectedKeys}
+						onLevelChange={handleLevelChange}
+						onRemove={(entry) => batch.setStaged(entry, null)}
+						onRestore={(entry) => batch.restore(entry.key)}
+						onEditLimit={(entry) =>
+							openLimit({ mode: "ENTRY", entry })
+						}
+						onEditModelLimit={(entry) =>
+							openLimit({ mode: "MODEL_LIMIT", entry })
+						}
+						onRestoreModelLimit={(entry) =>
+							batch.restore(entry.key)
+						}
+						onSetUsageLimits={(entries) =>
+							openLimit({ mode: "MANY", entries })
+						}
+					/>
 				</div>
 			) : null}
 
@@ -959,11 +958,13 @@ export const BulkAccessManagement = ({
 					setNewTeamMembers([]);
 					// the rows picked are gone from the list until the access is read again
 					setSelectedKeys(new Set());
-					toast.success(
-						result.changes === 1
-							? "1 change was saved"
-							: `${result.changes} changes were saved`,
-					);
+					toast.add({
+						type: "success",
+						title:
+							result.changes === 1
+								? "1 change was saved"
+								: `${result.changes} changes were saved`,
+					});
 				}}
 				onLeaveOut={(blocked) => {
 					const leftOutMembers = new Set<string>();

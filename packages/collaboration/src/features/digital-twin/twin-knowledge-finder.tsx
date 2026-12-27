@@ -1,5 +1,18 @@
-import { MessagesSquare, Plus, Search, Sparkles } from "lucide-react";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+	MessagesSquare,
+	Plus,
+	Search,
+	ShieldAlert,
+	Sparkles,
+} from "lucide-react";
+import {
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import {
 	ConnectorItemAvatar,
 	type ConnectorSavedFile,
@@ -8,47 +21,55 @@ import {
 	microsoftItemKey,
 	saveMicrosoftItem,
 } from "@semoss/connectors";
+import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
 import { getFileIconComponent } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	Checkbox,
-	cn,
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	FieldError,
 	FieldLabel,
 	FieldLegend,
 	FieldSet,
+} from "@semoss/ui/field";
+import {
 	Form,
 	FormField,
 	FormSelect,
 	FormSelectItem,
 	FormTextarea,
-	P,
-	Spinner,
-	toast,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { tryParseJson } from "@semoss/utility/json";
 import { isRecord } from "@semoss/utility/object";
-import {
-	OneDriveIcon,
-	OutlookIcon,
-	TeamsChatsIcon,
-} from "@/components/common/app-icons";
 import { connectorPersonPhotoUrl } from "@/features/collaboration/api/person-photo";
 import { connectMicrosoft } from "@/features/connectors/api/microsoft";
 import {
 	suggestTwinKnowledge,
+	TWIN_SEARCH_SOURCES,
 	TWIN_SUGGESTION_PROMPT_MAX,
 	type TwinSuggestion,
 	type TwinSuggestions,
 	toMicrosoftItem,
 } from "./api/twin-suggestions";
 import { TwinKnowledgeSearchScene } from "./twin-knowledge-search-scene";
+import { useTwinSearchSources } from "./use-twin-search-sources";
 
 // how far back a search can be kept to, in days; 0 is any time
 const WHEN = [
@@ -63,14 +84,14 @@ const finderSchema = z.object({
 	prompt: z
 		.string()
 		.trim()
-		.min(1, "Say what this twin should know.")
+		.min(1, "Say what this persona should know.")
 		.max(
 			TWIN_SUGGESTION_PROMPT_MAX,
 			`Keep it to ${TWIN_SUGGESTION_PROMPT_MAX} characters or fewer.`,
 		),
 	// the two filters; as they start, everything is searched
 	kinds: z
-		.array(z.enum(["email", "chat", "file"]))
+		.array(z.enum(TWIN_SEARCH_SOURCES))
 		.min(1, "Choose at least one place to look in."),
 	sinceDays: z.enum(["0", "7", "30", "90", "365"]),
 });
@@ -81,31 +102,24 @@ type Kind = FinderValues["kinds"][number];
 const withKind = (chosen: Kind[], kind: Kind, isOn: boolean): Kind[] =>
 	isOn ? [...chosen, kind] : chosen.filter((entry) => entry !== kind);
 
-// the kinds in the order they are listed, named as the rest of the page names them, the place each is searched for
-// in, and how each says who it is from
-const KINDS = [
-	{
-		kind: "email",
-		label: "Emails",
-		place: "Outlook",
-		icon: OutlookIcon,
-		by: "From",
-	},
-	{
-		kind: "chat",
-		label: "Teams chats",
-		place: "Teams chats",
-		icon: TeamsChatsIcon,
-		by: "Message from",
-	},
-	{
-		kind: "file",
-		label: "Files",
-		place: "OneDrive",
-		icon: OneDriveIcon,
-		by: "Last changed by",
-	},
-] as const;
+const UUID_RE =
+	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CONTAINS_UUID_RE =
+	/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
+function sensitivityOf(row: TwinSuggestion): {
+	label?: string;
+	warning?: string;
+} {
+	const rawLabel = row.sensitivityLabel?.trim();
+	const label = rawLabel && !UUID_RE.test(rawLabel) ? rawLabel : undefined;
+	const rawWarning = row.sensitivityWarning?.trim();
+	const warning =
+		rawWarning && (!rawLabel || label || !CONTAINS_UUID_RE.test(rawWarning))
+			? rawWarning
+			: undefined;
+	return { label, warning };
+}
 
 /** What a suggestion is called where it has no title of its own. */
 const nameOf = (suggestion: TwinSuggestion): string =>
@@ -113,6 +127,12 @@ const nameOf = (suggestion: TwinSuggestion): string =>
 	(suggestion.kind === "chat" ? "Teams chat" : "No subject");
 
 interface TwinKnowledgeFinderProps {
+	/** Optional twin id to enable "Find new material" since last update and exclude existing copies. */
+	twinId?: string;
+	/** Optional count of people with access to this Shared Twin, shown in confirmation copy. */
+	sharedCount?: number;
+	/** Incrementing counter to trigger a "Find new material" search from the parent header. */
+	findNewSignal?: number;
 	/** What the owner already put in: its suggestion says so in place of offering it again. */
 	savedItems: ConnectorSavedItems;
 	/**
@@ -124,90 +144,147 @@ interface TwinKnowledgeFinderProps {
 
 /**
  * Finds what a Digital Twin could know from one description: the server
- * searches the owner's own Outlook, Teams chats and OneDrive for it and lists
+ * searches Outlook, Teams chats, OneDrive and Teams files and lists
  * the emails, chats and files that fit, each with the reason. The owner can
- * keep a search to some of the three, and to a stretch of time. Nothing is
+ * narrow the search by source and date. Nothing is
  * added until the owner adds it, one at a time or all at once; an added item
  * is saved into the page's files the way its own viewer saves it, so the
  * viewers' lists mark it too.
  */
 export function TwinKnowledgeFinder({
+	twinId,
+	sharedCount,
+	findNewSignal = 0,
 	savedItems,
 	onSaved,
 }: TwinKnowledgeFinderProps) {
 	const { actions, insightId } = useInsight();
 	const id = useId();
+	const sources = useTwinSearchSources();
+	const { t, i18n } = useTranslation("workspace");
 	const form = useForm<FinderValues>({
 		resolver: zodResolver(finderSchema),
 		defaultValues: {
 			prompt: "",
-			kinds: KINDS.map((entry) => entry.kind),
+			kinds: [...TWIN_SEARCH_SOURCES],
 			sinceDays: "0",
 		},
 	});
 	const { errors, isSubmitting } = form.formState;
 	// as the filters stand: they cannot change while a search runs
 	const kinds = form.watch("kinds");
+	const sinceDays = form.watch("sinceDays");
 	const isNarrowed =
-		kinds.length < KINDS.length || form.watch("sinceDays") !== "0";
+		kinds.length < TWIN_SEARCH_SOURCES.length || sinceDays !== "0";
+	const [isFindingNew, setIsFindingNew] = useState(false);
+	const isSearching = isSubmitting || isFindingNew;
 	const [found, setFound] = useState<TwinSuggestions | null>(null);
 	const [needsSignIn, setNeedsSignIn] = useState(false);
 	const [busyKeys, setBusyKeys] = useState<ReadonlySet<string>>(
 		() => new Set(),
 	);
 	const [isAddingAll, setIsAddingAll] = useState(false);
+	const [pendingConfirm, setPendingConfirm] = useState<TwinSuggestion | null>(
+		null,
+	);
 	// read at once, so a second press before the row redraws does not add an item twice
 	const runningKeysRef = useRef(new Set<string>());
 	const resultsRef = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		// a short panel, as the create steps have, would leave the search under its fold
-		if (isSubmitting)
+		if (isSearching)
 			resultsRef.current?.scrollIntoView?.({ block: "nearest" });
-	}, [isSubmitting]);
+	}, [isSearching]);
+
+	const runSuggest = useCallback(
+		async (
+			prompt: string,
+			selectedKinds: Kind[],
+			selectedSinceDays: string,
+			onlyNew = false,
+		): Promise<void> => {
+			setNeedsSignIn(false);
+			form.clearErrors("root.server");
+			let next: TwinSuggestions;
+			try {
+				next = await suggestTwinKnowledge(actions, prompt, {
+					kinds:
+						selectedKinds.length < TWIN_SEARCH_SOURCES.length
+							? selectedKinds
+							: undefined,
+					sinceDays: Number(selectedSinceDays) || undefined,
+					...(onlyNew && twinId
+						? { twinId, excludeExisting: true }
+						: {}),
+				});
+			} catch (cause) {
+				const reason = cause instanceof Error ? cause.message : "";
+				const account = tryParseJson(reason);
+				const isSignIn =
+					isRecord(account) && typeof account.type === "string";
+				setNeedsSignIn(isSignIn);
+				form.setError("root.server", {
+					type: "server",
+					message: isSignIn
+						? t("personaSearch.signIn")
+						: reason || "The search did not work. Try again.",
+				});
+				return;
+			}
+			setFound(next);
+		},
+		[actions, form, t, twinId],
+	);
 
 	const handleSubmit = async ({
 		prompt,
-		kinds,
-		sinceDays,
+		kinds: chosenKinds,
+		sinceDays: chosenDays,
 	}: FinderValues): Promise<void> => {
-		setNeedsSignIn(false);
-		let next: TwinSuggestions;
-		try {
-			// a filter left as it starts is left out, so the server searches as it always has
-			next = await suggestTwinKnowledge(actions, prompt, {
-				kinds: kinds.length < KINDS.length ? kinds : undefined,
-				sinceDays: Number(sinceDays) || undefined,
-			});
-		} catch (cause) {
-			const reason = cause instanceof Error ? cause.message : "";
-			// in place of a reason, a lost Microsoft sign-in names the account to sign in to, as JSON
-			const account = tryParseJson(reason);
-			const isSignIn =
-				isRecord(account) && typeof account.type === "string";
-			setNeedsSignIn(isSignIn);
-			form.setError("root.server", {
-				type: "server",
-				message: isSignIn
-					? "Sign in to Microsoft 365 to search your Outlook, Teams chats and OneDrive."
-					: reason || "The search did not work. Try again.",
-			});
-			return;
-		}
-		setFound(next);
+		await runSuggest(prompt, chosenKinds, chosenDays, false);
 	};
+
+	const handleFindNewMaterial = useCallback(async (): Promise<void> => {
+		if (!twinId || isSearching) return;
+		// An empty list means all sources on the server. Check this field even
+		// when the persona supplies the prompt for Find new material.
+		if (!(await form.trigger("kinds"))) return;
+		setIsFindingNew(true);
+		try {
+			await runSuggest(
+				form.getValues("prompt"),
+				form.getValues("kinds"),
+				form.getValues("sinceDays"),
+				true,
+			);
+		} finally {
+			setIsFindingNew(false);
+		}
+	}, [form, isSearching, runSuggest, twinId]);
+
+	const handledSignalRef = useRef(0);
+	useEffect(() => {
+		if (findNewSignal > handledSignalRef.current && twinId) {
+			handledSignalRef.current = findNewSignal;
+			void handleFindNewMaterial();
+		}
+	}, [findNewSignal, handleFindNewMaterial, twinId]);
+
 	const handleSignIn = async (): Promise<void> => {
 		try {
 			// called before the first await, so the sign in window opens inside the click
 			await connectMicrosoft();
 		} catch (cause) {
-			toast.error("Could not sign in to Microsoft 365.", {
+			toast.add({
+				type: "error",
+				title: "Could not sign in to Microsoft 365.",
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 			return;
 		}
 		void form.handleSubmit(handleSubmit)();
 	};
-	const add = async (suggestion: TwinSuggestion): Promise<void> => {
+	const performAdd = async (suggestion: TwinSuggestion): Promise<void> => {
 		const item = toMicrosoftItem(suggestion);
 		const key = microsoftItemKey(item);
 		if (runningKeysRef.current.has(key)) return;
@@ -216,7 +293,9 @@ export function TwinKnowledgeFinder({
 		try {
 			await onSaved(await saveMicrosoftItem(insightId, item));
 		} catch (cause) {
-			toast.error(`Could not add "${nameOf(suggestion)}".`, {
+			toast.add({
+				type: "error",
+				title: `Could not add "${nameOf(suggestion)}".`,
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 		} finally {
@@ -227,6 +306,14 @@ export function TwinKnowledgeFinder({
 				return next;
 			});
 		}
+	};
+	const add = async (suggestion: TwinSuggestion): Promise<void> => {
+		const sensitivity = sensitivityOf(suggestion);
+		if (sensitivity.label || sensitivity.warning) {
+			setPendingConfirm(suggestion);
+			return;
+		}
+		await performAdd(suggestion);
 	};
 
 	const suggestions = found?.suggestions ?? [];
@@ -241,12 +328,15 @@ export function TwinKnowledgeFinder({
 		setIsAddingAll(false);
 	};
 	const count = `${suggestions.length} ${suggestions.length === 1 ? "suggestion" : "suggestions"}`;
-	const groups = KINDS.map((entry) => ({
-		...entry,
-		rows: suggestions.filter(
-			(suggestion) => suggestion.kind === entry.kind,
-		),
-	})).filter((group) => group.rows.length > 0);
+	const groups = sources
+		.map((entry) => ({
+			...entry,
+			rows: suggestions.filter(
+				(suggestion) =>
+					(suggestion.source ?? suggestion.kind) === entry.kind,
+			),
+		}))
+		.filter((group) => group.rows.length > 0);
 
 	const renderRow = (
 		row: TwinSuggestion,
@@ -267,13 +357,14 @@ export function TwinKnowledgeFinder({
 			? "text-foreground/75"
 			: "text-muted-foreground";
 		const FileLogo = getFileIconComponent(name);
+		const sensitivity = sensitivityOf(row);
 		return (
 			<li
 				key={key}
 				aria-busy={isBusy || undefined}
 				className={cn(
-					"fade-in-0 slide-in-from-bottom-2 flex min-w-0 animate-in flex-col gap-2 border-b fill-mode-backwards px-4 py-3 duration-500 ease-out motion-reduce:animate-none sm:flex-row sm:items-start sm:gap-4",
-					isHeld && "bg-primary/10",
+					"fade-in-0 slide-in-from-bottom-2 animate-in fill-mode-backwards flex min-w-0 flex-col gap-2 border-b px-4 py-3 duration-500 ease-out motion-reduce:animate-none sm:flex-row sm:items-start sm:gap-4",
+					isHeld && "bg-ring/10",
 				)}
 				// what the search brought back arrives as a list: each row a beat after the one above, the wait capped
 				style={{ animationDelay: `${Math.min(index, 8) * 50}ms` }}
@@ -306,10 +397,25 @@ export function TwinKnowledgeFinder({
 						/>
 					)}
 					<div className="min-w-0 flex-1 space-y-0.5">
-						<P className="wrap-anywhere font-medium text-sm">
+						<P className="text-sm font-medium wrap-anywhere">
 							{name}
 						</P>
-						<P className={cn("wrap-anywhere text-xs", detailColor)}>
+						{(sensitivity.label || sensitivity.warning) && (
+							<div className="flex flex-wrap items-center gap-1.5">
+								<Badge
+									variant="warning"
+									title={sensitivity.warning}
+									className="gap-1"
+								>
+									<ShieldAlert
+										aria-hidden="true"
+										className="size-3"
+									/>
+									{sensitivity.label || "Sensitivity label"}
+								</Badge>
+							</div>
+						)}
+						<P className={cn("text-xs wrap-anywhere", detailColor)}>
 							{[row.from && `${by} ${row.from}`, when]
 								.filter(Boolean)
 								.join(" · ")}
@@ -319,9 +425,9 @@ export function TwinKnowledgeFinder({
 							<P className="flex gap-1.5 text-sm">
 								<Sparkles
 									aria-hidden="true"
-									className="mt-0.75 size-3.5 shrink-0 text-primary"
+									className="text-chart-5 mt-0.75 size-3.5 shrink-0"
 								/>
-								<span className="wrap-anywhere min-w-0">
+								<span className="min-w-0 wrap-anywhere">
 									{row.reason}
 								</span>
 							</P>
@@ -329,7 +435,7 @@ export function TwinKnowledgeFinder({
 						{row.preview && (
 							<P
 								className={cn(
-									"wrap-anywhere line-clamp-2 text-xs",
+									"line-clamp-2 text-xs wrap-anywhere",
 									detailColor,
 								)}
 							>
@@ -339,7 +445,7 @@ export function TwinKnowledgeFinder({
 					</div>
 				</div>
 				{isHeld ? (
-					<span className="flex shrink-0 items-center gap-1.5 font-medium text-xs">
+					<span className="flex shrink-0 items-center gap-1.5 text-xs font-medium">
 						<ConnectorSavedMark />
 						{savedItems.label}
 					</span>
@@ -348,7 +454,7 @@ export function TwinKnowledgeFinder({
 						type="button"
 						variant="outline"
 						size="sm"
-						className="pointer-coarse:min-h-11 shrink-0 self-start"
+						className="shrink-0 self-start pointer-coarse:min-h-11"
 						disabled={isBusy || isAddingAll}
 						aria-label={`Add ${name}`}
 						onClick={() => void add(row)}
@@ -375,12 +481,12 @@ export function TwinKnowledgeFinder({
 				form={form}
 				onSubmit={handleSubmit}
 				noValidate
-				aria-busy={isSubmitting}
+				aria-busy={isSearching}
 				className="flex flex-col gap-3 border-b p-4"
 			>
 				<FormTextarea
 					name="prompt"
-					label="What Should This Twin Know?"
+					label="What Should This Persona Know?"
 					description="Nothing is added until you add it."
 					placeholder="Such as: the Apollo migration, its timeline, the vendor contract and the open risks"
 					rows={3}
@@ -397,20 +503,20 @@ export function TwinKnowledgeFinder({
 									Look in
 								</FieldLegend>
 								<div className="flex flex-wrap gap-2">
-									{KINDS.map(
+									{sources.map(
 										({ kind, label, icon: Icon }) => (
 											// a chip that holds its own checkbox, so one that is on shows a filled check, a border and a fill
 											<FieldLabel
 												key={kind}
 												htmlFor={`${id}-in-${kind}`}
-												className="min-h-9 pointer-coarse:min-h-11 cursor-pointer items-center rounded-md border bg-background px-2.5 py-1.5 font-normal has-data-[state=checked]:bg-primary/10"
+												className="bg-background has-data-checked:bg-ring/10 min-h-9 cursor-pointer items-center rounded-md border px-2.5 py-1.5 font-normal pointer-coarse:min-h-11"
 											>
 												<Checkbox
 													id={`${id}-in-${kind}`}
 													checked={field.value.includes(
 														kind,
 													)}
-													disabled={isSubmitting}
+													disabled={isSearching}
 													aria-invalid={
 														!!fieldState.error
 													}
@@ -449,7 +555,11 @@ export function TwinKnowledgeFinder({
 					<FormSelect
 						name="sinceDays"
 						label="When"
-						disabled={isSubmitting}
+						items={WHEN.map(({ days, label }) => ({
+							value: days,
+							label,
+						}))}
+						disabled={isSearching}
 						// the field sets the width: its children fill it
 						className="w-40"
 						triggerClassName="bg-background"
@@ -478,36 +588,70 @@ export function TwinKnowledgeFinder({
 						</AlertDescription>
 					</Alert>
 				)}
-				<Button
-					type="submit"
-					disabled={isSubmitting}
-					className="pointer-coarse:min-h-11 sm:self-end"
-				>
-					{isSubmitting ? (
-						<Spinner aria-hidden="true" data-icon="inline-start" />
-					) : (
-						<Search aria-hidden="true" data-icon="inline-start" />
+				<div className="flex flex-wrap items-center justify-end gap-2">
+					{twinId && (
+						<Button
+							type="button"
+							variant="outline"
+							disabled={isSearching}
+							className="pointer-coarse:min-h-11"
+							onClick={() => void handleFindNewMaterial()}
+						>
+							{isFindingNew ? (
+								<Spinner
+									aria-hidden="true"
+									data-icon="inline-start"
+								/>
+							) : (
+								<Sparkles
+									aria-hidden="true"
+									data-icon="inline-start"
+								/>
+							)}
+							{isFindingNew ? "Scanning…" : "Find new material"}
+						</Button>
 					)}
-					{isSubmitting ? "Searching…" : "Find suggestions"}
-				</Button>
+					<Button
+						type="submit"
+						disabled={isSearching}
+						className="pointer-coarse:min-h-11"
+					>
+						{isSubmitting ? (
+							<Spinner
+								aria-hidden="true"
+								data-icon="inline-start"
+							/>
+						) : (
+							<Search
+								aria-hidden="true"
+								data-icon="inline-start"
+							/>
+						)}
+						{isSubmitting ? "Searching…" : "Find suggestions"}
+					</Button>
+				</div>
 			</Form>
 			<div ref={resultsRef}>
 				{/* said as it changes; the scene and the list show it to someone looking */}
 				<output className="sr-only">
-					{isSubmitting
-						? `Searching your ${new Intl.ListFormat("en", {
-								type: "conjunction",
-							}).format(
-								KINDS.filter((entry) =>
-									kinds.includes(entry.kind),
-								).map((entry) => entry.place),
-							)}…`
+					{isSearching
+						? `${t("personaSearch.searching", {
+								source: new Intl.ListFormat(i18n.language, {
+									type: "conjunction",
+								}).format(
+									sources
+										.filter((entry) =>
+											kinds.includes(entry.kind),
+										)
+										.map((entry) => entry.place),
+								),
+							})}…`
 						: found && `Found ${count}.`}
 				</output>
-				{isSubmitting || !found ? (
+				{isSearching || !found ? (
 					// one scene for the wait and for before it, so the lens stays put when a search starts
 					<TwinKnowledgeSearchScene
-						isSearching={isSubmitting}
+						isSearching={isSearching}
 						kinds={kinds}
 					/>
 				) : (
@@ -524,7 +668,7 @@ export function TwinKnowledgeFinder({
 							</Alert>
 						)}
 						{suggestions.length === 0 ? (
-							<P className="max-w-prose p-4 text-muted-foreground text-sm">
+							<P className="text-muted-foreground max-w-prose p-4 text-sm">
 								Nothing that fits was found. Try other words,
 								such as a project's name, a person or a subject.
 								{/* a search that was kept narrow says how to widen it */}
@@ -534,7 +678,7 @@ export function TwinKnowledgeFinder({
 						) : (
 							<div className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
 								<P className="text-muted-foreground text-sm">
-									{count}. Add the ones this twin should
+									{count}. Add the ones this persona should
 									answer from.
 								</P>
 								{pending.length > 0 && (
@@ -567,14 +711,14 @@ export function TwinKnowledgeFinder({
 							>
 								<P
 									id={`${id}-${kind}`}
-									className="flex items-center gap-2 border-b bg-muted/40 px-4 py-1.5 font-medium text-xs"
+									className="bg-muted/40 flex items-center gap-2 border-b px-4 py-1.5 text-xs font-medium"
 								>
 									<Icon
 										aria-hidden="true"
 										className="size-4 shrink-0"
 									/>
 									{label}
-									<span className="font-normal text-muted-foreground tabular-nums">
+									<span className="text-muted-foreground font-normal tabular-nums">
 										{rows.length}
 									</span>
 								</P>
@@ -588,6 +732,63 @@ export function TwinKnowledgeFinder({
 					</>
 				)}
 			</div>
+			<Dialog
+				open={pendingConfirm !== null}
+				onOpenChange={(open) => {
+					if (!open) setPendingConfirm(null);
+				}}
+			>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>Confirm sensitivity warning</DialogTitle>
+						<DialogDescription>
+							This item carries a sensitivity label and copying it
+							adds a point-in-time snapshot to this persona.
+						</DialogDescription>
+					</DialogHeader>
+					{pendingConfirm && (
+						<div className="bg-muted/30 space-y-2 rounded-lg border p-3 text-sm">
+							<p className="font-medium">
+								{nameOf(pendingConfirm)}
+							</p>
+							{pendingConfirm.from && (
+								<p className="text-muted-foreground text-xs">
+									Source: {pendingConfirm.from}
+								</p>
+							)}
+							<p className="text-muted-foreground text-xs">
+								Audience:{" "}
+								{sharedCount !== undefined
+									? `Shared with ${sharedCount} ${sharedCount === 1 ? "person" : "people"}`
+									: "People you share this persona with"}
+							</p>
+							<p className="text-warning text-xs font-medium">
+								{sensitivityOf(pendingConfirm).warning ||
+									`Label: ${sensitivityOf(pendingConfirm).label}`}
+							</p>
+						</div>
+					)}
+					<DialogFooter>
+						<Button
+							type="button"
+							variant="outline"
+							onClick={() => setPendingConfirm(null)}
+						>
+							Cancel
+						</Button>
+						<Button
+							type="button"
+							onClick={() => {
+								const chosen = pendingConfirm;
+								setPendingConfirm(null);
+								if (chosen) void performAdd(chosen);
+							}}
+						>
+							Copy to Persona Anyway
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 		</div>
 	);
 }

@@ -28,6 +28,7 @@ it("reads a reply from a completed ComposeEmail call", () => {
 		mode: "reply",
 		sourceMessageId: "mail-2",
 		body: "Friday works.\nThanks!",
+		bodyHtml: false,
 		toolId: "call-1",
 	});
 	expect(composeDraftId("call-1")).toBe("assistant-draft:call-1");
@@ -47,6 +48,7 @@ it("reads a forward, which needs no note", () => {
 		mode: "forward",
 		sourceMessageId: "mail-2",
 		to: "me@example.com",
+		bodyHtml: false,
 		toolId: "call-1",
 	});
 });
@@ -245,6 +247,7 @@ it.each([undefined, "assistant-draft:call-1"])(
 			to: "a@example.com",
 			subject: "Hello",
 			body: "Hi",
+			bodyHtml: false,
 			openEmailId,
 			toolId: "call-2",
 		});

@@ -12,7 +12,7 @@ import {
 	getFilePanelType,
 	isFilePanelType,
 } from "@semoss/panels";
-import { useIsMobile } from "@semoss/ui/next";
+import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
 import {
 	createWorkbenchStore,
 	type WorkbenchLayout,
@@ -20,6 +20,8 @@ import {
 	type WorkbenchState,
 } from "@semoss/workbench";
 import type { ConversationTool } from "@/features/messages/types/message";
+import { AGENT_FILES_PATH } from "@/features/messages/utils/room-file-link";
+import { NOTE_DETAIL_PANEL } from "@/features/notes/notes.constants";
 import type { PendingToolApproval } from "@/features/rooms/types/room";
 import { TOOL_WORKBENCH_COMPONENTS } from "../tool-workbench.components";
 import {
@@ -43,6 +45,8 @@ interface ToolWorkbenchProviderProps {
 	layoutKey?: string;
 	/** A host with persistent run-status controls may keep the dock closed until requested. */
 	autoReveal?: boolean;
+	/** With autoReveal off, a pending approval this accepts still opens its review panel by itself. */
+	revealsApproval?: (tool: ConversationTool) => boolean;
 	/** Initial visibility chosen by the host; later toggles remain user-owned. */
 	defaultOpen?: boolean;
 	/** Resolve the host destination before opening a working tab. */
@@ -63,10 +67,6 @@ interface ToolWorkbenchProviderProps {
 	onRejectTool: (approval: PendingToolApproval) => Promise<void>;
 	children: ReactNode;
 }
-
-// The folder of an agent's project that holds its own files: the one part a chat reads, and that the people
-// the agent is shared with may read.
-const AGENT_FILES_PATH = "/public";
 
 /** One room's persistent store and the snapshot identity used to hydrate it. */
 interface RoomToolWorkbench {
@@ -102,6 +102,7 @@ export function ToolWorkbenchProvider({
 	onRejectTool,
 	children,
 	autoReveal = true,
+	revealsApproval,
 	defaultOpen = false,
 	panelTarget,
 	components = TOOL_WORKBENCH_COMPONENTS,
@@ -336,6 +337,33 @@ export function ToolWorkbenchProvider({
 		[agentId, openFilePanel],
 	);
 
+	// a note from the owner's wiki, where the host's dock has the notes panels
+	const hasNotes = NOTE_DETAIL_PANEL in components;
+	const openNote = useMemo(
+		() =>
+			hasNotes
+				? (path: string, title?: string) => {
+						if (!isOpen) {
+							const trigger = document.activeElement;
+							workbenchTriggerId.current =
+								trigger instanceof HTMLElement
+									? trigger.id || null
+									: null;
+						}
+						store.getState().layout.actions.selectPanel(
+							NOTE_DETAIL_PANEL,
+							{ path },
+							{
+								name: title || path,
+								target: panelTarget?.(store.getState().layout),
+							},
+						);
+						setIsOpen(true);
+					}
+				: undefined,
+		[hasNotes, isOpen, panelTarget, store],
+	);
+
 	const openInline = useCallback(
 		(toolId: string) => {
 			const tool = tools[toolId];
@@ -392,13 +420,17 @@ export function ToolWorkbenchProvider({
 	}, [activeToolId, focusToolTrigger]);
 
 	useEffect(() => {
-		if (!autoReveal) return;
-		const approval = pendingApprovals.find(
-			(item) =>
-				!automaticallyOpened.current.has(
+		if (!autoReveal && !revealsApproval) return;
+		const approval = pendingApprovals.find((item) => {
+			if (
+				automaticallyOpened.current.has(
 					`approval:${item.actionId ?? item.toolId}`,
-				),
-		);
+				)
+			)
+				return false;
+			const candidate = tools[item.toolId];
+			return autoReveal || (candidate && revealsApproval?.(candidate));
+		});
 		const tool = approval && tools[approval.toolId];
 		if (!approval || !tool) return;
 		automaticallyOpened.current.add(
@@ -418,6 +450,7 @@ export function ToolWorkbenchProvider({
 		openInline,
 		openWorkbench,
 		pendingApprovals,
+		revealsApproval,
 		tools,
 	]);
 
@@ -461,6 +494,7 @@ export function ToolWorkbenchProvider({
 			snapshot,
 			roomId,
 			insightId,
+			agentId,
 			openRun,
 			tools,
 			toolCreatedAt,
@@ -473,6 +507,7 @@ export function ToolWorkbenchProvider({
 			openWorkbench,
 			openFile,
 			openAgentFile,
+			openNote,
 			closeTool,
 			closeWorkbench,
 			onApproveTool,
@@ -483,6 +518,7 @@ export function ToolWorkbenchProvider({
 			snapshot,
 			roomId,
 			insightId,
+			agentId,
 			openRun,
 			tools,
 			toolCreatedAt,
@@ -495,6 +531,7 @@ export function ToolWorkbenchProvider({
 			openWorkbench,
 			openFile,
 			openAgentFile,
+			openNote,
 			closeTool,
 			closeWorkbench,
 			onApproveTool,

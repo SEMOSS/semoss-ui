@@ -1,20 +1,29 @@
 import { Sparkles, Wrench } from "lucide-react";
+import { FieldGroup } from "@semoss/ui/field";
 import {
-	FieldGroup,
 	FormField,
 	FormInput,
+	FormSelect,
 	FormSwitch,
-	FormTextarea,
-	P,
 	useFormContext,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { SelectItem } from "@semoss/ui/select";
+import { P } from "@semoss/ui/typography";
 import { CapabilityPicker } from "@/features/agents/components/capability-picker";
 import { CapabilitySection } from "@/features/agents/components/capability-section";
 import type { CatalogSkill } from "@/features/routines/custom-routine-schema";
 import type { TwinProfile } from "./api/digital-twin";
+import { ARCHETYPE_NONE, TWIN_ARCHETYPES } from "./api/twin-archetype";
 import { TwinImageField } from "./twin-image-field";
+import { TwinProfileTextarea } from "./twin-profile-textarea";
 import { TwinSkillCreate } from "./twin-skill-create";
 import { TwinSkillView } from "./twin-skill-view";
+
+// Base UI's SelectValue shows the raw id unless it is given the labels
+const ARCHETYPE_ITEMS = [
+	{ value: ARCHETYPE_NONE, label: "None" },
+	...TWIN_ARCHETYPES.map(({ id, label }) => ({ value: id, label })),
+];
 
 /** Profile field groups used by the create flow and the saved profile editor. */
 export type TwinFieldGroup =
@@ -80,51 +89,70 @@ export function TwinProfileFields({
 								disabled={isSubmitting}
 								description="What people see. Start with a letter, then use letters, numbers, spaces, hyphens and underscores."
 							/>
+							<FormSelect
+								name="archetype"
+								label="Archetype"
+								disabled={isSubmitting}
+								description="The kind of role this persona holds. It is only a tag for now."
+								items={ARCHETYPE_ITEMS}
+							>
+								<SelectItem value={ARCHETYPE_NONE}>
+									None
+								</SelectItem>
+								{TWIN_ARCHETYPES.map((archetype) => (
+									<SelectItem
+										key={archetype.id}
+										value={archetype.id}
+									>
+										{archetype.label}
+									</SelectItem>
+								))}
+							</FormSelect>
 						</>
 					)}
 					{shows("voice") &&
 						(hasPersona ? (
 							<FormSwitch
 								name="usePersona"
-								label="Use my persona"
+								label="Use My Style"
 								disabled={isSubmitting}
-								description="On, this twin answers in your voice and can give its read of how you would see something. Off, it answers plainly from its copies."
+								description="On, this persona answers in your voice and can give its read of how you would see something. Off, it answers plainly from its copies."
 							/>
 						) : (
 							<P className="text-muted-foreground text-sm">
-								You have no persona yet. Write one from the
-								Digital Twins page, and every twin you share
-								answers in your voice.
+								You have no style yet. Write it on the Digital
+								Twin page, and every persona you share answers
+								in your voice.
 							</P>
 						))}
 					{(shows("voice") || group === "conversation") && (
 						<>
-							<FormTextarea
+							<TwinProfileTextarea
 								name="instructions"
 								label="Instructions"
 								disabled={isSubmitting}
 								rows={group === "conversation" ? 4 : 10}
 								description={
 									group === "conversation"
-										? "Tell your twin what to focus on. People you share it with can read these instructions."
+										? "Tell this persona what to focus on. People you share it with can read these instructions."
 										: `${
 												hasPersona
-													? "Anything this twin should do besides what your persona says."
-													: "How your twin sounds and what it pays attention to."
+													? "Anything this persona should do besides what your style says."
+													: "How this persona sounds and what it pays attention to."
 											} It always says it is an AI, answers only from what you gave it and names its sources, whatever is written here. The people you share it with can read these.`
 								}
 							/>
-							<FormTextarea
+							<TwinProfileTextarea
 								name="greeting"
 								label="Greeting"
 								disabled={isSubmitting}
 								rows={3}
-								description="The first thing people see when they start a chat with your twin. Leave it empty for none."
+								description="The first thing people see when they start a chat with this persona. Leave it empty for none."
 							/>
 						</>
 					)}
 					{(shows("voice") || group === "about") && (
-						<FormTextarea
+						<TwinProfileTextarea
 							name="about"
 							label="About you"
 							disabled={isSubmitting || isNoteUnread}
@@ -136,8 +164,8 @@ export function TwinProfileFields({
 								isNoteUnread
 									? "Your note could not be read just now, so it is not shown here and saving leaves it as it is. Reload the page to try again."
 									: group === "about"
-										? "A note your twin reads about your work. People you share this twin with can open it."
-										: "Optional. A note your twin reads with everything else it knows: what you do, what you are working on, who to ask instead and how to reach you. The people you share it with can open it."
+										? "A note this persona reads about your work. People you share it with can open it."
+										: "Optional. A note this persona reads with everything else it knows: what you do, what you are working on, who to ask instead and how to reach you. The people you share it with can open it."
 							}
 						/>
 					)}
@@ -160,7 +188,7 @@ export function TwinProfileFields({
 							return (
 								<CapabilitySection
 									title="Skills"
-									description="Instructions from your skill catalog that your twin follows. They run for everyone you share it with."
+									description="Instructions from your skill catalog that this persona follows. They run for everyone you share it with."
 									emptyText="No skills added."
 									icon={Sparkles}
 									items={attached}
@@ -209,7 +237,7 @@ export function TwinProfileFields({
 						render={({ field }) => (
 							<CapabilitySection
 								title="Toolboxes"
-								description="Toolboxes your twin can use, such as a database. One works only for the people who already have access to it."
+								description="Toolboxes this persona can use, such as a database. One works only for the people who already have access to it."
 								emptyText="No toolboxes added."
 								icon={Wrench}
 								items={field.value}

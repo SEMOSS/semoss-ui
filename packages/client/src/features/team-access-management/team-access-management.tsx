@@ -2,20 +2,14 @@ import { Copy, RefreshCw, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PermissionsToCopy, TeamRole } from "@semoss/sdk";
 import { useIsCurrentLogin } from "@semoss/shared";
-import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
-	Spinner,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	toast,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
 import { AccessViewHeader } from "@/features/bulk-access-management/access-view-header";
-import { AddPeopleCard } from "@/features/bulk-access-management/add-people-card";
+import { AddPeopleBar } from "@/features/bulk-access-management/add-people-bar";
 import type { BringInAccessItem } from "@/features/bulk-access-management/bring-in-access-menu";
 import { CopyAccessDialog } from "@/features/bulk-access-management/copy-access-dialog";
 import { CopyTeamPeopleDialog } from "@/features/bulk-access-management/copy-team-people-dialog";
@@ -122,13 +116,15 @@ export const TeamAccessManagement = ({
 			rows.map((row) => row.subject),
 		);
 		if (added === 0) {
-			toast.info(copy.getAlreadyInText(from));
+			toast.add({ type: "info", title: copy.getAlreadyInText(from) });
 		} else {
-			toast.success(
-				added === 1
-					? `Added 1 person from ${from} to your changes`
-					: `Added ${added} people from ${from} to your changes`,
-			);
+			toast.add({
+				type: "success",
+				title:
+					added === 1
+						? `Added 1 person from ${from} to your changes`
+						: `Added ${added} people from ${from} to your changes`,
+			});
 		}
 	};
 
@@ -159,7 +155,7 @@ export const TeamAccessManagement = ({
 
 	return (
 		// a line and space set the view apart from the team's header above it
-		<div className="flex w-full flex-col gap-6 border-border border-t pt-6">
+		<div className="border-border flex w-full flex-col gap-6 border-t pt-6">
 			<AccessViewHeader
 				title="Bulk Access Management"
 				description={
@@ -224,7 +220,7 @@ export const TeamAccessManagement = ({
 			) : null}
 
 			{isFirstLoad ? (
-				<output className="flex items-center justify-center gap-2 py-12 text-muted-foreground text-sm">
+				<output className="text-muted-foreground flex items-center justify-center gap-2 py-12 text-sm">
 					<Spinner className="size-4" />
 					Loading the team...
 				</output>
@@ -242,11 +238,7 @@ export const TeamAccessManagement = ({
 						{TEAM_ROLES.map((item) => {
 							const changes = countPeopleChanges(edits[item]);
 							return (
-								<TabsTrigger
-									key={item}
-									value={item}
-									className="px-3"
-								>
+								<TabsTrigger key={item} value={item}>
 									{TEAM_ROLE_COPY[item].title}
 									{/* the changes staged in a list stay in sight from the other */}
 									{changes > 0 ? (
@@ -265,32 +257,9 @@ export const TeamAccessManagement = ({
 					</TabsList>
 					{TEAM_ROLES.map((item) => (
 						// both tabs stay mounted, so each keeps its searches while the other shows
-						<TabsContent
-							key={item}
-							value={item}
-							forceMount
-							className="data-[state=inactive]:hidden"
-						>
-							{/* the list's column stretches to the card's height, so the two end together */}
-							<div className="flex flex-col gap-6 md:flex-row">
-								<div className="flex min-w-0 flex-1 flex-col">
-									<TeamRoleList
-										role={item}
-										people={people[item]}
-										edits={edits[item]}
-										canChange={team.canChange[item]}
-										onRemove={(person) =>
-											team.removePerson(item, person)
-										}
-										onUndo={(key) =>
-											team.undoPeople(item, [key])
-										}
-									/>
-								</div>
-
-								{/* the search stays in view while the list scrolls */}
-								<AddPeopleCard
-									className="md:sticky md:top-4 md:w-80 md:shrink-0 md:self-start lg:w-96"
+						<TabsContent key={item} value={item} keepMounted>
+							<div className="flex flex-col gap-6">
+								<AddPeopleBar
 									description={
 										TEAM_ROLE_COPY[item].addDescription
 									}
@@ -299,10 +268,22 @@ export const TeamAccessManagement = ({
 									isStaged={(person) =>
 										stagedKeys.has(getTeamPersonKey(person))
 									}
-									onAdd={(person) =>
-										team.addPeople(item, [person])
+									onAdd={(people) =>
+										team.addPeople(item, people)
 									}
 									disabled={!team.canChange[item]}
+								/>
+								<TeamRoleList
+									role={item}
+									people={people[item]}
+									edits={edits[item]}
+									canChange={team.canChange[item]}
+									onRemove={(person) =>
+										team.removePerson(item, person)
+									}
+									onUndo={(key) =>
+										team.undoPeople(item, [key])
+									}
 								/>
 							</div>
 						</TabsContent>
@@ -336,11 +317,13 @@ export const TeamAccessManagement = ({
 				onApplied={(result) => {
 					setDialog(null);
 					team.finishApply();
-					toast.success(
-						result.changes === 1
-							? "1 change was saved"
-							: `${result.changes} changes were saved`,
-					);
+					toast.add({
+						type: "success",
+						title:
+							result.changes === 1
+								? "1 change was saved"
+								: `${result.changes} changes were saved`,
+					});
 				}}
 				onLeaveOut={(blocked) => {
 					for (const item of TEAM_ROLES) {

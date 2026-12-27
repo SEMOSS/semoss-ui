@@ -124,7 +124,7 @@ it("tells the owner that the twins they share stay out of what they leave to the
 	expect(
 		PERSONA_SECTIONS.find((section) => section.key === "limits")?.hint,
 	).toBe(
-		"What the twins you share stay out of, to the letter. Your own Digital Twin leaves these to you unless you tell it otherwise.",
+		"What the personas you share stay out of, to the letter. Your own Digital Twin leaves these to you unless you tell it otherwise.",
 	);
 });
 

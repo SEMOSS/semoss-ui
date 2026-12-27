@@ -9,16 +9,10 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Button,
-	Dialog,
-	DialogContent,
-	DialogTitle,
-	Markdown,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@semoss/ui/dialog";
+import { Markdown } from "@semoss/ui/markdown";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { countInlineImages, hasInlineImage } from "@semoss/utility/image";
 import { isTabularArray, parseStructuredOutput } from "@semoss/utility/json";
 import {
@@ -161,14 +155,14 @@ export const CellOutputBlock = ({
 			{prompt && (
 				<div className="flex items-start gap-1.5 px-3">
 					{prompt.icon && (
-						<span className="mt-[2px] inline-flex h-4 w-4 shrink-0 select-none items-center justify-center">
+						<span className="mt-[2px] inline-flex h-4 w-4 shrink-0 items-center justify-center select-none">
 							{prompt.icon}
 						</span>
 					)}
-					<span className="select-none text-muted-foreground">
+					<span className="text-muted-foreground select-none">
 						&gt;
 					</span>
-					<span className="flex-1 whitespace-pre-wrap break-all text-foreground">
+					<span className="text-foreground flex-1 break-all whitespace-pre-wrap">
 						{prompt.text}
 					</span>
 					<CopyButton
@@ -227,11 +221,12 @@ export const CellOutputBlock = ({
 					}
 				>
 					{rawLogsMode ? (
-						<div className="flex flex-col gap-0.5 font-mono text-foreground">
+						<div className="text-foreground flex flex-col gap-0.5 font-mono">
 							{rawLogLines.map((line, i) => (
 								<div
+									// biome-ignore lint/suspicious/noArrayIndexKey: log lines are positional and can repeat
 									key={`raw-${i}-${line.length}-${line.slice(0, 16)}`}
-									className="whitespace-pre-wrap break-all"
+									className="break-all whitespace-pre-wrap"
 								>
 									{line || " "}
 								</div>
@@ -242,15 +237,15 @@ export const CellOutputBlock = ({
 							lines={messageLines}
 							expandRev={expandRev}
 							expandAllTo={expandAllTo}
-							className="flex flex-col gap-0.5 text-foreground"
+							className="text-foreground flex flex-col gap-0.5"
 						/>
 					)}
 				</Panel>
 			)}
 
 			{pending && !output && (
-				<div className="mt-1.5 ml-6 flex items-center gap-2 text-muted-foreground italic">
-					<span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary" />
+				<div className="text-muted-foreground mt-1.5 ml-6 flex items-center gap-2 italic">
+					<span className="border-muted-foreground/30 border-t-primary inline-block h-3 w-3 animate-spin rounded-full border-2" />
 					{t("cellOutput.running")}
 				</div>
 			)}
@@ -339,7 +334,7 @@ export const CellOutputBlock = ({
 						/>
 					) : (
 						<div
-							className={`whitespace-pre-wrap break-all ${
+							className={`break-all whitespace-pre-wrap ${
 								error ? "text-destructive" : "text-foreground"
 							}`}
 						>
@@ -386,11 +381,12 @@ export const CellOutputBlock = ({
 					onClose={() => setPopoutSection(null)}
 				>
 					{rawLogsMode ? (
-						<div className="flex flex-col gap-0.5 font-mono text-foreground text-sm">
+						<div className="text-foreground flex flex-col gap-0.5 font-mono text-sm">
 							{rawLogLines.map((line, i) => (
 								<div
+									// biome-ignore lint/suspicious/noArrayIndexKey: log lines are positional and can repeat
 									key={`popout-raw-${i}-${line.length}-${line.slice(0, 16)}`}
-									className="whitespace-pre-wrap break-all"
+									className="break-all whitespace-pre-wrap"
 								>
 									{line || " "}
 								</div>
@@ -401,7 +397,7 @@ export const CellOutputBlock = ({
 							lines={messageLines}
 							expandRev={expandRev}
 							expandAllTo={expandAllTo}
-							className="flex flex-col gap-0.5 font-mono text-foreground text-sm"
+							className="text-foreground flex flex-col gap-0.5 font-mono text-sm"
 							// the modal has room, so show figures at full size
 							imageClassName="max-h-none"
 						/>
@@ -483,7 +479,7 @@ export const CellOutputBlock = ({
 						/>
 					) : (
 						<pre
-							className={`whitespace-pre-wrap break-all font-mono text-sm ${
+							className={`font-mono text-sm break-all whitespace-pre-wrap ${
 								error ? "text-destructive" : "text-foreground"
 							}`}
 						>
@@ -543,7 +539,7 @@ const FormattedLines = ({
 							forceOpen={expandAllTo}
 						/>
 					) : (
-						<div className="whitespace-pre-wrap break-all">
+						<div className="break-all whitespace-pre-wrap">
 							{line || " "}
 						</div>
 					)}
@@ -581,7 +577,7 @@ const ACCENT_STYLES = {
 	blue: {
 		wrapper:
 			"mt-2 ms-3 me-3 overflow-hidden rounded-md border border-s-4 border-border border-s-primary bg-background",
-		header: "border-border bg-primary/10 text-primary",
+		header: "border-border bg-info/10 text-info",
 	},
 	red: {
 		wrapper:
@@ -616,7 +612,7 @@ const Panel = ({
 			{/* `select-none` keeps the label, byte counter and toolbar out of
 			    any selection that spans the panel. */}
 			<div
-				className={`flex select-none items-center gap-2 px-2.5 py-1 ${
+				className={`flex items-center gap-2 px-2.5 py-1 select-none ${
 					collapsed ? "" : "border-b"
 				} ${styles.header}`}
 			>
@@ -639,11 +635,11 @@ const Panel = ({
 					disabled={!collapsible}
 					className={`flex items-center gap-2 ${collapsible ? "cursor-pointer" : "cursor-default"}`}
 				>
-					<span className="font-semibold text-[10px] uppercase tracking-wider">
+					<span className="text-[10px] font-semibold tracking-wider uppercase">
 						{label}
 					</span>
 					{meta && (
-						<span className="font-normal text-[10px] opacity-70">
+						<span className="text-[10px] font-normal opacity-70">
 							{meta}
 						</span>
 					)}
@@ -677,20 +673,22 @@ const CopyButton = ({ value, label }: { value: string; label: string }) => {
 		return () => clearTimeout(timer);
 	}, [copied]);
 	return (
-		<Tooltip disableHoverableContent={false}>
-			<TooltipTrigger asChild>
-				<button
-					type="button"
-					className="select-none rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-					onClick={copy}
-					aria-label={label}
-				>
-					{copied ? (
-						<CheckIcon className="h-3.5 w-3.5" />
-					) : (
-						<CopyIcon className="h-3.5 w-3.5" />
-					)}
-				</button>
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<button
+						type="button"
+						className="text-muted-foreground hover:bg-muted hover:text-foreground rounded p-0.5 select-none"
+						onClick={copy}
+						aria-label={label}
+					/>
+				}
+			>
+				{copied ? (
+					<CheckIcon className="h-3.5 w-3.5" />
+				) : (
+					<CopyIcon className="h-3.5 w-3.5" />
+				)}
 			</TooltipTrigger>
 			<TooltipContent>
 				{copied ? t("cellOutput.copy.copied") : label}
@@ -702,16 +700,18 @@ const CopyButton = ({ value, label }: { value: string; label: string }) => {
 const PopoutButton = ({ onClick }: { onClick: () => void }) => {
 	const { t } = useTranslation("common");
 	return (
-		<Tooltip disableHoverableContent={false}>
-			<TooltipTrigger asChild>
-				<button
-					type="button"
-					className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-					onClick={onClick}
-					aria-label={t("cellOutput.popout")}
-				>
-					<PopoutIcon className="h-3.5 w-3.5" />
-				</button>
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<button
+						type="button"
+						className="text-muted-foreground hover:bg-muted hover:text-foreground rounded p-0.5"
+						onClick={onClick}
+						aria-label={t("cellOutput.popout")}
+					/>
+				}
+			>
+				<PopoutIcon className="h-3.5 w-3.5" />
 			</TooltipTrigger>
 			<TooltipContent>{t("cellOutput.popout")}</TooltipContent>
 		</Tooltip>
@@ -727,7 +727,7 @@ const RawToggle = ({
 }) => {
 	const { t } = useTranslation("common");
 	return (
-		<div className="inline-flex overflow-hidden rounded border border-current/30 font-medium text-[10px]">
+		<div className="inline-flex overflow-hidden rounded border border-current/30 text-[10px] font-medium">
 			<button
 				type="button"
 				className={
@@ -745,7 +745,7 @@ const RawToggle = ({
 			<button
 				type="button"
 				className={
-					"border-current/30 border-l px-1.5 py-0" +
+					"border-l border-current/30 px-1.5 py-0" +
 					(raw
 						? "bg-current/15"
 						: "bg-transparent hover:bg-current/10")
@@ -770,29 +770,33 @@ const ExpandAllToggle = ({
 	const { t } = useTranslation("common");
 	return (
 		<div className="inline-flex overflow-hidden rounded border border-current/30">
-			<Tooltip disableHoverableContent={false}>
-				<TooltipTrigger asChild>
-					<button
-						type="button"
-						className="flex items-center px-1 py-0.5 hover:bg-current/10"
-						onClick={onExpand}
-						aria-label={t("cellOutput.expandAll")}
-					>
-						<PlusIcon className="h-3 w-3" />
-					</button>
+			<Tooltip>
+				<TooltipTrigger
+					render={
+						<button
+							type="button"
+							className="flex items-center px-1 py-0.5 hover:bg-current/10"
+							onClick={onExpand}
+							aria-label={t("cellOutput.expandAll")}
+						/>
+					}
+				>
+					<PlusIcon className="h-3 w-3" />
 				</TooltipTrigger>
 				<TooltipContent>{t("cellOutput.expandAll")}</TooltipContent>
 			</Tooltip>
-			<Tooltip disableHoverableContent={false}>
-				<TooltipTrigger asChild>
-					<button
-						type="button"
-						className="flex items-center border-current/30 border-l px-1 py-0.5 hover:bg-current/10"
-						onClick={onCollapse}
-						aria-label={t("cellOutput.collapseAll")}
-					>
-						<MinusIcon className="h-3 w-3" />
-					</button>
+			<Tooltip>
+				<TooltipTrigger
+					render={
+						<button
+							type="button"
+							className="flex items-center border-l border-current/30 px-1 py-0.5 hover:bg-current/10"
+							onClick={onCollapse}
+							aria-label={t("cellOutput.collapseAll")}
+						/>
+					}
+				>
+					<MinusIcon className="h-3 w-3" />
 				</TooltipTrigger>
 				<TooltipContent>{t("cellOutput.collapseAll")}</TooltipContent>
 			</Tooltip>
@@ -838,20 +842,14 @@ export const PopoutModal = ({
 		>
 			<DialogContent
 				ref={contentRef}
-				onOpenAutoFocus={(event) => {
-					event.preventDefault();
-					contentRef.current?.focus();
-				}}
+				initialFocus={contentRef}
 				showCloseButton={false}
 				aria-describedby={undefined}
 				className="h-4/5 gap-0 overflow-hidden p-0 sm:max-w-6xl"
-				onCloseAutoFocus={(event) => {
-					event.preventDefault();
-					returnFocusRef.current?.focus();
-				}}
+				finalFocus={returnFocusRef}
 			>
-				<div className="flex shrink-0 flex-wrap items-center gap-2 border-border border-b px-4 py-2">
-					<DialogTitle className="font-medium text-base leading-6">
+				<div className="border-border flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2">
+					<DialogTitle className="text-base leading-6 font-medium">
 						{title}
 					</DialogTitle>
 					{meta && (
@@ -861,17 +859,19 @@ export const PopoutModal = ({
 					)}
 					<div className="flex-1" />
 					{actions}
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								onClick={onClose}
-								aria-label={t("cellOutput.close")}
-							>
-								<XIcon aria-hidden className="size-4" />
-							</Button>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									onClick={onClose}
+									aria-label={t("cellOutput.close")}
+								/>
+							}
+						>
+							<XIcon aria-hidden className="size-4" />
 						</TooltipTrigger>
 						<TooltipContent>{t("cellOutput.close")}</TooltipContent>
 					</Tooltip>
@@ -899,11 +899,11 @@ function DataTable({ rows }: { rows: Record<string, unknown>[] }) {
 		<div className="overflow-auto">
 			<table className="w-full border-collapse text-xs">
 				<thead>
-					<tr className="border-b bg-muted/50">
+					<tr className="bg-muted/50 border-b">
 						{columns.map((col) => (
 							<th
 								key={col}
-								className="whitespace-nowrap px-2 py-1.5 text-left font-semibold text-muted-foreground"
+								className="text-muted-foreground px-2 py-1.5 text-left font-semibold whitespace-nowrap"
 							>
 								{col}
 							</th>
@@ -913,13 +913,14 @@ function DataTable({ rows }: { rows: Record<string, unknown>[] }) {
 				<tbody>
 					{rows.map((row, i) => (
 						<tr
+							// biome-ignore lint/suspicious/noArrayIndexKey: result rows have no unique id
 							key={`row-${i}-${String(row[columns[0]] ?? i)}`}
-							className="border-b last:border-0 hover:bg-muted/30"
+							className="hover:bg-muted/30 border-b last:border-0"
 						>
 							{columns.map((col) => (
 								<td
 									key={col}
-									className="whitespace-nowrap px-2 py-1 text-foreground"
+									className="text-foreground px-2 py-1 whitespace-nowrap"
 								>
 									{String(row[col] ?? "")}
 								</td>

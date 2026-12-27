@@ -10,25 +10,30 @@ import {
 	type Role,
 } from "@semoss/sdk";
 import { useSession } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Label,
+} from "@semoss/ui/input-group";
+import { Label } from "@semoss/ui/label";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	toast,
-	useDebouncedValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { toast } from "@semoss/ui/toast";
+import { H4 } from "@semoss/ui/typography";
 import { useCostLimitsAvailable } from "../../hooks/use-cost-limits-available";
 import { useIsCurrentLogin } from "../../hooks/use-is-current-login";
 import { findModelUsageLimitProblem } from "../model-usage-limit/model-usage-limit-checks";
@@ -198,6 +203,7 @@ export const MembersTable = ({
 			: (editUser.usage_limit ?? null);
 		const payload: PostUser = {
 			userid: editUser.id,
+			type: editUser.type,
 			permission: editPermission,
 			...(isModel ? { usageLimit: toExplicitUsageLimit(limit) } : {}),
 		};
@@ -207,13 +213,16 @@ export const MembersTable = ({
 			? editProjectUserPermissions(id, [payload], adminMode)
 			: editEngineUserPermissions(id, [payload], adminMode)
 		).catch((error: Error) => {
-			toast.error(error?.message || "Error updating user.");
+			toast.add({
+				type: "error",
+				title: error?.message || "Error updating user.",
+			});
 			return false;
 		});
 		setIsSavingEdit(false);
 
 		if (success) {
-			toast.success("User updated successfully.");
+			toast.add({ type: "success", title: "User updated successfully." });
 			// Editing your own permission can change what you're allowed to see/do
 			// here (and in ancestors gating on it), so let them resync, unlike
 			// adding a member, which never changes your own permission.
@@ -227,11 +236,12 @@ export const MembersTable = ({
 	};
 
 	return (
-		<div className="w-full">
+		<div className="bg-card border-edge w-full overflow-hidden rounded-3xl border shadow-xs">
 			{/* Header Section */}
-			<div className="flex flex-column gap-2.5 rounded-xl rounded-ee-none rounded-es-none border-border border-b bg-muted p-4 align-start">
-				<div className="flex h-9 w-full flex-column gap-2">
-					<InputGroup className="flex h-auto gap-1 self-stretch bg-background px-2 py-1 align-center">
+			<div className="border-edge flex flex-wrap items-center justify-between gap-2 border-b px-6 py-3">
+				<H4>Members</H4>
+				<div className="flex items-center gap-2">
+					<InputGroup className="h-8 w-64">
 						<InputGroupInput
 							aria-label="Search"
 							placeholder="Search"
@@ -250,15 +260,10 @@ export const MembersTable = ({
 							<Button
 								type="button"
 								size="sm"
-								className="flex h-auto flex-column gap-2 align-center"
 								onClick={() => setOpenAddMembers(true)}
 							>
-								<div className="flex flex-column items-center gap-2">
-									<Plus />
-									<span>
-										{source?.addLabel ?? "Add Members"}
-									</span>
-								</div>
+								<Plus className="size-4" aria-hidden />
+								{source?.addLabel ?? "Add Members"}
 							</Button>
 						)}
 				</div>
@@ -303,7 +308,7 @@ export const MembersTable = ({
 			{editUser && (
 				<Dialog open onOpenChange={() => setEditUser(null)}>
 					<DialogContent className="sm:max-w-2xl">
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Edit Member
 						</DialogTitle>
 						<DialogDescription>
@@ -313,7 +318,7 @@ export const MembersTable = ({
 						</DialogDescription>
 						<div className="flex flex-col gap-4 py-2">
 							{/* User card */}
-							<div className="rounded-md border bg-muted/40 px-3 py-2.5">
+							<div className="bg-muted/40 rounded-md border px-3 py-2.5">
 								<PersonIdentity
 									name={editUser.name}
 									type={editUser.type}
@@ -329,6 +334,10 @@ export const MembersTable = ({
 							<div className="flex flex-col gap-1.5">
 								<Label>Permission</Label>
 								<Select
+									items={ACCESS_LEVELS.map((level) => ({
+										value: level,
+										label: getAccessLevelLabel(level),
+									}))}
 									value={editPermission}
 									onValueChange={(value) => {
 										const level = ACCESS_LEVELS.find(
@@ -340,11 +349,7 @@ export const MembersTable = ({
 									}}
 								>
 									<SelectTrigger className="w-full">
-										<SelectValue>
-											{getAccessLevelLabel(
-												editPermission,
-											)}
-										</SelectValue>
+										<SelectValue />
 									</SelectTrigger>
 									<SelectContent className="w-full">
 										<SelectItem value="READ_ONLY">

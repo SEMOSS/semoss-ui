@@ -1,7 +1,7 @@
 import { Mic, MicOff } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import { useBlock } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 

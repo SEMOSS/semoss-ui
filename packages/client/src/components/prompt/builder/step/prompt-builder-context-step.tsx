@@ -1,15 +1,15 @@
 import { useId, useMemo, useState } from "react";
 import { usePixel } from "@semoss/sdk/react";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
 import {
-	Input,
-	Label,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Textarea,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Textarea } from "@semoss/ui/textarea";
 import { StyledStepPaper } from "../../prompt.styled";
 import type { Builder } from "../../prompt.types";
 import { PromptBuilderContextTestDialogButton } from "./prompt-builder-context-test-dialog-button";
@@ -68,8 +68,8 @@ export const PromptBuilderContextStep = (props: {
 	return (
 		<StyledStepPaper>
 			<div>
-				<h2 className="font-semibold text-lg">Create Prompt</h2>
-				<p className="mt-1 text-muted-foreground text-sm">
+				<h2 className="text-lg font-semibold">Create Prompt</h2>
+				<p className="text-muted-foreground mt-1 text-sm">
 					Construct your prompt by providing the context and inputs.
 					The context provides supplementary information so the model
 					can better understand the ask and generate a more tailored
@@ -77,7 +77,7 @@ export const PromptBuilderContextStep = (props: {
 				</p>
 			</div>
 			<div className="mt-6 grid grid-cols-[1fr_2fr] gap-4">
-				<p className="pt-1 font-medium text-sm">Prompt Details</p>
+				<p className="pt-1 text-sm font-medium">Prompt Details</p>
 				<div className="flex flex-col gap-3">
 					<div className="flex flex-col gap-1.5">
 						<Label htmlFor={`${baseId}-name`}>Name</Label>
@@ -94,6 +94,10 @@ export const PromptBuilderContextStep = (props: {
 							Large Language Model
 						</Label>
 						<Select
+							items={cfgLibraryModels.ids.map((id) => ({
+								value: id,
+								label: cfgLibraryModels.display[id] ?? id,
+							}))}
 							value={(props.builder.model.value as string) ?? ""}
 							onValueChange={(newModelId) =>
 								props.setBuilderValue("model", newModelId)
@@ -110,14 +114,7 @@ export const PromptBuilderContextStep = (props: {
 											? "Loading..."
 											: "Select LLM"
 									}
-								>
-									{(props.builder.model.value as string)
-										? (cfgLibraryModels.display[
-												props.builder.model
-													.value as string
-											] ?? props.builder.model.value)
-										: undefined}
-								</SelectValue>
+								/>
 							</SelectTrigger>
 							<SelectContent>
 								{cfgLibraryModels.ids.map((id) => (
@@ -142,7 +139,7 @@ export const PromptBuilderContextStep = (props: {
 			</div>
 			<div className="mt-4 flex flex-col gap-2">
 				<div className="flex items-center justify-between pb-1">
-					<p className="font-medium text-sm">Prompt Context</p>
+					<p className="text-sm font-medium">Prompt Context</p>
 					<PromptBuilderContextTestDialogButton
 						disabled={isPromptContextTestDisabled}
 						llm={props.builder.model.value as string}

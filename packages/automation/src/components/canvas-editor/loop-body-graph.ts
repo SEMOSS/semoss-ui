@@ -16,7 +16,7 @@ const LOOP_BODY_DEFAULT_NODE_HEIGHT = 120;
 
 function loopBodyNodeHeight(node: AutomationNode): number {
 	if (node.type !== "branch") return LOOP_BODY_DEFAULT_NODE_HEIGHT;
-	return 88 + ((node.config as RoutingConfig).clauses.length - 1) * 48;
+	return 60 + ((node.config as RoutingConfig).clauses.length + 1) * 28;
 }
 
 /**

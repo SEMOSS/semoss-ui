@@ -1,10 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
 import type { SelectedFile } from "../../types";
 import { runPixel } from "../../utility/pixel";
 import { useTerminal } from "./terminal-context";
 
+/** The save dialog: names and commits the open file (a new file also gets its name here). */
 export const SaveModal = () => {
 	const terminal = useTerminal();
 	const { actions } = useInsight();
@@ -12,14 +23,9 @@ export const SaveModal = () => {
 	const [submitting, setSubmitting] = useState(false);
 	const nameInputRef = useRef<HTMLInputElement | null>(null);
 
-	useEffect(() => {
-		if (terminal.save.open && terminal.save.selected.new) {
-			nameInputRef.current?.focus();
-		}
-	}, [terminal.save.open, terminal.save.selected.new]);
-
 	// Seed the locale-aware default comment when the dialog first opens.
 	// The context leaves the field empty so the dialog can localize it here.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: seeds the default only when the dialog opens; re-running on every edit would refill a cleared field
 	useEffect(() => {
 		if (terminal.save.open && !terminal.save.comment) {
 			terminal.setSave({
@@ -29,8 +35,6 @@ export const SaveModal = () => {
 			});
 		}
 	}, [terminal.save.open]);
-
-	if (!terminal.save.open) return null;
 
 	const submit = async () => {
 		if (!terminal.save.name) {
@@ -95,18 +99,26 @@ export const SaveModal = () => {
 	};
 
 	return (
-		<div
-			className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30"
-			role="dialog"
+		<Dialog
+			open={terminal.save.open}
+			onOpenChange={(open) => {
+				if (!open && !submitting) terminal.closeSave();
+			}}
 		>
-			<div className="w-full min-w-[420px] max-w-[600px] rounded-md bg-background text-foreground shadow-2xl">
-				<div className="border-border border-b px-5 py-4 font-semibold text-lg">
-					{t("save.title")}
-				</div>
-				<div className="flex flex-col gap-3 px-5 py-4">
-					<label className="flex flex-col gap-1 text-sm">
+			<DialogContent
+				showCloseButton={false}
+				className="sm:max-w-xl"
+				initialFocus={
+					terminal.save.selected.new ? nameInputRef : undefined
+				}
+			>
+				<DialogHeader>
+					<DialogTitle>{t("save.title")}</DialogTitle>
+				</DialogHeader>
+				<div className="flex flex-col gap-3">
+					<Label className="flex-col items-start gap-1">
 						<span>{t("save.fields.name")}</span>
-						<input
+						<Input
 							ref={nameInputRef}
 							type="text"
 							value={terminal.save.name}
@@ -114,33 +126,28 @@ export const SaveModal = () => {
 							onChange={(e) =>
 								terminal.setSave({ name: e.target.value })
 							}
-							className="rounded border border-border bg-background px-2 py-1.5 text-foreground text-sm disabled:bg-muted disabled:text-muted-foreground"
 						/>
-					</label>
-					<label className="flex flex-col gap-1 text-sm">
+					</Label>
+					<Label className="flex-col items-start gap-1">
 						<span>{t("save.fields.comment")}</span>
-						<input
+						<Input
 							type="text"
 							value={terminal.save.comment}
 							onChange={(e) =>
 								terminal.setSave({ comment: e.target.value })
 							}
-							className="rounded border border-border bg-background px-2 py-1.5 text-foreground text-sm"
 						/>
-					</label>
+					</Label>
 				</div>
-				<div className="flex justify-end gap-2 border-border border-t px-5 py-3">
-					<button
-						type="button"
-						className="rounded px-3 py-1 text-primary hover:bg-primary/10 disabled:opacity-40"
+				<DialogFooter>
+					<Button
+						variant="outline"
 						onClick={terminal.closeSave}
 						disabled={submitting}
 					>
 						{t("save.buttons.cancel")}
-					</button>
-					<button
-						type="button"
-						className="rounded bg-primary px-3 py-1 text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
+					</Button>
+					<Button
 						onClick={submit}
 						disabled={
 							submitting ||
@@ -149,9 +156,9 @@ export const SaveModal = () => {
 						}
 					>
 						{t("save.buttons.save")}
-					</button>
-				</div>
-			</div>
-		</div>
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
 	);
 };

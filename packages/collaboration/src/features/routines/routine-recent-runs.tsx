@@ -2,7 +2,10 @@ import { TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
-import { Button, cn, Spinner, toast } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { cn } from "@semoss/ui/utils";
 import { formatDateTimeWithRelativeDay } from "@semoss/utility/date";
 import { useVisibleResource } from "@/features/dashboard/use-visible-resource";
 import { ROOM_HISTORY_CHANGED } from "@/features/rooms/api/list-rooms";
@@ -14,7 +17,7 @@ import {
 import { openRoutineRoom } from "./api/open-routine-room";
 import { RoutineAgentAvatar } from "./routine-agent-avatar";
 import { RoutineRunMenu } from "./routine-run-menu";
-import { findSystemRoutine } from "./system-routines";
+import { useRoutineName } from "./use-routine-name";
 
 // scheduled runs start and finish without anything on this page asking; runs started here re-read at once
 const POLL_MS = 30_000;
@@ -35,10 +38,12 @@ interface RoutineRecentRunsProps {
 
 /**
  * The routines that ran last, under Routines in the sidebar, each with its latest runs. A routine opens on the
- * Routines page; a finished run opens its chat, a running one of the owner's own routines its room.
+ * Routines page; a finished run opens its chat, a running one of the owner's own routines its room. The sidebar
+ * keeps it folded until the person unfolds Routines.
  */
 export function RoutineRecentRuns({ onNavigate }: RoutineRecentRunsProps) {
 	const { actions } = useInsight();
+	const getName = useRoutineName();
 	const navigate = useNavigate();
 	const load = useCallback(() => listRecentRoutineRuns(actions), [actions]);
 	const recent = useVisibleResource(load, true, POLL_MS);
@@ -66,11 +71,13 @@ export function RoutineRecentRuns({ onNavigate }: RoutineRecentRunsProps) {
 			void navigate(roomPath(roomId));
 			onNavigate?.();
 		} catch (cause) {
-			toast.error(
-				cause instanceof Error
-					? cause.message
-					: "Could not open the chat. Try again.",
-			);
+			toast.add({
+				type: "error",
+				title:
+					cause instanceof Error
+						? cause.message
+						: "Could not open the chat. Try again.",
+			});
 		} finally {
 			setOpeningRunId(null);
 		}
@@ -82,7 +89,7 @@ export function RoutineRecentRuns({ onNavigate }: RoutineRecentRunsProps) {
 				role="alert"
 				className={cn(
 					SIDEBAR_SPOT,
-					"min-h-8 items-center gap-1 ps-10 text-muted-foreground text-xs",
+					"text-muted-foreground min-h-8 items-center gap-1 ps-10 text-xs",
 				)}
 			>
 				Recent runs did not load.
@@ -90,7 +97,7 @@ export function RoutineRecentRuns({ onNavigate }: RoutineRecentRunsProps) {
 					type="button"
 					variant="ghost"
 					size="sm"
-					className="h-7 pointer-coarse:min-h-11 px-2 text-xs"
+					className="h-7 px-2 text-xs pointer-coarse:min-h-11"
 					onClick={refresh}
 				>
 					Retry
@@ -98,17 +105,27 @@ export function RoutineRecentRuns({ onNavigate }: RoutineRecentRunsProps) {
 			</div>
 		);
 	}
-	// nothing has run yet, or the first read is still out: the Routines link stands alone
-	if (!recent.data?.length) return null;
+	// the first read is still out
+	if (!recent.data) return null;
+	// said, not left blank: the person unfolded Routines to get here
+	if (!recent.data.length)
+		return (
+			<p
+				className={cn(
+					SIDEBAR_SPOT,
+					"text-muted-foreground min-h-8 items-center ps-10 text-xs",
+				)}
+			>
+				No routines have run yet.
+			</p>
+		);
 	return (
 		<ul
 			aria-label="Recent routines"
 			className={cn(SIDEBAR_SPOT, "flex-col gap-0.5 ps-8")}
 		>
 			{recent.data.map((routine) => {
-				const system = findSystemRoutine(routine.routineId);
-				const name =
-					system?.name ?? (routine.name || "Untitled routine");
+				const name = getName(routine.routineId, routine.name);
 				const routinePath = `/routines?${new URLSearchParams({ routine: routine.routineId })}`;
 				return (
 					<li key={routine.routineId} className="flex flex-col">
@@ -127,14 +144,14 @@ export function RoutineRecentRuns({ onNavigate }: RoutineRecentRunsProps) {
 							to={routinePath}
 							onClick={onNavigate}
 							title={name}
-							className="flex min-h-8 pointer-coarse:min-h-11 min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-xs hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-ring"
+							className="hover:bg-sidebar-accent focus-visible:outline-ring flex min-h-8 min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-xs focus-visible:outline-2 pointer-coarse:min-h-11"
 						>
-							{/* the same robot as the routine's own card: a system agent's, or the owner's routine's own color */}
 							<span
 								aria-hidden="true"
 								className="flex size-5 shrink-0"
 							>
 								<RoutineAgentAvatar
+									name={name}
 									routineId={routine.routineId}
 								/>
 							</span>
@@ -143,7 +160,7 @@ export function RoutineRecentRuns({ onNavigate }: RoutineRecentRunsProps) {
 						{/* the line drops from the avatar's middle, so the runs read as the routine's own */}
 						<ul
 							aria-label={`${name} runs`}
-							className="ms-4.5 flex flex-col border-sidebar-border border-s ps-2"
+							className="border-sidebar-border ms-4.5 flex flex-col border-s ps-2"
 						>
 							{routine.runs.map((run) => {
 								const when = formatDateTimeWithRelativeDay(
@@ -161,7 +178,7 @@ export function RoutineRecentRuns({ onNavigate }: RoutineRecentRunsProps) {
 											<span className="flex shrink-0 items-center gap-1">
 												<Spinner
 													aria-hidden="true"
-													className="size-3 text-primary motion-reduce:animate-none"
+													className="text-primary size-3 motion-reduce:animate-none"
 												/>
 												Running
 											</span>
@@ -172,7 +189,7 @@ export function RoutineRecentRuns({ onNavigate }: RoutineRecentRunsProps) {
 											<span className="flex shrink-0 items-center gap-1 pointer-fine:group-focus-within/run:invisible pointer-fine:group-hover/run:invisible pointer-fine:group-has-[[data-state=open]]/run:invisible">
 												<TriangleAlert
 													aria-hidden="true"
-													className="size-3 text-destructive"
+													className="text-destructive size-3"
 												/>
 												Failed
 											</span>
@@ -240,7 +257,7 @@ export function RoutineRecentRuns({ onNavigate }: RoutineRecentRunsProps) {
 														.get(routine.routineId)
 														?.focus()
 												}
-												className="absolute inset-y-0 end-0.5 my-auto opacity-0 pointer-coarse:opacity-100 group-focus-within/run:opacity-100 group-hover/run:opacity-100 data-[state=open]:opacity-100"
+												className="absolute inset-y-0 end-0.5 my-auto opacity-0 group-focus-within/run:opacity-100 group-hover/run:opacity-100 data-[state=open]:opacity-100 pointer-coarse:opacity-100"
 											/>
 										)}
 									</li>

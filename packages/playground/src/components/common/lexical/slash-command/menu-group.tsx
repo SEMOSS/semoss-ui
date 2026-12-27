@@ -1,5 +1,5 @@
 import { useTranslation } from "@semoss/i18n";
-import { CommandGroup, CommandItem } from "@semoss/ui/next";
+import { CommandGroup, CommandItem } from "@semoss/ui/command";
 import type { SlashCommand, SlashCommandGroup } from "./types";
 
 interface SlashCommandMenuGroupProps {
@@ -42,11 +42,11 @@ export const SlashCommandMenuGroup = ({
 							{cmd.icon}
 						</span>
 						<div className="flex min-w-0 flex-col gap-0.5">
-							<span className="truncate font-medium text-sm">
+							<span className="truncate text-sm font-medium">
 								{cmd.label}
 							</span>
 							{cmd.description && (
-								<span className="truncate text-muted-foreground text-xs">
+								<span className="text-muted-foreground truncate text-xs">
 									{cmd.description}
 								</span>
 							)}

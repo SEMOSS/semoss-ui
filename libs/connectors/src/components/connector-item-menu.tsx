@@ -10,7 +10,7 @@ import {
 	ContextMenuContent,
 	ContextMenuItem,
 	ContextMenuTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/context-menu";
 import { safeHttpsUrl } from "@semoss/utility/browser";
 import {
 	type ConnectorItemActions,
@@ -52,7 +52,7 @@ export const ConnectorItemMenu = ({
 
 	return (
 		<ContextMenu>
-			<ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+			<ContextMenuTrigger render={children} />
 			<ContextMenuContent>
 				{onAddToContext ? (
 					<ContextMenuItem
@@ -70,15 +70,17 @@ export const ConnectorItemMenu = ({
 					</ContextMenuItem>
 				) : null}
 				{href ? (
-					<ContextMenuItem asChild>
-						<a
-							href={href}
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							<ExternalLinkIcon aria-hidden />
-							{t("actions.openIn", { service: serviceName })}
-						</a>
+					<ContextMenuItem
+						render={
+							<a
+								href={href}
+								target="_blank"
+								rel="noopener noreferrer"
+							/>
+						}
+					>
+						<ExternalLinkIcon aria-hidden />
+						{t("actions.openIn", { service: serviceName })}
 					</ContextMenuItem>
 				) : null}
 			</ContextMenuContent>

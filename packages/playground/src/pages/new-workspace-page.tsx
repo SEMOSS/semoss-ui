@@ -2,20 +2,20 @@ import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "@semoss/i18n";
+import { getResourceNameError } from "@semoss/sdk";
 import { useSessionPixel } from "@semoss/sdk/react";
 import {
 	AGENT_FORM_DEFAULT_VALUES,
 	type AgentDefaultTool,
 	AgentForm,
 	type AgentFormValues,
+	ImportActions,
+	ImportHeader,
 } from "@semoss/shared";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { useChat } from "@/hooks/use-chat";
 import { useRoot } from "@/hooks/use-root";
 import { getPlaygroundAgentLinks } from "@/utility/mcp-utils";
@@ -23,17 +23,12 @@ import { getPlaygroundAgentLinks } from "@/utility/mcp-utils";
 /**
  * Renders the NewWorkspacePage for creating new agents.
  *
- * The shared agent form, the same one the client's agent pages use, under a
- * sticky Cancel/Create header. Members are managed from the edit page once
- * the agent exists.
+ * The shared import header, the shared agent form and a Create action at the
+ * end, laid out like the client's New Agent page so both apps match the board.
+ * Members are managed from the edit page once the agent exists.
  */
 export const NewWorkspacePage = observer(() => {
-	const { t } = useTranslation([
-		"workspace",
-		"common",
-		"notifications",
-		"agent",
-	]);
+	const { t } = useTranslation(["workspace", "notifications", "agent"]);
 	const navigate = useNavigate();
 	const { chat } = useChat();
 	const { root } = useRoot();
@@ -44,6 +39,7 @@ export const NewWorkspacePage = observer(() => {
 	);
 	const [isSaving, setIsSaving] = useState(false);
 	const [saveError, setSaveError] = useState<string | null>(null);
+	const [hasTriedCreate, setHasTriedCreate] = useState(false);
 
 	// The built-in tool catalog and hook kinds are deployment-level, so they
 	// are available before the agent exists
@@ -53,23 +49,24 @@ export const NewWorkspacePage = observer(() => {
 	}>("GetAgentFormOptions();");
 	const isLoadingOptions =
 		formOptions.status === "INITIAL" || formOptions.status === "LOADING";
-
-	const handleCancel = () => {
-		navigate("/agent");
-	};
+	const nameError = hasTriedCreate
+		? getResourceNameError(formValues.name)
+		: null;
 
 	const handleCreate = async () => {
-		const name = formValues.name.trim();
-		if (isSaving || isLoadingOptions || !name) return;
+		if (isSaving || isLoadingOptions || !formValues.name.trim()) return;
+		setHasTriedCreate(true);
+		if (getResourceNameError(formValues.name)) return;
 		setIsSaving(true);
 		setSaveError(null);
 		try {
-			const { workspaceId, warning, settingsFailed } =
-				await chat.createAgent({ ...formValues, name });
+			const { workspaceId, settingsFailed } =
+				await chat.createAgent(formValues);
 			if (settingsFailed) {
-				toast.error(t("agent:form.createSettingsFailed"));
-			} else if (warning) {
-				toast.warning(warning);
+				toast.add({
+					type: "error",
+					title: t("agent:form.createSettingsFailed"),
+				});
 			}
 			navigate(`/agent/${workspaceId}`);
 		} catch (err) {
@@ -86,41 +83,12 @@ export const NewWorkspacePage = observer(() => {
 
 	return (
 		<div className="@container h-full w-full overflow-y-auto">
-			<div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6">
-				{/* Sticky header so Cancel/Create stay reachable while scrolling */}
-				<div className="-mx-4 -mt-6 sm:-mx-6 sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b bg-background px-4 py-4 sm:px-6">
-					<div className="min-w-0 flex-1">
-						<div className="font-semibold text-2xl text-foreground leading-tight">
-							{t("workspace:new.title")}
-						</div>
-						<div className="text-muted-foreground text-sm">
-							{t("workspace:new.subtitle")}
-						</div>
-					</div>
-					<div className="flex shrink-0 items-center gap-2">
-						<Button
-							type="button"
-							variant="outline"
-							onClick={handleCancel}
-							disabled={isSaving}
-							data-testid="workspace-new-page--cancel-btn"
-						>
-							{t("common:buttons.cancel")}
-						</Button>
-						<Button
-							type="button"
-							onClick={handleCreate}
-							disabled={
-								isSaving ||
-								isLoadingOptions ||
-								!formValues.name.trim()
-							}
-							data-testid="workspace-new-page--create-btn"
-						>
-							{t("workspace:actions.create")}
-						</Button>
-					</div>
-				</div>
+			<div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6 sm:px-6">
+				<ImportHeader
+					initials="AG"
+					title={t("agent:new.title")}
+					description={t("agent:new.subtitle")}
+				/>
 
 				{saveError && (
 					<Alert variant="destructive">
@@ -142,15 +110,32 @@ export const NewWorkspacePage = observer(() => {
 						}
 						defaultTools={formOptions.data?.default_tools ?? []}
 						links={getPlaygroundAgentLinks(
-							featureFlags?.showPlatformLinks,
+							featureFlags.showPlatformLinks,
 						)}
 						showName
-						enableKnowledgeMCP={featureFlags?.enableKnowledgeMCP}
-						showSystemTools={featureFlags?.showSystemTools}
-						showSystemSkills={featureFlags?.showSystemSkills}
+						isNew
+						nameError={nameError}
+						enableKnowledgeMCP={featureFlags.enableKnowledgeMCP}
+						showSystemTools={featureFlags.showSystemTools}
+						showSystemSkills={featureFlags.showSystemSkills}
 						className="p-0"
 					/>
 				)}
+
+				<ImportActions>
+					<Button
+						type="button"
+						onClick={handleCreate}
+						disabled={
+							isSaving ||
+							isLoadingOptions ||
+							!formValues.name.trim()
+						}
+						data-testid="workspace-new-page--create-btn"
+					>
+						{t("workspace:actions.create")}
+					</Button>
+				</ImportActions>
 			</div>
 		</div>
 	);

@@ -1,3 +1,8 @@
+import {
+	RESOURCE_NAME_PATTERN,
+	RESOURCE_NAME_PATTERN_MESSAGE,
+} from "@semoss/sdk";
+
 /**
  * The field key every engine import form keeps the catalog name under, for every
  * engine type. The backend reserves this key (`UploadUtilities.CATALOG_NAME_KEY`
@@ -6,3 +11,12 @@
  * smss, so no form field may use it for an engine setting.
  */
 export const CATALOG_NAME_KEY = "CATALOG_NAME";
+
+/**
+ * The pattern rule every engine import form gives its catalog name field: the
+ * backend's rule for a new engine's name.
+ */
+export const CATALOG_NAME_PATTERN_RULE = {
+	value: RESOURCE_NAME_PATTERN,
+	message: RESOURCE_NAME_PATTERN_MESSAGE,
+};

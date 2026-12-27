@@ -11,44 +11,42 @@ import {
 } from "react";
 import { runPixel, usePixel } from "@semoss/sdk/react";
 import { EngineSubtypeIcon } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Button,
-	Checkbox,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	Controller,
+} from "@semoss/ui/collapsible";
+import {
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Form,
-	H3,
-	Input,
-	Label,
+} from "@semoss/ui/dialog";
+import { Controller, Form, useFieldArray, useForm } from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
+} from "@semoss/ui/select";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-	useFieldArray,
-	useForm,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H3 } from "@semoss/ui/typography";
 import { useBlocks } from "../../hooks";
 import {
 	ActionMessages,
@@ -645,7 +643,10 @@ export const DataImportFormModal = observer(
 						});
 					} else {
 						console.error("Error retrieving database tables");
-						toast.error("Error retrieving database tables");
+						toast.add({
+							title: "Error retrieving database tables",
+							type: "error",
+						});
 					}
 
 					if (isResponseTableEdgesStructureGood) {
@@ -692,7 +693,10 @@ export const DataImportFormModal = observer(
 						setTableEdgesObject(newEdgesDict);
 					} else {
 						console.error("Error retrieving database edges");
-						toast.error("Error retrieving database tables");
+						toast.add({
+							title: "Error retrieving database tables",
+							type: "error",
+						});
 					}
 
 					const o = pixelResponse.pixelReturn[1].output as {
@@ -838,7 +842,10 @@ export const DataImportFormModal = observer(
 				setShowTablePreview(false);
 				setShowEditColumns(true);
 
-				toast.error("Error updating Data Import");
+				toast.add({
+					title: "Error updating Data Import",
+					type: "error",
+				});
 			}
 		};
 
@@ -907,7 +914,10 @@ export const DataImportFormModal = observer(
 
 					if (type.indexOf("ERROR") !== -1) {
 						console.error("Error retrieving database tables");
-						toast.error("Error retrieving database tables");
+						toast.add({
+							title: "Error retrieving database tables",
+							type: "error",
+						});
 						setIsDatabaseLoading(false);
 						setShowTablePreview(false);
 						setShowEditColumns(true);
@@ -923,7 +933,10 @@ export const DataImportFormModal = observer(
 				setShowTablePreview(false);
 				setShowEditColumns(true);
 
-				toast.error("Error retrieving database tables");
+				toast.add({
+					title: "Error retrieving database tables",
+					type: "error",
+				});
 			}
 		}, [previewPixel, previewSelectQuery]);
 
@@ -1259,8 +1272,8 @@ export const DataImportFormModal = observer(
 					aria-describedby={undefined}
 					className="flex max-h-[min(90dvh,48rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl"
 				>
-					<DialogHeader className="shrink-0 border-border border-b px-4 py-3 pr-12 text-left">
-						<DialogTitle className="font-medium text-base leading-6">
+					<DialogHeader className="border-border shrink-0 border-b px-4 py-3 pr-12 text-left">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Query Builder
 						</DialogTitle>
 					</DialogHeader>
@@ -1269,7 +1282,7 @@ export const DataImportFormModal = observer(
 						onSubmit={onImportDataSubmit}
 						className="flex min-h-0 flex-1 flex-col"
 					>
-						<div className="shrink-0 border-border border-b px-4 py-3">
+						<div className="border-border shrink-0 border-b px-4 py-3">
 							<div className="flex flex-col gap-2 sm:flex-row sm:items-center">
 								<Label
 									htmlFor={databaseSelectId}
@@ -1282,6 +1295,12 @@ export const DataImportFormModal = observer(
 									control={formControl}
 									render={({ field }) => (
 										<Select
+											items={userDatabases.map(
+												(database) => ({
+													value: database.engine_id,
+													label: database.engine_name,
+												}),
+											)}
 											value={field.value || ""}
 											disabled={
 												getDatabases.status !==
@@ -1316,7 +1335,7 @@ export const DataImportFormModal = observer(
 												id={databaseSelectId}
 												size="sm"
 												aria-describedby={`${databaseSelectId}-status`}
-												className="w-full min-w-0 shadow-none sm:max-w-sm"
+												className="w-full min-w-0 sm:max-w-sm"
 											>
 												<SelectValue placeholder="Select a database">
 													{selectedDatabase && (
@@ -1343,8 +1362,7 @@ export const DataImportFormModal = observer(
 											</SelectTrigger>
 											<SelectContent
 												align="start"
-												collisionPadding={8}
-												className="[&_[data-radix-select-viewport]::-webkit-scrollbar]:block! max-h-[min(20rem,var(--radix-select-content-available-height))] overflow-hidden [&_[data-radix-select-viewport]]:max-h-72 [&_[data-radix-select-viewport]]:min-h-0 [&_[data-radix-select-viewport]]:overflow-y-auto [&_[data-radix-select-viewport]]:overscroll-contain [&_[data-radix-select-viewport]]:[scrollbar-width:thin]!"
+												className="max-h-[min(20rem,var(--available-height))] overscroll-contain"
 											>
 												{userDatabases.map(
 													(database) => (
@@ -1352,7 +1370,7 @@ export const DataImportFormModal = observer(
 															value={
 																database.engine_id
 															}
-															textValue={
+															label={
 																database.engine_name
 															}
 															key={
@@ -1372,12 +1390,12 @@ export const DataImportFormModal = observer(
 																	className="size-4 shrink-0 object-contain"
 																/>
 																<span className="flex min-w-0 flex-col text-left">
-																	<span className="break-all text-sm">
+																	<span className="text-sm break-all">
 																		{
 																			database.engine_name
 																		}
 																	</span>
-																	<span className="break-all text-[11px] text-muted-foreground">
+																	<span className="text-muted-foreground text-[11px] break-all">
 																		{
 																			database.engine_id
 																		}
@@ -1420,10 +1438,10 @@ export const DataImportFormModal = observer(
 							aria-label="Query configuration"
 							// biome-ignore lint/a11y/noNoninteractiveTabindex: This region receives focus for keyboard scrolling through large metamodels.
 							tabIndex={0}
-							className="focus-visible:-outline-offset-2 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 [scrollbar-gutter:stable] focus-visible:outline-2 focus-visible:outline-ring"
+							className="focus-visible:outline-ring min-h-0 [scrollbar-gutter:stable] overflow-y-auto overscroll-contain px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2"
 						>
 							{!selectedDatabaseId && (
-								<p className="py-6 text-center text-muted-foreground text-sm">
+								<p className="text-muted-foreground py-6 text-center text-sm">
 									Select a database to choose its columns.
 								</p>
 							)}
@@ -1440,40 +1458,31 @@ export const DataImportFormModal = observer(
 								>
 									<div className="flex flex-wrap items-center justify-between gap-2">
 										<div className="flex flex-wrap items-center gap-3">
-											<TabsList
-												aria-label="Query data"
-												className="h-8"
-											>
-												<TabsTrigger
-													value="columns"
-													className="px-3"
-												>
+											<TabsList aria-label="Query data">
+												<TabsTrigger value="columns">
 													Columns
 												</TabsTrigger>
-												<Tooltip
-													disableHoverableContent={
-														false
-													}
-												>
-													<TooltipTrigger asChild>
-														<span
-															className="inline-flex h-full"
-															tabIndex={
-																disabledReason
-																	? 0
-																	: undefined
-															}
+												<Tooltip>
+													<TooltipTrigger
+														render={
+															<span
+																className="inline-flex h-full"
+																tabIndex={
+																	disabledReason
+																		? 0
+																		: undefined
+																}
+															/>
+														}
+													>
+														<TabsTrigger
+															value="preview"
+															disabled={Boolean(
+																disabledReason,
+															)}
 														>
-															<TabsTrigger
-																value="preview"
-																disabled={Boolean(
-																	disabledReason,
-																)}
-																className="px-3"
-															>
-																Preview
-															</TabsTrigger>
-														</span>
+															Preview
+														</TabsTrigger>
 													</TooltipTrigger>
 													<TooltipContent>
 														{disabledReason ??
@@ -1511,11 +1520,11 @@ export const DataImportFormModal = observer(
 										className="space-y-2"
 									>
 										{isDatabaseLoading ? (
-											<output className="block py-8 text-center text-muted-foreground text-sm">
+											<output className="text-muted-foreground block py-8 text-center text-sm">
 												Loading database…
 											</output>
 										) : newTableFields.length === 0 ? (
-											<p className="block py-8 text-center text-muted-foreground text-sm">
+											<p className="text-muted-foreground block py-8 text-center text-sm">
 												No tables are available in this
 												database.
 											</p>
@@ -1549,39 +1558,39 @@ export const DataImportFormModal = observer(
 																	table.name,
 																)
 															}
-															className="min-w-0 rounded-md border border-border"
+															className="border-border min-w-0 rounded-md border"
 														>
-															<div className="flex items-center gap-2 rounded-t-md bg-muted/40 px-2 py-1">
+															<div className="bg-muted/40 flex items-center gap-2 rounded-t-md px-2 py-1">
 																<CollapsibleTrigger
-																	asChild
+																	render={
+																		<Button
+																			variant="ghost"
+																			size="sm"
+																			type="button"
+																			className="h-8 min-w-0 flex-1 justify-start gap-2 px-1 text-left"
+																		/>
+																	}
 																>
-																	<Button
-																		variant="ghost"
-																		size="sm"
-																		type="button"
-																		className="h-8 min-w-0 flex-1 justify-start gap-2 px-1 text-left"
-																	>
-																		{collapsedTables.has(
-																			table.name,
-																		) ? (
-																			<ChevronRight
-																				className="size-3.5 shrink-0 text-muted-foreground"
-																				aria-hidden="true"
-																			/>
-																		) : (
-																			<ChevronDown
-																				className="size-3.5 shrink-0 text-muted-foreground"
-																				aria-hidden="true"
-																			/>
-																		)}
-																		<span className="truncate">
-																			{
-																				table.name
-																			}
-																		</span>
-																	</Button>
+																	{collapsedTables.has(
+																		table.name,
+																	) ? (
+																		<ChevronRight
+																			className="text-muted-foreground size-3.5 shrink-0"
+																			aria-hidden="true"
+																		/>
+																	) : (
+																		<ChevronDown
+																			className="text-muted-foreground size-3.5 shrink-0"
+																			aria-hidden="true"
+																		/>
+																	)}
+																	<span className="truncate">
+																		{
+																			table.name
+																		}
+																	</span>
 																</CollapsibleTrigger>
-																<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
+																<span className="text-muted-foreground shrink-0 text-xs tabular-nums">
 																	{
 																		selectedCount
 																	}
@@ -1596,17 +1605,16 @@ export const DataImportFormModal = observer(
 																	<Checkbox
 																		id={`${tableId}-all`}
 																		aria-label={`Select all columns in ${table.name}`}
-																		checked={
+																		checked={isTableAllSelected(
+																			tableIndex,
+																		)}
+																		indeterminate={
 																			selectedCount >
 																				0 &&
 																			selectedCount <
 																				table
 																					.columns
 																					.length
-																				? "indeterminate"
-																				: isTableAllSelected(
-																						tableIndex,
-																					)
 																		}
 																		onCheckedChange={() =>
 																			addAllTableColumnsHandler(
@@ -1616,7 +1624,7 @@ export const DataImportFormModal = observer(
 																	/>
 																	<Label
 																		htmlFor={`${tableId}-all`}
-																		className="py-2 font-normal text-xs"
+																		className="py-2 text-xs font-normal"
 																	>
 																		Select
 																		all
@@ -1636,21 +1644,18 @@ export const DataImportFormModal = observer(
 																	aria-label={`${table.name} columns`}
 																	// biome-ignore lint/a11y/noNoninteractiveTabindex: This table region receives focus for keyboard scrolling.
 																	tabIndex={0}
-																	className="overflow-x-auto rounded-b-md focus-visible:outline-2 focus-visible:outline-ring"
+																	className="focus-visible:outline-ring overflow-x-auto rounded-b-md focus-visible:outline-2 [&_[data-slot=table-container]]:overflow-visible"
 																>
-																	<Table
-																		wrapperClassName="overflow-visible"
-																		className="min-w-xl table-fixed"
-																	>
+																	<Table className="min-w-xl table-fixed">
 																		<TableHeader>
-																			<TableRow className="hover:bg-transparent">
-																				<TableHead className="h-8 w-2/5 px-3 text-muted-foreground text-xs">
+																			<TableRow>
+																				<TableHead className="w-2/5">
 																					Column
 																				</TableHead>
-																				<TableHead className="h-8 w-2/5 px-3 text-muted-foreground text-xs">
+																				<TableHead className="w-2/5">
 																					Alias
 																				</TableHead>
-																				<TableHead className="h-8 w-1/5 px-3 text-muted-foreground text-xs">
+																				<TableHead className="w-1/5">
 																					Type
 																				</TableHead>
 																			</TableRow>
@@ -1689,7 +1694,7 @@ export const DataImportFormModal = observer(
 																								column.id
 																							}
 																						>
-																							<TableCell className="px-3 py-1">
+																							<TableCell>
 																								<div className="flex min-w-0 items-center gap-2">
 																									<Controller
 																										name={`tables.${tableIndex}.columns.${columnIndex}.checked`}
@@ -1724,7 +1729,7 @@ export const DataImportFormModal = observer(
 																										htmlFor={
 																											columnId
 																										}
-																										className="min-w-0 flex-1 whitespace-normal break-all py-1.5 font-normal text-sm leading-5"
+																										className="min-w-0 flex-1 py-1.5 text-sm leading-5 font-normal break-all whitespace-normal"
 																									>
 																										{
 																											column.columnName
@@ -1732,7 +1737,7 @@ export const DataImportFormModal = observer(
 																									</Label>
 																								</div>
 																							</TableCell>
-																							<TableCell className="px-3 py-1">
+																							<TableCell>
 																								<Controller
 																									name={`tables.${tableIndex}.columns.${columnIndex}.userAlias`}
 																									control={
@@ -1779,7 +1784,7 @@ export const DataImportFormModal = observer(
 																								{aliasError && (
 																									<p
 																										id={`${columnId}-error`}
-																										className="mt-1 whitespace-normal text-destructive text-xs"
+																										className="text-destructive mt-1 text-xs whitespace-normal"
 																									>
 																										{
 																											aliasError
@@ -1787,7 +1792,7 @@ export const DataImportFormModal = observer(
 																									</p>
 																								)}
 																							</TableCell>
-																							<TableCell className="whitespace-normal break-all px-3 py-1 text-muted-foreground text-xs">
+																							<TableCell className="text-muted-foreground text-xs break-all whitespace-normal">
 																								{
 																									column.columnType
 																								}
@@ -1808,11 +1813,11 @@ export const DataImportFormModal = observer(
 									</TabsContent>
 									<TabsContent value="preview">
 										{isDatabaseLoading ? (
-											<output className="block py-8 text-center text-muted-foreground text-sm">
+											<output className="text-muted-foreground block py-8 text-center text-sm">
 												Loading preview…
 											</output>
 										) : databaseTableRows.length === 0 ? (
-											<p className="block py-8 text-center text-muted-foreground text-sm">
+											<p className="text-muted-foreground block py-8 text-center text-sm">
 												No rows returned for this
 												selection.
 											</p>
@@ -1821,10 +1826,10 @@ export const DataImportFormModal = observer(
 												aria-label="Query preview results"
 												// biome-ignore lint/a11y/noNoninteractiveTabindex: This table region receives focus for keyboard scrolling.
 												tabIndex={0}
-												className="overflow-x-auto rounded-md border border-border focus-visible:outline-2 focus-visible:outline-ring"
+												className="border-border focus-visible:outline-ring overflow-x-auto rounded-md border focus-visible:outline-2 [&_[data-slot=table-container]]:overflow-visible"
 											>
-												<Table wrapperClassName="overflow-visible">
-													<TableHeader className="bg-muted/40">
+												<Table>
+													<TableHeader>
 														<TableRow>
 															{databaseTableHeaders.map(
 																(header) => (
@@ -1832,7 +1837,6 @@ export const DataImportFormModal = observer(
 																		key={
 																			header
 																		}
-																		className="h-8 px-3 text-xs"
 																	>
 																		{header}
 																	</TableHead>
@@ -1855,8 +1859,8 @@ export const DataImportFormModal = observer(
 																			columnIndex,
 																		) => (
 																			<TableCell
+																				// biome-ignore lint/suspicious/noArrayIndexKey: cells are positional and header names can repeat
 																				key={`${databaseTableHeaders[columnIndex]}-${columnIndex}`}
-																				className="px-3 py-1.5"
 																			>
 																				{
 																					value
@@ -1882,27 +1886,28 @@ export const DataImportFormModal = observer(
 								>
 									<H3
 										id={`${databaseSelectId}-joins`}
-										className="font-medium text-sm"
+										className="text-sm font-medium"
 									>
 										Joins
 									</H3>
-									<div className="divide-y divide-border rounded-md border border-border">
+									<div className="divide-border border-border divide-y rounded-md border">
 										{joinElements.map((join, index) => (
 											<div
 												key={join.id}
 												className="grid gap-2 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center"
 											>
 												<div className="min-w-0">
-													<p className="break-all text-sm">
+													<p className="text-sm break-all">
 														{join.leftTable}
 													</p>
 													{join.leftKey && (
-														<p className="break-all text-muted-foreground text-xs">
+														<p className="text-muted-foreground text-xs break-all">
 															{join.leftKey}
 														</p>
 													)}
 												</div>
 												<Select
+													items={JOIN_TYPES}
 													value={
 														watchedJoins?.[index]
 															?.joinType ??
@@ -1918,7 +1923,7 @@ export const DataImportFormModal = observer(
 													<SelectTrigger
 														size="sm"
 														aria-label={`Join type for ${join.leftTable} and ${join.rightTable}`}
-														className="w-full gap-2 shadow-none sm:w-36"
+														className="w-full gap-2 sm:w-36"
 													>
 														<SelectValue />
 													</SelectTrigger>
@@ -1941,11 +1946,11 @@ export const DataImportFormModal = observer(
 													</SelectContent>
 												</Select>
 												<div className="min-w-0">
-													<p className="break-all text-sm">
+													<p className="text-sm break-all">
 														{join.rightTable}
 													</p>
 													{join.rightKey && (
-														<p className="break-all text-muted-foreground text-xs">
+														<p className="text-muted-foreground text-xs break-all">
 															{join.rightKey}
 														</p>
 													)}
@@ -1956,7 +1961,7 @@ export const DataImportFormModal = observer(
 								</section>
 							)}
 						</section>
-						<DialogFooter className="shrink-0 flex-col gap-2 border-border border-t px-4 py-3 sm:items-center sm:justify-between">
+						<DialogFooter className="border-border shrink-0 flex-col gap-2 border-t px-4 py-3 sm:items-center sm:justify-between">
 							<p className="text-muted-foreground text-xs">
 								{selectionHint}
 							</p>
@@ -1969,26 +1974,28 @@ export const DataImportFormModal = observer(
 								>
 									Cancel
 								</Button>
-								<Tooltip disableHoverableContent={false}>
-									<TooltipTrigger asChild>
-										<span
-											className="inline-flex"
-											tabIndex={
-												disabledReason ? 0 : undefined
-											}
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<span
+												className="inline-flex"
+												tabIndex={
+													disabledReason
+														? 0
+														: undefined
+												}
+											/>
+										}
+									>
+										<Button
+											size="sm"
+											type="submit"
+											disabled={Boolean(disabledReason)}
 										>
-											<Button
-												size="sm"
-												type="submit"
-												disabled={Boolean(
-													disabledReason,
-												)}
-											>
-												{editMode
-													? "Update Cell"
-													: "Import"}
-											</Button>
-										</span>
+											{editMode
+												? "Update Cell"
+												: "Import"}
+										</Button>
 									</TooltipTrigger>
 									<TooltipContent>
 										{disabledReason ??

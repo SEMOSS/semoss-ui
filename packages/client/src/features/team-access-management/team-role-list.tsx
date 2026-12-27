@@ -1,21 +1,21 @@
 import { Search, Trash2, Undo2 } from "lucide-react";
 import { useState } from "react";
 import type { AccessPerson, TeamRole } from "@semoss/sdk";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
 	Card,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
+} from "@semoss/ui/card";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { TablePagination } from "@/components/ui/table-pagination/table-pagination";
 import { AccessIdentity } from "@/features/bulk-access-management/access-identity";
 import {
@@ -135,11 +135,11 @@ export const TeamRoleList = ({
 					/>
 				</InputGroup>
 				{pageRows.length === 0 ? (
-					<p className="py-6 text-center text-muted-foreground text-sm">
+					<p className="text-muted-foreground py-6 text-center text-sm">
 						{rows.length === 0 ? copy.emptyText : copy.noMatchText}
 					</p>
 				) : (
-					<ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+					<ul className="divide-border border-border flex flex-col divide-y rounded-md border">
 						{pageRows.map((row) => {
 							const name = getPersonName(row.person);
 							return (
@@ -179,24 +179,26 @@ export const TeamRoleList = ({
 										{row.status === "UNCHANGED" ? (
 											canChange ? (
 												<Tooltip>
-													<TooltipTrigger asChild>
-														<Button
-															variant="ghost"
-															size="icon-sm"
-															aria-label={copy.getRemoveName(
-																name,
-															)}
-															onClick={() =>
-																onRemove(
-																	row.person,
-																)
-															}
-														>
-															<Trash2
-																className="size-4"
-																aria-hidden
+													<TooltipTrigger
+														render={
+															<Button
+																variant="ghost"
+																size="icon-sm"
+																aria-label={copy.getRemoveName(
+																	name,
+																)}
+																onClick={() =>
+																	onRemove(
+																		row.person,
+																	)
+																}
 															/>
-														</Button>
+														}
+													>
+														<Trash2
+															className="size-4"
+															aria-hidden
+														/>
 													</TooltipTrigger>
 													<TooltipContent>
 														{copy.removeLabel}
@@ -205,20 +207,22 @@ export const TeamRoleList = ({
 											) : null
 										) : (
 											<Tooltip>
-												<TooltipTrigger asChild>
-													<Button
-														variant="ghost"
-														size="icon-sm"
-														aria-label={`Undo the change for ${name}`}
-														onClick={() =>
-															onUndo(row.key)
-														}
-													>
-														<Undo2
-															className="size-4"
-															aria-hidden
+												<TooltipTrigger
+													render={
+														<Button
+															variant="ghost"
+															size="icon-sm"
+															aria-label={`Undo the change for ${name}`}
+															onClick={() =>
+																onUndo(row.key)
+															}
 														/>
-													</Button>
+													}
+												>
+													<Undo2
+														className="size-4"
+														aria-hidden
+													/>
 												</TooltipTrigger>
 												<TooltipContent>
 													Undo

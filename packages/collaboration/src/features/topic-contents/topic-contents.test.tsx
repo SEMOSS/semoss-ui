@@ -97,7 +97,7 @@ it("opens a saved topic on the inbox, with the mailbox's folders as a tree besid
 	expect(mocks.provider).toHaveBeenLastCalledWith("microsoft");
 	expect(
 		screen.getByRole("heading", {
-			level: 1,
+			level: 2,
 			name: "Emails, chats and files in Northwind - Engineering partnership",
 		}),
 	).toBeVisible();
@@ -185,6 +185,9 @@ it("leaves out the Outlook folders Brain never reads, with what is under them", 
 			folder("f-sync", "Sync Issues", 0),
 			folder("f-conflicts", "Conflicts", 1, "Sync Issues/Conflicts"),
 			folder("f-sent", "Sent Items", 0),
+			// the archive mailbox, listed after the main one's folders
+			folder("archive:root", "Online Archive", 0),
+			folder("archive:f-old", "2023", 1, "Online Archive/2023"),
 		],
 	};
 	setup();
@@ -192,7 +195,7 @@ it("leaves out the Outlook folders Brain never reads, with what is under them", 
 	expect(
 		within(tree)
 			.getAllByRole("treeitem")
-			.map((item) => item.querySelector(".truncate")?.textContent),
+			.map((item) => item.querySelector("[title]")?.textContent),
 	).toEqual(["Inbox", "Drafts", "Archive", "Sent Items"]);
 });
 

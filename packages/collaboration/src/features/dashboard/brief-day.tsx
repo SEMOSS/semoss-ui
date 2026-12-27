@@ -1,18 +1,33 @@
 import { useEffect, useState } from "react";
-import { Button, cn, P } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { TeamsIcon } from "@/components/common/app-icons";
+import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { givenFirst } from "@/lib/person-name";
 import { BriefPanel } from "./brief-panel";
 import { useDashboard } from "./dashboard.context";
-import { dashboardTimeZone, eventStart, isAllDay } from "./dashboard-calendar";
+import {
+	dashboardTimeZone,
+	eventEnd,
+	eventStart,
+	isAllDay,
+} from "./dashboard-calendar";
 import { DashboardResourceStatus } from "./dashboard-resource-status";
 import { dayKey } from "./dashboard-selectors";
 
-/** Today's calendar, with a live time marker and source-backed meeting details. */
+/** Today's calendar: the meeting under way tinted, a red now line, and "Prepare for meeting" on the next one. */
 export function BriefDay() {
 	const { state } = useCollaborationSession();
-	const { calendar, setSource } = useDashboard();
+	const brainEnabled = isBrainEnabled(state.settings);
+	const {
+		calendar,
+		setSource,
+		microsoftSignedIn,
+		connectMicrosoft365,
+		isConnectingMicrosoft,
+	} = useDashboard();
 	const [now, setNow] = useState(() => new Date());
 	useEffect(() => {
 		const timer = window.setInterval(() => setNow(new Date()), 60_000);
@@ -44,9 +59,19 @@ export function BriefDay() {
 	const nextIndex = events.findIndex(
 		({ start, allDay }) => !allDay && start >= now,
 	);
+	// the meeting under way: begun and not yet ended
+	const currentIndex = events.findIndex(({ event, start, allDay }) => {
+		const end = eventEnd(event);
+		return !allDay && start <= now && end !== null && end > now;
+	});
 	const markerIndex = nextIndex === -1 ? events.length : nextIndex;
+	const isCheckingConnection =
+		!brainEnabled && microsoftSignedIn === undefined;
+	const isCalendarConnected = brainEnabled
+		? Boolean(state.settings.sourcesJson.calendar)
+		: microsoftSignedIn === true;
 	const hasCalendar = Boolean(
-		state.settings.sourcesJson.calendar && calendar.data && !calendar.error,
+		isCalendarConnected && calendar.data && !calendar.error,
 	);
 	return (
 		<BriefPanel
@@ -59,13 +84,21 @@ export function BriefDay() {
 		>
 			<DashboardResourceStatus
 				disconnected={
-					!state.settings.sourcesJson.calendar
-						? "Connect your calendar to see your day."
+					!isCheckingConnection && !isCalendarConnected
+						? brainEnabled
+							? "Connect your calendar to see your day."
+							: "Connect Microsoft 365 above to see your day."
 						: undefined
 				}
 				error={calendar.error}
-				loading={calendar.isLoading && !calendar.data}
+				loading={
+					isCheckingConnection ||
+					(calendar.isLoading && !calendar.data)
+				}
 				onRetry={calendar.refresh}
+				onConnect={!brainEnabled ? connectMicrosoft365 : undefined}
+				isConnecting={isConnectingMicrosoft}
+				hideDisconnectedAction={!brainEnabled}
 			/>
 			{hasCalendar && events.length > 0 && (
 				<ol>
@@ -74,25 +107,27 @@ export function BriefDay() {
 						return (
 							<li key={entry?.event.id ?? "end"}>
 								{index === markerIndex && (
-									<div className="flex items-center gap-4 py-3 text-primary">
+									// the now line: a red time and rule between the meetings either side of it
+									<div className="text-destructive flex items-center gap-1.5 py-0.5">
 										<time
-											className="w-12 shrink-0 text-sm tabular-nums"
+											className="text-xs font-medium tabular-nums"
 											dateTime={now.toISOString()}
 										>
 											{time.format(now)}
 										</time>
-										<span className="relative h-px flex-1 bg-primary">
-											<span className="-top-1 absolute left-0 size-2 rounded-full bg-primary" />
-										</span>
+										<span className="bg-destructive h-px flex-1" />
 									</div>
 								)}
 								{entry && (
 									<div
 										className={cn(
-											"flex gap-4 py-3",
+											"flex gap-3 rounded-xl px-2.5 py-2",
 											index > 0 &&
-												index !== markerIndex &&
-												"border-t",
+												index !== currentIndex &&
+												"rounded-none border-t",
+											// the meeting under way: the info status tint (info means "running"), no rule above it
+											index === currentIndex &&
+												"bg-info/10 inset-ring-info/30 dark:bg-info/15 inset-ring",
 											!entry.allDay &&
 												entry.start < now &&
 												"text-muted-foreground",
@@ -104,7 +139,7 @@ export function BriefDay() {
 													? entry.event.start
 													: entry.start.toISOString()
 											}
-											className="w-12 shrink-0 font-medium text-sm tabular-nums leading-6"
+											className="text-muted-foreground w-16 shrink-0 text-xs leading-5 tabular-nums"
 										>
 											{entry.allDay
 												? "All day"
@@ -113,7 +148,7 @@ export function BriefDay() {
 										<div className="min-w-0 flex-1">
 											<Button
 												variant="link"
-												className="wrap-anywhere h-auto max-w-full justify-start whitespace-normal p-0 text-left font-medium text-base text-current leading-6"
+												className="h-auto max-w-full justify-start p-0 text-left wrap-anywhere whitespace-normal"
 												title={
 													entry.event.subject ||
 													"Untitled meeting"
@@ -128,7 +163,7 @@ export function BriefDay() {
 												{entry.event.subject ||
 													"Untitled meeting"}
 											</Button>
-											<P className="wrap-anywhere line-clamp-2 text-muted-foreground text-sm">
+											<P className="text-muted-foreground line-clamp-2 text-xs wrap-anywhere">
 												{entry.event.attendees
 													.slice(0, 2)
 													.map(
@@ -150,8 +185,8 @@ export function BriefDay() {
 											{index === nextIndex && (
 												<Button
 													size="sm"
-													variant="outline"
-													className="mt-3"
+													variant="secondary"
+													className="mt-1.5"
 													onClick={() =>
 														setSource({
 															kind: "calendar",

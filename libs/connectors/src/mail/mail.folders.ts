@@ -36,6 +36,7 @@ export const orderMailFolders = (
 		name: inboxName,
 		depth: 0,
 		wellKnownName: INBOX,
+		childFolderCount: folders[start]?.childFolderCount,
 		totalCount: folders[start]?.totalCount,
 		unreadCount: folders[start]?.unreadCount,
 	};

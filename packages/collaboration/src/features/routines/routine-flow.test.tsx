@@ -1,27 +1,39 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AgendaRoutineForm } from "./agenda-routine-form";
 import {
-	type AgendaRoutine,
-	agendaRoutineSchema,
-} from "./agenda-routine-schema";
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
+import { I18nBuilder, playgroundResources } from "@semoss/i18n";
+import { ExecutiveEmailRoutineForm } from "./executive-email-routine-form";
+import {
+	type ExecutiveEmailRoutine,
+	executiveEmailRoutineSchema,
+} from "./executive-email-routine-schema";
 import { InboxRoutineForm } from "./inbox-routine-form";
 import { type InboxRoutine, inboxRoutineSchema } from "./inbox-routine-schema";
 import { routineFlowSchema } from "./routine-flow-schema";
 import { RoutineFlowSection } from "./routine-flow-section";
 
+beforeAll(async () => {
+	await new I18nBuilder(playgroundResources, { lockToEnglish: true }).ready;
+});
+
 const service = vi.hoisted(() => ({
 	actions: { run: vi.fn() },
-	usePixel: vi.fn(),
 	preview: vi.fn<(props: { workflow: unknown }) => void>(),
 	previewLoads: 0,
 }));
 
 vi.mock("@semoss/sdk/react", () => ({
+	useConfig: (select: (state: object) => unknown) => select({}),
 	useInsight: () => ({ actions: service.actions }),
-	usePixel: service.usePixel,
 }));
 vi.mock("@semoss/automation/flow-preview", () => {
 	service.previewLoads += 1;
@@ -64,12 +76,12 @@ const flow: NonNullable<InboxRoutine["flow"]> = {
 		},
 	],
 };
-const agendaFlow = {
-	...flow,
-	nodes: flow.nodes.map((node) => ({
-		...node,
-		label: node.id === "routine" ? "Prepare meeting agendas" : node.label,
-	})),
+const executiveFlow = {
+	nodes: [
+		{ id: "start", type: "start", label: "Start" },
+		{ id: "routine", type: "python", label: "Save threaded drafts" },
+	],
+	edges: flow.edges.slice(0, 1),
 };
 
 const inboxRoutine: InboxRoutine = {
@@ -91,25 +103,14 @@ const inboxRoutine: InboxRoutine = {
 	availabilityMessage: null,
 	lastRun: null,
 };
-const agendaRoutine: AgendaRoutine = {
+const executiveEmailRoutine: ExecutiveEmailRoutine = {
 	...inboxRoutine,
-	id: "weekly-meeting-agendas",
-	days: ["MON"],
-	meetings: ["Board review"],
-	ignored: [],
-	preferences: "",
+	id: "executive-email-assistant",
 };
 
 beforeEach(() => {
 	vi.clearAllMocks();
 	service.preview.mockReset();
-	service.usePixel.mockReturnValue({
-		status: "SUCCESS",
-		data: { events: [], hasMore: false },
-		error: null,
-		refresh: vi.fn(),
-		update: vi.fn(),
-	});
 });
 afterEach(() => {
 	cleanup();
@@ -120,7 +121,7 @@ describe("routine flow sections", () => {
 	it("expands each card's server flow inline by keyboard without saving or running", async () => {
 		const user = userEvent.setup();
 		const saveInbox = vi.fn(async () => inboxRoutine);
-		const saveAgenda = vi.fn(async () => agendaRoutine);
+		const saveExecutive = vi.fn(async () => executiveEmailRoutine);
 		render(
 			<MemoryRouter>
 				<InboxRoutineForm
@@ -128,9 +129,9 @@ describe("routine flow sections", () => {
 					onSave={saveInbox}
 					onRunNow={vi.fn()}
 				/>
-				<AgendaRoutineForm
-					routine={{ ...agendaRoutine, flow: agendaFlow }}
-					onSave={saveAgenda}
+				<ExecutiveEmailRoutineForm
+					routine={{ ...executiveEmailRoutine, flow: executiveFlow }}
+					onSave={saveExecutive}
 					onRunNow={vi.fn()}
 				/>
 			</MemoryRouter>,
@@ -141,7 +142,7 @@ describe("routine flow sections", () => {
 
 		for (const [title, expectedFlow] of [
 			["Inbox daily brief agent", flow],
-			["Weekly meeting agendas agent", agendaFlow],
+			["Executive Email Assistant", executiveFlow],
 		] as const) {
 			service.preview.mockClear();
 			const trigger = screen.getByRole("button", {
@@ -190,7 +191,7 @@ describe("routine flow sections", () => {
 			async () => new Promise((resolve) => setTimeout(resolve, 800)),
 		);
 		expect(saveInbox).not.toHaveBeenCalled();
-		expect(saveAgenda).not.toHaveBeenCalled();
+		expect(saveExecutive).not.toHaveBeenCalled();
 		expect(service.actions.run).not.toHaveBeenCalled();
 	});
 
@@ -272,7 +273,7 @@ describe("routine flow schemas", () => {
 
 	it.each([
 		["inbox", inboxRoutineSchema, inboxRoutine],
-		["agenda", agendaRoutineSchema, agendaRoutine],
+		["executive email", executiveEmailRoutineSchema, executiveEmailRoutine],
 	] as const)(
 		"accepts %s records with a safe flow or an older response without one",
 		(_title, schema, routine) => {

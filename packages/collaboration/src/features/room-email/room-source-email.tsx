@@ -1,11 +1,8 @@
-import { ExternalLink, Reply } from "lucide-react";
-import {
-	Button,
-	P,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { ExternalLink, Forward, Reply } from "lucide-react";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { PersonAvatar } from "@/features/collaboration/components/person-avatar";
 import type { WorkspaceMessage } from "@/features/collaboration/state/collaboration.types";
 import { safeSourceUrl } from "@/features/connectors/api/microsoft";
@@ -36,6 +33,7 @@ interface RoomSourceEmailProps {
 	isLoading: boolean;
 	/** Absent where the owner only reads the email. */
 	onReply?: (messageId: string) => void;
+	onForward?: (messageId: string) => void;
 }
 
 /** The existing Work source-email reader, with its data and actions owned by a room. */
@@ -44,6 +42,7 @@ export function RoomSourceEmail({
 	message,
 	isLoading,
 	onReply,
+	onForward,
 }: RoomSourceEmailProps) {
 	const metadata = source.messages.find((item) => item.id === message.id);
 	const name = message.fromName || metadata?.fromName;
@@ -64,8 +63,8 @@ export function RoomSourceEmail({
 	const attachmentNames = fileAttachments.length
 		? []
 		: (message.displayBody?.attachments ?? []);
-	const canReply =
-		Boolean(onReply) &&
+	const canAnswer =
+		Boolean(onReply || onForward) &&
 		source.channel === "email" &&
 		source.kind !== "sample" &&
 		Boolean(metadata) &&
@@ -73,7 +72,7 @@ export function RoomSourceEmail({
 	return (
 		<section
 			aria-label="Email reader"
-			className="min-w-0 space-y-2 bg-background"
+			className="bg-background min-w-0 space-y-2"
 		>
 			<EmailMessageHeader
 				subject={subject}
@@ -90,42 +89,70 @@ export function RoomSourceEmail({
 				cc={message.cc ?? metadata?.cc}
 				actions={
 					<>
-						{canReply && (
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<Button
-										type="button"
-										variant="ghost"
-										size="icon-sm"
-										className="pointer-coarse:size-11"
-										aria-label="Reply"
-										disabled={isLoading}
-										onClick={() => onReply?.(message.id)}
-									>
-										<Reply aria-hidden="true" />
-									</Button>
+						{canAnswer && onReply && (
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon-sm"
+											className="pointer-coarse:size-11"
+											aria-label="Reply"
+											disabled={isLoading}
+											onClick={() =>
+												onReply?.(message.id)
+											}
+										/>
+									}
+								>
+									<Reply aria-hidden="true" />
 								</TooltipTrigger>
 								<TooltipContent>Reply</TooltipContent>
 							</Tooltip>
 						)}
+						{canAnswer && onForward && (
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon-sm"
+											className="pointer-coarse:size-11"
+											aria-label="Forward"
+											disabled={isLoading}
+											onClick={() =>
+												onForward(message.id)
+											}
+										/>
+									}
+								>
+									<Forward aria-hidden="true" />
+								</TooltipTrigger>
+								<TooltipContent>Forward</TooltipContent>
+							</Tooltip>
+						)}
 						{webLink && (
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										className="pointer-coarse:size-11"
-										asChild
-									>
+							<Tooltip>
+								<TooltipTrigger
+									render={
 										<a
 											aria-label="Open in Outlook"
 											href={webLink}
 											target="_blank"
 											rel="noopener noreferrer"
-										>
-											<ExternalLink aria-hidden="true" />
-										</a>
-									</Button>
+											className={cn(
+												buttonVariants({
+													variant: "ghost",
+													size: "icon-sm",
+												}),
+												"pointer-coarse:size-11",
+											)}
+										/>
+									}
+								>
+									<ExternalLink aria-hidden="true" />
 								</TooltipTrigger>
 								<TooltipContent>Open in Outlook</TooltipContent>
 							</Tooltip>
@@ -154,7 +181,7 @@ export function RoomSourceEmail({
 						showAttachments={false}
 					/>
 				) : (
-					<P className="max-w-prose whitespace-pre-wrap break-words leading-relaxed">
+					<P className="max-w-prose leading-relaxed break-words whitespace-pre-wrap">
 						{message.text || "No message text is available."}
 					</P>
 				)}

@@ -17,7 +17,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { ChevronDown, ChevronRight, GripVertical } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
-import { Collapsible, CollapsibleContent } from "@semoss/ui/next";
+import { Collapsible, CollapsibleContent } from "@semoss/ui/collapsible";
 import { BlockSettingsRegistry } from "../blocks-workspace/blocks";
 
 type WidgetItem = {
@@ -69,7 +69,7 @@ const SortableLeaf: React.FC<{
 		>
 			<div className="flex items-center gap-2">
 				{WidgetIcon && (
-					<WidgetIcon className="size-4 text-muted-foreground" />
+					<WidgetIcon className="text-muted-foreground size-4" />
 				)}
 				<div className="flex flex-col justify-center">
 					<span className="text-sm">{block?.widget}</span>
@@ -80,7 +80,7 @@ const SortableLeaf: React.FC<{
 			</div>
 			<button
 				type="button"
-				className="flex size-8 items-center justify-center rounded hover:bg-accent"
+				className="hover:bg-accent flex size-8 items-center justify-center rounded"
 			>
 				<GripVertical className="size-4" />
 			</button>
@@ -120,14 +120,14 @@ const RecursiveRenderer: React.FC<{
 
 	return (
 		<div
-			className="w-full rounded-lg border border-border"
+			className="border-border w-full rounded-lg border"
 			style={{ marginLeft: hasParent ? "20px" : 0, marginBottom: "4px" }}
 		>
 			<div className="flex h-[70px] items-center gap-2 rounded-lg p-2 shadow-none">
 				{isParent && (
 					<button
 						type="button"
-						className="flex size-8 items-center justify-center rounded hover:bg-accent"
+						className="hover:bg-accent flex size-8 items-center justify-center rounded"
 						onClick={toggleExpand}
 					>
 						{expanded ? (
@@ -139,7 +139,7 @@ const RecursiveRenderer: React.FC<{
 				)}
 				<div className="flex items-center gap-2">
 					{WidgetIcon && (
-						<WidgetIcon className="size-4 text-muted-foreground" />
+						<WidgetIcon className="text-muted-foreground size-4" />
 					)}
 					<div className="flex flex-col justify-center">
 						<span className="text-sm">{block?.widget}</span>

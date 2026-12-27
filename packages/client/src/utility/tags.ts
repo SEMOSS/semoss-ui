@@ -1,16 +1,20 @@
 import type { CSSProperties } from "react";
 import { hashString as hashTag } from "@semoss/utility/text";
 
+/** Colors for one tag badge, each a CSS color expression over the `chart-N` tokens. */
 interface TagColorPalette {
 	backgroundColor: string;
 	color: string;
 	borderColor: string;
 }
 
+/** How many `--chart-N` tokens the libs/ui theme defines; a tag hashes onto one of them. */
+const CHART_TOKEN_COUNT = 8;
+
 const FALLBACK_TAG_PALETTE: TagColorPalette = {
-	backgroundColor: "var(--color-background-secondary)",
-	color: "var(--color-text-secondary)",
-	borderColor: "var(--color-border-tertiary)",
+	backgroundColor: "var(--muted)",
+	color: "var(--muted-foreground)",
+	borderColor: "var(--border)",
 };
 
 const tagPaletteCache = new Map<string, TagColorPalette>();
@@ -25,19 +29,14 @@ const normalizeTagKey = (tag: string): string => {
 	return tag.trim().toLowerCase().replace(/\s+/g, " ");
 };
 
+/** Maps a tag onto one chart token so the same tag always gets the same tint, in light and dark. */
 const createTagPalette = (tag: string): TagColorPalette => {
-	const hash = hashTag(tag);
-	const hue = hash % 360;
-	const saturation = 44 + (hash % 24);
-	const textSaturation = Math.max(32, saturation - 12);
-	const backgroundLightness = 90 + ((hash >> 8) % 6);
-	const borderLightness = 74 + ((hash >> 14) % 10);
-	const textLightness = 22 + ((hash >> 20) % 10);
+	const token = `var(--chart-${(Math.abs(hashTag(tag)) % CHART_TOKEN_COUNT) + 1})`;
 
 	return {
-		backgroundColor: `hsl(${hue} ${saturation}% ${backgroundLightness}%)`,
-		color: `hsl(${hue} ${textSaturation}% ${textLightness}%)`,
-		borderColor: `hsl(${hue} ${textSaturation}% ${borderLightness}%)`,
+		backgroundColor: `color-mix(in oklab, ${token} 12%, transparent)`,
+		color: token,
+		borderColor: `color-mix(in oklab, ${token} 40%, transparent)`,
 	};
 };
 

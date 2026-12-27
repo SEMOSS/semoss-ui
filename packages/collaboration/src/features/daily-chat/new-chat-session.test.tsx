@@ -9,13 +9,16 @@ import userEvent from "@testing-library/user-event";
 import { useContext, useSyncExternalStore } from "react";
 import { createMemoryRouter, useParams } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { TooltipProvider } from "@semoss/ui/next";
+import { TooltipProvider } from "@semoss/ui/tooltip";
 import {
 	WorkUpdatesContext,
 	type WorkUpdatesStatus,
 } from "@/features/collaboration/live/work-updates.context";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
-import type { MainTwin } from "@/features/collaboration/state/collaboration.types";
+import type {
+	MainTwin,
+	Settings,
+} from "@/features/collaboration/state/collaboration.types";
 import { CollaborationSessionProvider } from "@/features/collaboration/state/collaboration-session.context";
 import { FOCUS_ASK_BOX } from "@/features/digital-twin/use-main-twin";
 import { linkRoomTopic } from "@/features/rooms/api/room-topics";
@@ -266,6 +269,7 @@ function setup(
 	pathname = "/",
 	updates: WorkUpdatesStatus | null = null,
 	mainTwin?: MainTwin,
+	settings: Partial<Settings> = {},
 ) {
 	const router = createMemoryRouter(
 		[
@@ -300,10 +304,10 @@ function setup(
 			initialIndex: 1,
 		},
 	);
+	const state = createInitialCollaborationState();
+	state.settings = { ...state.settings, ...settings };
 	render(
-		<CollaborationSessionProvider
-			initialState={{ ...createInitialCollaborationState(), mainTwin }}
-		>
+		<CollaborationSessionProvider initialState={{ ...state, mainTwin }}>
 			<WorkUpdatesContext.Provider value={updates}>
 				<TooltipProvider>
 					<RouterProvider router={router} />
@@ -578,7 +582,7 @@ it("opens landing Settings in one workbench panel and keeps draft and unsaved se
 		name: "Open composer actions",
 	});
 	await user.click(actions);
-	await user.click(screen.getByRole("menuitem", { name: "Settings" }));
+	await user.click(await screen.findByRole("menuitem", { name: "Settings" }));
 	await settleFocus();
 	expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 	const instructions = screen.getByRole("textbox", { name: "Instructions" });
@@ -586,25 +590,28 @@ it("opens landing Settings in one workbench panel and keeps draft and unsaved se
 	await user.type(instructions, "Keep responses concise");
 	expect(instructions).toHaveValue("Keep responses concise");
 	await user.click(actions);
-	await user.click(screen.getByRole("menuitem", { name: "Hide workbench" }));
+	await user.click(
+		await screen.findByRole("menuitem", { name: "Hide workbench" }),
+	);
 	await settleFocus();
 	await waitFor(() => expect(actions).toHaveFocus());
 	await user.keyboard("{Enter}");
-	await user.click(screen.getByRole("menuitem", { name: "Settings" }));
+	await user.click(await screen.findByRole("menuitem", { name: "Settings" }));
 	await settleFocus();
 	expect(screen.getByRole("textbox", { name: "Instructions" })).toBe(
 		instructions,
 	);
 	expect(instructions).toHaveValue("Keep responses concise");
 	await user.click(actions);
-	await user.click(screen.getByRole("menuitem", { name: "Settings" }));
+	await user.click(await screen.findByRole("menuitem", { name: "Settings" }));
 	await settleFocus();
 	const panels = JSON.parse(
 		screen.getByLabelText("Workbench panels").textContent ?? "{}",
 	);
-	expect(Object.keys(panels)).toHaveLength(3);
+	expect(Object.keys(panels)).toHaveLength(4);
 	expect(panels).toHaveProperty("collaboration-emails");
 	expect(panels).toHaveProperty("collaboration-calendar");
+	expect(panels).toHaveProperty("collaboration-notes");
 	await user.click(screen.getByRole("button", { name: "Save settings" }));
 	await waitFor(() =>
 		expect(sessions[0].getSnapshot().settings.instructions).toBe(
@@ -626,27 +633,40 @@ it("allocates only for explicit chat files and reuses that room on the first sen
 	await user.click(
 		screen.getByRole("button", { name: "Open composer actions" }),
 	);
-	await user.click(screen.getByRole("menuitem", { name: "Open Emails" }));
-	expect(mocks.create).not.toHaveBeenCalled();
-	const browsers = JSON.parse(
-		screen.getByLabelText("Workbench panels").textContent ?? "{}",
+	await user.click(
+		await screen.findByRole("menuitem", { name: "Open Emails" }),
 	);
-	expect(Object.keys(browsers)).toEqual([
-		"collaboration-emails",
-		"collaboration-calendar",
-	]);
+	expect(mocks.create).not.toHaveBeenCalled();
+	await waitFor(() =>
+		expect(
+			Object.keys(
+				JSON.parse(
+					screen.getByLabelText("Workbench panels").textContent ??
+						"{}",
+				),
+			),
+		).toEqual([
+			"collaboration-emails",
+			"collaboration-calendar",
+			"collaboration-notes",
+		]),
+	);
 	await user.click(
 		screen.getByRole("button", { name: "Open composer actions" }),
 	);
 	expect(
 		screen.queryByRole("menuitem", { name: "Open workbench" }),
 	).not.toBeInTheDocument();
-	await user.click(screen.getByRole("menuitem", { name: "Open Calendar" }));
+	await user.click(
+		await screen.findByRole("menuitem", { name: "Open Calendar" }),
+	);
 	expect(mocks.create).not.toHaveBeenCalled();
 	await user.click(
 		screen.getByRole("button", { name: "Open composer actions" }),
 	);
-	await user.click(screen.getByRole("menuitem", { name: "Open Files" }));
+	await user.click(
+		await screen.findByRole("menuitem", { name: "Open Files" }),
+	);
 	await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
 	await waitFor(() =>
 		expect(screen.getByLabelText("Workbench panels")).toHaveTextContent(
@@ -678,7 +698,9 @@ it("keeps the workbench hidden when a pending file request finishes", async () =
 	await user.click(
 		screen.getByRole("button", { name: "Open composer actions" }),
 	);
-	await user.click(screen.getByRole("menuitem", { name: "Open Files" }));
+	await user.click(
+		await screen.findByRole("menuitem", { name: "Open Files" }),
+	);
 	await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
 	await user.click(
 		screen.getByRole("button", { name: "Back to conversation" }),
@@ -766,10 +788,12 @@ it("retains landing text, files, and settings when opening and closing Settings"
 	await user.click(
 		screen.getByRole("button", { name: "Open composer actions" }),
 	);
-	await user.click(screen.getByRole("menuitem", { name: "Settings" }));
+	await user.click(await screen.findByRole("menuitem", { name: "Settings" }));
 	await waitFor(() => expect(router.state.location.pathname).toBe("/"));
 	expect(draftIdentity()).toBe(id);
-	expect(screen.getByRole("textbox", { name: "Instructions" })).toBeVisible();
+	expect(
+		await screen.findByRole("textbox", { name: "Instructions" }),
+	).toBeVisible();
 	expect(mocks.createSession).toHaveBeenCalledOnce();
 	expect(mocks.create).not.toHaveBeenCalled();
 	expect(mocks.send).not.toHaveBeenCalled();
@@ -793,7 +817,9 @@ it("opens landing Files in place, reuses its allocated room, and consumes the sh
 	await user.click(
 		screen.getByRole("button", { name: "Open composer actions" }),
 	);
-	await user.click(screen.getByRole("menuitem", { name: "Open Files" }));
+	await user.click(
+		await screen.findByRole("menuitem", { name: "Open Files" }),
+	);
 	await waitFor(() => expect(router.state.location.pathname).toBe("/"));
 	await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
 	expect(screen.getByLabelText("Workbench panels")).toHaveTextContent(
@@ -890,7 +916,9 @@ it("shows Files errors next to the composer and supports retry", async () => {
 	await user.click(
 		screen.getByRole("button", { name: "Open composer actions" }),
 	);
-	await user.click(screen.getByRole("menuitem", { name: "Open Files" }));
+	await user.click(
+		await screen.findByRole("menuitem", { name: "Open Files" }),
+	);
 	const alert = await screen.findByRole("alert");
 	expect(alert).toHaveTextContent("Files are unavailable.");
 	expect(
@@ -1219,13 +1247,57 @@ it("puts the focus in the ask box only when the page was opened to ask", async (
 	await waitFor(() => expect(screen.getByRole("textbox")).toHaveFocus());
 });
 
+it("locks the personal twin's app and web search defaults and saves only room tools", async () => {
+	const user = userEvent.setup();
+	const app = { id: "jira", name: "Jira", type: "PROJECT" } as const;
+	const local = {
+		id: "room-app",
+		name: "Room app",
+		type: "PROJECT",
+	} as const;
+	setup(undefined, "", "/today", null, ROBIN, {
+		webSearchEnabled: true,
+		digitalTwinMcpApps: [app],
+	});
+	act(() =>
+		sessions[0].update({
+			settings: {
+				...sessions[0].getSnapshot().settings,
+				mcp: [app, local],
+			},
+		}),
+	);
+	await user.click(
+		screen.getByRole("button", { name: "Open composer actions" }),
+	);
+	await user.click(screen.getByRole("menuitem", { name: "Settings" }));
+	expect(await screen.findByText("Web Search MCP")).toBeVisible();
+	expect(screen.getByText("Jira")).toBeVisible();
+	expect(screen.getAllByText("From agent")).toHaveLength(2);
+	expect(
+		screen.queryByRole("button", { name: "Remove Jira" }),
+	).not.toBeInTheDocument();
+	expect(
+		screen.queryByRole("button", { name: "Remove Web Search MCP" }),
+	).not.toBeInTheDocument();
+	await user.click(screen.getByRole("button", { name: "Save settings" }));
+	await waitFor(() =>
+		expect(sessions[0].saveSettings).toHaveBeenCalledWith(
+			expect.any(String),
+			expect.objectContaining({ mcp: [local] }),
+		),
+	);
+});
+
 it("names who the draft is with in its settings and on its ask box, and a twin's own page as a Digital Twin until its agent is applied", async () => {
 	const user = userEvent.setup();
 	const openSettings = async () => {
 		await user.click(
 			screen.getByRole("button", { name: "Open composer actions" }),
 		);
-		await user.click(screen.getByRole("menuitem", { name: "Settings" }));
+		await user.click(
+			await screen.findByRole("menuitem", { name: "Settings" }),
+		);
 		await settleFocus();
 	};
 	const today = setup(undefined, "", "/today", null, ROBIN);

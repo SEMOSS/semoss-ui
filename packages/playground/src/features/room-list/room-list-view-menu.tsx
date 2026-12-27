@@ -1,19 +1,18 @@
 import { ListFilterIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
-	cn,
 	DropdownMenu,
 	DropdownMenuContent,
+	DropdownMenuGroup,
 	DropdownMenuLabel,
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import type {
 	RoomGroupBy,
 	RoomListView,
@@ -42,7 +41,7 @@ const GROUP_OPTIONS = [
  * hovered, focused, or open.
  */
 export const ROOM_LIST_ACTION_CLASS =
-	"size-6 text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground [&_svg]:size-3.5";
+	"size-6 text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground [&_svg]:size-3.5";
 
 /** Props for {@link RoomListViewMenu}. */
 export interface RoomListViewMenuProps {
@@ -50,6 +49,8 @@ export interface RoomListViewMenuProps {
 	/** Whether the view differs from the default; marks the button. */
 	isCustomized: boolean;
 	onViewChange: (view: RoomListView) => void;
+	/** Reports the menu opening and closing, so the overlay drawer stays open under it. */
+	onOpenChange?: (open: boolean) => void;
 	className?: string;
 }
 
@@ -58,6 +59,7 @@ export const RoomListViewMenu = ({
 	view,
 	isCustomized,
 	onViewChange,
+	onOpenChange,
 	className,
 }: RoomListViewMenuProps) => {
 	const { t } = useTranslation("sidebar");
@@ -84,70 +86,78 @@ export const RoomListViewMenu = ({
 	};
 
 	return (
-		<DropdownMenu>
+		<DropdownMenu onOpenChange={(open) => onOpenChange?.(open)}>
 			<Tooltip>
-				<TooltipTrigger asChild>
-					<DropdownMenuTrigger asChild>
-						<Button
-							variant="ghost"
-							size="icon-sm"
-							aria-label={
-								isCustomized
-									? `${label} (${t("view.customized")})`
-									: label
-							}
-							className={cn(
-								"relative",
-								ROOM_LIST_ACTION_CLASS,
-								className,
-							)}
-						>
-							<ListFilterIcon />
-							{isCustomized ? (
-								<span
-									aria-hidden="true"
-									className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-primary"
+				<TooltipTrigger
+					render={
+						<DropdownMenuTrigger
+							render={
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									aria-label={
+										isCustomized
+											? `${label} (${t("view.customized")})`
+											: label
+									}
+									className={cn(
+										"relative",
+										ROOM_LIST_ACTION_CLASS,
+										className,
+									)}
 								/>
-							) : null}
-						</Button>
-					</DropdownMenuTrigger>
+							}
+						/>
+					}
+				>
+					<ListFilterIcon />
+					{isCustomized ? (
+						<span
+							aria-hidden="true"
+							className="bg-primary absolute end-0.5 top-0.5 size-1.5 rounded-full"
+						/>
+					) : null}
 				</TooltipTrigger>
 				<TooltipContent side="bottom">{label}</TooltipContent>
 			</Tooltip>
 			<DropdownMenuContent align="end" className="w-44">
-				<DropdownMenuLabel className="text-muted-foreground text-xs">
-					{t("view.sortBy")}
-				</DropdownMenuLabel>
-				<DropdownMenuRadioGroup
-					value={sortValue}
-					onValueChange={handleSortChange}
-				>
-					{SORT_OPTIONS.map((option) => (
-						<DropdownMenuRadioItem
-							key={option.value}
-							value={option.value}
-						>
-							{t(option.labelKey)}
-						</DropdownMenuRadioItem>
-					))}
-				</DropdownMenuRadioGroup>
+				<DropdownMenuGroup>
+					<DropdownMenuLabel className="text-muted-foreground text-xs">
+						{t("view.sortBy")}
+					</DropdownMenuLabel>
+					<DropdownMenuRadioGroup
+						value={sortValue}
+						onValueChange={handleSortChange}
+					>
+						{SORT_OPTIONS.map((option) => (
+							<DropdownMenuRadioItem
+								key={option.value}
+								value={option.value}
+							>
+								{t(option.labelKey)}
+							</DropdownMenuRadioItem>
+						))}
+					</DropdownMenuRadioGroup>
+				</DropdownMenuGroup>
 				<DropdownMenuSeparator />
-				<DropdownMenuLabel className="text-muted-foreground text-xs">
-					{t("view.groupBy")}
-				</DropdownMenuLabel>
-				<DropdownMenuRadioGroup
-					value={view.groupBy}
-					onValueChange={handleGroupChange}
-				>
-					{GROUP_OPTIONS.map((option) => (
-						<DropdownMenuRadioItem
-							key={option.value}
-							value={option.value}
-						>
-							{t(option.labelKey)}
-						</DropdownMenuRadioItem>
-					))}
-				</DropdownMenuRadioGroup>
+				<DropdownMenuGroup>
+					<DropdownMenuLabel className="text-muted-foreground text-xs">
+						{t("view.groupBy")}
+					</DropdownMenuLabel>
+					<DropdownMenuRadioGroup
+						value={view.groupBy}
+						onValueChange={handleGroupChange}
+					>
+						{GROUP_OPTIONS.map((option) => (
+							<DropdownMenuRadioItem
+								key={option.value}
+								value={option.value}
+							>
+								{t(option.labelKey)}
+							</DropdownMenuRadioItem>
+						))}
+					</DropdownMenuRadioGroup>
+				</DropdownMenuGroup>
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);

@@ -1,18 +1,9 @@
 import { useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import {
-	Alert,
-	AlertDescription,
-	Card,
-	Form,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	useForm,
-	zodResolver,
-} from "@semoss/ui/next";
-import { collaborationTabsStyles } from "@/features/collaboration/components/collaboration-tabs.styles";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Card } from "@semoss/ui/card";
+import { Form, useForm, zodResolver } from "@semoss/ui/form";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { manageCustomRoutine, saveCustomRoutine } from "./custom-routine-api";
 import { CustomRoutineFields } from "./custom-routine-fields";
 import { CustomRoutineHeader } from "./custom-routine-header";
@@ -27,6 +18,7 @@ import { RoutineDocuments } from "./routine-documents";
 import { RoutineHistory } from "./routine-history";
 import { RoutineResult, type RoutineResultCopy } from "./routine-result";
 import { RoutineSaveStatus } from "./routine-save-status";
+import { RoutineShareDialog } from "./routine-share-dialog";
 import { useRoutineAutosave } from "./use-routine-autosave";
 
 const RESULT_COPY: RoutineResultCopy = {
@@ -74,6 +66,7 @@ export function CustomRoutineCard({
 	const [tab, setTab] = useState("result");
 	const [runError, setRunError] = useState("");
 	const [isStarting, setIsStarting] = useState(false);
+	const [isSharing, setIsSharing] = useState(false);
 	const form = useForm<CustomRoutineSettings>({
 		resolver: zodResolver(customRoutineSettingsSchema),
 		defaultValues: formValues(routine),
@@ -128,8 +121,14 @@ export function CustomRoutineCard({
 	};
 
 	return (
-		<Card className="gap-0 overflow-hidden py-0 shadow-none">
-			<Form form={form} onSubmit={handleSubmit} noValidate>
+		<Card className="gap-0 py-0">
+			<Form
+				form={form}
+				onSubmit={handleSubmit}
+				noValidate
+				// autosave: fields stay editable while a save runs
+				lockWhileSubmitting={false}
+			>
 				<CustomRoutineHeader
 					routine={routine}
 					name={form.watch("name")}
@@ -142,6 +141,7 @@ export function CustomRoutineCard({
 					}
 					isStarting={isStarting}
 					onRunNow={() => void handleRunNow()}
+					onShare={() => setIsSharing(true)}
 					onDelete={handleDelete}
 				/>
 				<Tabs value={tab} onValueChange={setTab} className="gap-0">
@@ -156,22 +156,22 @@ export function CustomRoutineCard({
 								<AlertDescription>{runError}</AlertDescription>
 							</Alert>
 						)}
-						<TabsList className={collaborationTabsStyles.list}>
+						<TabsList className="max-w-full flex-wrap">
 							<TabsTrigger
 								value="result"
-								className={collaborationTabsStyles.trigger}
+								className="pointer-coarse:min-h-11"
 							>
 								Latest result
 							</TabsTrigger>
 							<TabsTrigger
 								value="setup"
-								className={collaborationTabsStyles.trigger}
+								className="pointer-coarse:min-h-11"
 							>
 								Setup
 							</TabsTrigger>
 							<TabsTrigger
 								value="history"
-								className={collaborationTabsStyles.trigger}
+								className="pointer-coarse:min-h-11"
 							>
 								History
 							</TabsTrigger>
@@ -189,11 +189,7 @@ export function CustomRoutineCard({
 						/>
 					</TabsContent>
 					{/* mounted while hidden, so a pending autosave survives a tab switch */}
-					<TabsContent
-						value="setup"
-						forceMount
-						className="mt-0 p-6 data-[state=inactive]:hidden"
-					>
+					<TabsContent value="setup" keepMounted className="mt-0 p-6">
 						<CustomRoutineFields
 							skills={skills}
 							files={
@@ -213,6 +209,13 @@ export function CustomRoutineCard({
 					</TabsContent>
 				</Tabs>
 			</Form>
+			{/* beside the form, not in it: React would pass a submit in the window up to the routine's autosave */}
+			{isSharing && (
+				<RoutineShareDialog
+					routine={routine}
+					onClose={() => setIsSharing(false)}
+				/>
+			)}
 		</Card>
 	);
 }

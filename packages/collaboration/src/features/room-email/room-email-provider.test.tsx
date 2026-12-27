@@ -14,7 +14,6 @@ import { threadCommand } from "@/features/thread-assistant/thread-context";
 import type { InsightActions } from "@/lib/pixel";
 import { type RoomEmailSession, useRoomEmail } from "./room-email.context";
 import { idleEmailTurn } from "./room-email.test-fixtures";
-import { RoomEmailApproval } from "./room-email-approval";
 import { RoomEmailProvider } from "./room-email-provider";
 import { getRoomEmailContext, getRoomEmailStore } from "./room-email-store";
 
@@ -246,7 +245,6 @@ it("opens an editable native reply without writing and resumes its edits", async
 		subject: "Friday plans",
 	});
 	expect(draft.getSnapshot().values.to).toBe("");
-	expect(draft.getSnapshot().isSubmitRequested).toBe(false);
 	expect(owner.insight.actions.run).not.toHaveBeenCalled();
 	act(() =>
 		draft.setValues({
@@ -287,85 +285,6 @@ it("opens an editable native reply without writing and resumes its edits", async
 	);
 	expect(getRoomEmailContext(owner)?.selectedSourceMessageId).toBeUndefined();
 	expect(getRoomEmailContext(owner)?.openEmail?.body).toBe("My reply");
-});
-
-it("requires an explicit Send action and never approves before the editor saves", async () => {
-	const owner = session();
-	const draft = getRoomEmailStore(owner).requestEmailDraft(
-		{
-			id: "open",
-			mode: "new",
-			to: "recipient@example.com",
-			subject: "Plans",
-			body: "Hello",
-		},
-		false,
-	);
-	const approval: PendingToolApproval = {
-		toolId: "send",
-		parentMessageId: "answer",
-		toolName: "SendEmail",
-		arguments: { openEmailId: "open" },
-	};
-	workbench.pendingApprovals = [approval];
-	workbench.tools = {
-		send: {
-			id: "send",
-			parentMessageId: "answer",
-			name: "SendEmail",
-			title: "Send email",
-			arguments: approval.arguments,
-			status: "INPUT_REQUIRED",
-			metadata: { SMSS_MCP_UI: { component: "email-send" } },
-		},
-	};
-	render(
-		<RoomEmailProvider
-			session={owner}
-			roomId="room"
-			source={null}
-			turn={idleEmailTurn()}
-			isReady
-		>
-			<RoomEmailApproval action={approval} draftId="open" />
-		</RoomEmailProvider>,
-	);
-	expect(draft.getSnapshot().sendApprovalToolId).toBe("send");
-	expect(draft.getSnapshot().isSubmitRequested).toBe(false);
-	expect(workbench.openWorkbench).not.toHaveBeenCalled();
-	await userEvent.click(screen.getByRole("button", { name: /^Send$/ }));
-	expect(draft.getSnapshot().isSubmitRequested).toBe(true);
-	expect(workbench.openWorkbench).toHaveBeenCalledOnce();
-	expect(workbench.onApproveTool).not.toHaveBeenCalled();
-});
-
-it("does not expose approval when the requested editor is missing", async () => {
-	const action: PendingToolApproval = {
-		toolId: "send",
-		parentMessageId: "answer",
-		toolName: "SendEmail",
-		arguments: { openEmailId: "missing" },
-	};
-	render(
-		<RoomEmailProvider
-			session={session()}
-			roomId="room"
-			source={null}
-			turn={idleEmailTurn()}
-			isReady
-		>
-			<RoomEmailApproval action={action} draftId="missing" />
-		</RoomEmailProvider>,
-	);
-	expect(screen.getByRole("alert")).toHaveTextContent(
-		"email editor is unavailable",
-	);
-	expect(
-		screen.queryByRole("button", { name: /^Send$/ }),
-	).not.toBeInTheDocument();
-	await userEvent.click(screen.getByRole("button", { name: "Don't send" }));
-	expect(workbench.onRejectTool).toHaveBeenCalledWith(action);
-	expect(workbench.onApproveTool).not.toHaveBeenCalled();
 });
 
 it("matches ordinary-room context when guarding edits made during a revision", () => {

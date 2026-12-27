@@ -1,5 +1,6 @@
 import { CircleAlert, Info } from "lucide-react";
-import { cn, Muted, P } from "@semoss/ui/next";
+import { Muted, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { ConversationMessage } from "../types/message";
 import { hasVisibleTaskOutcome } from "../utils/task-outcome";
 
@@ -32,16 +33,16 @@ export function MessageTaskOutcome({
 			<Icon
 				aria-hidden="true"
 				className={cn(
-					"mt-1 size-4 shrink-0 text-muted-foreground",
+					"text-muted-foreground mt-1 size-4 shrink-0",
 					needsAttention && "text-warning",
 				)}
 			/>
 			<div className="min-w-0 space-y-1">
-				<P className="wrap-anywhere font-medium text-sm">
+				<P className="text-sm font-medium wrap-anywhere">
 					{labels[outcome.status]}
 				</P>
 				{outcome.summary?.trim() && (
-					<Muted className="wrap-anywhere block text-sm">
+					<Muted className="block text-sm wrap-anywhere">
 						{outcome.summary}
 					</Muted>
 				)}
@@ -50,12 +51,12 @@ export function MessageTaskOutcome({
 					.map((text) => (
 						<Muted
 							key={text}
-							className="wrap-anywhere block text-sm"
+							className="block text-sm wrap-anywhere"
 						>
 							{text}
 						</Muted>
 					))}
-				{action && <P className="wrap-anywhere text-sm">{action}</P>}
+				{action && <P className="text-sm wrap-anywhere">{action}</P>}
 			</div>
 		</aside>
 	);

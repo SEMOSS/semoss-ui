@@ -1,14 +1,10 @@
 import { ArrowLeft, ChevronRight, Search } from "lucide-react";
 import { useCallback, useId, useRef, useState } from "react";
-import {
-	Badge,
-	Button,
-	Field,
-	FieldLabel,
-	Input,
-	Muted,
-	P,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Field, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { Muted, P } from "@semoss/ui/typography";
 import { resultRecord, resultText, resultTitle } from "./tool-result-data";
 import { ToolResultDetails } from "./tool-result-details";
 
@@ -65,7 +61,7 @@ export function ToolResultList({ items, title }: ToolResultListProps) {
 					<div className="relative">
 						<Search
 							aria-hidden="true"
-							className="pointer-events-none absolute start-3 top-3 size-4 text-muted-foreground"
+							className="text-muted-foreground pointer-events-none absolute start-3 top-3 size-4"
 						/>
 						<Input
 							id={inputId}
@@ -77,12 +73,12 @@ export function ToolResultList({ items, title }: ToolResultListProps) {
 					</div>
 				</Field>
 			)}
-			<output className="block text-muted-foreground text-xs">
+			<output className="text-muted-foreground block text-xs">
 				{rows.length} {rows.length === 1 ? "result" : "results"}
 				{query ? ` of ${items.length}` : ""}
 			</output>
 			{rows.length ? (
-				<ul aria-label={title} className="divide-y divide-border">
+				<ul aria-label={title} className="divide-border divide-y">
 					{rows.map(({ item, index }) => {
 						const record = resultRecord(item);
 						const heading = resultTitle(item, index);
@@ -126,11 +122,11 @@ export function ToolResultList({ items, title }: ToolResultListProps) {
 									aria-label={`Open ${heading}`}
 								>
 									<div className="min-w-0 flex-1">
-										<P className="line-clamp-2 whitespace-normal break-words font-medium text-sm">
+										<P className="line-clamp-2 text-sm font-medium break-words whitespace-normal">
 											{heading}
 										</P>
 										{summary && (
-											<Muted className="mt-1 line-clamp-2 whitespace-normal break-words text-xs">
+											<Muted className="mt-1 line-clamp-2 text-xs break-words whitespace-normal">
 												{summary}
 											</Muted>
 										)}
@@ -145,7 +141,7 @@ export function ToolResultList({ items, title }: ToolResultListProps) {
 									)}
 									<ChevronRight
 										aria-hidden="true"
-										className="size-4 shrink-0 text-muted-foreground"
+										className="text-muted-foreground size-4 shrink-0"
 									/>
 								</Button>
 							</li>
@@ -154,7 +150,7 @@ export function ToolResultList({ items, title }: ToolResultListProps) {
 				</ul>
 			) : (
 				<div className="py-6 text-center">
-					<P className="font-medium text-sm">
+					<P className="text-sm font-medium">
 						{query ? "No matching results" : "Nothing found"}
 					</P>
 					<Muted className="mt-1 text-sm">

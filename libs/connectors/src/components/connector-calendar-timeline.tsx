@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button, cn, ScrollArea } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { cn } from "@semoss/ui/utils";
 import {
 	addLocalDays,
 	formatLocalDateKey,
@@ -11,6 +12,7 @@ import { formatDayHeading, formatTimeOfDay } from "../core/connector.format";
 import type {
 	CalendarEventSchedule,
 	ConnectorCalendarDay,
+	ConnectorEventMark,
 } from "../core/connector-calendar";
 import type { CalendarWindow } from "../core/use-calendar-window";
 
@@ -22,6 +24,8 @@ interface ConnectorCalendarTimelineProps<T> {
 	getEventKey: (event: T) => string;
 	getEventLabel?: (event: T) => string;
 	getSchedule?: (event: T) => CalendarEventSchedule;
+	/** The host's mark on an event, or nothing for an event without one. */
+	getEventMark?: (event: T) => ConnectorEventMark | undefined;
 	onOpenEvent: (event: T, itemKey: string) => void;
 }
 
@@ -35,6 +39,7 @@ export const ConnectorCalendarTimeline = <T,>({
 	getEventKey,
 	getEventLabel = getTitle,
 	getSchedule,
+	getEventMark,
 	onOpenEvent,
 }: ConnectorCalendarTimelineProps<T>) => {
 	const { t, i18n } = useTranslation("connectors");
@@ -78,21 +83,38 @@ export const ConnectorCalendarTimeline = <T,>({
 	const template = `${isTimed ? "3rem " : ""}${columnWidths.join(" ")}`;
 	const eventKey = (event: T, day: Date) =>
 		`grid:${formatLocalDateKey(day)}:${getEventKey(event)}`;
+	// a marked event says so wherever its name is read out or hovered
+	const eventLabel = (event: T): string => {
+		const mark = getEventMark?.(event);
+		return mark
+			? `${getEventLabel(event)}, ${mark.label}`
+			: getEventLabel(event);
+	};
+	const eventTitle = (event: T, className?: string) => {
+		const Mark = getEventMark?.(event)?.icon;
+		return (
+			<span
+				className={cn(
+					"flex w-full min-w-0 items-center gap-1",
+					className,
+				)}
+			>
+				{Mark ? (
+					<Mark aria-hidden className="text-info size-3 shrink-0" />
+				) : null}
+				<span className="truncate">{getTitle(event)}</span>
+			</span>
+		);
+	};
 	return (
-		<ScrollArea
-			className="[&>div>div]:block! min-h-0 flex-1"
-			scrollOrientation="both"
-			viewportRef={(element) => {
-				viewportRef.current = element;
-			}}
-		>
+		<div ref={viewportRef} className="min-h-0 flex-1 overflow-auto">
 			<div
 				data-calendar-timeline
 				className="grid min-h-full content-start"
 				style={{ gridTemplateColumns: template }}
 			>
 				<div
-					className="sticky top-0 z-20 col-span-full grid border-border border-b bg-background"
+					className="border-border bg-background sticky top-0 z-20 col-span-full grid border-b"
 					style={{ gridTemplateColumns: "subgrid" }}
 				>
 					{isTimed ? <div aria-hidden /> : null}
@@ -101,9 +123,8 @@ export const ConnectorCalendarTimeline = <T,>({
 							key={formatLocalDateKey(day)}
 							variant="ghost"
 							className={cn(
-								"h-12 min-w-0 flex-col gap-0 rounded-none border-border border-s px-1 text-xs",
-								isSameLocalDay(day, new Date()) &&
-									"text-primary",
+								"border-border h-12 min-w-0 flex-col gap-0 rounded-none border-s px-1 text-xs",
+								isSameLocalDay(day, new Date()) && "text-info",
 							)}
 							aria-label={formatDayHeading(day, i18n.language)}
 							aria-pressed={isSameLocalDay(
@@ -125,30 +146,28 @@ export const ConnectorCalendarTimeline = <T,>({
 						</Button>
 					))}
 					{isTimed ? (
-						<span className="self-center px-1 py-2 text-center text-muted-foreground text-xs">
+						<span className="text-muted-foreground self-center px-1 py-2 text-center text-xs">
 							{t("calendar.allDay")}
 						</span>
 					) : null}
 					{columns.map(({ day, untimed }) => (
 						<div
 							key={formatLocalDateKey(day)}
-							className="flex min-w-0 flex-col gap-1 border-border border-s p-1"
+							className="border-border flex min-w-0 flex-col gap-1 border-s p-1"
 						>
 							{untimed.map((event) => (
 								<Button
 									key={getEventKey(event)}
 									variant="ghost"
-									className="h-auto min-h-6 min-w-0 justify-start overflow-hidden rounded-sm border-primary/50 border-s-2 bg-accent px-1 py-1 text-start font-normal text-accent-foreground text-xs"
-									title={getEventLabel(event)}
-									aria-label={getEventLabel(event)}
+									className="border-info/50 bg-accent text-accent-foreground h-auto min-h-6 min-w-0 justify-start overflow-hidden rounded-sm border-s-2 px-1 py-1 text-start text-xs font-normal"
+									title={eventLabel(event)}
+									aria-label={eventLabel(event)}
 									data-item-key={eventKey(event, day)}
 									onClick={() =>
 										onOpenEvent(event, eventKey(event, day))
 									}
 								>
-									<span className="truncate">
-										{getTitle(event)}
-									</span>
+									{eventTitle(event)}
 								</Button>
 							))}
 						</div>
@@ -158,12 +177,12 @@ export const ConnectorCalendarTimeline = <T,>({
 					<>
 						<div
 							aria-hidden
-							className="sticky start-0 z-10 bg-background"
+							className="bg-background sticky start-0 z-10"
 						>
 							{HOURS.map((hour) => (
 								<div
 									key={hour}
-									className="h-12 border-border border-t px-1 pt-1 text-end text-muted-foreground text-xs"
+									className="border-border text-muted-foreground h-12 border-t px-1 pt-1 text-end text-xs"
 								>
 									{new Date(
 										2026,
@@ -183,13 +202,13 @@ export const ConnectorCalendarTimeline = <T,>({
 									day,
 									i18n.language,
 								)}
-								className="relative min-w-0 border-border border-s"
+								className="border-border relative min-w-0 border-s"
 							>
 								<div aria-hidden>
 									{HOURS.map((hour) => (
 										<div
 											key={hour}
-											className="h-12 border-border border-t"
+											className="border-border h-12 border-t"
 										/>
 									))}
 								</div>
@@ -202,7 +221,7 @@ export const ConnectorCalendarTimeline = <T,>({
 										columns: count,
 									}) => {
 										const schedule = getSchedule?.(event);
-										const label = getEventLabel(event);
+										const label = eventLabel(event);
 										return (
 											<Button
 												key={getEventKey(event)}
@@ -219,7 +238,7 @@ export const ConnectorCalendarTimeline = <T,>({
 														eventKey(event, day),
 													)
 												}
-												className="absolute min-w-0 flex-col items-start justify-start gap-0 overflow-hidden rounded-sm border border-primary/30 border-s-2 border-s-primary bg-accent px-1 py-0.5 text-start font-normal text-accent-foreground text-xs hover:bg-accent focus-visible:z-20"
+												className="border-info/30 border-s-info bg-accent text-accent-foreground hover:bg-accent absolute min-w-0 flex-col items-start justify-start gap-0 overflow-hidden rounded-sm border border-s-2 px-1 py-0.5 text-start text-xs font-normal focus-visible:z-20"
 												style={{
 													top:
 														(startMinute / 60) * 48,
@@ -232,9 +251,10 @@ export const ConnectorCalendarTimeline = <T,>({
 													width: `calc(${100 / count}% - 4px)`,
 												}}
 											>
-												<span className="w-full truncate font-medium">
-													{getTitle(event)}
-												</span>
+												{eventTitle(
+													event,
+													"font-medium",
+												)}
 												{endMinute - startMinute >=
 													50 && schedule?.start ? (
 													<span className="w-full truncate">
@@ -253,6 +273,6 @@ export const ConnectorCalendarTimeline = <T,>({
 					</>
 				) : null}
 			</div>
-		</ScrollArea>
+		</div>
 	);
 };

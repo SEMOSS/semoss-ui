@@ -1,13 +1,15 @@
 import { LoaderCircleIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button, cn } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Item, ItemActions } from "@semoss/ui/item";
+import { cn } from "@semoss/ui/utils";
 import type { ConnectorItemActions } from "./connector-item-actions";
 import { ConnectorItemMenu } from "./connector-item-menu";
 import { ConnectorItemQuickAction } from "./connector-item-quick-action";
 
 /** Lays out a row's icon, text, and detail, whether or not it is a button. */
 const ROW_CONTENT_CLASS =
-	"flex h-auto min-w-0 flex-1 items-center justify-start gap-2 rounded-none px-3 py-2 text-start font-normal hover:bg-transparent dark:hover:bg-transparent";
+	"flex h-auto min-w-0 flex-1 items-center justify-start gap-2 rounded-none p-0 text-start font-normal hover:bg-transparent dark:hover:bg-transparent";
 
 /** Props for {@link ConnectorItemRow}. */
 export interface ConnectorItemRowProps {
@@ -68,7 +70,7 @@ export const ConnectorItemRow = ({
 	// the trailing action share a centerline in both one- and two-line rows.
 	const content = (
 		<>
-			<span className="flex min-h-4 min-w-4 shrink-0 items-center justify-center text-muted-foreground">
+			<span className="text-muted-foreground flex min-h-4 min-w-4 shrink-0 items-center justify-center">
 				{icon}
 			</span>
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -78,12 +80,12 @@ export const ConnectorItemRow = ({
 						// weight say it on screen
 						<span
 							aria-hidden
-							className="size-2 shrink-0 rounded-full bg-primary"
+							className="bg-info size-2 shrink-0 rounded-full"
 						/>
 					) : null}
 					<span
 						className={cn(
-							"min-w-0 flex-1 truncate text-foreground text-sm",
+							"text-foreground min-w-0 flex-1 truncate text-sm",
 							isEmphasized && "font-medium",
 						)}
 						title={title}
@@ -116,41 +118,44 @@ export const ConnectorItemRow = ({
 	return (
 		<ConnectorItemMenu actions={actions}>
 			<li
-				className={cn(
-					"flex min-w-0 items-center gap-1 border-border/60 border-b pe-2 last:border-b-0 focus-within:bg-accent/40 hover:bg-accent/60",
-					isEmphasized && "bg-accent/20",
-					// stronger than the hover and unread tints, and kept under the pointer
-					isHeld &&
-						"bg-primary/10 focus-within:bg-primary/10 hover:bg-primary/15",
-				)}
+				className="border-border border-b px-1.5 py-0.5 last:border-b-0"
 				aria-busy={isBusy || undefined}
 			>
-				{onOpen ? (
-					<Button
-						variant="ghost"
-						className={ROW_CONTENT_CLASS}
-						aria-label={openLabel}
-						data-item-key={itemKey}
-						onClick={onOpen}
-					>
-						{content}
-					</Button>
-				) : (
-					<div className={cn(ROW_CONTENT_CLASS, "rounded-md")}>
-						{content}
-					</div>
-				)}
-				{isBusy && !actions?.onAddToContext && !actions?.onSave ? (
-					<span className="flex size-8 shrink-0 items-center justify-center">
-						<LoaderCircleIcon
-							aria-hidden
-							className="size-4 text-muted-foreground motion-safe:animate-spin"
-						/>
-					</span>
-				) : null}
-				{actions ? (
-					<ConnectorItemQuickAction actions={actions} />
-				) : null}
+				<Item
+					size="xs"
+					className={cn(
+						"focus-within:bg-accent hover:bg-accent/60 min-w-0 flex-nowrap gap-1 pe-2",
+						isEmphasized && "bg-accent/30",
+						// stronger than the hover and unread tints, and kept under the pointer
+						isHeld &&
+							"bg-muted focus-within:bg-muted hover:bg-muted",
+					)}
+				>
+					{onOpen ? (
+						<Button
+							variant="ghost"
+							className={ROW_CONTENT_CLASS}
+							aria-label={openLabel}
+							data-item-key={itemKey}
+							onClick={onOpen}
+						>
+							{content}
+						</Button>
+					) : (
+						<div className={ROW_CONTENT_CLASS}>{content}</div>
+					)}
+					{isBusy && !actions?.onAddToContext && !actions?.onSave ? (
+						<ItemActions className="size-8 shrink-0 justify-center">
+							<LoaderCircleIcon
+								aria-hidden
+								className="text-muted-foreground size-4 motion-safe:animate-spin"
+							/>
+						</ItemActions>
+					) : null}
+					{actions ? (
+						<ConnectorItemQuickAction actions={actions} />
+					) : null}
+				</Item>
 			</li>
 		</ConnectorItemMenu>
 	);

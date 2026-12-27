@@ -29,7 +29,7 @@ export const SHARED_ENGINE_TYPES: Engine["engine_type"][] = [
  * notebooks and automations, every project type but insight projects
  */
 export const SHARED_PROJECT_TYPES: Project["project_type"][] =
-	ALL_PROJECT_TYPES.filter((type) => type !== "INSIGHT");
+	ALL_PROJECT_TYPES.filter((type) => type !== "INSIGHTS");
 
 /** One side of a kind of access: the projects or the engines on it */
 export type GrantSide =

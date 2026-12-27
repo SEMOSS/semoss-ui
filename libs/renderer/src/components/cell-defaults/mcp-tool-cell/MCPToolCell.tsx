@@ -1,7 +1,7 @@
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import { runPixel } from "@semoss/sdk";
-import { Input } from "@semoss/ui/next";
+import { Input } from "@semoss/ui/input";
 import { useBlocks } from "@/hooks";
 import { ActionMessages, type CellComponent, type CellDef } from "@/store";
 
@@ -43,7 +43,11 @@ export const MCPToolCell: CellComponent<MCPToolCellDef> = observer((props) => {
 		};
 
 		fetchParams();
-	}, [cell.parameters.projectId, cell.parameters.name]);
+	}, [
+		cell.parameters.projectId,
+		cell.parameters.name,
+		cell.parameters.paramType,
+	]);
 
 	const hasParams = Object.keys(params).length > 0;
 

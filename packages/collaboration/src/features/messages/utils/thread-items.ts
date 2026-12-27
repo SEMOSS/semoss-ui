@@ -1,3 +1,4 @@
+import { readAgentSteers } from "@semoss/sdk";
 import { getA2uiToolTitle } from "@semoss/shared";
 import { parseTimestampWithUtcDefault } from "@semoss/utility/date";
 import type { PendingToolApproval } from "@/features/rooms/types/room";
@@ -73,13 +74,20 @@ function persistedPartToConversationPart(
 			return part.thinking.trim()
 				? { type: "thinking", text: part.thinking }
 				: null;
-		case "MEDIA":
+		case "MEDIA": {
+			const { fileName, fileLocation, mimeType, base64Data } =
+				part.mediaInfo;
 			return {
 				type: "media",
-				fileName: part.mediaInfo.fileName,
-				fileLocation: part.mediaInfo.fileLocation ?? undefined,
-				mimeType: part.mediaInfo.mimeType ?? undefined,
+				fileName,
+				fileLocation: fileLocation ?? undefined,
+				mimeType: mimeType ?? undefined,
+				// only an image's bytes are kept: any other file shows as a card, which needs none
+				...(base64Data && mimeType?.startsWith("image/")
+					? { image: `data:${mimeType};base64,${base64Data}` }
+					: {}),
 			};
+		}
 		case "TOOL_CALL": {
 			const result = toolResults.get(part.toolCall.id);
 			return {
@@ -212,6 +220,30 @@ function conversationMessageFromPersisted(
 	};
 }
 
+/**
+ * What the person sent while the agent worked, as their own messages. The
+ * room keeps each with the tool results the agent read it with: those stay
+ * hidden, and the message shows at that point of the conversation.
+ */
+function steerMessages(message: ValidatedRoomMessage): ConversationMessage[] {
+	return readAgentSteers(message.ornaments).map((steer) => ({
+		id: `steer:${steer.runId}`,
+		role: "user",
+		parts: [
+			{
+				type: "text",
+				text: steer.text,
+				...(steer.userContentFormat === "html-v1"
+					? { contentFormat: "html-v1" as const }
+					: {}),
+			},
+		],
+		createdAt: savedTimestamp(steer.readAt ?? steer.dateCreated),
+		runId: message.agentRun?.runId ?? undefined,
+		sentWhileWorking: true,
+	}));
+}
+
 /** Convert persisted room messages into ordered Playground-style messages. */
 export function threadFromMessages(
 	messages: ValidatedRoomMessage[],
@@ -231,7 +263,7 @@ export function threadFromMessages(
 			message,
 			toolResults,
 		);
-		return converted ? [converted] : [];
+		return [...(converted ? [converted] : []), ...steerMessages(message)];
 	});
 }
 
@@ -250,6 +282,8 @@ export function optimisticUserMessage(
 				type: "media" as const,
 				fileName: file.name,
 				mimeType: file.type || undefined,
+				// an image shows at once, from the file itself, until the saved message brings its bytes
+				...(file.type.startsWith("image/") ? { image: file } : {}),
 			})),
 		],
 		createdAt: new Date().toISOString(),
@@ -361,6 +395,7 @@ function toolFromApproval(approval: PendingToolApproval): ConversationTool {
 	};
 }
 
+/** The tool call id a pending approval belongs to. */
 export function pendingActionToolId(action: PendingToolApproval): string {
 	return action.toolId;
 }

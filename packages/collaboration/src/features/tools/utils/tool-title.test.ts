@@ -6,10 +6,10 @@ it("names the skill and twin file tools by what they do, and words the rest from
 		"Digital Twin Skills",
 	);
 	expect(readableToolTitle(undefined, "SaveToDigitalTwin")).toBe(
-		"Add a File to This Twin",
+		"Add a File to This Persona",
 	);
 	expect(readableToolTitle(undefined, "RemoveFromDigitalTwin")).toBe(
-		"Remove a File From This Twin",
+		"Remove a File From This Persona",
 	);
 	expect(readableToolTitle(null, "SearchMail")).toBe("Search Mail");
 });
@@ -19,7 +19,7 @@ it("names those tools the same way in a chat saved with the title the server use
 		readableToolTitle("Use Skill In Assistant", "UseSkillInAssistant"),
 	).toBe("Digital Twin Skills");
 	expect(readableToolTitle("Save To Digital Twin", "SaveToDigitalTwin")).toBe(
-		"Add a File to This Twin",
+		"Add a File to This Persona",
 	);
 	// a tool with no name of its own here keeps the title its call carries
 	expect(readableToolTitle("Search mail", "SearchMail")).toBe("Search Mail");
@@ -28,8 +28,8 @@ it("names those tools the same way in a chat saved with the title the server use
 it("leaves the titles the server sends for those tools as they are", () => {
 	for (const title of [
 		"Digital Twin Skills",
-		"Add a File to This Twin",
-		"Remove a File From This Twin",
+		"Add a File to This Persona",
+		"Remove a File From This Persona",
 	])
 		expect(readableToolTitle(title, "AnyTool")).toBe(title);
 });

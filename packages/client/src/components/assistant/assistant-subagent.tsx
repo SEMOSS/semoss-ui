@@ -1,6 +1,7 @@
 import { BotIcon, ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import { cn, Spinner } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
+import { cn } from "@semoss/ui/utils";
 import { useAssistant } from "@/hooks/use-assistant";
 import type { BuildRun } from "@/stores/assistant";
 import {
@@ -61,25 +62,25 @@ export const AssistantSubagent = ({
 		const nextOpen = !open;
 		setOpen(nextOpen);
 		if (!nextOpen || loading) return;
-		if (!child || !child.reconciled) {
+		if (!child?.reconciled) {
 			setLoading(true);
 			void fetchRun(childRunId).finally(() => setLoading(false));
 		}
 	};
 
 	return (
-		<div className="rounded-lg border border-border bg-card">
+		<div className="border-border bg-card rounded-lg border">
 			<button
 				type="button"
 				onClick={toggle}
 				className="flex w-full cursor-pointer items-start gap-2 px-3 py-2 text-left"
 			>
-				<span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+				<span className="bg-muted text-muted-foreground mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md">
 					<BotIcon className="size-3.5" />
 				</span>
 				<span className="min-w-0 flex-1">
 					<span className="flex items-center gap-2">
-						<span className="truncate font-medium text-sm">
+						<span className="truncate text-sm font-medium">
 							{child?.alias || "Subagent"}
 						</span>
 						<span
@@ -95,7 +96,7 @@ export const AssistantSubagent = ({
 							{statusLabel(status)}
 						</span>
 					</span>
-					<span className="mt-0.5 block truncate text-muted-foreground text-xs">
+					<span className="text-muted-foreground mt-0.5 block truncate text-xs">
 						{activeTool
 							? displayToolName(activeTool)
 							: latestMessage ||
@@ -104,11 +105,11 @@ export const AssistantSubagent = ({
 					</span>
 				</span>
 				{loading ? (
-					<Spinner className="mt-1 size-4 text-muted-foreground" />
+					<Spinner className="text-muted-foreground mt-1 size-4" />
 				) : open ? (
-					<ChevronDownIcon className="mt-1 size-3.5 shrink-0 text-muted-foreground" />
+					<ChevronDownIcon className="text-muted-foreground mt-1 size-3.5 shrink-0" />
 				) : (
-					<ChevronRightIcon className="mt-1 size-3.5 shrink-0 text-muted-foreground" />
+					<ChevronRightIcon className="text-muted-foreground mt-1 size-3.5 shrink-0" />
 				)}
 			</button>
 			{open && child ? (

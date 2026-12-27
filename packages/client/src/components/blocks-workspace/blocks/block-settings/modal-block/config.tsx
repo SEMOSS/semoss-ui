@@ -7,7 +7,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { InputSettings, QueryInputSettings } from "../../settings";
 import { BaseSettingSection } from "../../settings/BaseSettingSection";
@@ -69,6 +69,10 @@ const SettingAutocomplete = <D extends BlockDef>({
 
 	return (
 		<Select
+			items={options.map((opt) => ({
+				value: opt.value,
+				label: opt.label,
+			}))}
 			value={selectedValue ?? ""}
 			onValueChange={(val) => setBlockData(val)}
 		>

@@ -60,6 +60,12 @@ describe("audit labels", () => {
 		expect(describeAuditEvent(eventType, null, "SUCCESS")).toBe(label);
 	});
 
+	it("names a user's first sign in", () => {
+		expect(describeAuditEvent("USER_FIRST_LOGIN", null, "SUCCESS")).toBe(
+			"First Sign In",
+		);
+	});
+
 	it("names an admin closing a user's agent room", () => {
 		expect(describeAuditEvent("AGENT_ROOM_CLOSE", null, "SUCCESS")).toBe(
 			"Agent Room Closed",

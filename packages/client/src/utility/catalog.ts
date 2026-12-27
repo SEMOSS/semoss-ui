@@ -7,7 +7,7 @@ import { TYPE_TO_ROUTE } from "@/constants";
 export const ALL_PROJECT_TYPES: readonly Project["project_type"][] = [
 	"CODE",
 	"BLOCKS",
-	"INSIGHT",
+	"INSIGHTS",
 	"WORKSPACE",
 	"SKILL",
 	"NOTEBOOK",
@@ -35,7 +35,7 @@ export const isProjectType = (type?: string): boolean => {
 		type === "WORKSPACE" ||
 		type === "BLOCKS" ||
 		type === "CODE" ||
-		type === "INSIGHT" ||
+		type === "INSIGHTS" ||
 		type === "NOTEBOOK" ||
 		type === "AUTOMATION"
 	);
@@ -55,7 +55,7 @@ export const getProjectLabel = (type?: Project["project_type"]): string => {
 		return "Blocks";
 	} else if (type === "CODE") {
 		return "Code";
-	} else if (type === "INSIGHT") {
+	} else if (type === "INSIGHTS") {
 		return "Insight";
 	} else if (type === "NOTEBOOK") {
 		return "Notebook";

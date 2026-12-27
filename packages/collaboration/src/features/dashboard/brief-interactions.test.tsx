@@ -205,6 +205,8 @@ function BriefHarness({
 						setRoomClosed: vi.fn(),
 						renameRoom: vi.fn(),
 						closeError: "",
+						setRoomPinned: vi.fn(),
+						pinError: "",
 						isLoading: false,
 						error: "",
 						hasMore: false,
@@ -221,6 +223,20 @@ function BriefHarness({
 						refresh: vi.fn(),
 					},
 					twinUpdates: {
+						data: null,
+						error: "",
+						isLoading: false,
+						checkedAt: null,
+						refresh: vi.fn(),
+					},
+					twinShares: {
+						data: null,
+						error: "",
+						isLoading: false,
+						checkedAt: null,
+						refresh: vi.fn(),
+					},
+					routineShares: {
 						data: null,
 						error: "",
 						isLoading: false,
@@ -344,17 +360,17 @@ it("shows a free day after the calendar has successfully returned no events", ()
 
 it("greets by the given name for first-last and last-first profile names", () => {
 	renderBrief();
-	expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-		/^Good (morning|afternoon|evening), Riley\.$/,
-	);
+	expect(
+		screen.getByRole("heading", { level: 2, name: /^Good / }),
+	).toHaveTextContent(/^Good (morning|afternoon|evening), Riley\.$/);
 	expect(screen.getByText("Nothing is due today.")).toBeVisible();
 	cleanup();
 	const state = createBriefState();
 	state.profile.name = "Wong, Riley";
 	renderBrief(state);
-	expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-		/^Good (morning|afternoon|evening), Riley\.$/,
-	);
+	expect(
+		screen.getByRole("heading", { level: 2, name: /^Good / }),
+	).toHaveTextContent(/^Good (morning|afternoon|evening), Riley\.$/);
 	expect(screen.getByText("Nothing is due today.")).toBeVisible();
 });
 

@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Env } from "../env";
 import { UnauthorizedError } from "./error";
 import { CSRF, get, getCsrfHeaders, post } from "./fetch";
+import { isLeavingPage } from "./leave-page";
+
+vi.mock("./leave-page", () => ({ isLeavingPage: vi.fn(() => false) }));
 
 const createJsonResponse = (
 	data: unknown,
@@ -72,7 +75,8 @@ describe("fetch utility", () => {
 		const [, requestInit] = fetchMock.mock.calls[0];
 		expect(requestInit?.method).toBe("GET");
 		expect(
-			(requestInit?.headers as Record<string, string>).authorization,
+			(requestInit?.headers as Record<string, string> | undefined)
+				?.authorization,
 		).toBe(`Basic ${btoa("abc:xyz")}`);
 	});
 
@@ -250,7 +254,9 @@ describe("fetch utility", () => {
 		expect(fetchMock.mock.calls[0][0]).toBe("/module/api/config/fetchCsrf");
 		const postRequest = fetchMock.mock.calls[1][1];
 		expect(
-			(postRequest?.headers as Record<string, string>)["X-CSRF-Token"],
+			(postRequest?.headers as Record<string, string> | undefined)?.[
+				"X-CSRF-Token"
+			],
 		).toBe("csrf-token-1");
 	});
 
@@ -264,9 +270,11 @@ describe("fetch utility", () => {
 
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 		expect(
-			(fetchMock.mock.calls[0][1]?.headers as Record<string, string>)[
-				"X-CSRF-Token"
-			],
+			(
+				fetchMock.mock.calls[0][1]?.headers as
+					| Record<string, string>
+					| undefined
+			)?.["X-CSRF-Token"],
 		).toBeUndefined();
 	});
 
@@ -296,9 +304,11 @@ describe("fetch utility", () => {
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 		expect(fetchMock.mock.calls[0][0]).toBe("/module/api/config/fetchCsrf");
 		expect(
-			(fetchMock.mock.calls[0][1]?.headers as Record<string, string>)[
-				"X-CSRF-Token"
-			],
+			(
+				fetchMock.mock.calls[0][1]?.headers as
+					| Record<string, string>
+					| undefined
+			)?.["X-CSRF-Token"],
 		).toBe("fetch");
 	});
 
@@ -318,5 +328,25 @@ describe("fetch utility", () => {
 		await expect(get("/api/private")).rejects.toBeInstanceOf(
 			UnauthorizedError,
 		);
+	});
+
+	it.each([
+		{ name: "follows the backend to sign in", leaving: false, moves: 1 },
+		{ name: "lets a sign out take the page", leaving: true, moves: 0 },
+	])("$name", async ({ leaving, moves }) => {
+		const replace = vi.fn();
+		vi.stubGlobal("window", {
+			location: { origin: "https://semoss.example", replace: replace },
+		});
+		vi.mocked(isLeavingPage).mockReturnValueOnce(leaving);
+		vi.mocked(fetch).mockResolvedValueOnce(
+			createJsonResponse({}, { headers: { redirect: "/login" } }),
+		);
+
+		await expect(get("/api/private")).rejects.toBeInstanceOf(
+			UnauthorizedError,
+		);
+
+		expect(replace).toHaveBeenCalledTimes(moves);
 	});
 });

@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { mcpConfigSchema } from "@/features/agents/api/agent-schemas";
 import {
 	routineDaySchema,
@@ -32,6 +32,14 @@ export const DELIVERY_LABELS = {
 	teams: "Teams message to me",
 	brief: "Add to my daily brief",
 	none: "Keep it here",
+} as const;
+
+/** Where a routine's result goes, as a status line says it. */
+export const DELIVERY_STATUS = {
+	email: "Emails you",
+	teams: "Messages you in Teams",
+	brief: "Shown as a section of the brief",
+	none: "Kept here",
 } as const;
 
 /** What the owner sets on one of their own routines. */

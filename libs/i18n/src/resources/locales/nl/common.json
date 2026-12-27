@@ -1,4 +1,11 @@
 {
+	"resourceName": {
+		"placeholder": "Voer een naam in",
+		"checking": "Controleren of de naam beschikbaar is…",
+		"available": "De naam is beschikbaar",
+		"taken": "De naam is al in gebruik",
+		"error": "Kon niet controleren of de naam beschikbaar is"
+	},
 	"buttons": {
 		"save": "Opslaan",
 		"cancel": "Annuleren",
@@ -68,6 +75,7 @@
 	},
 	"fileExplorer": {
 		"search": "Zoeken",
+		"clearSearch": "Zoekopdracht wissen",
 		"name": "Naam",
 		"dateModified": "Wijzigingsdatum",
 		"pathLabel": "Pad: {{path}}",
@@ -192,7 +200,9 @@
 				"directoryCreated": "Map succesvol aangemaakt",
 				"anError": "Er is een fout opgetreden"
 			}
-		}
+		},
+		"emptyFolder": "Lege map",
+		"noResults": "Geen resultaten gevonden"
 	},
 	"cellOutput": {
 		"panels": {
@@ -222,5 +232,21 @@
 		"lines_other": "{{count}} regels",
 		"images_one": "{{count}} afbeelding",
 		"images_other": "{{count}} afbeeldingen"
+	},
+	"import": {
+		"advancedSettings": "Geavanceerde Instellingen",
+		"toggleAdvanced": "Geavanceerde instellingen tonen of verbergen",
+		"zipFile": "Zipbestand",
+		"dropFile": "Sleep je bestand hierheen of klik om te bladeren",
+		"zipOnly": "Alleen ZIP-bestanden",
+		"uploadZip": "Een ZIP-bestand uploaden",
+		"newSkill": "Nieuwe vaardigheid",
+		"newSkillSubtitle": "Schrijf herbruikbare instructies die een agent laadt wanneer een taak overeenkomt.",
+		"newNotebook": "Nieuw notebook",
+		"newNotebookSubtitle": "Bouw een herbruikbaar notebook voor gegevensverwerking en -analyse.",
+		"newAutomation": "Nieuwe automatisering",
+		"newAutomationSubtitle": "Maak een beheerde workflow die je gegevens, tools, modellen en applicaties verbindt.",
+		"removeTag": "{{tag}} verwijderen",
+		"image": "Afbeelding"
 	}
 }

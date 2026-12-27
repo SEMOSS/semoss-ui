@@ -2,40 +2,43 @@
 /** biome-ignore-all lint/a11y/useKeyWithClickEvents: TODO */
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: TODO
 
-import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useTranslation } from "@semoss/i18n";
 import { useSessionInsight } from "@semoss/sdk/react";
 import {
-	Button,
-	Checkbox,
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-	Field,
-	FieldDescription,
-	FieldLabel,
-	H4,
-	Input,
-	Label,
-	Muted,
-	P,
-	RadioGroup,
-	RadioGroupItem,
+	CatalogNewFormInput,
+	ImportActions,
+	ImportAdvanced,
+	ImportGrid,
+	ImportGridItem,
+	ImportHeader,
+	ImportSection,
+} from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Separator,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { P } from "@semoss/ui/typography";
 import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
 import { useNavigate } from "@/hooks/useNavigate";
-import { EngineFormHeader } from "../shared/engine-form-header";
 import { ImportEngineSelect } from "../shared/import-engine-select";
-import { computeVisibility } from "../shared/import-form.utils";
+import {
+	computeVisibility,
+	getImportInitials,
+	isWideImportField,
+} from "../shared/import-form.utils";
 
 interface VectorFormProps {
 	/** The vector database type's name, shown as the form's title. */
@@ -69,24 +72,9 @@ export const VectorForm = ({
 	advanced,
 	categoryDescription,
 }: VectorFormProps) => {
-	const [openAdvanced, setOpenAdvanced] = useState(false);
+	const { t } = useTranslation();
 	const [resolvedFields, setResolvedFields] = useState(fields);
-	const [isValidDatabaseName, setIsValidDatabaseName] =
-		useState<boolean>(false);
-	const debounceTimeoutsRef = useRef<
-		Record<string, ReturnType<typeof setTimeout>>
-	>({});
-
-	const {
-		control,
-		handleSubmit,
-		watch,
-		setValue,
-		setFocus,
-		formState,
-		setError,
-		clearErrors,
-	} = useForm({
+	const { control, handleSubmit, watch, setValue, formState } = useForm({
 		mode: "onChange",
 		reValidateMode: "onChange",
 		defaultValues: [...fields, ...advanced].reduce((acc, f) => {
@@ -133,20 +121,24 @@ export const VectorForm = ({
 				operationType = response.pixelReturn[0].operationType;
 
 			if (operationType.indexOf("ERROR") > -1) {
-				toast.error(String(pixelOutput));
+				toast.add({ type: "error", title: String(pixelOutput) });
 				setLoading(false);
 				return;
 			}
-			toast.success("Successfully added vector database to catalog");
+			toast.add({
+				type: "success",
+				title: "Successfully added vector database to catalog",
+			});
 
 			if (EMBEDDINGS !== "") {
 				try {
 					const uploadedFiles = await upload([EMBEDDINGS]);
 
 					if (!uploadedFiles || !Array.isArray(uploadedFiles)) {
-						toast.error(
-							"Upload failed or returned invalid response.",
-						);
+						toast.add({
+							type: "error",
+							title: "Upload failed or returned invalid response.",
+						});
 						setLoading(false);
 						return;
 					}
@@ -154,11 +146,14 @@ export const VectorForm = ({
 					const response = await runPixel(pixelExpressions);
 					const { output, operationType } = response.pixelReturn[0];
 					if (operationType.includes("ERROR")) {
-						toast.error(String(output));
+						toast.add({ type: "error", title: String(output) });
 						setLoading(false);
 					}
 				} catch {
-					toast.error("Upload failed or returned invalid response.");
+					toast.add({
+						type: "error",
+						title: "Upload failed or returned invalid response.",
+					});
 					setLoading(false);
 					return;
 				}
@@ -220,7 +215,7 @@ export const VectorForm = ({
 		const operationType = response.pixelReturn[0].operationType;
 
 		if (operationType.includes("ERROR")) {
-			toast.error(String(output));
+			toast.add({ type: "error", title: String(output) });
 			return;
 		}
 
@@ -251,33 +246,28 @@ export const VectorForm = ({
 		}
 	};
 
-	const validateFormField = async (field, userInput) => {
-		if (!field.rules?.custom?.value) return true;
-		const pixelToExecute = field.rules.custom.value.replace(
-			"[VALUE]",
-			userInput.trim(),
+	const renderControllerField = (val) =>
+		val.key === CATALOG_NAME_KEY &&
+		val.type === "text" &&
+		computeVisibility(val, {}) ? (
+			<CatalogNewFormInput
+				kind="engine"
+				control={control}
+				name={val.key}
+				id={val.key}
+				rules={{ required: val.required, pattern: val.rules?.pattern }}
+				label={val.label}
+				aria-required={val.required}
+				disabled={val.disabled}
+				description={val.helperText}
+				autoComplete="off"
+				data-testid={`vector-form-input-${val.key}`}
+			/>
+		) : (
+			renderStandardField(val)
 		);
 
-		const response = await runPixel(pixelToExecute);
-		const output = response.pixelReturn[0].output as { exists: boolean };
-		const operationType = response.pixelReturn[0].operationType;
-
-		if (operationType.includes("ERROR")) {
-			toast.error(String(output));
-			return false;
-		}
-
-		if (output.exists) {
-			setFocus(field.key);
-			setIsValidDatabaseName(true);
-			return false;
-		}
-		setIsValidDatabaseName(false);
-
-		return true;
-	};
-
-	const renderControllerField = (val) => (
+	const renderStandardField = (val) => (
 		<Controller
 			key={val.key}
 			name={val.key}
@@ -308,49 +298,6 @@ export const VectorForm = ({
 									id={val.key}
 									disabled={val.disabled}
 									data-testid={`vector-form-input-${val.key}`}
-									onChange={(e) => {
-										field.onChange(e);
-										if (val.rules?.custom) {
-											if (
-												debounceTimeoutsRef.current[
-													val.key
-												]
-											) {
-												clearTimeout(
-													debounceTimeoutsRef.current[
-														val.key
-													],
-												);
-											}
-											debounceTimeoutsRef.current[
-												val.key
-											] = setTimeout(async () => {
-												const value = e.target.value;
-												if (
-													!val.rules.pattern.value.test(
-														value,
-													)
-												) {
-													return;
-												}
-												const isValid =
-													await validateFormField(
-														val,
-														value,
-													);
-												if (!isValid) {
-													setError(val.key, {
-														message:
-															val.rules?.custom
-																?.message ||
-															"Database name already exists.",
-													});
-												} else {
-													clearErrors(val.key);
-												}
-											}, 300);
-										}
-									}}
 								/>
 								{error ? (
 									<FieldDescription className="text-destructive">
@@ -457,6 +404,13 @@ export const VectorForm = ({
 									)}
 								</FieldLabel>
 								<Select
+									items={(Array.isArray(val?.options)
+										? val.options
+										: []
+									).map((opt) => ({
+										value: opt.value,
+										label: opt.display,
+									}))}
 									value={field.value || ""}
 									onValueChange={(value) => {
 										field.onChange(value);
@@ -613,7 +567,7 @@ export const VectorForm = ({
 										</span>
 									)}
 								</FieldLabel>
-								<div className="relative flex min-h-24 flex-col items-center justify-center rounded-lg border-2 border-input border-dashed bg-secondary p-4 transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring hover:border-primary hover:bg-accent">
+								<div className="border-input bg-secondary focus-within:border-ring focus-within:ring-ring hover:border-primary hover:bg-accent relative flex min-h-24 flex-col items-center justify-center rounded-lg border-2 border-dashed p-4 transition-colors focus-within:ring-2">
 									<Input
 										id={val.key}
 										name={field.name}
@@ -642,12 +596,12 @@ export const VectorForm = ({
 										data-testid={`vector-form-input-${val.key}`}
 									/>
 									{field.value ? (
-										<P className="text-center text-foreground">
+										<P className="text-foreground text-center">
 											{(field.value as File).name ||
 												"File selected"}
 										</P>
 									) : (
-										<P className="text-center text-muted-foreground">
+										<P className="text-muted-foreground text-center">
 											Click to browse
 										</P>
 									)}
@@ -762,7 +716,7 @@ export const VectorForm = ({
 													return (
 														<span
 															key={`${tag}-${nextCount}`}
-															className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-1 text-sm"
+															className="bg-secondary inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm"
 														>
 															{tag}
 															<button
@@ -823,112 +777,79 @@ export const VectorForm = ({
 	}
 
 	return (
-		<form onSubmit={handleSubmit(onFormSubmit)} data-testid="vector-form">
-			<EngineFormHeader
+		<form
+			onSubmit={handleSubmit(onFormSubmit)}
+			data-testid="vector-form"
+			className="flex flex-col gap-4"
+		>
+			<ImportHeader
 				testIdPrefix="vector"
 				icon={icon}
+				initials={getImportInitials(title)}
 				title={title}
 				description={description}
 			/>
-			<div className="mt-8 mb-8" data-testid="vector-form-box">
-				<div className="flex flex-col gap-4">
-					{Object.keys(grouped).map((category) => (
-						<div
-							key={category}
-							className="mb-4 flex flex-col gap-4"
-						>
-							<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-								<div className="flex flex-1 flex-col gap-1">
-									<H4
-										className="font-semibold text-base tracking-tight"
-										data-testid="vector-importForm-category-title"
-									>
-										{category}
-									</H4>
-									<Muted
-										className="text-muted-foreground text-sm leading-6"
-										data-testid="model-importForm-category-description"
-									>
-										{categoryDescriptions[category] ??
-											"No description available."}
-									</Muted>
-								</div>
-								<div className="flex flex-2 flex-col gap-2">
-									{grouped[category].map((f) =>
-										renderControllerField(f),
-									)}
-								</div>
-							</div>
-							<Separator />
-						</div>
-					))}
-					{advancedFields?.length ? (
-						<div className="mt-4">
-							<Collapsible
-								open={openAdvanced}
-								onOpenChange={setOpenAdvanced}
-							>
-								<div className="flex flex-row items-center justify-between gap-2 py-2">
-									<H4 data-testid="vector-form-advanced-header">
-										ADVANCED SETTINGS
-									</H4>
-									<CollapsibleTrigger asChild>
-										<Button
-											variant="ghost"
-											size="icon"
-											data-testid="vector-form-advanced-toggle"
-										>
-											{openAdvanced ? (
-												<ChevronUp className="size-4" />
-											) : (
-												<ChevronDown className="size-4" />
-											)}
-										</Button>
-									</CollapsibleTrigger>
-								</div>
-								<CollapsibleContent>
-									<div className="mb-4 flex flex-col gap-4">
-										<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-											<div className="flex flex-1 flex-col gap-1">
-												<Muted>
-													Add advanced settings here
-												</Muted>
-											</div>
-											<div className="flex flex-2 flex-col gap-2">
-												{advancedFields.map((val) => (
-													<div
-														key={val.key}
-														data-testid={`vector-form-field-${val.key}`}
-													>
-														{renderControllerField(
-															val,
-														)}
-													</div>
-												))}
-											</div>
-										</div>
-									</div>
-								</CollapsibleContent>
-							</Collapsible>
-						</div>
-					) : null}
-				</div>
-
-				<div
-					className="mt-8 flex flex-col gap-2 sm:flex-row sm:justify-end"
-					data-testid="vector-form-actions"
+			{Object.keys(grouped).map((category) => (
+				<ImportSection
+					key={category}
+					title={
+						<span data-testid="vector-importForm-category-title">
+							{category}
+						</span>
+					}
+					description={
+						categoryDescriptions[category] ??
+						"No description available."
+					}
+					descriptionTestId="model-importForm-category-description"
 				>
-					<Button
-						type="submit"
-						variant="default"
-						data-testid="vector-form-submit"
-						disabled={!formState.isValid || isValidDatabaseName}
-						className="w-full min-w-32 capitalize sm:w-auto"
-					>
-						Connect
-					</Button>
-				</div>
-			</div>
+					<ImportGrid>
+						{grouped[category].map((f) => (
+							<ImportGridItem
+								key={f.key}
+								wide={isWideImportField(f)}
+								hidden={!computeVisibility(f, {})}
+							>
+								{renderControllerField(f)}
+							</ImportGridItem>
+						))}
+					</ImportGrid>
+				</ImportSection>
+			))}
+			{advancedFields?.length ? (
+				<ImportAdvanced
+					title={t("import.advancedSettings")}
+					description="Add advanced settings here"
+					toggleLabel={t("import.toggleAdvanced")}
+					testIdPrefix="vector"
+				>
+					<ImportGrid>
+						{advancedFields.map((val) => (
+							<ImportGridItem
+								key={val.key}
+								wide={isWideImportField(val)}
+								hidden={!computeVisibility(val, {})}
+							>
+								<div
+									data-testid={`vector-form-field-${val.key}`}
+								>
+									{renderControllerField(val)}
+								</div>
+							</ImportGridItem>
+						))}
+					</ImportGrid>
+				</ImportAdvanced>
+			) : null}
+			<ImportActions>
+				<Button
+					type="submit"
+					variant="default"
+					data-testid="vector-form-submit"
+					disabled={!formState.isValid}
+				>
+					Connect
+				</Button>
+			</ImportActions>
 		</form>
 	);
 };

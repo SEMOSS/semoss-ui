@@ -1,21 +1,17 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useId } from "react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { FormField, FormInput, FormTextarea } from "@semoss/ui/form";
 import {
-	Badge,
-	Button,
-	Field,
-	FieldDescription,
-	FieldLabel,
-	FormField,
-	FormInput,
-	FormTextarea,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Switch,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Switch } from "@semoss/ui/switch";
 import {
 	createGuardrailDirectParam,
 	type GuardrailDirectParamFormValue,
@@ -177,6 +173,10 @@ export const GuardrailDirectParametersField = ({
 					Add fixed value
 				</FieldLabel>
 				<Select
+					items={parameterOptions.map((parameter) => ({
+						value: parameter.name,
+						label: parameter.name,
+					}))}
 					value=""
 					onValueChange={addParameter}
 					disabled={
@@ -193,10 +193,7 @@ export const GuardrailDirectParametersField = ({
 						<Plus className="size-4" aria-hidden />
 						<SelectValue placeholder={addPlaceholder} />
 					</SelectTrigger>
-					<SelectContent
-						align="start"
-						className="w-[var(--radix-select-trigger-width)]"
-					>
+					<SelectContent align="start" className="w-(--anchor-width)">
 						{parameterOptions.map((parameter) => {
 							const status = mappedParameters.has(parameter.name)
 								? "Mapped"
@@ -217,7 +214,7 @@ export const GuardrailDirectParametersField = ({
 												{parameter.name}
 											</span>
 											{parameter.description && (
-												<span className="block truncate text-muted-foreground text-xs">
+												<span className="text-muted-foreground block truncate text-xs">
 													{parameter.description}
 												</span>
 											)}
@@ -248,26 +245,26 @@ export const GuardrailDirectParametersField = ({
 			</Field>
 
 			{value.length === 0 && availableParameters.length > 0 && (
-				<div className="rounded-md border border-dashed p-4 text-center text-muted-foreground text-sm">
+				<div className="text-muted-foreground rounded-md border border-dashed p-4 text-center text-sm">
 					No fixed values added.
 				</div>
 			)}
 			{value.length === 0 &&
 				parameterOptions.length > 0 &&
 				availableParameters.length === 0 && (
-					<div className="rounded-md border border-dashed p-4 text-center text-muted-foreground text-sm">
+					<div className="text-muted-foreground rounded-md border border-dashed p-4 text-center text-sm">
 						Every engine parameter is already supplied by Inputs.
 					</div>
 				)}
 			{value.map((row, index) => (
 				<div
 					key={row.id}
-					className="overflow-hidden rounded-md border bg-card"
+					className="bg-card overflow-hidden rounded-md border"
 				>
-					<div className="flex items-start justify-between gap-3 border-b bg-muted/30 px-3 py-2">
+					<div className="bg-muted/30 flex items-start justify-between gap-3 border-b px-3 py-2">
 						<div className="min-w-0 space-y-1">
 							<div className="flex flex-wrap items-center gap-2">
-								<span className="font-mono font-semibold text-sm">
+								<span className="font-mono text-sm font-semibold">
 									{row.key || `Parameter ${index + 1}`}
 								</span>
 								<Badge variant="outline">

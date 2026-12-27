@@ -1,18 +1,16 @@
 import { ChevronsUpDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getProjectUsersNoCredentials } from "@semoss/sdk";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
 
 // Stopgap until a platform-wide user search exists: a global system project with no
 // permission rows, so "users without access" is every user (and Graph when enabled).
@@ -123,32 +121,34 @@ export function PersonPicker({
 
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
-			<PopoverTrigger asChild>
-				<Button
-					id={id}
-					type="button"
-					variant="outline"
-					role="combobox"
-					aria-expanded={open}
-					className="justify-between font-normal"
-					disabled={disabled}
-				>
-					<span className="truncate">
-						{value ? (
-							personLabel(value)
-						) : (
-							<span className="text-muted-foreground">
-								{hint.trim()
-									? `Choose who "${hint.trim()}" is`
-									: "Choose a person"}
-							</span>
-						)}
-					</span>
-					<ChevronsUpDown
-						aria-hidden="true"
-						className="size-3.5 shrink-0 opacity-50"
+			<PopoverTrigger
+				render={
+					<Button
+						id={id}
+						type="button"
+						variant="outline"
+						role="combobox"
+						aria-expanded={open}
+						className="justify-between font-normal"
+						disabled={disabled}
 					/>
-				</Button>
+				}
+			>
+				<span className="truncate">
+					{value ? (
+						personLabel(value)
+					) : (
+						<span className="text-muted-foreground">
+							{hint.trim()
+								? `Choose who "${hint.trim()}" is`
+								: "Choose a person"}
+						</span>
+					)}
+				</span>
+				<ChevronsUpDown
+					aria-hidden="true"
+					className="size-3.5 shrink-0 opacity-50"
+				/>
 			</PopoverTrigger>
 			<PopoverContent align="start" className="w-80 p-0">
 				<Command shouldFilter={false}>
@@ -179,7 +179,7 @@ export function PersonPicker({
 										<span className="truncate text-sm">
 											{person.name || person.userId}
 										</span>
-										<span className="truncate text-muted-foreground text-xs">
+										<span className="text-muted-foreground truncate text-xs">
 											{person.email || person.userId}
 											{sharedEmail(person) &&
 												` - ${person.provider}`}

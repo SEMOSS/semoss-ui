@@ -3,7 +3,19 @@
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<!-- Sets the light/dark class before first paint so a dark screen never flashes light; ThemeProvider takes over once React mounts. Keep the key in step with app.tsx. -->
+		<script>
+			(function () {
+				try {
+					var stored = localStorage.getItem("smss-ui-theme-collaboration");
+					var dark = stored === "dark" || (stored !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+					var mode = dark ? "dark" : "light";
+					document.documentElement.classList.add(mode);
+					document.documentElement.style.colorScheme = mode;
+				} catch (e) {}
+			})();
+		</script>
+		<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
 		<title>Collaboration</title>
 	</head>
 	<body>

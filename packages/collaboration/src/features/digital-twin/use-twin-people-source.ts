@@ -109,7 +109,10 @@ export function useTwinPeopleSource(
 			remove: async (members) => {
 				const isRemoved = await removeProjectUserPermissions(
 					twinId,
-					members.map((member) => member.id),
+					members.map((member) => ({
+						id: member.id,
+						type: member.type || null,
+					})),
 					false,
 				);
 				if (!isRemoved) throw new Error("Could not remove access.");
@@ -117,7 +120,7 @@ export function useTwinPeopleSource(
 			people: {
 				title: "Add People",
 				description:
-					"They can chat with this twin, open the copies it holds and read its instructions.",
+					"They can chat with this persona, open the copies it holds and read its instructions.",
 				successMessage: "People added",
 				load: async (searchTerm, limit, offset, msGraphLookup) =>
 					(

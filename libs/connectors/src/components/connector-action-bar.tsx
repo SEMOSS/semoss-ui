@@ -5,12 +5,8 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Button,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { safeHttpsUrl } from "@semoss/utility/browser";
 import { ConnectorSavedMark } from "./connector-saved-mark";
 
@@ -23,8 +19,8 @@ interface ConnectorActionBarProps {
 	/** The save action's label, such as `Save to Chat files`. */
 	saveLabel: string;
 	/**
-	 * Set when the host already holds what is open, such as `In your Digital
-	 * Twin`: the bar says so in place of its save button.
+	 * Set when the host already holds what is open, such as `In This Persona`:
+	 * the bar says so in place of its save button.
 	 */
 	savedLabel?: string;
 	/** Opens it in its own app. Shown only when it is an absolute HTTPS URL. */
@@ -70,7 +66,7 @@ export const ConnectorActionBar = ({
 			) : null}
 			{savedLabel ? (
 				// as tall as the button it stands in for
-				<span className="flex h-8 items-center gap-1.5 rounded-md bg-primary/10 px-2 font-medium text-xs">
+				<span className="bg-muted flex h-8 items-center gap-1.5 rounded-md px-2 text-xs font-medium">
 					<ConnectorSavedMark />
 					{savedLabel}
 				</span>
@@ -87,23 +83,26 @@ export const ConnectorActionBar = ({
 				</Button>
 			)}
 			{href ? (
-				<Tooltip disableHoverableContent={false}>
-					<TooltipTrigger asChild>
-						<Button
-							variant="ghost"
-							size="sm"
-							className="h-8 px-2 text-xs"
-							asChild
-						>
-							<a
-								href={href}
-								target="_blank"
-								rel="noopener noreferrer"
-							>
-								<ExternalLinkIcon aria-hidden />
-								{t("actions.openIn", { service: serviceName })}
-							</a>
-						</Button>
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<Button
+								variant="ghost"
+								size="sm"
+								className="h-8 px-2 text-xs"
+								nativeButton={false}
+								render={
+									<a
+										href={href}
+										target="_blank"
+										rel="noopener noreferrer"
+									/>
+								}
+							/>
+						}
+					>
+						<ExternalLinkIcon aria-hidden />
+						{t("actions.openIn", { service: serviceName })}
 					</TooltipTrigger>
 					<TooltipContent>
 						{t("actions.openIn", { service: serviceName })}

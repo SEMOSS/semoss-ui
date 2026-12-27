@@ -43,16 +43,16 @@ const renderCard = (twinIds: string[] = []) =>
 
 it("says what a persona is for to someone with none, with the way to the interview and to writing it by hand", async () => {
 	renderCard(["twin-1"]);
-	expect(screen.getByText("Loading your persona…")).toBeInTheDocument();
+	expect(screen.getByText("Loading your style…")).toBeInTheDocument();
 	expect(
 		await screen.findByRole("link", { name: "Start the interview" }),
 	).toHaveAttribute("href", "/twins/persona/interview");
 	expect(
 		screen.getByRole("link", { name: "Or write it by hand" }),
 	).toHaveAttribute("href", "/twins/persona");
-	const card = screen.getByRole("region", { name: "Your persona" });
+	const card = screen.getByRole("region", { name: "Your Style" });
 	expect(card).toHaveTextContent(
-		"Teach your Digital Twin how you decide and write, and the twins you share how you sound. A few questions, once, and all of them use it.",
+		"Teach your Digital Twin how you decide and write, and the personas you share how you sound. A few questions, once, and all of them use it.",
 	);
 	// who uses it is only said of a persona that exists
 	expect(card).not.toHaveTextContent(/uses it\.|switched off/);
@@ -92,7 +92,7 @@ it("shows how the persona opens, whether the person's own twin uses it, and how 
 	};
 	const { rerender } = renderCard(["twin-1", "twin-2", "twin-3"]);
 	expect(
-		await screen.findByRole("link", { name: "Open your persona" }),
+		await screen.findByRole("link", { name: "Open Your Style" }),
 	).toHaveAttribute("href", "/twins/persona");
 	// what it says in short comes first, as its owner reads it
 	expect(screen.getByText("Runs renewals.")).toBeVisible();
@@ -100,7 +100,7 @@ it("shows how the persona opens, whether the person's own twin uses it, and how 
 	// a twin it was switched off for is not counted, and neither is one that is gone
 	const usage = (shared: string) =>
 		screen.getByText(`Your Digital Twin uses it. ${shared}`);
-	expect(usage("Used by 2 of the 3 twins you share.")).toBeVisible();
+	expect(usage("Used by 2 of the 3 personas you share.")).toBeVisible();
 
 	const again = (twinIds: string[]) =>
 		rerender(
@@ -109,17 +109,19 @@ it("shows how the persona opens, whether the person's own twin uses it, and how 
 			</MemoryRouter>,
 		);
 	again(["twin-1", "twin-3"]);
-	expect(usage("Used by all 2 twins you share.")).toBeVisible();
+	expect(usage("Used by all 2 personas you share.")).toBeVisible();
 	again(["twin-1"]);
-	expect(usage("The twin you share uses it.")).toBeVisible();
+	expect(usage("The persona you share uses it.")).toBeVisible();
 	again([]);
-	expect(usage("The next twin you share will use it.")).toBeVisible();
+	expect(usage("The next persona you share will use it.")).toBeVisible();
 	// switched off everywhere reads as that, not as a count of none
 	again(["twin-2"]);
-	expect(usage("It is switched off for the twin you share.")).toBeVisible();
+	expect(
+		usage("It is switched off for the persona you share."),
+	).toBeVisible();
 	again(["twin-2", "twin-gone"]);
 	expect(
-		usage("It is switched off for all the twins you share."),
+		usage("It is switched off for all the personas you share."),
 	).toBeVisible();
 });
 
@@ -133,7 +135,7 @@ it("says when the person's own twin does not use the persona, apart from the twi
 	renderCard(["twin-1"]);
 	expect(
 		await screen.findByText(
-			"It is switched off for your Digital Twin. The twin you share uses it.",
+			"It is switched off for your Digital Twin. The persona you share uses it.",
 		),
 	).toBeVisible();
 	cleanup();
@@ -148,7 +150,7 @@ it("says when the person's own twin does not use the persona, apart from the twi
 	renderCard(["twin-1"]);
 	expect(
 		await screen.findByText(
-			"Your Digital Twin uses it. It is switched off for the twin you share.",
+			"Your Digital Twin uses it. It is switched off for the persona you share.",
 		),
 	).toBeVisible();
 });

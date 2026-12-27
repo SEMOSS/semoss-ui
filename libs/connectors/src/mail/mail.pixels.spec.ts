@@ -77,6 +77,16 @@ describe("mail pixels", () => {
 		);
 	});
 
+	it("asks for a later batch of folders by how many came before it", () => {
+		expect(MAIL_APPS.microsoft.pixels.listFolders(500)).toBe(
+			"MicrosoftOutlookListMailFolders(limit=[500], offset=[500]);",
+		);
+		// the first batch reads as it always has, with or without a zero
+		expect(MAIL_APPS.microsoft.pixels.listFolders(0)).toBe(
+			MAIL_APPS.microsoft.pixels.listFolders(),
+		);
+	});
+
 	it("asks for the formatted body only when a view shows it", () => {
 		expect(
 			MAIL_APPS.microsoft.pixels.getMail("m/1", {

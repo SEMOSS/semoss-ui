@@ -1,5 +1,7 @@
 import { ExternalLink } from "lucide-react";
-import { Button, Card, P } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
+import { H3, P } from "@semoss/ui/typography";
 
 interface SystemAppCardProps extends React.HTMLAttributes<HTMLAnchorElement> {
 	name: string;
@@ -21,16 +23,20 @@ export const SystemAppCard = ({
 	...props
 }: SystemAppCardProps) => {
 	return (
-		<a href={href} className="group block w-full outline-none" {...props}>
-			<Card className="relative h-full min-h-[184px] cursor-pointer overflow-hidden p-0 shadow-sm hover:shadow-md group-focus:ring group-focus:ring-ring/50 group-focus:ring-inset">
+		<a
+			href={href}
+			className="group block w-full rounded-3xl outline-none"
+			{...props}
+		>
+			<Card className="group-focus-visible:ring-ring/25 group-hover:bg-accent relative h-full min-h-46 cursor-pointer gap-0 p-0 group-focus-visible:ring-3">
 				<div className="flex h-full flex-row">
 					{/* Left content */}
 					<div className="flex w-1/2 flex-col p-4">
 						<div className="flex items-start justify-between">
-							<h3 className="font-semibold text-lg">{name}</h3>
+							<H3>{name}</H3>
 						</div>
 
-						<P className="my-2 line-clamp-3 text-muted-foreground text-sm">
+						<P className="text-muted-foreground my-2 line-clamp-3 text-sm">
 							{description}
 						</P>
 
@@ -50,7 +56,7 @@ export const SystemAppCard = ({
 								}}
 							>
 								Open
-								<ExternalLink className="size-4" />
+								<ExternalLink />
 							</Button>
 						</div>
 					</div>

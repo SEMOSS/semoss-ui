@@ -7,21 +7,18 @@ import {
 	getUserProjectPermission,
 	runPixel,
 } from "@semoss/sdk";
+import { Button } from "@semoss/ui/button";
+import { Calendar, type DateRange } from "@semoss/ui/calendar";
 import {
-	Button,
-	Calendar, //Added calendar option newly to filter for handling Custom date range filtering
-	type DateRange,
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuRadioGroup,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-	Input,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Input } from "@semoss/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
 import { isAccessReason } from "./access-reason";
 import { dateFormat, ENGINE_TYPES } from "./common";
 import {
@@ -40,7 +37,9 @@ const userOptionKey = (user: AuditLogUserOption) =>
 	`${user.userId}::${user.userType}`;
 
 //initial state of engine details
-const initialAcc = {
+type EngineOption = { value: string; label: string };
+
+const initialAcc: Record<string, EngineOption[]> = {
 	APP: [],
 	MODEL: [],
 	DATABASE: [],
@@ -141,24 +140,26 @@ const MultiSelectDropdown = ({
 				if (open) onOpen?.();
 			}}
 		>
-			<DropdownMenuTrigger asChild>
-				<Button
-					variant="outline"
-					size="sm"
-					disabled={disabled}
-					className="flex w-[150px] justify-between self-center"
-				>
-					<span className="truncate">{summary}</span>
-					<ChevronDownIcon className="ms-2 size-4 shrink-0" />
-				</Button>
+			<DropdownMenuTrigger
+				render={
+					<Button
+						variant="outline"
+						size="sm"
+						disabled={disabled}
+						className="flex w-[150px] justify-between self-center"
+					/>
+				}
+			>
+				<span className="truncate">{summary}</span>
+				<ChevronDownIcon className="ms-2 size-4 shrink-0" />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent className="max-h-[300px] overflow-y-auto">
 				{loading ? (
-					<div className="px-2 py-1.5 text-muted-foreground text-sm">
+					<div className="text-muted-foreground px-2 py-1.5 text-sm">
 						{t("filter.loading")}
 					</div>
 				) : options.length === 0 ? (
-					<div className="px-2 py-1.5 text-muted-foreground text-sm">
+					<div className="text-muted-foreground px-2 py-1.5 text-sm">
 						{t("filter.noOptions")}
 					</div>
 				) : (
@@ -175,7 +176,6 @@ const MultiSelectDropdown = ({
 											),
 								);
 							}}
-							onSelect={(event) => event.preventDefault()}
 						>
 							{getOptionLabel(option)}
 						</DropdownMenuCheckboxItem>
@@ -552,6 +552,8 @@ export const AuditLogFilter = (props: AuditLogFilterProps) => {
 			accessReasons: selectedAccessReasons,
 			filterUserId:
 				ownerStatus === "owner" ? (selectedUser?.userId ?? "") : "",
+			filterUserType:
+				ownerStatus === "owner" ? (selectedUser?.userType ?? "") : "",
 			roomId: selectedRoomId,
 			searchTerm,
 		};
@@ -597,7 +599,7 @@ export const AuditLogFilter = (props: AuditLogFilterProps) => {
 							setCustomDateRange(daterange);
 						}
 					}}
-					className="rounded-md border shadow-sm"
+					className="rounded-2xl border"
 					captionLayout="dropdown"
 					timeZone="UTC"
 					disabled={{
@@ -616,8 +618,7 @@ export const AuditLogFilter = (props: AuditLogFilterProps) => {
 					{t("filter.close")}
 				</Button>
 				<Button
-					variant="outline"
-					className="w-fit justify-end bg-primary text-white"
+					className="w-fit justify-end"
 					size="sm"
 					onClick={() => {
 						setDateOpen(false);
@@ -661,7 +662,7 @@ export const AuditLogFilter = (props: AuditLogFilterProps) => {
 		<div className="flex w-full flex-wrap items-center gap-2">
 			{/** unified compact toolbar: search + filters + actions */}
 			<div className="relative flex w-[200px] items-center">
-				<Search className="absolute start-2 size-4 text-muted-foreground" />
+				<Search className="text-muted-foreground absolute start-2 size-4" />
 				<Input
 					type="text"
 					placeholder={t("filter.searchPlaceholder")}
@@ -678,26 +679,24 @@ export const AuditLogFilter = (props: AuditLogFilterProps) => {
 					<div className="flex min-w-[100px] justify-between">
 						<DropdownMenu>
 							<DropdownMenuTrigger
-								asChild
-								className="flex w-[150px] justify-between align-center"
+								className="align-center flex w-[150px] justify-between"
+								render={
+									<Button
+										variant="outline"
+										size="sm"
+										className={`flex justify-between self-center`}
+									/>
+								}
 							>
-								<Button
-									variant="outline"
-									size="sm"
-									className={`flex justify-between self-center`}
-								>
-									<div className="flex w-full justify-between self-center">
-										<span className="flex justify-start">
-											{engineSelectionDetails.engineType !==
-											""
-												? engineSelectionDetails.engineType
-												: t(
-														"filter.selectEngineType",
-													)}{" "}
-										</span>
-										<ChevronDownIcon className="flex justify-end self-center" />
-									</div>
-								</Button>
+								<div className="flex w-full justify-between self-center">
+									<span className="flex justify-start">
+										{engineSelectionDetails.engineType !==
+										""
+											? engineSelectionDetails.engineType
+											: t("filter.selectEngineType")}{" "}
+									</span>
+									<ChevronDownIcon className="flex justify-end self-center" />
+								</div>
 							</DropdownMenuTrigger>
 							<DropdownMenuContent>
 								<DropdownMenuRadioGroup>
@@ -728,43 +727,40 @@ export const AuditLogFilter = (props: AuditLogFilterProps) => {
 					<div className="flex min-w-[100px] justify-between">
 						<DropdownMenu>
 							<DropdownMenuTrigger
-								asChild
-								className="flex w-[150px] justify-between align-center"
+								className="align-center flex w-[150px] justify-between"
+								render={
+									<Button
+										variant="outline"
+										size="sm"
+										className={`align-center flex min-w-[150px] justify-between`}
+									/>
+								}
 							>
-								<Button
-									variant="outline"
-									size="sm"
-									className={`flex min-w-[150px] justify-between align-center`}
-								>
-									<div className="flex w-full justify-between">
-										<span className="flex justify-start">
-											{engineDetails?.[
-												engineSelectionDetails
-													?.engineType
-											]
-												?.filter(
-													(engine) =>
-														engine.value ===
-														engineSelectionDetails.engineId,
-												)
-												.map(
-													(engine) => engine.label,
-												) ??
-												t("filter.selectEngine")}{" "}
-										</span>
-										<ChevronDownIcon className="flex justify-end self-center" />
-									</div>
-								</Button>
+								<div className="flex w-full justify-between">
+									<span className="flex justify-start">
+										{engineDetails?.[
+											engineSelectionDetails?.engineType
+										]
+											?.filter(
+												(engine) =>
+													engine.value ===
+													engineSelectionDetails.engineId,
+											)
+											.map((engine) => engine.label) ??
+											t("filter.selectEngine")}{" "}
+									</span>
+									<ChevronDownIcon className="flex justify-end self-center" />
+								</div>
 							</DropdownMenuTrigger>
 							<DropdownMenuContent>
 								<DropdownMenuRadioGroup>
 									{engineSelectionDetails.engineType &&
+										(engineDetails[
+											engineSelectionDetails.engineType
+										]?.length ?? 0) > 0 &&
 										engineDetails[
 											engineSelectionDetails.engineType
-										].length > 0 &&
-										engineDetails[
-											engineSelectionDetails.engineType
-										].map((engine) => (
+										]?.map((engine) => (
 											<DropdownMenuCheckboxItem
 												key={`engine-${engine.value}`}
 												checked={
@@ -797,29 +793,30 @@ export const AuditLogFilter = (props: AuditLogFilterProps) => {
 						if (open) ensureSimpleOptions("roomId", setRoomOptions);
 					}}
 				>
-					<DropdownMenuTrigger asChild>
-						<Button
-							variant="outline"
-							size="sm"
-							disabled={!scopeReady}
-							className="flex w-[150px] justify-between self-center"
-						>
-							<span className="truncate">
-								{selectedRoomId || t("filter.roomId")}
-							</span>
-							<ChevronDownIcon className="ms-2 size-4 shrink-0" />
-						</Button>
+					<DropdownMenuTrigger
+						render={
+							<Button
+								variant="outline"
+								size="sm"
+								disabled={!scopeReady}
+								className="flex w-[150px] justify-between self-center"
+							/>
+						}
+					>
+						<span className="truncate">
+							{selectedRoomId || t("filter.roomId")}
+						</span>
+						<ChevronDownIcon className="ms-2 size-4 shrink-0" />
 					</DropdownMenuTrigger>
 					<DropdownMenuContent className="max-h-[300px] overflow-y-auto">
 						<DropdownMenuCheckboxItem
 							checked={selectedRoomId === ""}
 							onCheckedChange={() => setSelectedRoomId("")}
-							onSelect={(event) => event.preventDefault()}
 						>
 							{t("filter.allRooms")}
 						</DropdownMenuCheckboxItem>
 						{loadingFilters.roomId ? (
-							<div className="px-2 py-1.5 text-muted-foreground text-sm">
+							<div className="text-muted-foreground px-2 py-1.5 text-sm">
 								{t("filter.loading")}
 							</div>
 						) : (
@@ -830,7 +827,6 @@ export const AuditLogFilter = (props: AuditLogFilterProps) => {
 									onCheckedChange={(checked) =>
 										setSelectedRoomId(checked ? room : "")
 									}
-									onSelect={(event) => event.preventDefault()}
 								>
 									{room}
 								</DropdownMenuCheckboxItem>
@@ -891,31 +887,32 @@ export const AuditLogFilter = (props: AuditLogFilterProps) => {
 						if (open) void ensureUserOptions();
 					}}
 				>
-					<DropdownMenuTrigger asChild>
-						<Button
-							variant="outline"
-							size="sm"
-							disabled={!scopeReady}
-							className="flex w-[150px] justify-between self-center"
-						>
-							<span className="truncate">
-								{selectedUser
-									? selectedUser.userName
-									: t("filter.allUsers")}
-							</span>
-							<ChevronDownIcon className="ms-2 size-4 shrink-0" />
-						</Button>
+					<DropdownMenuTrigger
+						render={
+							<Button
+								variant="outline"
+								size="sm"
+								disabled={!scopeReady}
+								className="flex w-[150px] justify-between self-center"
+							/>
+						}
+					>
+						<span className="truncate">
+							{selectedUser
+								? selectedUser.userName
+								: t("filter.allUsers")}
+						</span>
+						<ChevronDownIcon className="ms-2 size-4 shrink-0" />
 					</DropdownMenuTrigger>
 					<DropdownMenuContent className="max-h-[300px] overflow-y-auto">
 						<DropdownMenuCheckboxItem
 							checked={selectedUserKey === ""}
 							onCheckedChange={() => setSelectedUserKey("")}
-							onSelect={(event) => event.preventDefault()}
 						>
 							{t("filter.allUsers")}
 						</DropdownMenuCheckboxItem>
 						{loadingFilters.user && (
-							<div className="px-2 py-1.5 text-muted-foreground text-sm">
+							<div className="text-muted-foreground px-2 py-1.5 text-sm">
 								{t("filter.loading")}
 							</div>
 						)}
@@ -928,11 +925,10 @@ export const AuditLogFilter = (props: AuditLogFilterProps) => {
 									onCheckedChange={(checked) =>
 										setSelectedUserKey(checked ? key : "")
 									}
-									onSelect={(event) => event.preventDefault()}
 								>
 									{user.userName || user.userId}
 									{user.userType ? (
-										<span className="ms-2 text-muted-foreground text-xs">
+										<span className="text-muted-foreground ms-2 text-xs">
 											{user.userType}
 										</span>
 									) : null}
@@ -948,26 +944,27 @@ export const AuditLogFilter = (props: AuditLogFilterProps) => {
 			 * that closed the calendar immediately. */}
 			{!hideDateFilter && (
 				<Popover open={dateOpen} onOpenChange={setDateOpen}>
-					<PopoverTrigger asChild>
-						<Button
-							variant="outline"
-							size="sm"
-							className="flex w-[150px] justify-between self-center"
-						>
-							<span className="truncate">
-								{SelectedDuration?.labelKey === ""
-									? t("filter.dateRange.today")
-									: t(SelectedDuration.labelKey)}
-							</span>
-							<ChevronDownIcon className="ms-2 size-4 shrink-0" />
-						</Button>
+					<PopoverTrigger
+						render={
+							<Button
+								variant="outline"
+								size="sm"
+								className="flex w-[150px] justify-between self-center"
+							/>
+						}
+					>
+						<span className="truncate">
+							{SelectedDuration?.labelKey === ""
+								? t("filter.dateRange.today")
+								: t(SelectedDuration.labelKey)}
+						</span>
+						<ChevronDownIcon className="ms-2 size-4 shrink-0" />
 					</PopoverTrigger>
 					<PopoverContent
 						align="end"
 						side="bottom"
 						sideOffset={6}
-						collisionPadding={8}
-						className="max-h-[var(--radix-popover-content-available-height)] w-auto overflow-y-auto p-2"
+						className="max-h-[var(--available-height)] w-auto overflow-y-auto p-2"
 					>
 						<div className="flex flex-col gap-1">
 							{DashboardDurations.map((duration) => (

@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
 import {
 	type CollaborationChange,
@@ -196,15 +196,14 @@ beforeEach(() => {
 	signIn.mockReset();
 	refresh.mockReset();
 	onChanged.mockReset();
-	vi.spyOn(toast, "success").mockImplementation(() => "");
-	vi.spyOn(toast, "error").mockImplementation(() => "");
+	vi.spyOn(toast, "add").mockImplementation(() => "");
 });
 afterEach(() => {
 	cleanup();
 	vi.restoreAllMocks();
 });
 
-it("lists what waits for this twin, each with why, and nothing of another twin", () => {
+it("lists what waits for this persona, each with why, and nothing of another twin", () => {
 	renderUpdates(resource({ updates: ALL, lastCheck: DONE }));
 
 	expect(
@@ -242,13 +241,13 @@ it("lists what waits for this twin, each with why, and nothing of another twin",
 		within(row("Email thread - Budget.md"))
 			.getAllByRole("button")
 			.map((button) => button.textContent),
-	).toEqual(["Update", "Dismiss"]);
+	).toEqual(["Include", "Dismiss"]);
 	expect(
 		within(row("Old pricing.xlsx"))
 			.getAllByRole("button")
 			.map((button) => button.textContent),
 	).toEqual(["Remove copy", "Keep"]);
-	expect(screen.getByRole("button", { name: "Update all 3" })).toBeVisible();
+	expect(screen.getByRole("button", { name: "Include All 3" })).toBeVisible();
 	expect(screen.getByText(/^Last checked /)).toBeVisible();
 });
 
@@ -291,13 +290,14 @@ it("updates a copy on the owner's press: the item is saved again and written ove
 
 	await user.click(
 		screen.getByRole("button", {
-			name: "Update: Email thread - Budget.md",
+			name: "Include: Email thread - Budget.md",
 		}),
 	);
 	await waitFor(() =>
-		expect(toast.success).toHaveBeenCalledWith(
-			'Updated "Email thread - Budget.md" in this twin.',
-		),
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "success",
+			title: 'Included the latest of "Email thread - Budget.md" in this persona.',
+		}),
 	);
 	expect(saveItem).toHaveBeenCalledWith("insight-1", {
 		kind: "email",
@@ -324,12 +324,13 @@ it("says why a copy could not be updated, and keeps its suggestion", async () =>
 	);
 	renderUpdates(resource({ updates: [THREAD], lastCheck: DONE }));
 
-	await user.click(screen.getByRole("button", { name: /^Update: / }));
+	await user.click(screen.getByRole("button", { name: /^Include: / }));
 	await waitFor(() =>
-		expect(toast.error).toHaveBeenCalledWith(
-			'Could not update "Email thread - Budget.md".',
-			{ description: "That email is no longer in the mailbox." },
-		),
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "error",
+			title: 'Could not include "Email thread - Budget.md".',
+			description: "That email is no longer in the mailbox.",
+		}),
 	);
 	expect(onChanged).not.toHaveBeenCalled();
 	expect(screen.getByText("Email thread - Budget.md")).toBeVisible();
@@ -344,15 +345,14 @@ it("writes nothing over a file that is no longer the copy the suggestion was abo
 	});
 	renderUpdates(resource({ updates: [THREAD], lastCheck: DONE }));
 
-	await user.click(screen.getByRole("button", { name: /^Update: / }));
+	await user.click(screen.getByRole("button", { name: /^Include: / }));
 	await waitFor(() =>
-		expect(toast.error).toHaveBeenCalledWith(
-			'Could not update "Email thread - Budget.md".',
-			{
-				description:
-					"That copy has changed since the last check. Check again.",
-			},
-		),
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "error",
+			title: 'Could not include "Email thread - Budget.md".',
+			description:
+				"That copy has changed since the last check. Check again.",
+		}),
 	);
 	expect(saveItem).not.toHaveBeenCalled();
 	expect(ran().some((statement) => statement.startsWith("Copy"))).toBe(false);
@@ -367,7 +367,7 @@ it("updates every changed copy in turn, and leaves the ones to remove", async ()
 	const user = userEvent.setup();
 	renderUpdates(resource({ updates: ALL, lastCheck: DONE }));
 
-	await user.click(screen.getByRole("button", { name: "Update all 3" }));
+	await user.click(screen.getByRole("button", { name: "Include All 3" }));
 	await waitFor(() => expect(onChanged).toHaveBeenCalledOnce());
 	expect(
 		ran().filter((statement) =>
@@ -412,9 +412,10 @@ it("keeps a copy as it is, and removes one, on the owner's press", async () => {
 		screen.getByRole("button", { name: "Remove copy: Old pricing.xlsx" }),
 	);
 	await waitFor(() =>
-		expect(toast.success).toHaveBeenCalledWith(
-			'Removed "Old pricing.xlsx" from this twin.',
-		),
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "success",
+			title: 'Removed "Old pricing.xlsx" from this persona.',
+		}),
 	);
 	expect(ran().slice(4)).toEqual([
 		'DeleteAppAssets(project=["twin-1"], filePath=["/public/files/Old pricing.xlsx"]);',
@@ -485,7 +486,7 @@ it("offers the Microsoft sign in when a check needs it, and checks again after i
 	await user.click(screen.getByRole("button", { name: "Check now" }));
 	expect(
 		await screen.findByText(
-			"Sign in to Microsoft 365 to check the twins you share.",
+			"Sign in to Microsoft 365 to check the personas you share.",
 		),
 	).toBeVisible();
 	await user.click(
@@ -494,7 +495,7 @@ it("offers the Microsoft sign in when a check needs it, and checks again after i
 	await waitFor(() =>
 		expect(
 			screen.queryByText(
-				"Sign in to Microsoft 365 to check the twins you share.",
+				"Sign in to Microsoft 365 to check the personas you share.",
 			),
 		).not.toBeInTheDocument(),
 	);
@@ -572,8 +573,8 @@ it("says where it stands before anything is listed", () => {
 	expect(screen.queryByText(/Nothing to update/)).toBeNull();
 });
 
-it("says nothing changed only of the copies the last check compared in this twin", () => {
-	// a check that was over before this twin was made, that could not open it, or that read no twin at all
+it("says nothing changed only of the copies the last check compared in this persona", () => {
+	// a check that was over before this persona was made, that could not open it, or that read no twin at all
 	const unread = renderUpdates(
 		resource({
 			updates: [],

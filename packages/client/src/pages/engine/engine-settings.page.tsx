@@ -2,7 +2,8 @@ import { ListChecks } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import { useConfig } from "@semoss/sdk/react";
 import { MembersTable } from "@semoss/shared";
-import { Button, H2 } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { H2 } from "@semoss/ui/typography";
 import { PendingMembersTable } from "@/components/settings/pending-members-table";
 import { SettingsTiles } from "@/components/settings/settings-tiles";
 import { TeamsTable } from "@/components/settings/teams-table";
@@ -64,7 +65,7 @@ export const EngineSettingsPage = ({
 		>
 			<div className="flex w-full flex-col items-start gap-6 self-stretch">
 				<section className="w-full">
-					<H2 className="mb-2 font-medium text-xl">
+					<H2 className="mb-2 text-xl font-medium">
 						Access Settings
 					</H2>
 					<SettingsTiles
@@ -76,20 +77,22 @@ export const EngineSettingsPage = ({
 				</section>
 				<section className="w-full">
 					<div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-						<H2 className="font-medium text-xl">
+						<H2 className="text-xl font-medium">
 							Member Permissions
 						</H2>
 						{view === "MEMBERS" && canOpenViews ? (
-							<Button asChild variant="outline" size="sm">
-								<Link
-									to={`${accessControlPath}/effective-permissions`}
-								>
-									<ListChecks
-										className="size-4"
-										aria-hidden
+							<Button
+								variant="outline"
+								size="sm"
+								render={
+									<Link
+										to={`${accessControlPath}/effective-permissions`}
 									/>
-									Effective Permissions
-								</Link>
+								}
+								nativeButton={false}
+							>
+								<ListChecks className="size-4" aria-hidden />
+								Effective Permissions
 							</Button>
 						) : null}
 					</div>
@@ -123,7 +126,7 @@ export const EngineSettingsPage = ({
 							isModel={type === "MODEL"}
 						/>
 					) : (
-						<div className="flex flex-col gap-4">
+						<div className="flex flex-col gap-6">
 							{canOpenViews ? (
 								<BulkAccessManagementCard
 									to={`${accessControlPath}/bulk-access-management`}
@@ -146,17 +149,15 @@ export const EngineSettingsPage = ({
 								id={engine.engine_id}
 								isDirectoryAvailable={isDirectoryAvailable}
 							/>
-							<div className="mt-6">
-								<TeamsTable
-									type="ENGINE"
-									id={engine.engine_id}
-									canManage={permission === "OWNER"}
-									canViewPeople={canEditAccess}
-									model={model}
-								/>
-							</div>
+							<TeamsTable
+								type="ENGINE"
+								id={engine.engine_id}
+								canManage={permission === "OWNER"}
+								canViewPeople={canEditAccess}
+								model={model}
+							/>
 							{canEditAccess ? (
-								<div className="mt-6 flex flex-col gap-6">
+								<>
 									<GrantedAppsTable
 										key={engine.engine_id}
 										target={{
@@ -176,7 +177,7 @@ export const EngineSettingsPage = ({
 										id={engine.engine_id}
 										type={type}
 									/>
-								</div>
+								</>
 							) : null}
 						</div>
 					)}

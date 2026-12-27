@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Button, Textarea } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Textarea } from "@semoss/ui/textarea";
 
 interface JSONEditorProps {
 	/** The JSON value to edit */

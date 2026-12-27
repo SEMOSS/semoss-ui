@@ -4,16 +4,19 @@ import {
 	useSession,
 	useSessionRetry,
 } from "@semoss/sdk/react";
-import { InsightReadyGate } from "@semoss/shared";
-import { Spinner } from "@semoss/ui/next";
+import { InsightReadyGate, usePlatformTheme } from "@semoss/shared";
+import { Spinner } from "@semoss/ui/spinner";
 import { ErrorPage } from "@/pages/error.page";
 
 /** Shown while the session, then the app's insight, is read. */
-const LOADING = (
-	<div className="flex h-full w-full items-center justify-center py-4">
-		<Spinner aria-label="Loading Collaboration" />
-	</div>
-);
+function Loading() {
+	const { name } = usePlatformTheme<"collaboration">().brand;
+	return (
+		<div className="flex h-full w-full items-center justify-center py-4">
+			<Spinner aria-label={`Loading ${name}`} />
+		</div>
+	);
+}
 
 /**
  * Gates the signed in routes on the SDK's session: a spinner while it is read,
@@ -27,7 +30,7 @@ export const AuthorizedLayout = () => {
 	const { pathname } = useLocation();
 
 	if (status === "INITIALIZING") {
-		return LOADING;
+		return <Loading />;
 	}
 
 	// If the user is not signed in, take them to the login page, and pass their intended route
@@ -42,7 +45,7 @@ export const AuthorizedLayout = () => {
 		<InsightProvider>
 			<InsightReadyGate
 				errorFallback={<ErrorPage />}
-				loadingFallback={LOADING}
+				loadingFallback={<Loading />}
 			>
 				<Outlet />
 			</InsightReadyGate>

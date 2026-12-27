@@ -50,7 +50,7 @@ describe("PROJECT_SETTINGS_SECTIONS", () => {
 });
 
 describe("getProjectSettingsSections", () => {
-	it.each(["CODE", "BLOCKS", "AUTOMATION", "INSIGHT"] as const)(
+	it.each(["CODE", "BLOCKS", "AUTOMATION", "INSIGHTS"] as const)(
 		"gives the owners of a %s app its own sections and Dangerous",
 		(type) => {
 			expect(pathsFor(type, "OWNER")).toEqual([

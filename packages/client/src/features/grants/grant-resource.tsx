@@ -33,7 +33,7 @@ export const GrantResource = ({
 }: GrantResourceProps) => {
 	const isProject = type === "PROJECT";
 	return (
-		<div className="flex min-w-0 max-w-xs items-center gap-3">
+		<div className="flex max-w-xs min-w-0 items-center gap-3">
 			{isProject ? (
 				<AppCatalogAvatar
 					projectId={id}
@@ -57,7 +57,7 @@ export const GrantResource = ({
 						name={name}
 					/>
 				) : (
-					<span className="truncate font-medium text-sm">{name}</span>
+					<span className="truncate text-sm font-medium">{name}</span>
 				)}
 				<ResourceId id={id} name={name} />
 			</div>

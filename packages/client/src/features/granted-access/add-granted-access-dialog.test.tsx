@@ -15,6 +15,7 @@ import type {
 	Project,
 	ProjectSelect,
 } from "@semoss/shared";
+import type { PickedResource } from "@/features/grants/picked-resource";
 import { AddGrantedAccessDialog } from "./add-granted-access-dialog";
 
 vi.mock("@semoss/sdk", async (importOriginal) => ({
@@ -269,6 +270,105 @@ describe("AddGrantedAccessDialog", () => {
 		fireEvent.click(screen.getByLabelText("Engine It Can Use"));
 		expect(screen.getByRole("status")).toHaveTextContent(
 			"Orders Model is the one you started from.",
+		);
+	});
+
+	it("opened for one engine, goes straight to the engines it can use and gives it each one", async () => {
+		const onClose = vi.fn();
+		const grantee: PickedResource = {
+			resourceType: "ENGINE",
+			id: "vectors1",
+			type: "VECTOR",
+			subtype: null,
+			name: "Claims Vectors",
+		};
+		render(
+			<AddGrantedAccessDialog
+				open
+				grantee={grantee}
+				granted={[{ resourceType: "ENGINE", id: "db1" }]}
+				admin
+				onClose={onClose}
+			/>,
+		);
+		expect(
+			screen.getByRole("dialog", {
+				name: "Add Access for Claims Vectors",
+			}),
+		).toBeInTheDocument();
+		expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+
+		nextEngine = {
+			engine_id: "db1",
+			engine_name: "orders_database",
+			engine_display_name: "Orders Database",
+			engine_type: "DATABASE",
+		};
+		fireEvent.click(screen.getByLabelText("Engine It Can Use"));
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"Orders Database already gives it access.",
+		);
+
+		nextEngine = {
+			engine_id: "vectors1",
+			engine_name: "claims_vectors",
+			engine_display_name: "Claims Vectors",
+			engine_type: "VECTOR",
+		};
+		fireEvent.click(screen.getByLabelText("Engine It Can Use"));
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"Claims Vectors cannot be given a permission on itself.",
+		);
+
+		nextEngine = MODEL;
+		fireEvent.click(screen.getByLabelText("Engine It Can Use"));
+		fireEvent.click(getAuthorize());
+
+		await waitFor(() => expect(onClose).toHaveBeenCalledWith(true));
+		expect(savePermissionBatches).toHaveBeenCalledExactlyOnceWith(
+			[
+				{
+					target: { resourceType: "ENGINE", id: "model1" },
+					changes: [added("vectors1", "VECTOR")],
+				},
+			],
+			true,
+		);
+	});
+
+	it("opened for one agent, asks whether it can use projects or engines and keeps the agent when that changes", async () => {
+		const onClose = vi.fn();
+		const grantee: PickedResource = {
+			resourceType: "PROJECT",
+			id: "agent1",
+			type: "PROJECT",
+			subtype: "WORKSPACE",
+			name: "Orders Agent",
+		};
+		render(
+			<AddGrantedAccessDialog
+				open
+				grantee={grantee}
+				admin
+				onClose={onClose}
+			/>,
+		);
+		expect(screen.getAllByRole("radio")).toHaveLength(2);
+		expect(screen.getByLabelText("Project It Can Use")).toBeInTheDocument();
+
+		choose(/^Engines/);
+		fireEvent.click(screen.getByLabelText("Engine It Can Use"));
+		fireEvent.click(getAuthorize());
+
+		await waitFor(() => expect(onClose).toHaveBeenCalledWith(true));
+		expect(savePermissionBatches).toHaveBeenCalledExactlyOnceWith(
+			[
+				{
+					target: { resourceType: "ENGINE", id: "model1" },
+					changes: [added("agent1", "PROJECT")],
+				},
+			],
+			true,
 		);
 	});
 

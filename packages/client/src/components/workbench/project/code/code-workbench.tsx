@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo } from "react";
 import { FILE_PANEL_COMPONENTS } from "@semoss/panels";
 import type { Role } from "@semoss/sdk";
 import { Session, useInsight } from "@semoss/sdk/react";
-import { toast, useCacheData } from "@semoss/ui/next";
+import { useCacheData } from "@semoss/ui/hooks/use-cache-data";
+import { toast } from "@semoss/ui/toast";
 import type {
 	WorkbenchLayout,
 	WorkbenchPanelConfigAny,
@@ -19,6 +20,7 @@ import { ASSISTANT_PANEL } from "@/components/assistant/assistant-view";
 import { AssistantStoreProvider } from "@/contexts/assistant.context";
 import { ASSISTANT_TOOL_PANEL } from "@/features/assistant-tools/assistant-tool-panel";
 import { ASSISTANT_TOOL_PANEL_TYPE } from "@/features/assistant-tools/assistant-tool-ui";
+import { CATALOG_ENGINES_PANEL } from "@/features/catalog/dependencies/catalog-engines-panel";
 import { useAssistantStore } from "@/hooks/use-assistant-store";
 import { useProject } from "@/hooks/use-project";
 import type { BuildRun } from "@/stores/assistant/assistant.runs";
@@ -40,7 +42,6 @@ import {
 	createOpenPanelCommand,
 	createReconnectCommand,
 } from "../../workbench.presets";
-import { PROJECT_ENGINES_PANEL } from "../project-engines-panel";
 import { PROJECT_INSIGHT_EXPLORER_PANEL } from "../project-insight-explorer-panel";
 import { ProjectPublishButton } from "../project-publish-button";
 import {
@@ -60,7 +61,8 @@ const PUBLISH_TOOL_RE = /buildandpublishapp|publishproject/i;
  * The default arrangement: the app preview front and centre, files on the
  * left, the terminal below, and the assistant open on the right — it is the
  * primary build surface for a CODE project (a cached layout still wins for
- * users who closed it).
+ * users who closed it). The side panels are 360px (files) and 380px (assistant)
+ * wide, as on the AppEditor artboard.
  */
 const createCodeWorkbenchLayout = (
 	projectId: string,
@@ -107,7 +109,7 @@ const createCodeWorkbenchLayout = (
 					WORKBENCH_COMPONENTS.PROJECT_INSIGHT_EXPLORER,
 				],
 				activeId: WORKBENCH_COMPONENTS.FILE_EXPLORER,
-				size: 400,
+				size: 360,
 			},
 			bottom: {
 				panelIds: [WORKBENCH_COMPONENTS.PROJECT_TERMINAL],
@@ -120,7 +122,7 @@ const createCodeWorkbenchLayout = (
 					WORKBENCH_COMPONENTS.PROJECT_ENGINES,
 				],
 				activeId: WORKBENCH_COMPONENTS.ASSISTANT,
-				size: 400,
+				size: 380,
 			},
 		},
 	};
@@ -137,7 +139,7 @@ export const CODE_WORKBENCH_COMPONENTS: Record<
 	[WORKBENCH_COMPONENTS.GIT_DIFF]: GIT_DIFF_PANEL,
 	[WORKBENCH_COMPONENTS.PROJECT_INSIGHT_EXPLORER]:
 		PROJECT_INSIGHT_EXPLORER_PANEL,
-	[WORKBENCH_COMPONENTS.PROJECT_ENGINES]: PROJECT_ENGINES_PANEL,
+	[WORKBENCH_COMPONENTS.PROJECT_ENGINES]: CATALOG_ENGINES_PANEL,
 	[WORKBENCH_COMPONENTS.PROJECT_TERMINAL]: PROJECT_TERMINAL_PANEL,
 	// PROJECT_SETTINGS_TABS plus Dependencies and Settings, inserted at two
 	// different points — written out rather than nested `withTab` calls, where
@@ -258,7 +260,7 @@ export const CodeWorkbench: React.FC = () => {
 		// No delay needed here: the pixel is awaited, so the publish has
 		// already settled by the time this returns.
 		announcePublished();
-		toast.success("App rebuilt and published.");
+		toast.add({ type: "success", title: "App rebuilt and published." });
 	}, [readOnly, insight.actions, project.project_id, announcePublished]);
 
 	const assistantStore = useAssistantStore(workbenchId);

@@ -1,15 +1,7 @@
 import { Download, FileText } from "lucide-react";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	Card,
-	CardContent,
-	H3,
-	H4,
-	Muted,
-	P,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { H3, H4, Muted } from "@semoss/ui/typography";
 import {
 	comparisonUsageFilters,
 	feedbackQuery,
@@ -26,6 +18,7 @@ import type {
 	UsageSource,
 } from "./usage.types";
 import { UsageBenchmark } from "./usage-benchmark";
+import { UsageKpiCard } from "./usage-kpi-card";
 import {
 	fillUsageDays,
 	formatCost,
@@ -249,7 +242,7 @@ export function UsageOverview({
 			comparison,
 		});
 	return (
-		<div className="space-y-3">
+		<div className="flex min-w-0 flex-col gap-4">
 			<div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
 				<div className="flex items-center gap-1">
 					<H3>{title}</H3>
@@ -284,7 +277,7 @@ export function UsageOverview({
 			<output
 				className={
 					isExporting || exportStatus
-						? "block text-muted-foreground text-xs"
+						? "text-muted-foreground block text-xs"
 						: "sr-only"
 				}
 			>
@@ -311,27 +304,12 @@ export function UsageOverview({
 								</AlertDescription>
 							</Alert>
 						)}
-						<div className="grid grid-cols-2 gap-2 lg:grid-cols-4 xl:grid-cols-6">
+						<div className="grid grid-cols-2 gap-4 lg:grid-cols-4 2xl:grid-cols-6">
 							{kpis.map((kpi) => (
-								<Card
-									key={kpi.label}
-									className="gap-0 py-0 shadow-none"
-								>
-									<CardContent className="space-y-1 p-3">
-										<Muted className="text-xs">
-											{kpi.label}
-										</Muted>
-										<P className="font-bold text-xl tabular-nums">
-											{kpi.value}
-										</P>
-										<Muted className="text-xs">
-											{kpi.description}
-										</Muted>
-									</CardContent>
-								</Card>
+								<UsageKpiCard key={kpi.label} {...kpi} />
 							))}
 						</div>
-						<div className="mt-3 space-y-2">
+						<div className="flex flex-col gap-2">
 							<H4>Token Composition</H4>
 							<dl className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
 								{tokenRows.map((row) => (
@@ -359,7 +337,7 @@ export function UsageOverview({
 								%
 							</Muted>
 						</div>
-						<div className="mt-3 space-y-2">
+						<div className="flex flex-col gap-2">
 							<H4>Cost</H4>
 							<dl className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
 								{costRows.map((row) => (
@@ -402,7 +380,7 @@ export function UsageOverview({
 						</UsageState>
 					)}
 					<UsageState result={trend} label="Model Trends">
-						<div className="grid gap-3 lg:grid-cols-2">
+						<div className="grid gap-4 lg:grid-cols-2">
 							<UsageTrend
 								title="Model Requests Over Time"
 								rows={modelDays}
@@ -490,26 +468,11 @@ export function UsageOverview({
 				</>
 			)}
 			{source === "activity" && (
-				<div className="space-y-3">
+				<div className="flex min-w-0 flex-col gap-4">
 					<UsageState result={activity} label="Platform Activity">
-						<div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+						<div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
 							{activityKpis.map((kpi) => (
-								<Card
-									key={kpi.label}
-									className="gap-0 py-0 shadow-none"
-								>
-									<CardContent className="space-y-1 p-3">
-										<Muted className="text-xs">
-											{kpi.label}
-										</Muted>
-										<P className="font-bold text-xl tabular-nums">
-											{kpi.value}
-										</P>
-										<Muted className="text-xs">
-											{kpi.description}
-										</Muted>
-									</CardContent>
-								</Card>
+								<UsageKpiCard key={kpi.label} {...kpi} />
 							))}
 						</div>
 					</UsageState>

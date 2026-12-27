@@ -5,12 +5,8 @@ import {
 	ChevronsUpDown,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import {
-	Button,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 
 interface JsonValueViewerProps {
 	value: unknown;
@@ -45,13 +41,13 @@ const isObjectValue = (
 };
 
 const renderPrimitive = (value: unknown) => {
-	if (value === null) return <span className="text-blue-500">null</span>;
+	if (value === null) return <span className="text-info">null</span>;
 	if (typeof value === "string")
 		return <span className="text-destructive">"{value}"</span>;
 	if (typeof value === "number")
-		return <span className="text-green-600">{value}</span>;
+		return <span className="text-success">{value}</span>;
 	if (typeof value === "boolean")
-		return <span className="text-blue-500">{value.toString()}</span>;
+		return <span className="text-info">{value.toString()}</span>;
 	return <span className="text-muted-foreground">{`${value}`}</span>;
 };
 
@@ -61,19 +57,19 @@ const JsonTreeNode = ({
 	expandAll,
 	parentRefs,
 }: JsonTreeNodeProps) => {
-	const hasChildren = isObjectValue(value);
-	const isCircular = hasChildren && parentRefs.includes(value);
+	const isExpandable = isObjectValue(value);
+	const isCircular = isExpandable && parentRefs.includes(value);
 	const [isExpanded, setIsExpanded] = useState(
 		!isChild || expandAll === true,
 	);
 
 	useEffect(() => {
-		if (expandAll !== undefined && hasChildren && isChild) {
+		if (expandAll !== undefined && isExpandable && isChild) {
 			setIsExpanded(expandAll);
 		}
-	}, [expandAll, hasChildren, isChild]);
+	}, [expandAll, isExpandable, isChild]);
 
-	if (!hasChildren) {
+	if (!isExpandable) {
 		return <span>{renderPrimitive(value)}</span>;
 	}
 
@@ -101,7 +97,7 @@ const JsonTreeNode = ({
 								? "Collapse JSON node"
 								: "Expand JSON node"
 						}
-						className="mr-1 inline-flex items-center rounded-sm p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground [&>svg]:size-4"
+						className="text-muted-foreground hover:bg-muted hover:text-foreground mr-1 inline-flex items-center rounded-sm p-0.5 [&>svg]:size-4"
 						onClick={() => setIsExpanded((previous) => !previous)}
 					>
 						{isExpanded ? <ChevronDown /> : <ChevronRight />}
@@ -158,7 +154,7 @@ const hasNestedObject = (value: unknown): boolean => {
 	return Object.values(value).some(isObjectValue);
 };
 
-// Matches the viewer's `text-[13px] leading-[1.4]` rendering.
+// Matches the viewer's `text-sm leading-[1.4]` rendering.
 export const JSON_VIEWER_LINE_HEIGHT_PX = 18.2;
 const LINE_HEIGHT_PX = JSON_VIEWER_LINE_HEIGHT_PX;
 
@@ -215,26 +211,28 @@ export const JsonValueViewer = ({
 	return (
 		<div className="relative">
 			{renderToggle && (
-				<Tooltip disableHoverableContent={false}>
-					<TooltipTrigger asChild>
-						<Button
-							variant="ghost"
-							size="icon-sm"
-							type="button"
-							aria-label={
-								expandAll
-									? "Collapse all JSON nodes"
-									: "Expand all JSON nodes"
-							}
-							className="absolute top-0 right-0 z-10 inline-flex items-center rounded-sm bg-background/80 p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-							onClick={() => setExpandAll((v) => !v)}
-						>
-							{expandAll ? (
-								<ChevronsDownUp className="size-3" />
-							) : (
-								<ChevronsUpDown className="size-3" />
-							)}
-						</Button>
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								type="button"
+								aria-label={
+									expandAll
+										? "Collapse all JSON nodes"
+										: "Expand all JSON nodes"
+								}
+								className="bg-background/80 text-muted-foreground hover:bg-muted hover:text-foreground absolute top-0 right-0 z-10 inline-flex items-center rounded-sm p-1"
+								onClick={() => setExpandAll((v) => !v)}
+							/>
+						}
+					>
+						{expandAll ? (
+							<ChevronsDownUp className="size-3" />
+						) : (
+							<ChevronsUpDown className="size-3" />
+						)}
 					</TooltipTrigger>
 					<TooltipContent
 						sideOffset={4}
@@ -245,7 +243,7 @@ export const JsonValueViewer = ({
 				</Tooltip>
 			)}
 			<div
-				className="overflow-auto font-mono text-[13px] text-foreground leading-[1.4]"
+				className="text-foreground overflow-auto font-mono text-sm leading-[1.4]"
 				style={
 					fixedHeight
 						? { height: `min(60vh, ${expandedHeightPx}px)` }

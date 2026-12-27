@@ -2,19 +2,17 @@ import { Copy, Notebook, Trash2 } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import type React from "react";
 import { useId, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Input,
-	Label,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 
 interface NotebookExplorerItemProps {
 	id: string;
@@ -64,46 +62,50 @@ export const NotebookExplorerItem: React.FC<NotebookExplorerItemProps> =
 					onClick={onClick}
 					onKeyDown={(e) => e.key === "Enter" && onClick()}
 				>
-					<Notebook className="size-4 shrink-0 text-muted-foreground" />
+					<Notebook className="text-muted-foreground size-4 shrink-0" />
 					<span className="min-w-0 flex-1 truncate text-sm">
 						{id}
 					</span>
 					{/* Reserve the action space so hover and focus never resize the row. */}
 					<div className="flex shrink-0 items-center opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									aria-label="Duplicate notebook"
-									className="text-muted-foreground hover:text-foreground"
-									onClick={(e) => {
-										e.stopPropagation();
-										setNewName(`${id} copy`);
-										setIsDuplicateOpen(true);
-									}}
-								>
-									<Copy className="size-3.5" />
-								</Button>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										aria-label="Duplicate notebook"
+										className="text-muted-foreground hover:text-foreground"
+										onClick={(e) => {
+											e.stopPropagation();
+											setNewName(`${id} copy`);
+											setIsDuplicateOpen(true);
+										}}
+									/>
+								}
+							>
+								<Copy className="size-3.5" />
 							</TooltipTrigger>
 							<TooltipContent>Duplicate notebook</TooltipContent>
 						</Tooltip>
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									aria-label="Delete notebook"
-									className="text-muted-foreground hover:text-destructive"
-									onClick={(e) => {
-										e.stopPropagation();
-										setIsDeleteOpen(true);
-									}}
-								>
-									<Trash2 className="size-3.5" />
-								</Button>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										aria-label="Delete notebook"
+										className="text-muted-foreground hover:text-destructive"
+										onClick={(e) => {
+											e.stopPropagation();
+											setIsDeleteOpen(true);
+										}}
+									/>
+								}
+							>
+								<Trash2 className="size-3.5" />
 							</TooltipTrigger>
 							<TooltipContent>Delete notebook</TooltipContent>
 						</Tooltip>
@@ -116,7 +118,7 @@ export const NotebookExplorerItem: React.FC<NotebookExplorerItemProps> =
 				>
 					<DialogContent aria-describedby={undefined}>
 						<DialogHeader>
-							<DialogTitle className="font-medium text-base leading-6">
+							<DialogTitle className="text-base leading-6 font-medium">
 								Duplicate Notebook
 							</DialogTitle>
 						</DialogHeader>
@@ -166,7 +168,7 @@ export const NotebookExplorerItem: React.FC<NotebookExplorerItemProps> =
 				>
 					<DialogContent aria-describedby={undefined}>
 						<DialogHeader>
-							<DialogTitle className="font-medium text-base leading-6">
+							<DialogTitle className="text-base leading-6 font-medium">
 								Delete Notebook?
 							</DialogTitle>
 						</DialogHeader>

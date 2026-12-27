@@ -15,17 +15,15 @@ import {
 	decodeBase64Asset,
 	getFileOperationErrorMessage,
 } from "@semoss/shared";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { encodeBytesToBase64 } from "@semoss/utility/encoding";
 import { useFilePanel } from "../../hooks/use-file-panel";
 import { useFileViewControls } from "../../hooks/use-file-view-controls";
 import { useOfficeFileCommands } from "../../hooks/use-office-file-commands";
-import { useVisioTextRecovery } from "../../hooks/use-visio-text-recovery";
 import { getFilePanelScope } from "../../types/file-panel.types";
 import type { FileViewProps } from "../../types/file-view.types";
 import { OfficeViewerError } from "./office/office-viewer-error";
 import { OfficeViewerFrame } from "./office/office-viewer-frame";
-import { VisioTextEditNotice } from "./office/visio-text-edit-notice";
 import {
 	getVisioSaveSnapshot,
 	isVisioSaveSnapshotCurrent,
@@ -40,17 +38,20 @@ export const FileVisioView = ({ config, onControls }: FileViewProps) => {
 		panelRef.current = panel;
 	}, [panel]);
 	const [handle, setHandle] = useState<ViewerHandle | null>(null);
-	const recovery = useVisioTextRecovery(
-		handle?.element ?? null,
-		JSON.stringify([getFilePanelScope(config.mode), panel.read.revision]),
-	);
 	const handleRef = useRef<ViewerHandle | null>(null);
 	const [editorError, setEditorError] = useState<Error | null>(null);
 	const [isDirty, setIsDirty] = useState(false);
 	const [isSerializing, setIsSerializing] = useState(false);
 	const serializingRef = useRef(false);
-	const sourceRevisionRef = useRef(panel.read.revision);
-	sourceRevisionRef.current = panel.read.revision;
+	const sourceRevisionRef = useRef("");
+	const sourceKey = JSON.stringify([
+		getFilePanelScope(config.mode),
+		config.path,
+		panel.read.revision,
+	]);
+	useLayoutEffect(() => {
+		sourceRevisionRef.current = sourceKey;
+	}, [sourceKey]);
 	const content = useMemo(
 		() => decodeBase64Asset(panel.read.data),
 		[panel.read.data],
@@ -99,7 +100,20 @@ export const FileVisioView = ({ config, onControls }: FileViewProps) => {
 			const sourceGeneration = controller.sourceGeneration;
 			// Inline text is a draft until the viewer commits it. Exporting first
 			// would persist the previous text even though the draft is visible.
-			if (!(await handle.element.commitTextEdit())) return;
+			const outcome = await controller.commitTextEdit();
+			if (
+				outcome.status !== "committed" &&
+				outcome.status !== "unchanged"
+			) {
+				toast.add({
+					type: "error",
+					title:
+						outcome.status === "refused"
+							? outcome.message
+							: "The text edit was cancelled. The diagram was not saved.",
+				});
+				return;
+			}
 			if (
 				handleRef.current !== handle ||
 				sourceRevisionRef.current !== sourceRevision ||
@@ -124,12 +138,13 @@ export const FileVisioView = ({ config, onControls }: FileViewProps) => {
 		} catch (error) {
 			const normalized =
 				error instanceof Error ? error : new Error(String(error));
-			toast.error(
-				getFileOperationErrorMessage(
+			toast.add({
+				type: "error",
+				title: getFileOperationErrorMessage(
 					"Failed to save Visio diagram",
 					normalized,
 				),
-			);
+			});
 			console.error(normalized);
 		} finally {
 			serializingRef.current = false;
@@ -146,12 +161,13 @@ export const FileVisioView = ({ config, onControls }: FileViewProps) => {
 				// The owned load promise reports fatal load failures. Subsequent
 				// operation errors must leave the existing drawing and history intact.
 				if (!handleRef.current?.controller.state.document) return;
-				toast.error(
-					getFileOperationErrorMessage(
+				toast.add({
+					type: "error",
+					title: getFileOperationErrorMessage(
 						"Could not update Visio diagram",
 						error,
 					),
-				);
+				});
 				console.error(error);
 			},
 		}),
@@ -200,20 +216,6 @@ export const FileVisioView = ({ config, onControls }: FileViewProps) => {
 			label={`${panel.readOnly ? "Read-only " : ""}Visio diagram: ${config.name}`}
 			className="flex flex-col"
 		>
-			{recovery.failures.length > 0 && (
-				<div className="max-h-64 shrink-0 space-y-2 overflow-auto p-2">
-					{recovery.failures.map((failure) => (
-						<VisioTextEditNotice
-							key={JSON.stringify([
-								failure.pageId,
-								failure.shapeId,
-							])}
-							failure={failure}
-							onDismiss={() => recovery.dismiss(failure)}
-						/>
-					))}
-				</div>
-			)}
 			<VisioViewer
 				key={panel.read.revision}
 				{...VISIO_VIEWER_POLICY}

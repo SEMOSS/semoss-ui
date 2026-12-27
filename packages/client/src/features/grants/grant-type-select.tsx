@@ -1,13 +1,12 @@
 import { useId } from "react";
+import { Field, FieldLabel } from "@semoss/ui/field";
 import {
-	Field,
-	FieldLabel,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { CatalogTypeIcon } from "@/components/shared/catalog-type-icon";
 import { ALL_GRANT_TYPES, type GrantTypeOption } from "./grant-types";
 

@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { useId } from "react";
-import { Badge, Button } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import { GrantResource } from "./grant-resource";
 import { type PickedResource, resourceKey } from "./picked-resource";
 
@@ -36,13 +37,13 @@ export const GrantQueue = ({
 	const headingId = useId();
 	return (
 		<section aria-labelledby={headingId} className="flex flex-col gap-2">
-			<h3 id={headingId} className="font-medium text-sm">
+			<h3 id={headingId} className="text-sm font-medium">
 				{heading} ({items.length})
 			</h3>
 			{items.length === 0 ? (
 				<p className="text-muted-foreground text-sm">{emptyText}</p>
 			) : (
-				<ul className="flex max-h-60 flex-col divide-y divide-border overflow-y-auto rounded-md border border-border">
+				<ul className="divide-border border-edge flex max-h-60 flex-col divide-y overflow-y-auto rounded-md border">
 					{items.map((item) => {
 						const badge = badgeOf?.(item) ?? null;
 						return (

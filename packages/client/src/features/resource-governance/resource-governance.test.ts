@@ -9,7 +9,7 @@ describe("Resource Governance types", () => {
 		expect(GOVERNANCE_TYPES.map((entry) => entry.type)).toEqual([
 			"CODE",
 			"BLOCKS",
-			"INSIGHT",
+			"INSIGHTS",
 			"WORKSPACE",
 			"SKILL",
 			"NOTEBOOK",
@@ -29,10 +29,10 @@ describe("Resource Governance types", () => {
 
 describe("buildGovernancePixel", () => {
 	it("reads one project type through the admin projects list, by name", () => {
-		const entry = findGovernanceType("INSIGHT");
-		if (!entry) throw new Error("INSIGHT is listed");
+		const entry = findGovernanceType("INSIGHTS");
+		if (!entry) throw new Error("INSIGHTS is listed");
 		expect(buildGovernancePixel(entry, 'sales "q1"', "NAME", 25, 50)).toBe(
-			'AdminMyProjects(filterWord=["sales \\"q1\\""], projectType=["INSIGHT"], sort=[{"PROJECTNAME" : "ASC"}], limit=[25], offset=[50]);',
+			'AdminMyProjects(filterWord=["sales \\"q1\\""], projectType=["INSIGHTS"], sort=[{"PROJECTNAME" : "ASC"}], limit=[25], offset=[50]);',
 		);
 	});
 

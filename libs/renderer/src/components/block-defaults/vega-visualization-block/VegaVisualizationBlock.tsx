@@ -41,7 +41,7 @@ export const VegaVisualizationBlock: BlockComponent = observer(({ id }) => {
 			return (
 				<div
 					{...attrs}
-					className="h-[200px] w-[200px] text-destructive"
+					className="text-destructive h-[200px] w-[200px]"
 				>
 					There was an issue parsing your JSON.
 				</div>

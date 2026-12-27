@@ -3,7 +3,7 @@ import {
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/collapsible";
 import { ROW_CHEVRON } from "./chat-tool-row";
 import { SectionInfoTooltip } from "./section-info-tooltip";
 import { ToolCountBadge } from "./tool-count-badge";
@@ -40,9 +40,9 @@ export const RoomToolsSection = ({
 		<section aria-labelledby={headingId} className="min-w-0">
 			<Collapsible defaultOpen className="flex min-w-0 flex-col gap-3">
 				<div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-					<h5 id={headingId} className="min-w-0 font-medium text-sm">
+					<h5 id={headingId} className="min-w-0 text-sm font-medium">
 						{/* the ring is inset, so it does not shift the header */}
-						<CollapsibleTrigger className="group -ms-1 flex min-w-0 items-center gap-1.5 rounded-md py-1 ps-1 pe-1.5 text-start hover:bg-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+						<CollapsibleTrigger className="group hover:bg-accent focus-visible:ring-ring/50 -ms-1 flex min-w-0 items-center gap-1.5 rounded-md py-1 ps-1 pe-1.5 text-start focus-visible:ring-[3px] focus-visible:outline-none">
 							{ROW_CHEVRON}
 							<span className="truncate">{title}</span>
 						</CollapsibleTrigger>

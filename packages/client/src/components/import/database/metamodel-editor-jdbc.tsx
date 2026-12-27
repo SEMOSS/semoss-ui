@@ -10,21 +10,20 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { ImportActions, ImportHeader } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Button,
-	Checkbox,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	Input,
-	Label,
-	P,
-	Separator,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { Separator } from "@semoss/ui/separator";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { P } from "@semoss/ui/typography";
 import { Metamodel } from "@/components/metamodel";
 import { CreateConnection } from "@/components/metamodel/create-connection";
 import { Section } from "@/components/ui";
@@ -40,10 +39,15 @@ import {
 	attachConnectionsToNodes,
 	createPayloadsFromFlowStates,
 	deepClone,
+	getInitialConnections,
 	transformMetaToParsed,
 } from "./metamodel-utils";
 import { PortalModal } from "./portal";
 
+/**
+ * The Define Metamodel step for a JDBC connection: the shared import header, the editable graph
+ * of the selected tables and their relationships, then Cancel or Import.
+ */
 export const MetaModelConnections = observer(
 	({ parsedData, onCancel, onImportConnections }: MetaModelTypeProps) => {
 		const parsed = parsedData?.[0];
@@ -59,6 +63,11 @@ export const MetaModelConnections = observer(
 			edges: [],
 		});
 		const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([]);
+		// the table list checks each of its thousands of rows against this
+		const selectedNodeIdSet = useMemo(
+			() => new Set(selectedNodeIds),
+			[selectedNodeIds],
+		);
 		const [anchorNodesMenu, setAnchorNodesMenu] = useState(false);
 		const [showFullScreenModal, setShowFullScreenModal] = useState(false);
 		const [metaModelSearchTerm, setMetaModelSearchTerm] = useState("");
@@ -190,7 +199,7 @@ export const MetaModelConnections = observer(
 		};
 
 		const handleToggleSelectNode = (nodeId: string) => {
-			const isSelected = selectedNodeIds.includes(nodeId);
+			const isSelected = selectedNodeIdSet.has(nodeId);
 			const nextSelected = isSelected
 				? selectedNodeIds.filter((id) => id !== nodeId)
 				: [...selectedNodeIds, nodeId];
@@ -241,20 +250,6 @@ export const MetaModelConnections = observer(
 				`${sourceId}_${targetId}`?.replace(/\s+/g, "_"),
 			[],
 		);
-
-		const getInitialConnections = () => {
-			return edgesForMetamodel.map((e) => {
-				const sourceNode = flow.nodes.find((n) => n.id === e.source);
-				const targetNode = flow.nodes.find((n) => n.id === e.target);
-				const parentTable = sourceNode?.data?.name ?? e.source;
-				const childTable = targetNode?.data?.name ?? e.target;
-				return {
-					id: e.id,
-					parentTable,
-					childTable,
-				};
-			});
-		};
 
 		const handleCreateConnection = ({
 			parentTable,
@@ -372,6 +367,15 @@ export const MetaModelConnections = observer(
 			);
 		}, [flow?.edges, selectedNodeIds]);
 
+		// the connection dialog's list, worked out only while it is open
+		const initialConnections = useMemo(
+			() =>
+				openCreateConnectionModal
+					? getInitialConnections(edgesForMetamodel, flow.nodes)
+					: [],
+			[openCreateConnectionModal, edgesForMetamodel, flow.nodes],
+		);
+
 		const handleMetaModelUpdate = (snapshot: MetamodelNode[]) => {
 			try {
 				const nodesCopy = JSON.parse(
@@ -437,16 +441,14 @@ export const MetaModelConnections = observer(
 		}, [flow, nodes]);
 
 		return (
-			<div className="h-full w-full">
-				<P className="mt-4 font-semibold text-xl">Define Metamodel</P>
-				<P className="mt-2 mb-4 font-normal text-muted-foreground">
-					Review and adjust the suggested metamodel for your database.
-					You can rename nodes, add or remove relationships, and
-					reorganize the graph before importing.
-				</P>
+			<div className="flex h-full w-full flex-col gap-4">
+				<ImportHeader
+					title="Define Metamodel"
+					description="Review and adjust the suggested metamodel for your database. You can rename nodes, add or remove relationships, and reorganize the graph before importing."
+				/>
 				<div ref={portalHostRef}>
 					<div
-						className={`relative flex-1 overflow-visible rounded-2xl border border-border bg-card transition-all duration-200 ease-in ${
+						className={`border-border bg-card relative flex-1 overflow-visible rounded-2xl border transition-all duration-200 ease-in ${
 							showFullScreenModal ? "h-screen" : "h-auto"
 						}`}
 					>
@@ -480,22 +482,24 @@ export const MetaModelConnections = observer(
 										open={anchorNodesMenu}
 										onOpenChange={setAnchorNodesMenu}
 									>
-										<Tooltip
-											disableHoverableContent={false}
-										>
-											<TooltipTrigger asChild>
-												<DropdownMenuTrigger asChild>
-													<Button
-														aria-label={
-															"Select tables"
+										<Tooltip>
+											<TooltipTrigger
+												render={
+													<DropdownMenuTrigger
+														render={
+															<Button
+																aria-label={
+																	"Select tables"
+																}
+																variant="ghost"
+																size="icon"
+																data-testid="select-tables-dropdown"
+															/>
 														}
-														variant="ghost"
-														size="icon"
-														data-testid="select-tables-dropdown"
-													>
-														<TableIcon className="size-4" />
-													</Button>
-												</DropdownMenuTrigger>
+													/>
+												}
+											>
+												<TableIcon className="size-4" />
 											</TooltipTrigger>
 											<TooltipContent
 												sideOffset={4}
@@ -527,9 +531,7 @@ export const MetaModelConnections = observer(
 
 											{/* Select All */}
 											<DropdownMenuItem
-												onSelect={(e) =>
-													e.preventDefault()
-												}
+												closeOnClick={false}
 												className="flex items-center gap-2"
 											>
 												<Checkbox
@@ -561,14 +563,12 @@ export const MetaModelConnections = observer(
 												{(nodes ?? []).map((n) => (
 													<DropdownMenuItem
 														key={n.id}
-														onSelect={(e) =>
-															e.preventDefault()
-														}
+														closeOnClick={false}
 														className="flex items-center gap-2"
 													>
 														<Checkbox
 															id={`node-${n.id}`}
-															checked={selectedNodeIds.includes(
+															checked={selectedNodeIdSet.has(
 																n.id,
 															)}
 															onCheckedChange={() =>
@@ -629,7 +629,7 @@ export const MetaModelConnections = observer(
 							onClose={() => setopenCreateConnectionModal(false)}
 							onCreateConnection={handleCreateConnection}
 							nodes={createConnectionNodes}
-							initialConnections={getInitialConnections()}
+							initialConnections={initialConnections}
 							onEditConnection={handleEditConnection}
 							onDeleteConnection={handleDeleteConnection}
 						/>
@@ -641,17 +641,14 @@ export const MetaModelConnections = observer(
 					contentId={portalContentId}
 				/>
 				{!showFullScreenModal && (
-					<div className="mt-4 flex justify-end gap-3 border-border border-t pt-4 pb-6">
-						<Button variant="outline" onClick={onCancel}>
+					<ImportActions className="pb-6">
+						<Button variant="ghost" onClick={onCancel}>
 							Cancel
 						</Button>
-						<Button
-							variant="default"
-							onClick={handleImportConnections}
-						>
+						<Button onClick={handleImportConnections}>
 							Import
 						</Button>
-					</div>
+					</ImportActions>
 				)}
 			</div>
 		);

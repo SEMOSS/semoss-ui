@@ -1,3 +1,4 @@
+import { BookOpen } from "lucide-react";
 import { createElement } from "react";
 import {
 	OneDriveViewer,
@@ -17,6 +18,12 @@ import {
 	TeamsChatsIcon,
 	TeamsFilesIcon,
 } from "@/components/common/app-icons";
+import { NoteDetailPanel } from "../notes/note-detail-panel";
+import {
+	NOTE_DETAIL_PANEL,
+	NOTES_BROWSER_PANEL,
+} from "../notes/notes.constants";
+import { NotesBrowserPanel } from "../notes/notes-browser-panel";
 import { CalendarBrowserPanel } from "./calendar-browser-panel";
 import { ConnectorPanelIcon } from "./connector-panel-icon";
 import { connectorViewerPanel } from "./connector-viewer-panel";
@@ -67,6 +74,26 @@ const calendar: WorkbenchPanelConfig<ConnectorPanelConfig> = {
 	matches: (a, b) => a.provider === b.provider,
 	content: CalendarBrowserPanel,
 };
+const notes: WorkbenchPanelConfig<Record<string, never>> = {
+	name: "Notes",
+	icon: ({ className }) =>
+		createElement(BookOpen, { "aria-hidden": true, className }),
+	canClose: false,
+	canDrag: false,
+	canRename: false,
+	mount: "keepAlive",
+	matches: () => true,
+	content: NotesBrowserPanel,
+};
+const note: WorkbenchPanelConfig<{ path: string }> = {
+	name: "Note",
+	icon: ({ className }) =>
+		createElement(BookOpen, { "aria-hidden": true, className }),
+	canRename: false,
+	mount: "keepAlive",
+	matches: (a, b) => a.path === b.path,
+	content: NoteDetailPanel,
+};
 const mail: WorkbenchPanelConfig<MailPanelConfig> = {
 	name: "Email",
 	icon: mailIcon,
@@ -114,6 +141,8 @@ export const ROOM_CONNECTOR_COMPONENTS: Record<
 > = {
 	[EMAIL_BROWSER_PANEL]: emails,
 	[CALENDAR_BROWSER_PANEL]: calendar,
+	[NOTES_BROWSER_PANEL]: notes,
+	[NOTE_DETAIL_PANEL]: note,
 	[MAIL_DETAIL_PANEL]: mail,
 	[EVENT_DETAIL_PANEL]: event,
 	[FULL_CALENDAR_PANEL]: fullCalendar,

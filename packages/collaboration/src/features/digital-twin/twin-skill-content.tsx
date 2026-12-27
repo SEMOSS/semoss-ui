@@ -1,15 +1,14 @@
 import { useCallback } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-	P,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Spinner } from "@semoss/ui/spinner";
+import { P } from "@semoss/ui/typography";
 import type { InsightActions } from "@/lib/pixel";
 import { readTwinSkill } from "./api/twin-skills";
 import { useTwinRead } from "./use-twin-read";
@@ -33,11 +32,11 @@ export function TwinSkillContent({ skill }: TwinSkillContentProps) {
 					{skill.name}
 				</DialogTitle>
 				<DialogDescription>
-					The saved instructions this twin can follow.
+					The saved instructions this persona can follow.
 				</DialogDescription>
 			</DialogHeader>
 			{content.isLoading ? (
-				<output className="flex items-center gap-2 text-muted-foreground">
+				<output className="text-muted-foreground flex items-center gap-2">
 					<Spinner aria-hidden="true" />
 					Loading skill…
 				</output>
@@ -54,7 +53,7 @@ export function TwinSkillContent({ skill }: TwinSkillContentProps) {
 					</Button>
 				</Alert>
 			) : (
-				<P className="wrap-anywhere whitespace-pre-wrap text-base">
+				<P className="text-base wrap-anywhere whitespace-pre-wrap">
 					{content.data || "This skill has no instructions."}
 				</P>
 			)}

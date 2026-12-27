@@ -5,11 +5,8 @@ import {
 	type MailFolderNode,
 	type MailFolders,
 } from "@semoss/connectors";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
-	cn,
-	H2,
-	Muted,
 	Select,
 	SelectContent,
 	SelectGroup,
@@ -17,9 +14,10 @@ import {
 	SelectLabel,
 	SelectTrigger,
 	SelectValue,
-	TreeView,
-	TreeViewItem,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { TreeView, TreeViewItem } from "@semoss/ui/tree-view";
+import { H2, Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { type AppIcon, OutlookIcon } from "@/components/common/app-icons";
 
 /** A list the page can show, such as the topic's own conversations. */
@@ -51,7 +49,7 @@ interface TopicContentsNavProps {
 // the accent fill alone is about 1:1 against the page, and it is what hovering any place paints, so the
 // place shown also wears a ring, and keeps its fill under the pointer and its ring's color under keyboard focus
 const CURRENT_CLASS =
-	"bg-primary/10 font-medium text-foreground ring-1 ring-primary ring-inset hover:bg-primary/10 focus-visible:ring-primary dark:hover:bg-primary/10";
+	"bg-accent font-medium text-foreground ring-1 ring-ring ring-inset hover:bg-accent focus-visible:ring-ring";
 
 const folderPlace = (folder: MailFolder): string => `folder:${folder.id}`;
 /** What to call a folder away from its tree: a nested one by its path, as the mailbox's own picker does. */
@@ -131,10 +129,25 @@ export function TopicContentsNav({
 	return (
 		<>
 			<div className="shrink-0 border-b p-3 md:hidden">
-				<Select value={place} onValueChange={onPlaceChange}>
+				<Select
+					value={place}
+					items={[
+						...groups.flatMap(({ places }) =>
+							places.map((entry) => ({
+								value: entry.id,
+								label: entry.label,
+							})),
+						),
+						...(mailbox?.folders ?? []).map((folder) => ({
+							value: folderPlace(folder),
+							label: folderLabel(folder),
+						})),
+					]}
+					onValueChange={onPlaceChange}
+				>
 					<SelectTrigger
 						aria-label="What to list"
-						className="pointer-coarse:min-h-11 w-full"
+						className="w-full pointer-coarse:min-h-11"
 					>
 						<SelectValue />
 					</SelectTrigger>
@@ -178,7 +191,7 @@ export function TopicContentsNav({
 					>
 						<H2
 							id={`${fieldId}-group-${index}`}
-							className="px-2 pb-1 font-medium text-muted-foreground text-xs tracking-normal"
+							className="text-muted-foreground px-2 pb-1 text-xs font-medium tracking-normal"
 						>
 							{title}
 						</H2>
@@ -194,7 +207,7 @@ export function TopicContentsNav({
 											entry.id === place || undefined
 										}
 										className={cn(
-											"pointer-coarse:min-h-11 w-full justify-start gap-2 px-2 font-normal",
+											"w-full justify-start gap-2 px-2 font-normal pointer-coarse:min-h-11",
 											entry.id === place && CURRENT_CLASS,
 										)}
 										onClick={() => onPlaceChange(entry.id)}
@@ -209,7 +222,7 @@ export function TopicContentsNav({
 										{entry.count !== undefined && (
 											<span
 												className={cn(
-													"shrink-0 font-normal text-xs tabular-nums",
+													"shrink-0 text-xs font-normal tabular-nums",
 													// muted grey drops below 4.5:1 on the shown place's fill
 													entry.id !== place &&
 														"text-muted-foreground",
@@ -228,7 +241,7 @@ export function TopicContentsNav({
 					<section aria-labelledby={`${fieldId}-outlook`}>
 						<H2
 							id={`${fieldId}-outlook`}
-							className="flex items-center gap-1.5 px-2 pb-1 font-medium text-muted-foreground text-xs tracking-normal"
+							className="text-muted-foreground flex items-center gap-1.5 px-2 pb-1 text-xs font-medium tracking-normal"
 						>
 							<OutlookIcon
 								aria-hidden="true"
@@ -249,18 +262,18 @@ export function TopicContentsNav({
 							)}
 						</TreeView>
 						{mailbox.status === "loading" && (
-							<Muted className="block px-2 pt-1 font-normal text-xs">
+							<Muted className="block px-2 pt-1 text-xs font-normal">
 								Loading folders…
 							</Muted>
 						)}
 						{mailbox.status === "signedOut" && (
-							<Muted className="block px-2 pt-1 font-normal text-xs">
+							<Muted className="block px-2 pt-1 text-xs font-normal">
 								Sign in to see your other folders.
 							</Muted>
 						)}
 						{mailbox.status === "error" && (
 							<div className="space-y-1 px-2 pt-1">
-								<Muted className="block font-normal text-xs">
+								<Muted className="block text-xs font-normal">
 									Could not read your folders.
 								</Muted>
 								<Button

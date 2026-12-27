@@ -2,7 +2,7 @@
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: TODO
 import { computed } from "mobx";
 import { observer } from "mobx-react-lite";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
 	BLOCK_TYPE_INPUT,
 	type Block,
@@ -15,8 +15,8 @@ import {
 	useBlocks,
 } from "@semoss/renderer";
 import { runPixel, usePixel } from "@semoss/sdk/react";
-import { MonacoEditor } from "@semoss/shared";
-import { toast } from "@semoss/ui/next";
+import { CodeEditor } from "@semoss/ui/code-editor";
+import { toast } from "@semoss/ui/toast";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 interface CodeEditorSettingsProps<D extends BlockDef = BlockDef> {
@@ -158,7 +158,10 @@ export const CodeEditorSettings = observer(
 				return trimmedStarterCode;
 			} catch {
 				setLLMLoading(false);
-				toast.error("Failed response from AI Code Generator");
+				toast.add({
+					title: "Failed response from AI Code Generator",
+					type: "error",
+				});
 				return "";
 			}
 		};
@@ -385,27 +388,19 @@ export const CodeEditorSettings = observer(
 				{LLMLoading &&
 					// <LoadingScreen.Trigger description="Generating..." />
 					"Loading..."}
-				<Suspense fallback={<>...</>}>
-					<MonacoEditor
-						width="100%"
-						height="100%"
-						value={value}
-						language={language}
-						options={{
-							lineNumbers: "on",
-							readOnly: false,
-							minimap: { enabled: false },
-							automaticLayout: true,
-							scrollBeyondLastLine: false,
-							lineHeight: 19,
-							overviewRulerBorder: false,
-						}}
-						onChange={(e) => {
-							onChange(e);
-						}}
-						onMount={handleMount}
-					/>
-				</Suspense>
+				<CodeEditor
+					code={value}
+					language={language}
+					options={{
+						lineNumbers: "on",
+						minimap: { enabled: false },
+						overviewRulerBorder: false,
+					}}
+					onChange={(e) => {
+						onChange(e ?? "");
+					}}
+					onMount={handleMount}
+				/>
 			</>
 		);
 	},

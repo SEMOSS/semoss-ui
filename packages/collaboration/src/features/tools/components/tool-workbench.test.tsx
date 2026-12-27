@@ -67,7 +67,11 @@ beforeEach(() => {
 	Object.defineProperty(window, "matchMedia", {
 		writable: true,
 		value: vi.fn().mockImplementation((query: string) => ({
-			matches: false,
+			// a max-width query follows the test's window width, as the browser's would
+			get matches() {
+				const max = /max-width:\s*(\d+)px/.exec(query)?.[1];
+				return max ? window.innerWidth <= Number(max) : false;
+			},
 			media: query,
 			addEventListener: vi.fn(),
 			removeEventListener: vi.fn(),

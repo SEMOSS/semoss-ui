@@ -1,12 +1,8 @@
 import { RotateCcw } from "lucide-react";
 import type { FC } from "react";
-import {
-	Button,
-	cn,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { WORKBENCH_STYLES } from "../../constants/workbench.constants";
 import { useWorkbench } from "../../hooks";
 import type { WorkbenchSnapshot } from "../../types";
@@ -41,23 +37,25 @@ export const WorkbenchResetButton: FC<WorkbenchResetButtonProps> = ({
 
 	return (
 		<Tooltip>
-			<TooltipTrigger asChild>
-				<Button
-					variant="ghost"
-					size="icon-sm"
-					aria-label="Reset workbench"
-					data-testid="workbench-reset-button"
-					// A copy per click: `loadSnapshot` applies an arrangement
-					// once per identity, and the host's default is one stable
-					// object, so a second press would otherwise do nothing.
-					onClick={() => loadSnapshot(deepCopy(snapshot))}
-					className={cn(
-						"border border-transparent text-muted-foreground",
-						WORKBENCH_STYLES.chromeButton,
-					)}
-				>
-					<RotateCcw className={WORKBENCH_STYLES.chromeIcon} />
-				</Button>
+			<TooltipTrigger
+				render={
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						aria-label="Reset workbench"
+						data-testid="workbench-reset-button"
+						// A copy per click: `loadSnapshot` applies an arrangement
+						// once per identity, and the host's default is one stable
+						// object, so a second press would otherwise do nothing.
+						onClick={() => loadSnapshot(deepCopy(snapshot))}
+						className={cn(
+							"text-muted-foreground border border-transparent",
+							WORKBENCH_STYLES.chromeButton,
+						)}
+					/>
+				}
+			>
+				<RotateCcw className={WORKBENCH_STYLES.chromeIcon} />
 			</TooltipTrigger>
 			<TooltipContent side="right">Reset workbench</TooltipContent>
 		</Tooltip>

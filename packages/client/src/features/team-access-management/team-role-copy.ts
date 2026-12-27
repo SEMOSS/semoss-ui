@@ -6,7 +6,7 @@ interface TeamRoleCopy {
 	title: string;
 	/** What being in the list means, under the card's title */
 	description: string;
-	/** What adding people does, on the Add People card */
+	/** What adding people does, on the Add People bar */
 	addDescription: string;
 	/** The label of the list's search */
 	searchLabel: string;
@@ -29,7 +29,7 @@ export const TEAM_ROLE_COPY: Record<TeamRole, TeamRoleCopy> = {
 		description:
 			"Everyone in this team can use the apps and engines it has been given.",
 		addDescription:
-			"Add people one by one, or use Bring In Access to copy them from another team or from the people given access to an app or engine.",
+			"Find people to add, or use Bring In Access to copy them from another team or from the people given access to an app or engine.",
 		searchLabel: "Search members",
 		emptyText: "This team has no members yet",
 		noMatchText: "No members match this search",
@@ -42,7 +42,7 @@ export const TEAM_ROLE_COPY: Record<TeamRole, TeamRoleCopy> = {
 		title: "Managers",
 		description: "Managers change who is in this team and who manages it.",
 		addDescription:
-			"Add managers one by one, or use Bring In Access to copy the managers of another team.",
+			"Find managers to add, or use Bring In Access to copy the managers of another team.",
 		searchLabel: "Search managers",
 		emptyText: "This team has no managers yet",
 		noMatchText: "No managers match this search",

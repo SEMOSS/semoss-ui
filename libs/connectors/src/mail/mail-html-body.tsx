@@ -9,7 +9,9 @@ import {
 	useState,
 } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button, cn, Muted } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { MailEmbeddedImages } from "./mail.types";
 import { buildMailHtmlDocument } from "./mail-html";
 import { useMailPicturePreference } from "./use-mail-picture-preference";
@@ -278,13 +280,13 @@ export const MailHtmlBody = ({
 			{hasPictureBar ? (
 				<div
 					ref={barRef}
-					className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border border-border bg-muted/30 px-3 py-1.5"
+					className="border-border bg-muted/30 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border px-3 py-1.5"
 				>
 					{hiddenText ? (
 						<>
 							<ImageOffIcon
 								aria-hidden
-								className="size-4 shrink-0 text-muted-foreground"
+								className="text-muted-foreground size-4 shrink-0"
 							/>
 							<Muted className="min-w-0 flex-1 basis-40 text-xs">
 								{hiddenText}
@@ -329,7 +331,7 @@ export const MailHtmlBody = ({
 						<span
 							aria-hidden
 							className={cn(
-								"block basis-full font-medium text-muted-foreground text-xs",
+								"text-muted-foreground block basis-full text-xs font-medium",
 								embeddedStatus === "error" &&
 									"text-destructive",
 							)}
@@ -346,7 +348,7 @@ export const MailHtmlBody = ({
 				srcDoc={built.html}
 				sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
 				referrerPolicy="no-referrer"
-				className="block w-full rounded-md border border-border"
+				className="border-border block w-full rounded-md border"
 				// the frame is as tall as the email it holds, which only
 				// measuring its document can tell
 				style={{ height: Math.min(height, MAX_FRAME_HEIGHT) }}

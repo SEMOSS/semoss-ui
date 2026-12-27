@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from "react-router";
+import { Navigate, Outlet, type RouteObject } from "react-router";
 import { ProjectAccessControl } from "@/components/project/project-access-control";
 import { ProjectCatalog } from "@/components/project/project-catalog";
 import { AutomationWorkbenchPage } from "@/components/workbench/automation/automation-workbench";
@@ -7,7 +7,6 @@ import { AppGithubPage } from "../app/app-github.page";
 import { AppGithubSelectRepoPage } from "../app/app-github-select-repo-page";
 import { AppMcpUsagePage } from "../app/app-mcp-usage.page";
 import { AppSmssPage } from "../app/app-smss-page";
-import { NewPromptBuilderAppPage } from "../app/NewPromptBuilderAppPage";
 import { ViewAppPage } from "../app/view-app-page";
 import { AgentActivityPage } from "./agent/agent-activity-page";
 import { AgentOverviewPage } from "./agent/agent-overview-page";
@@ -21,7 +20,7 @@ import { EditNotebookPage } from "./notebook/edit-notebook-page";
 import { ViewNotebookPage } from "./notebook/view-notebook-page";
 import { ProjectLayout } from "./project.layout";
 import { ProjectAuditPage } from "./project-audit.page";
-import { ProjectDependenciesPage } from "./project-dependencies-page";
+import { ProjectCatalogDependenciesPage } from "./project-dependencies.page";
 import { ProjectOverviewPage } from "./project-overview-page";
 import { ProjectSettingsLayout } from "./project-settings-layout";
 import { PROJECT_SETTINGS_SECTIONS } from "./project-settings-sections";
@@ -35,8 +34,11 @@ interface ProjectRoute {
 	/** Name of the specific path */
 	path: string;
 
-	/** Element to render */
-	element: React.ReactNode;
+	/** Element to render (omit when `lazy` loads the page) */
+	element?: React.ReactNode;
+
+	/** Loads the page's chunk on first visit, for pages heavy enough to leave out of the main bundle */
+	lazy?: RouteObject["lazy"];
 
 	/** Child routes */
 	children?: ProjectRoute[];
@@ -80,7 +82,10 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 			},
 			{
 				path: "new/prompt",
-				element: <NewPromptBuilderAppPage />,
+				lazy: async () => ({
+					Component: (await import("../app/NewPromptBuilderAppPage"))
+						.NewPromptBuilderAppPage,
+				}),
 			},
 			{
 				path: ":appId",
@@ -101,8 +106,8 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 								tabs={[
 									{ name: "Overview", path: "" },
 									{
-										name: "Dependencies",
-										path: "dependencies",
+										name: "Ontology",
+										path: "ontology",
 										restrict: [
 											"OWNER",
 											"EDIT",
@@ -161,8 +166,19 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 								element: <ProjectOverviewPage />,
 							},
 							{
+								path: "ontology",
+								element: <ProjectCatalogDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
 								path: "dependencies",
-								element: <ProjectDependenciesPage />,
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
 							},
 							{
 								path: "mcp-usage",
@@ -243,6 +259,15 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 								tabs={[
 									{ name: "Overview", path: "" },
 									{
+										name: "Ontology",
+										path: "ontology",
+										restrict: [
+											"OWNER",
+											"EDIT",
+											"READ_ONLY",
+										],
+									},
+									{
 										name: "MCP",
 										path: "mcp-usage",
 										restrict: [
@@ -292,6 +317,21 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 							{
 								path: "",
 								element: <ProjectOverviewPage />,
+							},
+							{
+								path: "ontology",
+								element: <ProjectCatalogDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
+								path: "dependencies",
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
 							},
 							{
 								// a skill serves its own tools, so there is no
@@ -378,6 +418,15 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 								tabs={[
 									{ name: "Overview", path: "" },
 									{
+										name: "Ontology",
+										path: "ontology",
+										restrict: [
+											"OWNER",
+											"EDIT",
+											"READ_ONLY",
+										],
+									},
+									{
 										name: "Activity Log",
 										path: "activity",
 										restrict: [
@@ -418,6 +467,21 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 							{
 								path: "",
 								element: <ProjectOverviewPage />,
+							},
+							{
+								path: "ontology",
+								element: <ProjectCatalogDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
+								path: "dependencies",
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
 							},
 							{
 								path: "activity",
@@ -490,8 +554,8 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 								tabs={[
 									{ name: "Overview", path: "" },
 									{
-										name: "Dependencies",
-										path: "dependencies",
+										name: "Ontology",
+										path: "ontology",
 										restrict: [
 											"OWNER",
 											"EDIT",
@@ -550,8 +614,19 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 								element: <ProjectOverviewPage />,
 							},
 							{
+								path: "ontology",
+								element: <ProjectCatalogDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
 								path: "dependencies",
-								element: <ProjectDependenciesPage />,
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
 							},
 							{
 								path: "mcp-usage",
@@ -634,6 +709,15 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 								tabs={[
 									{ name: "Overview", path: "" },
 									{
+										name: "Ontology",
+										path: "ontology",
+										restrict: [
+											"OWNER",
+											"EDIT",
+											"READ_ONLY",
+										],
+									},
+									{
 										name: "GitHub",
 										path: "github",
 										restrict: ["OWNER"],
@@ -687,6 +771,21 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 							{
 								path: "",
 								element: <AgentOverviewPage />,
+							},
+							{
+								path: "ontology",
+								element: <ProjectCatalogDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
+								path: "dependencies",
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
 							},
 							buildProjectSettingsRoute(),
 							{

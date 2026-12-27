@@ -1,12 +1,22 @@
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import {
+	act,
+	cleanup,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { I18nBuilder, playgroundResources } from "@semoss/i18n";
 import type { MembersTableProps } from "@semoss/shared";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
 import { CollaborationSessionProvider } from "@/features/collaboration/state/collaboration-session.context";
 import { TwinSettingsPage } from "@/pages/twin-settings.page";
+import { saveTwinCreateDraft } from "./twin-create-draft";
+import { newTwinProfile } from "./twin-profile-schema";
 
 // one actions object, as the provider gives; a new one per render would read again forever
 const insight = vi.hoisted(() => ({ actions: { run: vi.fn() } }));
@@ -57,7 +67,10 @@ let answers: Record<string, unknown>;
 const ran = (): string[] =>
 	insight.actions.run.mock.calls.map(([statement]) => String(statement));
 
-function renderSettings(search = "") {
+function renderSettings(search = "", personaMaxActive?: number) {
+	const state = createInitialCollaborationState();
+	if (personaMaxActive !== undefined)
+		state.settings.personaMaxActive = personaMaxActive;
 	const router = createMemoryRouter(
 		[
 			{ path: "/twins/mine", element: <TwinSettingsPage /> },
@@ -66,19 +79,27 @@ function renderSettings(search = "") {
 		{ initialEntries: [`/twins/mine${search}`] },
 	);
 	render(
-		<CollaborationSessionProvider
-			initialState={createInitialCollaborationState()}
-		>
+		<CollaborationSessionProvider initialState={state}>
 			<RouterProvider router={router} />
 		</CollaborationSessionProvider>,
 	);
 	return { router, user: userEvent.setup() };
 }
 
+beforeAll(async () => {
+	await new I18nBuilder(
+		{ ...playgroundResources, ns: ["workspace", "common"] },
+		{ lockToEnglish: true },
+	).ready;
+});
+
 beforeEach(() => {
+	// the create steps keep a draft in the browser, which one test must not hand the next
+	localStorage.clear();
 	answers = {
 		MyProjects: [{ project_id: "twin-1", project_name: "Robin Twin" }],
 		GetWorkspace: TWIN,
+		WorkSetPersonaActive: { project: "twin-1", active: false },
 	};
 	insight.actions.run.mockReset();
 	insight.actions.run.mockImplementation(async (statement: string) => {
@@ -99,19 +120,19 @@ it("is the steps that create a twin for someone who has none, starting from thei
 	expect(
 		await screen.findByRole("heading", {
 			level: 1,
-			name: "Create a Twin to Share",
+			name: "Create a Persona",
 		}),
 	).toBeVisible();
 	expect(
 		screen.getByRole("heading", {
 			level: 2,
-			name: "Who is the new twin?",
+			name: "Who is the new persona?",
 		}),
 	).toBeVisible();
 	expect(screen.getByLabelText("Instructions")).toHaveDisplayValue(
 		/^Answer the way Robin Hale would explain it to a colleague:/,
 	);
-	// nothing to manage, share or delete yet
+	// nothing to manage, share or deactivate yet
 	expect(screen.queryByRole("tab")).toBeNull();
 	expect(screen.queryByRole("button", { name: /Delete/ })).toBeNull();
 });
@@ -121,18 +142,72 @@ it("opens creation even when the owner already has a twin", async () => {
 	expect(
 		await screen.findByRole("heading", {
 			level: 1,
-			name: "Create a Twin to Share",
+			name: "Create a Persona",
 		}),
 	).toBeVisible();
 	expect(
 		ran().some((statement) => statement.startsWith("GetWorkspace")),
 	).toBe(false);
 	expect(
-		screen.queryByRole("button", { name: "Delete Digital Twin" }),
+		screen.queryByRole("button", { name: "Deactivate Persona" }),
 	).toBeNull();
 });
 
-it("keeps the chosen twin through tab changes and deletes only that twin", async () => {
+const fiveActive = Array.from({ length: 5 }, (_, index) => ({
+	project_id: `twin-${index}`,
+	project_name: `Twin ${index}`,
+}));
+
+it("checks the active limit before opening a bookmarked creation link", async () => {
+	answers.MyProjects = fiveActive.slice(0, 2);
+	renderSettings("?create=true", 2);
+	expect(await screen.findByRole("alert")).toHaveTextContent(
+		"up to 2 active personas",
+	);
+	expect(screen.queryByLabelText("Name (required)")).toBeNull();
+	expect(screen.getByRole("link", { name: "Personas" })).toHaveAttribute(
+		"href",
+		"/twins",
+	);
+});
+
+it("opens a bookmarked creation link beyond five when the limit is off", async () => {
+	answers.MyProjects = fiveActive;
+	renderSettings("?create=true", -1);
+	expect(await screen.findByLabelText("Name (required)")).toBeVisible();
+});
+
+it("allows a fifth persona when another is inactive", async () => {
+	answers.MyProjects = [
+		...fiveActive.slice(0, 4),
+		{ ...fiveActive[4], digital_twin_active: false },
+	];
+	renderSettings("?create=true");
+	expect(await screen.findByLabelText("Name (required)")).toBeVisible();
+});
+
+it("lets the owner finish the fifth persona after a setup error without starting a sixth", async () => {
+	answers.MyProjects = fiveActive;
+	const { profile } = createInitialCollaborationState();
+	saveTwinCreateDraft(profile.email || profile.id, "older", {
+		profile: { ...newTwinProfile("Robin"), name: "Robin Twin" },
+		knowledge: [],
+		step: 4,
+		twinId: "twin-4",
+	});
+	const { user } = renderSettings("?create=true");
+	expect(
+		await screen.findByText(/its setup is still to finish/),
+	).toBeVisible();
+	expect(screen.queryByRole("button", { name: "Start Over" })).toBeNull();
+	await user.click(screen.getByRole("button", { name: "Finish setting up" }));
+	await screen.findByRole("heading", { name: "Meet Robin Twin" });
+	expect(
+		ran().some((statement) => statement.startsWith("AddDigitalTwin")),
+	).toBe(false);
+});
+
+it("keeps the chosen twin through tab changes and deactivates only that twin", async () => {
 	answers.MyProjects = [
 		{ project_id: "first", project_name: "First Twin" },
 		{ project_id: "twin-1", project_name: "Robin Twin" },
@@ -140,6 +215,7 @@ it("keeps the chosen twin through tab changes and deletes only that twin", async
 	const { router, user } = renderSettings("?twinId=twin-1");
 	await screen.findByRole("heading", { name: "Robin Twin", level: 1 });
 	expect(ran()).toContain('GetWorkspace(workspaceId=["twin-1"]);');
+	expect(screen.queryByRole("button", { name: "Delete Persona" })).toBeNull();
 	await user.click(
 		screen.getByRole("button", { name: "Instructions and greeting" }),
 	);
@@ -150,17 +226,19 @@ it("keeps the chosen twin through tab changes and deletes only that twin", async
 	expect(router.state.location.search).toBe("?twinId=twin-1");
 	expect(screen.getByLabelText("Greeting")).toHaveValue("Hello again");
 	await user.click(
-		screen.getByRole("button", { name: "Delete Digital Twin" }),
+		screen.getByRole("button", { name: "Deactivate Persona" }),
 	);
 	await user.click(
 		within(screen.getByRole("dialog")).getByRole("button", {
-			name: "Delete",
+			name: "Deactivate",
 		}),
 	);
 	await screen.findByText("The hub");
 	expect(
-		ran().filter((statement) => statement.startsWith("DeleteWorkspace")),
-	).toEqual(['DeleteWorkspace(workspaceId=["twin-1"]);']);
+		ran().filter((statement) =>
+			statement.startsWith("WorkSetPersonaActive"),
+		),
+	).toEqual(['WorkSetPersonaActive(project=["twin-1"], active=[false]);']);
 });
 
 it("flushes pending edits to their own twin and opens the next twin with its own profile", async () => {
@@ -176,7 +254,7 @@ it("flushes pending edits to their own twin and opens the next twin with its own
 	);
 	await user.type(await screen.findByLabelText("Greeting"), " unsaved");
 	await user.click(
-		screen.getByRole("button", { name: "Delete Digital Twin" }),
+		screen.getByRole("button", { name: "Deactivate Persona" }),
 	);
 	answers.GetWorkspace = {
 		...TWIN,
@@ -196,7 +274,9 @@ it("flushes pending edits to their own twin and opens the next twin with its own
 		screen.getByRole("button", { name: "Instructions and greeting" }),
 	);
 	expect(screen.getByLabelText("Greeting")).toHaveValue("Hello");
-	expect(screen.queryByRole("dialog")).toBeNull();
+	await waitFor(() =>
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+	);
 	await vi.waitFor(
 		() => {
 			const edits = ran().filter((statement) =>
@@ -230,7 +310,7 @@ it("offers to keep failed edits or leave the page without sending another write"
 		}),
 	);
 	await user.type(screen.getByLabelText("Greeting"), " there");
-	const back = screen.getByRole("link", { name: "Digital Twins" });
+	const back = screen.getByRole("link", { name: "Personas" });
 	await user.click(back);
 	const prompt = await screen.findByRole("dialog", {
 		name: "Leave with unsaved changes?",
@@ -240,7 +320,7 @@ it("offers to keep failed edits or leave the page without sending another write"
 	const keepEditing = within(prompt).getByRole("button", {
 		name: "Keep editing",
 	});
-	expect(keepEditing).toHaveFocus();
+	await waitFor(() => expect(keepEditing).toHaveFocus());
 	await user.click(keepEditing);
 	await vi.waitFor(() => expect(back).toHaveFocus());
 	expect(screen.getByLabelText("Greeting")).toHaveValue("Hello there");
@@ -275,7 +355,7 @@ it("creates another twin and opens that new twin's people after setup", async ()
 		await user.click(
 			screen.getByRole("button", { name: `Next: ${label}` }),
 		);
-	await user.click(screen.getByRole("button", { name: "Create Twin" }));
+	await user.click(screen.getByRole("button", { name: "Create Persona" }));
 	expect(
 		await screen.findByRole("heading", {
 			level: 1,
@@ -372,47 +452,89 @@ it("shows the owner's twin with its profile, its people and the ways on from it"
 	expect(screen.getByLabelText("Greeting")).toHaveValue("Hello again");
 });
 
-it("deletes the twin only after the owner confirms, then goes back to the hub", async () => {
+it("deactivates the twin only after the owner confirms, then goes back to the hub", async () => {
 	const { router, user } = renderSettings();
 	await user.click(
-		await screen.findByRole("button", { name: "Delete Digital Twin" }),
+		await screen.findByRole("button", { name: "Deactivate Persona" }),
 	);
-	const dialog = screen.getByRole("dialog", { name: "Delete Robin Twin?" });
-	expect(ran().some((statement) => statement.startsWith("Delete"))).toBe(
-		false,
+	const dialog = screen.getByRole("dialog", {
+		name: "Deactivate Robin Twin?",
+	});
+	expect(dialog).toHaveAccessibleDescription(
+		/files, profile and sharing settings are saved/,
 	);
+	expect(
+		ran().some((statement) => statement.startsWith("WorkSetPersonaActive")),
+	).toBe(false);
 	await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
-	expect(screen.queryByRole("dialog")).toBeNull();
-	expect(ran().some((statement) => statement.startsWith("Delete"))).toBe(
-		false,
+	await waitFor(() =>
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 	);
+	expect(
+		ran().some((statement) => statement.startsWith("WorkSetPersonaActive")),
+	).toBe(false);
 
 	await user.click(
-		screen.getByRole("button", { name: "Delete Digital Twin" }),
+		screen.getByRole("button", { name: "Deactivate Persona" }),
 	);
 	await user.click(
 		within(screen.getByRole("dialog")).getByRole("button", {
-			name: "Delete",
+			name: "Deactivate",
 		}),
 	);
 	expect(await screen.findByText("The hub")).toBeVisible();
-	expect(ran().at(-1)).toBe('DeleteWorkspace(workspaceId=["twin-1"]);');
+	expect(ran().at(-1)).toBe(
+		'WorkSetPersonaActive(project=["twin-1"], active=[false]);',
+	);
+	expect(
+		ran().some((statement) => statement.startsWith("DeleteWorkspace")),
+	).toBe(false);
 	expect(router.state.location.pathname).toBe("/twins");
 });
 
-it("keeps the twin and says why when the server refuses to delete it", async () => {
-	answers.DeleteWorkspace = new Error("Only admins can delete agents");
-	const { router, user } = renderSettings();
+it("keeps unsaved edits when saving fails before deactivation", async () => {
+	answers.EditWorkspace = new Error("Workspace is offline");
+	const { user } = renderSettings("?twinId=twin-1");
 	await user.click(
-		await screen.findByRole("button", { name: "Delete Digital Twin" }),
+		await screen.findByRole("button", {
+			name: "Instructions and greeting",
+		}),
+	);
+	await user.type(screen.getByLabelText("Greeting"), " again");
+	await user.click(
+		screen.getByRole("button", { name: "Deactivate Persona" }),
 	);
 	const dialog = screen.getByRole("dialog");
-	await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+	await user.click(
+		within(dialog).getByRole("button", { name: "Deactivate" }),
+	);
 	expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-		"Only admins can delete agents",
+		"Workspace is offline",
 	);
 	expect(
-		within(dialog).getByRole("button", { name: "Delete" }),
+		ran().some((statement) => statement.startsWith("WorkSetPersonaActive")),
+	).toBe(false);
+	await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+	expect(screen.getByLabelText("Greeting")).toHaveValue("Hello again");
+});
+
+it("keeps the twin and says why when the server refuses to deactivate it", async () => {
+	answers.WorkSetPersonaActive = new Error(
+		"Only the creator can deactivate this persona",
+	);
+	const { router, user } = renderSettings();
+	await user.click(
+		await screen.findByRole("button", { name: "Deactivate Persona" }),
+	);
+	const dialog = screen.getByRole("dialog");
+	await user.click(
+		within(dialog).getByRole("button", { name: "Deactivate" }),
+	);
+	expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+		"Only the creator can deactivate this persona",
+	);
+	expect(
+		within(dialog).getByRole("button", { name: "Deactivate" }),
 	).toBeEnabled();
 	expect(router.state.location.pathname).toBe("/twins/mine");
 });
@@ -480,15 +602,15 @@ it("shows whether the twin uses its owner's persona, read with the twin", async 
 	answers.WorkGetTwinPersona = PERSONA;
 	renderSettings("?twinId=twin-1");
 	expect(
-		await screen.findByRole("switch", { name: "Use my persona" }),
+		await screen.findByRole("switch", { name: "Use My Style" }),
 	).toBeChecked();
 	cleanup();
 
-	// switched off for this twin, and on for the rest
+	// switched off for this persona, and on for the rest
 	answers.WorkGetTwinPersona = { ...PERSONA, offTwins: ["twin-1"] };
 	renderSettings("?twinId=twin-1");
 	expect(
-		await screen.findByRole("switch", { name: "Use my persona" }),
+		await screen.findByRole("switch", { name: "Use My Style" }),
 	).not.toBeChecked();
 });
 
@@ -496,13 +618,13 @@ it("opens the twin without the switch when the persona cannot be read, and for s
 	answers.WorkGetTwinPersona = new Error("The server is restarting.");
 	renderSettings("?twinId=twin-1");
 	await screen.findByRole("heading", { name: "Robin Twin", level: 1 });
-	expect(screen.queryByRole("switch", { name: "Use my persona" })).toBeNull();
+	expect(screen.queryByRole("switch", { name: "Use My Style" })).toBeNull();
 	cleanup();
 
 	answers.WorkGetTwinPersona = { ...PERSONA, exists: false };
 	renderSettings("?twinId=twin-1");
 	await screen.findByRole("heading", { name: "Robin Twin", level: 1 });
-	expect(screen.queryByRole("switch", { name: "Use my persona" })).toBeNull();
+	expect(screen.queryByRole("switch", { name: "Use My Style" })).toBeNull();
 });
 
 it("starts a new twin without instructions for someone whose persona says how it sounds", async () => {
@@ -513,8 +635,6 @@ it("starts a new twin without instructions for someone whose persona says how it
 		"Second Twin",
 	);
 	await user.click(screen.getByRole("button", { name: "Next: Voice" }));
-	expect(
-		screen.getByRole("switch", { name: "Use my persona" }),
-	).toBeChecked();
+	expect(screen.getByRole("switch", { name: "Use My Style" })).toBeChecked();
 	expect(screen.getByLabelText("Instructions")).toHaveValue("");
 });

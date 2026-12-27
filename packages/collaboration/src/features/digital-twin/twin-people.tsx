@@ -2,19 +2,20 @@ import { CalendarDays, ChevronDown } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useConfig } from "@semoss/sdk/react";
 import { type AddMembersCandidate, MembersTable } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
+} from "@semoss/ui/collapsible";
+import {
 	Field,
 	FieldDescription,
 	FieldError,
 	FieldLabel,
-	H2,
-	Input,
-	P,
-} from "@semoss/ui/next";
+} from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { H2, P } from "@semoss/ui/typography";
 import { formatLocalDateKey, parseLocalWallClock } from "@semoss/utility/date";
 import { TwinInviteDialog } from "./twin-invite-dialog";
 import { useTwinPeopleSource } from "./use-twin-people-source";
@@ -68,33 +69,35 @@ export function TwinPeople({ twin }: TwinPeopleProps) {
 
 	return (
 		<>
-			<div className="flex min-w-0 @3xl/twins:flex-row flex-col items-start justify-between gap-3">
+			<div className="flex min-w-0 flex-col items-start justify-between gap-3 @3xl/twins:flex-row">
 				<div className="min-w-0 space-y-1">
-					<H2 className="font-semibold text-xl tracking-tight">
+					<H2 className="text-xl font-semibold tracking-tight">
 						People with access
 					</H2>
-					<P className="max-w-prose text-muted-foreground text-sm">
-						These people can chat with this twin and read its shared
-						files and instructions. Only you see this list.
+					<P className="text-muted-foreground max-w-prose text-sm">
+						These people can chat with this persona and read its
+						shared files and instructions. Only you see this list.
 					</P>
 				</div>
-				<Collapsible className="@3xl/twins:w-auto w-full @3xl/twins:max-w-72">
-					<CollapsibleTrigger asChild>
-						<Button
-							type="button"
-							size="sm"
-							variant="outline"
-							className="group pointer-coarse:min-h-11"
-						>
-							<CalendarDays aria-hidden="true" />
-							{endDay
-								? `New access ends ${parseLocalWallClock(endDay)?.toLocaleDateString(undefined, { dateStyle: "medium" }) ?? endDay}`
-								: "Set an end date"}
-							<ChevronDown
-								aria-hidden="true"
-								className="group-data-[state=open]:rotate-180"
+				<Collapsible className="w-full @3xl/twins:w-auto @3xl/twins:max-w-72">
+					<CollapsibleTrigger
+						render={
+							<Button
+								type="button"
+								size="sm"
+								variant="outline"
+								className="group pointer-coarse:min-h-11"
 							/>
-						</Button>
+						}
+					>
+						<CalendarDays aria-hidden="true" />
+						{endDay
+							? `New access ends ${parseLocalWallClock(endDay)?.toLocaleDateString(undefined, { dateStyle: "medium" }) ?? endDay}`
+							: "Set an end date"}
+						<ChevronDown
+							aria-hidden="true"
+							className="group-data-panel-open:rotate-180"
+						/>
 					</CollapsibleTrigger>
 					<CollapsibleContent className="pt-3">
 						<Field data-invalid={isPast} className="max-w-md">
@@ -127,8 +130,8 @@ export function TwinPeople({ twin }: TwinPeopleProps) {
 				</Collapsible>
 			</div>
 			{added && (
-				<div className="flex flex-col items-start gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-					<output className="wrap-anywhere min-w-0 text-sm">
+				<div className="bg-card flex flex-col items-start gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
+					<output className="min-w-0 text-sm wrap-anywhere">
 						{names.length > 2
 							? `${names[0]} and ${names.length - 1} others`
 							: names.join(" and ")}{" "}
@@ -143,7 +146,7 @@ export function TwinPeople({ twin }: TwinPeopleProps) {
 						type="button"
 						variant="outline"
 						size="sm"
-						className="pointer-coarse:min-h-11 shrink-0"
+						className="shrink-0 pointer-coarse:min-h-11"
 						onClick={() => setIsInviteOpen(true)}
 					>
 						{added.isTold ? "Send again" : "Tell them"}

@@ -1,27 +1,31 @@
 import { MoreHorizontal } from "lucide-react";
 import { useId, useState } from "react";
 import { useNavigate } from "react-router";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	Label,
-	P,
+} from "@semoss/ui/dropdown-menu";
+import { Label } from "@semoss/ui/label";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { toast } from "@semoss/ui/toast";
+import { P } from "@semoss/ui/typography";
 import { topicPath } from "@/lib/workspace-paths";
 import { topicChangeToastId } from "../live/topic-undo";
 import type { Topic } from "../state/collaboration.types";
@@ -71,55 +75,57 @@ export function TopicActions({
 	return (
 		<>
 			<DropdownMenu>
-				<DropdownMenuTrigger asChild>
-					<Button
-						variant="outline"
-						size="icon-sm"
-						aria-label="More topic actions"
-					>
-						<MoreHorizontal aria-hidden="true" />
-					</Button>
-				</DropdownMenuTrigger>
+				<DropdownMenuTrigger
+					render={
+						<Button
+							variant="outline"
+							size="icon-sm"
+							aria-label="More topic actions"
+						>
+							<MoreHorizontal aria-hidden="true" />
+						</Button>
+					}
+				/>
 				<DropdownMenuContent align="end">
 					{onEdit && (
-						<DropdownMenuItem onSelect={onEdit}>
+						<DropdownMenuItem onClick={onEdit}>
 							Edit topic...
 						</DropdownMenuItem>
 					)}
 					{onManageThreads && (
-						<DropdownMenuItem onSelect={onManageThreads}>
+						<DropdownMenuItem onClick={onManageThreads}>
 							Add or remove emails and Teams chats...
 						</DropdownMenuItem>
 					)}
 					{onManageChats && (
-						<DropdownMenuItem onSelect={onManageChats}>
+						<DropdownMenuItem onClick={onManageChats}>
 							Add or Remove Digital Twin Chats...
 						</DropdownMenuItem>
 					)}
 					{onManageFiles && (
-						<DropdownMenuItem onSelect={onManageFiles}>
+						<DropdownMenuItem onClick={onManageFiles}>
 							Add or remove files...
 						</DropdownMenuItem>
 					)}
 					{onFindConversations && (
-						<DropdownMenuItem onSelect={onFindConversations}>
+						<DropdownMenuItem onClick={onFindConversations}>
 							Find conversations...
 						</DropdownMenuItem>
 					)}
 					{onResort && (
-						<DropdownMenuItem onSelect={onResort}>
+						<DropdownMenuItem onClick={onResort}>
 							Re-sort conversations...
 						</DropdownMenuItem>
 					)}
 					<DropdownMenuItem
 						disabled={!targets.length}
-						onSelect={() => setDialog("merge")}
+						onClick={() => setDialog("merge")}
 					>
 						Merge into another topic...
 					</DropdownMenuItem>
 					<DropdownMenuItem
 						variant="destructive"
-						onSelect={() => setDialog("delete")}
+						onClick={() => setDialog("delete")}
 					>
 						Delete topic
 					</DropdownMenuItem>
@@ -142,7 +148,14 @@ export function TopicActions({
 					</DialogHeader>
 					<div className="space-y-2">
 						<Label htmlFor={`${fieldId}-target`}>Merge into</Label>
-						<Select value={targetId} onValueChange={setTargetId}>
+						<Select
+							items={targets.map((other) => ({
+								value: other.id,
+								label: other.name,
+							}))}
+							value={targetId}
+							onValueChange={setTargetId}
+						>
 							<SelectTrigger id={`${fieldId}-target`}>
 								<SelectValue placeholder="Choose a topic" />
 							</SelectTrigger>
@@ -174,10 +187,11 @@ export function TopicActions({
 									targetId: target.id,
 								});
 								close();
-								toast.success(
-									`Merged ${topic.name} into ${target.name}.`,
-									{ id: topicChangeToastId(topic.id) },
-								);
+								toast.add({
+									type: "success",
+									title: `Merged ${topic.name} into ${target.name}.`,
+									id: topicChangeToastId(topic.id),
+								});
 								navigate(topicPath(target.id));
 							}}
 						>
@@ -218,7 +232,9 @@ export function TopicActions({
 									topicId: topic.id,
 								});
 								close();
-								toast.success(`Deleted ${topic.name}.`, {
+								toast.add({
+									type: "success",
+									title: `Deleted ${topic.name}.`,
 									id: topicChangeToastId(topic.id),
 								});
 								navigate("/work/topics");

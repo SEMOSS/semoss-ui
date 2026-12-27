@@ -8,6 +8,7 @@ export type { CalendarEvent } from "./calendar/calendar.types";
 export {
 	CalendarAgendaView,
 	type CalendarAgendaViewProps,
+	type CalendarEventMark,
 	type CalendarEventSelection,
 } from "./calendar/calendar-agenda-view";
 export {
@@ -29,6 +30,10 @@ export type {
 	ConnectorViewerProps,
 	ConnectorViewerService,
 } from "./core/connector.types";
+export {
+	type ConnectorErrorInfo,
+	classifyConnectorError,
+} from "./core/connector-pixel";
 export {
 	type CalendarWindow,
 	useCalendarWindow,
@@ -60,9 +65,15 @@ export { MAIL_TOOL_VIEWS } from "./mail/mail-tool-views";
 export {
 	MailboxView,
 	type MailboxViewProps,
+	type MailSelectAll,
 } from "./mail/mailbox-view";
 export { type MailFolders, useMailFolders } from "./mail/use-mail-folders";
-export { type MailPages, useMailPages } from "./mail/use-mail-pages";
+export {
+	type MailListedThread,
+	type MailPages,
+	type MailThreadListing,
+	useMailPages,
+} from "./mail/use-mail-pages";
 export {
 	type MicrosoftItemRef,
 	microsoftItemKey,
@@ -74,6 +85,7 @@ export {
 	OneDriveViewer,
 	type OneDriveViewerProps,
 } from "./microsoft/onedrive/onedrive-viewer";
+export type { TeamsFilesSelectAll } from "./microsoft/teams/api/teams-file-selection";
 export {
 	TeamsChannelViewer,
 	type TeamsChannelViewerProps,
@@ -82,6 +94,10 @@ export {
 	TeamsChatViewer,
 	type TeamsChatViewerProps,
 } from "./microsoft/teams/teams-chat-viewer";
+export {
+	TeamsConversation,
+	type TeamsConversationMessage,
+} from "./microsoft/teams/teams-conversation";
 export {
 	TeamsFilesViewer,
 	type TeamsFilesViewerProps,

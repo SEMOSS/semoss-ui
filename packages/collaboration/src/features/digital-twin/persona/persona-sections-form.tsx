@@ -1,15 +1,9 @@
 import type { ReactNode } from "react";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	FieldGroup,
-	Form,
-	FormTextarea,
-	Spinner,
-	useForm,
-	zodResolver,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { FieldGroup } from "@semoss/ui/field";
+import { Form, FormTextarea, useForm, zodResolver } from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
 import {
 	PERSONA_SECTIONS,
 	type PersonaSections,
@@ -63,7 +57,7 @@ export function PersonaSectionsForm({
 				message:
 					cause instanceof Error
 						? cause.message
-						: "Your persona could not be saved.",
+						: "Your style could not be saved.",
 			});
 			return;
 		}
@@ -77,7 +71,7 @@ export function PersonaSectionsForm({
 			onSubmit={handleSubmit}
 			noValidate
 			aria-busy={isSubmitting}
-			className="flex min-w-0 max-w-3xl flex-col gap-8"
+			className="flex max-w-3xl min-w-0 flex-col gap-8"
 		>
 			<FieldGroup className="min-w-0">
 				{PERSONA_SECTIONS.map((section) => (

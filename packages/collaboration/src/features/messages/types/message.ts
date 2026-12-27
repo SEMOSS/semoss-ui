@@ -45,6 +45,7 @@ export type ConversationToolStates = Record<
 	>
 >;
 
+/** Where a turn is in its life, from streaming to its final outcome. */
 export type PlaygroundTurnPhase =
 	| "streaming"
 	| "executing_tools"
@@ -54,6 +55,7 @@ export type PlaygroundTurnPhase =
 	| "completed"
 	| "failed";
 
+/** One displayable part of a message: text, reasoning, a tool call, or media. */
 export type ConversationMessagePart = {
 	/** Stable run-item identity, used only for presentation. */
 	renderKey?: string;
@@ -81,6 +83,8 @@ export type ConversationMessagePart = {
 			fileName: string;
 			fileLocation?: string;
 			mimeType?: string;
+			/** An image, shown in place of its file card: its saved bytes as a `data:` address, or the file itself while its message is still being sent. */
+			image?: string | File;
 	  }
 );
 
@@ -119,6 +123,11 @@ export interface ConversationMessage {
 	taskOutcome?: AgentRun["taskOutcome"];
 	parentMessageId?: string;
 	visible?: boolean;
+	/**
+	 * The person sent it while the agent worked on an earlier message, and the
+	 * agent read it mid-run: it shows where it was read, and says so.
+	 */
+	sentWhileWorking?: boolean;
 	delegationReply?: DelegationReply;
 	delegationRequest?: DelegationRequest;
 	live?: {

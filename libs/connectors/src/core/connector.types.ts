@@ -62,7 +62,7 @@ export interface ConnectorSavedItems {
 	isSaved: (itemKey: string) => boolean;
 	/**
 	 * What a held item says in place of the save action, such as
-	 * `In your Digital Twin`.
+	 * `In This Persona`.
 	 */
 	label: string;
 }

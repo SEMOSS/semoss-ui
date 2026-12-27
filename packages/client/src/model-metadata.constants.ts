@@ -12,6 +12,7 @@ export const MODEL_PROVIDER_OPTIONS: ModelMetadataOption[] = [
 	{ label: "NVIDIA", value: "NVIDIA" },
 	{ label: "Mistral AI", value: "MISTRAL_AI" },
 	{ label: "Perplexity", value: "PERPLEXITY" },
+	{ label: "xAI", value: "XAI" },
 	{ label: "Microsoft", value: "MICROSOFT" },
 	{ label: "Stability AI", value: "STABILITY_AI" },
 	{ label: "Databricks / MosaicML", value: "DATABRICKS" },
@@ -32,6 +33,7 @@ export const SERVING_PROVIDER_OPTIONS: ModelMetadataOption[] = [
 	{ label: "Google Vertex AI", value: "GOOGLE_VERTEX" },
 	{ label: "NVIDIA NIM", value: "NVIDIA_NIM" },
 	{ label: "Perplexity", value: "PERPLEXITY" },
+	{ label: "xAI", value: "XAI" },
 	{ label: "Self-hosted / Custom Endpoint", value: "SELF_HOSTED" },
 	{ label: "Local / Embedded", value: "LOCAL" },
 ];

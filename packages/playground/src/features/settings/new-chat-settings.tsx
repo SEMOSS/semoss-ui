@@ -2,17 +2,16 @@ import { observer } from "mobx-react-lite";
 import { useId } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useSessionPixel } from "@semoss/sdk/react";
-import { ProjectSelect } from "@semoss/shared";
+import { ProjectSelect, usePlatformTheme } from "@semoss/shared";
 import {
-	cn,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	ToggleGroup,
-	ToggleGroupItem,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { cn } from "@semoss/ui/utils";
 import {
 	newChatModes,
 	offersAgentMode,
@@ -24,7 +23,6 @@ import {
 } from "@/features/new-chat-preferences/new-chat-preferences";
 import { useNewChatPreferences } from "@/features/new-chat-preferences/use-new-chat-preferences";
 import { useChat } from "@/hooks/use-chat";
-import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
 import type { Workspace } from "@/types";
 import { SettingsRow } from "./settings-row";
 
@@ -44,21 +42,21 @@ const DEFAULT_VALUE = "default";
 export const NewChatSettings = observer(() => {
 	const { t } = useTranslation("sidebar");
 	const { chat } = useChat();
-	const theme = usePlaygroundTheme();
+	const theme = usePlatformTheme<"playground">();
 	const preferences = useNewChatPreferences();
 	const headingId = useId();
 	const modelId = useId();
 	const modeLabelId = useId();
 	const agentId = useId();
 
-	const canSelectModel = Boolean(theme.featureFlags?.enableModelSelect);
-	const canUseAgentMode = offersAgentMode(theme.featureFlags);
-	const modes = newChatModes(theme.featureFlags);
+	const canSelectModel = Boolean(theme.featureFlags.enableModelSelect);
+	const canUseAgentMode = offersAgentMode(theme.chat.agentMode);
+	const modes = newChatModes(theme.chat.agentMode);
 	// the mode a new chat would start in, which the agent row follows
 	const startMode = resolveNewChatMode(
 		null,
 		preferences,
-		readDeploymentNewChatDefaults(theme),
+		readDeploymentNewChatDefaults(theme.raw),
 		modes,
 	);
 	const isAgentDefault = startMode === "agent";
@@ -88,7 +86,7 @@ export const NewChatSettings = observer(() => {
 
 	return (
 		<section aria-labelledby={headingId} className="mt-6 flex flex-col">
-			<h3 id={headingId} className="font-semibold text-base">
+			<h3 id={headingId} className="text-base font-semibold">
 				{t("settings.general.newChat.title")}
 			</h3>
 			{canSelectModel ? (
@@ -98,11 +96,32 @@ export const NewChatSettings = observer(() => {
 					description={t("settings.general.newChat.modelDescription")}
 				>
 					<Select
-						// empty shows Default as the placeholder, as an unset select does
-						value={preferences.modelId ?? ""}
+						items={[
+							{ value: DEFAULT_VALUE, label: defaultLabel },
+							...(isModelMissing && preferences.modelId
+								? [
+										{
+											value: preferences.modelId,
+											label: t(
+												"settings.general.newChat.unavailableModel",
+											),
+										},
+									]
+								: []),
+							...models.map((model) => ({
+								value: model.engine_id,
+								label:
+									model.engine_display_name ||
+									model.engine_name,
+							})),
+						]}
+						// null shows Default as the placeholder, as an unset select does
+						value={preferences.modelId ?? null}
 						onValueChange={(value) =>
 							preferences.setModelId(
-								value === DEFAULT_VALUE ? null : value,
+								!value || value === DEFAULT_VALUE
+									? null
+									: value,
 							)
 						}
 					>
@@ -143,15 +162,14 @@ export const NewChatSettings = observer(() => {
 					description={t("settings.general.newChat.modeDescription")}
 				>
 					<ToggleGroup
-						type="single"
 						variant="outline"
 						size="sm"
 						aria-labelledby={modeLabelId}
 						// without a choice of their own, the mode a new chat would start in
-						value={startMode}
-						// radix clears a single group to "" when the active item is
+						value={[startMode]}
+						// the group clears to [] when the active item is
 						// clicked again; a mode is always chosen
-						onValueChange={(value) => {
+						onValueChange={([value]) => {
 							if (isNewChatMode(value)) {
 								preferences.setMode(value);
 							}

@@ -73,7 +73,7 @@ const MenuPortal: React.FC<{
 				left,
 				zIndex: 50,
 			}}
-			className="w-72 overflow-hidden rounded-md border border-border bg-popover shadow-md"
+			className="border-border bg-popover w-72 overflow-hidden rounded-md border shadow-md"
 		>
 			{children}
 		</div>,
@@ -94,7 +94,7 @@ export const SlashCommandPlugin: React.FC<{
 	const { commands } = useSlashCommands();
 	const isBusy = Boolean(isLoading || hasTools);
 
-	if (root.theme.featureFlags?.hideToolsInIframe && isIframed) return null;
+	if (root.theme.featureFlags.hideToolsInIframe && isIframed) return null;
 
 	/**
 	 * Runs a picked command, unless it is locked while busy.

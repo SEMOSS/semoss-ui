@@ -5,17 +5,13 @@ import {
 	RefreshCwIcon,
 	VideoIcon,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
 import type { ConnectorBrand } from "@semoss/shared";
-import {
-	Button,
-	cn,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { formatLocalDateKey } from "@semoss/utility/date";
 import { ConnectorCalendar } from "../components/connector-calendar";
 import { ConnectorIconButton } from "../components/connector-icon-button";
@@ -27,7 +23,10 @@ import type {
 	ConnectorFocusRequest,
 	ConnectorViewerProps,
 } from "../core/connector.types";
-import { groupCalendarEvents } from "../core/connector-calendar";
+import {
+	type ConnectorEventMark,
+	groupCalendarEvents,
+} from "../core/connector-calendar";
 import { runConnectorPixel } from "../core/connector-pixel";
 import {
 	type CalendarWindow,
@@ -62,6 +61,12 @@ export interface CalendarEventSelection {
 	itemKey: string;
 }
 
+/** How a host marks some events on the calendar, such as the meetings that have a transcript. */
+export interface CalendarEventMark extends ConnectorEventMark {
+	/** Whether the event carries the mark. */
+	isMarked: (event: CalendarEvent) => boolean;
+}
+
 /** Props for {@link CalendarAgendaView}. */
 export interface CalendarAgendaViewProps extends ConnectorViewerProps {
 	/** The account whose calendar is read: Outlook for `microsoft`, Google Calendar for `google`. */
@@ -78,6 +83,13 @@ export interface CalendarAgendaViewProps extends ConnectorViewerProps {
 	onOpenEvent?: (selection: CalendarEventSelection) => void;
 	/** Restore a row after returning from a retained event tab. */
 	focusItem?: ConnectorFocusRequest;
+	/**
+	 * What the host says about an event opened here, shown above its
+	 * description. Not asked for an event the host opens itself.
+	 */
+	renderEventDetail?: (event: CalendarEvent) => ReactNode;
+	/** Marks some events, in the canvas and in the list. */
+	eventMark?: CalendarEventMark;
 }
 
 /**
@@ -96,6 +108,8 @@ export const CalendarAgendaView = (props: CalendarAgendaViewProps) => {
 		onOpenCalendar,
 		onOpenEvent,
 		focusItem,
+		renderEventDetail,
+		eventMark,
 	} = props;
 	const app = CALENDAR_APPS[provider];
 	const { t } = useTranslation("connectors");
@@ -201,18 +215,25 @@ export const CalendarAgendaView = (props: CalendarAgendaViewProps) => {
 	) : null;
 	const externalLink =
 		externalHref && !onControlsChange && presentation !== "default" ? (
-			<Tooltip disableHoverableContent={false}>
-				<TooltipTrigger asChild>
-					<Button variant="ghost" size="icon-sm" asChild>
-						<a
-							href={externalHref}
-							target="_blank"
-							rel="noopener noreferrer"
-							aria-label={externalLabel}
-						>
-							<ExternalLinkIcon aria-hidden className="size-4" />
-						</a>
-					</Button>
+			<Tooltip>
+				<TooltipTrigger
+					render={
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							nativeButton={false}
+							render={
+								<a
+									href={externalHref}
+									target="_blank"
+									rel="noopener noreferrer"
+									aria-label={externalLabel}
+								/>
+							}
+						/>
+					}
+				>
+					<ExternalLinkIcon aria-hidden className="size-4" />
 				</TooltipTrigger>
 				<TooltipContent>{externalLabel}</TooltipContent>
 			</Tooltip>
@@ -223,7 +244,7 @@ export const CalendarAgendaView = (props: CalendarAgendaViewProps) => {
 			ref={browserRef}
 			tabIndex={-1}
 			aria-label={serviceName}
-			className="focus-visible:-outline-offset-2 flex h-full min-h-0 min-w-0 flex-col overflow-hidden focus-visible:outline-2 focus-visible:outline-ring"
+			className="focus-visible:outline-ring flex h-full min-h-0 min-w-0 flex-col overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-2"
 		>
 			<div
 				className={cn(
@@ -282,19 +303,33 @@ export const CalendarAgendaView = (props: CalendarAgendaViewProps) => {
 					}
 					getTitle={eventTitle}
 					getEventKey={(event) => event.id}
+					getEventMark={(event) =>
+						eventMark?.isMarked(event) ? eventMark : undefined
+					}
 					onOpenEvent={handleOpenEvent}
 					renderEvent={(event, day) => {
 						const request = eventRequest(event);
 						const title = eventTitle(event);
 						const itemKey = `${formatLocalDateKey(day)}:${event.id}`;
-						const Icon = event.isOnlineMeeting
-							? VideoIcon
-							: CalendarIcon;
+						const mark = eventMark?.isMarked(event)
+							? eventMark
+							: undefined;
+						const Icon =
+							mark?.icon ??
+							(event.isOnlineMeeting ? VideoIcon : CalendarIcon);
 						return (
 							<ConnectorItemRow
 								key={itemKey}
 								itemKey={itemKey}
-								icon={<Icon aria-hidden className="size-4" />}
+								icon={
+									<Icon
+										aria-hidden
+										className={cn(
+											"size-4",
+											mark && "text-info",
+										)}
+									/>
+								}
 								title={title}
 								description={[
 									describeTime(event),
@@ -302,6 +337,7 @@ export const CalendarAgendaView = (props: CalendarAgendaViewProps) => {
 									event.isRecurring
 										? t("calendar.repeats")
 										: undefined,
+									mark?.label,
 								]
 									.filter(Boolean)
 									.join(", ")}
@@ -337,6 +373,7 @@ export const CalendarAgendaView = (props: CalendarAgendaViewProps) => {
 					isVisible={isVisible}
 					onControlsChange={onControlsChange}
 					onBack={() => setOpenEvent(null)}
+					extra={renderEventDetail?.(openEvent)}
 				/>
 			) : null}
 		</section>

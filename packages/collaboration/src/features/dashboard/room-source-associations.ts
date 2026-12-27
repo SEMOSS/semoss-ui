@@ -32,6 +32,7 @@ export interface RoomSourceAssociations {
 /** Cache metadata while keeping reads lazy and abandoned activations inert. */
 export function createRoomSourceAssociations(
 	getActions: () => InsightActions,
+	isTopicsEnabled: () => boolean = () => true,
 ): RoomSourceAssociations {
 	let snapshot = new Map<string, AssociationRead>();
 	const listeners = new Set<() => void>();
@@ -128,13 +129,15 @@ export function createRoomSourceAssociations(
 										}
 										if (!isActive()) return;
 										try {
-											// Delegation rooms are not assistant chats and reject topic reads.
-											const topics = isDelegation
-												? []
-												: await listRoomTopics(
-														getActions(),
-														id,
-													);
+											// Delegation rooms and live mode (no Brain topics) skip topic reads.
+											const topics =
+												isDelegation ||
+												!isTopicsEnabled()
+													? []
+													: await listRoomTopics(
+															getActions(),
+															id,
+														);
 											const withState = (
 												state: string,
 											): string[] =>
