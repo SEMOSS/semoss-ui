@@ -348,15 +348,9 @@ export const AppGithubPage = () => {
 
 	return (
 		<div className="flex w-full flex-col gap-4">
-			<div className="flex flex-col gap-1">
-				<div className="flex items-center gap-2 text-base font-semibold">
-					<Github className="size-4" />
-					<span>{t("project.title")}</span>
-				</div>
-				<p className="text-muted-foreground text-sm">
-					{t("project.description")}
-				</p>
-			</div>
+			<p className="text-muted-foreground text-sm">
+				{t("project.description")}
+			</p>
 
 			{isLinkLoading ? (
 				<div className="text-muted-foreground flex items-center gap-2 py-6 text-sm">

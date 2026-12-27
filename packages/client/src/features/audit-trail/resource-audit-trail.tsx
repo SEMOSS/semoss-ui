@@ -33,7 +33,7 @@ import {
 	TableRow,
 } from "@semoss/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { H4, P } from "@semoss/ui/typography";
+import { P } from "@semoss/ui/typography";
 import { EMPTY_AUDIT_FILTERS } from "@/api/audit-trail";
 import type {
 	AuditDirection,
@@ -126,9 +126,8 @@ export function ResourceAuditTrail({
 				<div
 					role="toolbar"
 					aria-label="Audit table controls"
-					className="border-edge flex flex-wrap items-center justify-between gap-2 border-b px-6 py-3"
+					className="border-edge flex flex-wrap items-center justify-end gap-2 border-b px-6 py-3"
 				>
-					<H4>Audit Events</H4>
 					<div className="flex flex-wrap items-center gap-2">
 						<InputGroup className="h-8 w-64">
 							<InputGroupInput

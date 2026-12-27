@@ -5,5 +5,16 @@
 		"clearFilters": "フィルターをクリア",
 		"title": "{{items}}はまだありません",
 		"description": "ここにはまだ何も追加されていません。"
+	},
+	"tabs": {
+		"overview": "この{{item}}の詳細、タグ、分類",
+		"usage": "ターミナル、SDK、その他のクライアントからこの{{item}}を呼び出す方法",
+		"ontology": "この{{item}}が利用するものと、この{{item}}を利用するもの",
+		"mcp": "この{{item}}をMCPツールとしてAIエージェントに公開します",
+		"activityLog": "この{{item}}の最近の呼び出しとイベント",
+		"accessControl": "この{{item}}を見つけて使える人と、各自ができること",
+		"auditTrail": "この{{item}}を誰がいつ変更または使用したか",
+		"settings": "この{{item}}の詳細、タグ、設定を編集します",
+		"smss": "この{{item}}を定義するSMSSファイル"
 	}
 }

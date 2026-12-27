@@ -5,5 +5,16 @@
 		"clearFilters": "Effacer les Filtres",
 		"title": "Pas Encore de {{items}}",
 		"description": "Rien n'a encore été ajouté ici."
+	},
+	"tabs": {
+		"overview": "Détails, étiquettes et classification de ce {{item}}",
+		"usage": "Comment appeler ce {{item}} depuis le Terminal, les SDK et d'autres clients",
+		"ontology": "Ce que ce {{item}} utilise et ce qui l'utilise",
+		"mcp": "Exposez ce {{item}} aux agents IA sous forme d'outils MCP",
+		"activityLog": "Appels et événements récents sur ce {{item}}",
+		"accessControl": "Qui peut trouver et utiliser ce {{item}}, et ce que chacun peut faire",
+		"auditTrail": "Qui a modifié ou utilisé ce {{item}}, et quand",
+		"settings": "Modifiez les détails, les étiquettes et la configuration de ce {{item}}",
+		"smss": "Le fichier SMSS qui définit ce {{item}}"
 	}
 }

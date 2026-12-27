@@ -977,7 +977,7 @@ describe("CatalogDependenciesView", () => {
 		expect(mocks.refreshGraph).toHaveBeenCalledOnce();
 	});
 
-	it("shows an empty canvas under the heading until the first read arrives", () => {
+	it("shows an empty canvas until the first read arrives", () => {
 		render(
 			<MemoryRouter>
 				<CatalogDependenciesView
@@ -990,10 +990,6 @@ describe("CatalogDependenciesView", () => {
 		);
 		expect(
 			screen.getByRole("status", { name: "Loading dependencies" }),
-		).toBeInTheDocument();
-		// the heading does not wait for the read
-		expect(
-			screen.getByRole("heading", { level: 4, name: "Ontology" }),
 		).toBeInTheDocument();
 		// nothing can be edited before what it has is known
 		expect(
@@ -1021,26 +1017,6 @@ describe("CatalogDependenciesView", () => {
 		expect(
 			screen.getByRole("button", { name: "Edit Dependencies" }),
 		).toBeInTheDocument();
-	});
-
-	it("titles the tab at the size the other tabs title a section", () => {
-		renderAgentView();
-		const title = screen.getByRole("heading", {
-			level: 4,
-			name: "Ontology",
-		});
-		// the shared H4 sets the size and weight, so the tab adds none of its own
-		expect(title).toHaveAttribute("data-slot", "typography-h4");
-		expect(title.className).toContain("font-medium");
-	});
-
-	it("says what the tab shows in one short line", () => {
-		renderAgentView();
-		const intro = screen.getByText(
-			"What this agent uses and what uses it. Right-click an item to traverse upstream or downstream.",
-		);
-		// it spans the page rather than a narrow column
-		expect(intro.className).not.toContain("max-w-prose");
 	});
 });
 
@@ -1565,9 +1541,7 @@ describe("ProjectCatalogDependenciesPage", () => {
 		expect(
 			screen.queryByRole("button", { name: "Edit Dependencies" }),
 		).not.toBeInTheDocument();
-		expect(
-			screen.getByRole("button", { name: new RegExp(hint) }),
-		).toBeInTheDocument();
+		expect(screen.getByText(new RegExp(hint))).toBeInTheDocument();
 	});
 
 	it("lets an agent's editors sync, though its manual dependencies are set elsewhere", () => {
@@ -1589,15 +1563,6 @@ describe("ProjectCatalogDependenciesPage", () => {
 			).not.toBeInTheDocument();
 		},
 	);
-
-	it("tells editors how to edit", () => {
-		renderPage("CODE", "OWNER");
-		expect(
-			screen.getByRole("button", {
-				name: "Add or remove dependencies using the edit button",
-			}),
-		).toBeInTheDocument();
-	});
 
 	it("keeps viewers read-only", () => {
 		renderPage("CODE", "READ_ONLY");
