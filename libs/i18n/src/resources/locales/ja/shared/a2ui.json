@@ -1,0 +1,22 @@
+{
+	"defaultTitle": "フォーム",
+	"loading": "インターフェースを読み込んでいます",
+	"savingResponse": "回答を保存しています…",
+	"updatingAgent": "エージェントを更新しています…",
+	"displayError": "表示できませんでした。{{error}}",
+	"agentNotified": "エージェントに理由が通知されたため、再試行できます。",
+	"untitledTab": "タブ {{number}}",
+	"recommended": "おすすめ",
+	"feature": "機能",
+	"yes": "はい",
+	"no": "いいえ",
+	"saveFailed": "回答を保存できませんでした。もう一度お試しください。",
+	"reportFailed": "問題の内容をエージェントに伝えられませんでした。",
+	"showMedia": "メディアを表示",
+	"mediaHidden": "{{host}} のメディアは非表示です。",
+	"mediaBlocked": "このメディアは表示できません。",
+	"mediaFailed": "このメディアを読み込めませんでした。",
+	"modalTitle": "詳細",
+	"close": "閉じる",
+	"filterOptions": "選択肢を絞り込む"
+}

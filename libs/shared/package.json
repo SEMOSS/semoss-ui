@@ -13,8 +13,6 @@
     "test": "vitest run --configLoader runner"
   },
   "dependencies": {
-    "@a2ui/react": "0.15.0",
-    "@a2ui/web_core": "0.15.0",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/modifiers": "^9.0.0",
     "@dnd-kit/sortable": "^10.0.0",
@@ -22,6 +20,7 @@
     "@iconify-icons/vscode-icons": "^1.1.18",
     "@iconify/react": "^5.2.0",
     "@monaco-editor/react": "^4.5.1",
+    "@semoss/a2ui": "workspace:*",
     "@semoss/i18n": "workspace:*",
     "@semoss/sdk": "workspace:*",
     "@semoss/utility": "workspace:*",
@@ -31,8 +30,7 @@
     "monaco-editor": "^0.45.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-hook-form": "^7.92.0",
-    "zod": "3.25.76"
+    "react-hook-form": "^7.92.0"
   },
   "devDependencies": {
     "@semoss/config": "workspace:*",

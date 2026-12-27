@@ -15,6 +15,7 @@ export const playgroundResources: LazyResources = {
 		"members",
 		"agent",
 		"transcript",
+		"a2ui",
 		"mcp",
 		"chat",
 		"knowledge",
@@ -45,6 +46,8 @@ export const playgroundResources: LazyResources = {
 		agent: (l) => import(`./locales/${l}/shared/agent.json`),
 		// how a chat reply's reasoning and tool calls read, in every chat
 		transcript: (l) => import(`./locales/${l}/shared/transcript.json`),
+		// the agent-generated interfaces (A2UI) shown in a chat
+		a2ui: (l) => import(`./locales/${l}/shared/a2ui.json`),
 		// connectors: the Microsoft 365 and Google Workspace viewers
 		connectors: (l) => import(`./locales/${l}/connectors/connectors.json`),
 		// playground (note: playground/mcp.json overrides shared/mcp.json)

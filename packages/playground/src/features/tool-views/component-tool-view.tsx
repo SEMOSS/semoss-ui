@@ -61,7 +61,7 @@ export const ComponentToolView = observer(
 					variant === "panel"
 						? "h-full w-full"
 						: "border-border bg-background rounded-lg border",
-					variant === "inline" && mode === "result" && "max-h-176",
+					variant === "inline" && mode === "result" && "max-h-96",
 				)}
 			>
 				<ToolViewRenderer

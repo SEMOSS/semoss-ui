@@ -39,7 +39,6 @@ import { getToolComponent, TOOL_COMPONENTS } from "../utils/tool-components";
 import {
 	getToolDisplayLocation,
 	getToolLoadingMessage,
-	isToolWorkbenchOnly,
 } from "../utils/tool-metadata";
 import { EmailDraftCard } from "./email-draft-card";
 import { MemoryToolCard, parseMemoryResult } from "./memory-tool-card";
@@ -287,13 +286,11 @@ function GenericToolCallCard({
 	const isInWorkbench = isOpen && activeToolId === tool.id;
 	const isActive = isInline || isInWorkbench;
 	const displayLocation = getToolDisplayLocation(tool);
-	const workbenchOnly = isToolWorkbenchOnly(tool);
 	const opensInline =
-		!workbenchOnly &&
-		(isInline ||
-			isMobile ||
-			displayLocation === "inline" ||
-			displayLocation === "hidden");
+		isInline ||
+		isMobile ||
+		displayLocation === "inline" ||
+		displayLocation === "hidden";
 	if (
 		displayLocation === "hidden" &&
 		!pendingApprovals.some((action) => action.toolId === tool.id)
@@ -458,7 +455,6 @@ function GenericToolCallCard({
 						<ToolCallMenu
 							toolId={tool.id}
 							createdAt={createdAt}
-							workbenchOnly={workbenchOnly}
 							onOpenChange={(open) => {
 								setIsMenuOpen(open);
 								onMenuOpenChange?.(open);

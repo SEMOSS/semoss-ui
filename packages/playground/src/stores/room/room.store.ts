@@ -462,8 +462,7 @@ export class RoomStore {
 				const toolId = (record.config as { toolId?: string })?.toolId;
 				const tool = toolId ? this.getTool(toolId) : null;
 				if (tool?.isOpen && tool.display === "sidebar") {
-					if (tool.isSidebarOnly) tool.setIsOpen(false);
-					else tool.openTool("inline");
+					tool.openTool("inline");
 				}
 			}
 		});
@@ -1436,8 +1435,7 @@ export class RoomStore {
 		this._store.sidebar.isOpen = false;
 		for (const tool of Object.values(this.tools)) {
 			if (tool.isOpen && tool.display === "sidebar") {
-				if (tool.isSidebarOnly) tool.closeTool();
-				else tool.openTool("inline");
+				tool.openTool("inline");
 			}
 		}
 	};

@@ -16,12 +16,10 @@ import { useToolWorkbench } from "../tool-workbench.context";
 export function ToolCallMenu({
 	toolId,
 	createdAt,
-	workbenchOnly,
 	onOpenChange,
 }: {
 	toolId: string;
 	createdAt?: string;
-	workbenchOnly: boolean;
 	onOpenChange?: (isOpen: boolean) => void;
 }) {
 	const { getToolDisplayMode, openInline, openWorkbench, closeTool } =
@@ -52,12 +50,10 @@ export function ToolCallMenu({
 							<time dateTime={createdAt}>{time}</time>
 						</DropdownMenuLabel>
 					)}
-					{!workbenchOnly && (
-						<DropdownMenuItem onClick={() => openInline(toolId)}>
-							<PanelBottom aria-hidden="true" />
-							Open inline
-						</DropdownMenuItem>
-					)}
+					<DropdownMenuItem onClick={() => openInline(toolId)}>
+						<PanelBottom aria-hidden="true" />
+						Open inline
+					</DropdownMenuItem>
 					<DropdownMenuItem onClick={() => openWorkbench(toolId)}>
 						<PanelRight aria-hidden="true" />
 						Open in workbench

@@ -8,11 +8,7 @@ import {
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	getA2uiSurfaceMode,
-	useLoadingMessage,
-	useToolView,
-} from "@semoss/shared";
+import { useLoadingMessage, useToolView } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
 import { Spinner } from "@semoss/ui/spinner";
@@ -70,32 +66,22 @@ export const ResponseMessageTool = observer(
 				: [],
 		);
 
-		const isSidebarOnly = tool.isSidebarOnly;
-		const isAgentForm =
-			room.mode === "agent" &&
-			getA2uiSurfaceMode(tool.json._meta?.SMSS_MCP_UI?.resourceURI) ===
-				"input";
-		const waitingForForm = Boolean(tool.pendingAction);
-		const autoOpen = isSidebarOnly
-			? tool.status === "SUCCESS"
-			: isAgentForm
-				? waitingForForm ||
-					tool.status === "SUCCESS" ||
-					tool.status === "CANCELLED"
-				: tool.json._meta?.SMSS_MCP_UI?.autoOpen === true;
-		// Auto-open is tied to resolution, not to the user's later close action.
+		// Auto-open is tied to resolution/metadata, not to the user's later close action.
 		useEffect(() => {
 			if (
 				tool.isResolved &&
 				tool.display !== "hidden" &&
-				autoOpen &&
+				tool.json._meta?.SMSS_MCP_UI?.autoOpen === true &&
 				!tool.isOpen
 			) {
-				tool.openTool(
-					isSidebarOnly ? "sidebar" : isMobile ? "inline" : undefined,
-				);
+				tool.openTool(isMobile ? "inline" : undefined);
 			}
-		}, [tool, tool.isResolved, autoOpen, isSidebarOnly, isMobile]);
+		}, [
+			tool,
+			tool.isResolved,
+			tool.json._meta?.SMSS_MCP_UI?.autoOpen,
+			isMobile,
+		]);
 
 		if (!tool.isResolved)
 			return <ResponseMessageToolStreaming tool={tool} />;
@@ -103,8 +89,7 @@ export const ResponseMessageTool = observer(
 		if (tool.display === "hidden" || !message) return null;
 		const needsDecision =
 			Boolean(tool.pendingAction) ||
-			(!isAgentForm &&
-				tool.status === "INITIAL" &&
+			(tool.status === "INITIAL" &&
 				isAskExecutionMode(tool.json._meta?.SMSS_MCP_EXECUTION));
 		const isOpenInSidebar = tool.isOpen && tool.display === "sidebar";
 		// Keep pending decisions inline until their tool is opened in the sidebar.
@@ -121,12 +106,11 @@ export const ResponseMessageTool = observer(
 		const isExpanded = isOpenInline || showDecision;
 		const isActive = isExpanded || (isOpenInSidebar && isSidebarActive);
 		// mobile keeps tools inline, but a tool already in the drawer can come back
-		const canUseSidebar = !isSidebarOnly && (!isMobile || isOpenInSidebar);
+		const canUseSidebar = !isMobile || isOpenInSidebar;
 		const opensInSidebar =
-			isSidebarOnly ||
-			(!isMobile &&
-				!shouldShowInlineDecision &&
-				tool.display === "sidebar");
+			!isMobile &&
+			!shouldShowInlineDecision &&
+			tool.display === "sidebar";
 		// Agent runs own their cancellation lifecycle. Never write a legacy tool result into an active run.
 		const canCancel =
 			!succeeded &&

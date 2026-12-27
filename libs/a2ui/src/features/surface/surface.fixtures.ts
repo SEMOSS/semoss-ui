@@ -1,5 +1,5 @@
 /** Synthetic interactive `ShowUI` request shared by unit tests. */
-export const a2uiRequest = {
+export const formRequest = {
 	title: "Choose the next task",
 	messages: [
 		{
@@ -49,7 +49,7 @@ export const a2uiRequest = {
 };
 
 /** Non-blocking `RenderUI` dashboard fixture covering layout, KPI cards, badges, tabs, list, and table. */
-export const a2uiDashboardRequest = {
+export const dashboardRequest = {
 	title: "Weekly Signups Overview",
 	messages: [
 		{

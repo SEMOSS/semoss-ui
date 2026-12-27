@@ -1,0 +1,22 @@
+{
+	"defaultTitle": "Form",
+	"loading": "Loading interface",
+	"savingResponse": "Saving response…",
+	"updatingAgent": "Updating the agent…",
+	"displayError": "Couldn't show this. {{error}}",
+	"agentNotified": "The agent was told why and can try again.",
+	"untitledTab": "Tab {{number}}",
+	"recommended": "Recommended",
+	"feature": "Feature",
+	"yes": "Yes",
+	"no": "No",
+	"saveFailed": "Could not save your response. Try again.",
+	"reportFailed": "Could not tell the agent what went wrong.",
+	"showMedia": "Show media",
+	"mediaHidden": "Media from {{host}} is hidden.",
+	"mediaBlocked": "This media can't be shown.",
+	"mediaFailed": "This media couldn't be loaded.",
+	"modalTitle": "Details",
+	"close": "Close",
+	"filterOptions": "Filter options"
+}

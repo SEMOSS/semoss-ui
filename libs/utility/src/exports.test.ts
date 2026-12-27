@@ -26,6 +26,7 @@ it("exports the canonical helper names through their categories and root", () =>
 		formatTextByteSize: text.formatTextByteSize,
 		readNonBlankString: text.readNonBlankString,
 		stripAnsiStyleCodes: text.stripAnsiStyleCodes,
+		toDisplayText: text.toDisplayText,
 		formatUnderscoreLabel: text.formatUnderscoreLabel,
 		metadataKeyToLabel: text.metadataKeyToLabel,
 		sanitizeFileNameStem: file.sanitizeFileNameStem,

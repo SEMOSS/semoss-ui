@@ -1,0 +1,22 @@
+{
+	"defaultTitle": "Formulario",
+	"loading": "Cargando interfaz",
+	"savingResponse": "Guardando respuesta…",
+	"updatingAgent": "Actualizando al agente…",
+	"displayError": "No se pudo mostrar esto. {{error}}",
+	"agentNotified": "Se informó al agente el motivo para que lo intente de nuevo.",
+	"untitledTab": "Pestaña {{number}}",
+	"recommended": "Recomendado",
+	"feature": "Característica",
+	"yes": "Sí",
+	"no": "No",
+	"saveFailed": "No se pudo guardar tu respuesta. Inténtalo de nuevo.",
+	"reportFailed": "No se pudo informar al agente de lo que salió mal.",
+	"showMedia": "Mostrar contenido multimedia",
+	"mediaHidden": "El contenido multimedia de {{host}} está oculto.",
+	"mediaBlocked": "No se puede mostrar este contenido multimedia.",
+	"mediaFailed": "No se pudo cargar este contenido multimedia.",
+	"modalTitle": "Detalles",
+	"close": "Cerrar",
+	"filterOptions": "Filtrar opciones"
+}

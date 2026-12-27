@@ -97,7 +97,8 @@ the lefthook `commit-msg` hook).
 Libraries: [utility](./libs/utility/AGENTS.md) · [sdk](./libs/sdk/AGENTS.md) ·
 [ui](./libs/ui/AGENTS.md) · [i18n](./libs/i18n/AGENTS.md) · [shared](./libs/shared/AGENTS.md) ·
 [connectors](./libs/connectors/AGENTS.md) · [renderer](./libs/renderer/AGENTS.md) ·
-[workbench](./libs/workbench/AGENTS.md) · [panels](./libs/panels/AGENTS.md)
+[workbench](./libs/workbench/AGENTS.md) · [panels](./libs/panels/AGENTS.md) ·
+[a2ui](./libs/a2ui/AGENTS.md)
 
 Applications: [client](./packages/client/AGENTS.md) ·
 [playground](./packages/playground/AGENTS.md) · [terminal](./packages/terminal/AGENTS.md) ·

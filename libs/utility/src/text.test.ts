@@ -12,6 +12,7 @@ import {
 	readNonBlankString,
 	splitMessageLines,
 	stripAnsiStyleCodes,
+	toDisplayText,
 	toTitleCase,
 } from "./text";
 
@@ -102,5 +103,33 @@ describe("text contracts", () => {
 		]) {
 			expect(isWholeNumberText(value), value).toBe(false);
 		}
+	});
+});
+
+describe("toDisplayText", () => {
+	it("passes strings through and reads missing values as nothing", () => {
+		expect(toDisplayText("hi")).toBe("hi");
+		expect(toDisplayText(undefined)).toBe("");
+		expect(toDisplayText(null)).toBe("");
+	});
+
+	it("writes numbers and booleans in their plain form", () => {
+		expect(toDisplayText(1.5)).toBe("1.5");
+		expect(toDisplayText(0)).toBe("0");
+		expect(toDisplayText(true)).toBe("true");
+		expect(toDisplayText(false)).toBe("false");
+	});
+
+	it("writes objects and arrays as compact JSON", () => {
+		expect(toDisplayText({ k: [1] })).toBe('{"k":[1]}');
+		expect(toDisplayText([1, 2])).toBe("[1,2]");
+	});
+
+	it("reads what cannot be serialized as nothing", () => {
+		const circular: Record<string, unknown> = {};
+		circular.self = circular;
+		expect(toDisplayText(circular)).toBe("");
+		expect(toDisplayText(() => 1)).toBe("");
+		expect(toDisplayText(BigInt(10))).toBe("");
 	});
 });

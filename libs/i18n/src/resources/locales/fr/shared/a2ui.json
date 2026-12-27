@@ -1,0 +1,22 @@
+{
+	"defaultTitle": "Formulaire",
+	"loading": "Chargement de l'interface",
+	"savingResponse": "Enregistrement de la réponse…",
+	"updatingAgent": "Mise à jour de l'agent…",
+	"displayError": "Impossible d’afficher ceci. {{error}}",
+	"agentNotified": "L'agent a été informé de l'erreur et peut réessayer.",
+	"untitledTab": "Onglet {{number}}",
+	"recommended": "Recommandé",
+	"feature": "Fonctionnalité",
+	"yes": "Oui",
+	"no": "Non",
+	"saveFailed": "Impossible d’enregistrer votre réponse. Réessayez.",
+	"reportFailed": "Impossible d’indiquer à l’agent ce qui a échoué.",
+	"showMedia": "Afficher les médias",
+	"mediaHidden": "Les médias de {{host}} sont masqués.",
+	"mediaBlocked": "Ces médias ne peuvent pas être affichés.",
+	"mediaFailed": "Ces médias n’ont pas pu être chargés.",
+	"modalTitle": "Détails",
+	"close": "Fermer",
+	"filterOptions": "Filtrer les options"
+}

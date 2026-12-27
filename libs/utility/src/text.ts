@@ -177,3 +177,27 @@ export const countOccurrences = (text: string, needle: string): number => {
 	}
 	return count;
 };
+
+/**
+ * Writes any value as the text a person reads, following the A2UI rules for a dynamic string:
+ * booleans as `true`/`false`, numbers in plain decimal form, objects and arrays as compact JSON,
+ * and `null`, `undefined` or anything that cannot be serialized as an empty string. Use it where
+ * a value of unknown type from data you do not control reaches a text slot, which would
+ * otherwise render `[object Object]` or, in React, throw.
+ */
+export const toDisplayText = (value: unknown): string => {
+	if (value === null || value === undefined) {
+		return "";
+	}
+	if (typeof value === "string") {
+		return value;
+	}
+	if (typeof value === "number" || typeof value === "boolean") {
+		return String(value);
+	}
+	try {
+		return JSON.stringify(value) ?? "";
+	} catch {
+		return "";
+	}
+};
