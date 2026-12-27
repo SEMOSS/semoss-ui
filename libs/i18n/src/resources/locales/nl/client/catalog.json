@@ -5,5 +5,16 @@
 		"clearFilters": "Filters Wissen",
 		"title": "Nog Geen {{items}}",
 		"description": "Hier is nog niets toegevoegd."
+	},
+	"tabs": {
+		"overview": "Details, tags en classificatie van dit {{item}}",
+		"usage": "Hoe je dit {{item}} aanroept vanuit de Terminal, de SDK's en andere clients",
+		"ontology": "Wat dit {{item}} gebruikt en wat er gebruik van maakt",
+		"mcp": "Stel dit {{item}} beschikbaar voor AI-agents als MCP-tools",
+		"activityLog": "Recente aanroepen en gebeurtenissen van dit {{item}}",
+		"accessControl": "Wie dit {{item}} kan vinden en gebruiken, en wat ieder kan doen",
+		"auditTrail": "Wie dit {{item}} heeft gewijzigd of gebruikt, en wanneer",
+		"settings": "Bewerk de details, tags en configuratie van dit {{item}}",
+		"smss": "Het SMSS-bestand dat dit {{item}} definieert"
 	}
 }

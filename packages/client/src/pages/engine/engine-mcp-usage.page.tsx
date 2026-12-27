@@ -22,7 +22,7 @@ import {
 } from "@semoss/ui/empty";
 import { Spinner } from "@semoss/ui/spinner";
 import { toast } from "@semoss/ui/toast";
-import { H3, H4 } from "@semoss/ui/typography";
+import { H4 } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { McpUsage } from "@/components/shared/mcp-usage";
 import { useEngine } from "@/hooks/useEngine";
@@ -152,7 +152,9 @@ export const EngineMcpUsagePage = () => {
 			{canGenerateMCP && (
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<div>
-						<H3>MCP Generation</H3>
+						<h3 className="text-base font-medium">
+							MCP Generation
+						</h3>
 						<p className="text-muted-foreground text-sm">
 							Generate default tools and connect to this engine as
 							an MCP server.
@@ -216,7 +218,7 @@ export const EngineMcpUsagePage = () => {
 
 			<div className="flex flex-col gap-4">
 				<div>
-					<H3>Available Tools</H3>
+					<h3 className="text-base font-medium">Available Tools</h3>
 					<p className="text-muted-foreground text-sm">
 						These MCP tools are currently exposed by this engine.
 					</p>

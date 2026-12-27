@@ -1,5 +1,5 @@
 import { Panel, type ReactFlowInstance } from "@xyflow/react";
-import { Info, Network, Pencil, Plus, RefreshCw } from "lucide-react";
+import { Network, Pencil, Plus, RefreshCw } from "lucide-react";
 import {
 	type KeyboardEvent,
 	type ReactNode,
@@ -14,8 +14,7 @@ import { ButtonGroup } from "@semoss/ui/button-group";
 import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
 import { Spinner } from "@semoss/ui/spinner";
 import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { H4, P } from "@semoss/ui/typography";
+import { P } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
@@ -81,10 +80,7 @@ interface CatalogDependenciesViewProps {
 	 * edited elsewhere. Defaults to `canEdit`
 	 */
 	canSync?: boolean;
-	/**
-	 * Why the dependencies cannot be edited here; editors who can are told to
-	 * use the edit button when it is left out
-	 */
+	/** Why the dependencies cannot be edited here, shown as a muted line above the graph */
 	editHint?: string;
 	/**
 	 * Called after the owner's dependencies, or the user's access to them,
@@ -95,8 +91,6 @@ interface CatalogDependenciesViewProps {
 }
 
 const NO_TRAVERSALS: ReadonlySet<TraversalKey> = new Set();
-
-const DEFAULT_EDIT_HINT = "Add or remove dependencies using the edit button";
 
 /**
  * An engine's or a project's Ontology tab, laid out as the admin Ontology is:
@@ -193,7 +187,6 @@ export const CatalogDependenciesView = ({
 	// reload, the discard dialog for a move within the app
 	const leaveBlocker = useUnsavedChangesGuard(draft.changeCount > 0);
 	const ownerLabel = getDependencyTypeConfig(catalogType).label.toLowerCase();
-	const hint = editHint ?? (canEdit ? DEFAULT_EDIT_HINT : undefined);
 
 	// while editing, the owner's manual links are the draft's
 	const graph = useMemo(
@@ -663,35 +656,9 @@ export const CatalogDependenciesView = ({
 	return (
 		<>
 			<div className="flex w-full flex-col gap-4">
-				<div className="flex flex-col gap-1">
-					<div className="flex items-center gap-1">
-						<H4>Ontology</H4>
-						{hint ? (
-							<Tooltip>
-								<TooltipTrigger
-									render={
-										<button
-											type="button"
-											aria-label={hint}
-											className="text-muted-foreground focus-visible:ring-ring inline-flex size-6 items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:outline-none"
-										/>
-									}
-								>
-									<Info
-										className="size-3.5"
-										aria-hidden="true"
-									/>
-								</TooltipTrigger>
-								<TooltipContent>{hint}</TooltipContent>
-							</Tooltip>
-						) : null}
-					</div>
-					<P className="text-muted-foreground text-sm">
-						What this {ownerLabel} uses and what uses it.
-						Right-click an item to traverse upstream or downstream.
-					</P>
-				</div>
-
+				{editHint ? (
+					<P className="text-muted-foreground text-sm">{editHint}</P>
+				) : null}
 				{!graphRead.read ? (
 					graphRead.error ? (
 						<Alert variant="destructive">
