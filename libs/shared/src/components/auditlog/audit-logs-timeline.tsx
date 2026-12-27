@@ -13,6 +13,12 @@ import { Card } from "@semoss/ui/card";
 import { chartSeriesColor, useChartTheme } from "@semoss/ui/chart-theme";
 import { readChartTokens } from "@semoss/ui/chart-tokens";
 import {
+	Empty,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyTitle,
+} from "@semoss/ui/empty";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
@@ -767,7 +773,7 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 									variant={
 										zoomSelectActive ? "secondary" : "ghost"
 									}
-									className="rounded-[4px_0_0_4px] px-[4px] py-[4px]"
+									size="icon-sm"
 									onClick={toggleHighlightZoom}
 									aria-pressed={zoomSelectActive}
 								/>
@@ -900,11 +906,14 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 		return (
 			<Card className="gap-0 py-0 pb-2">
 				{header}
-				<div className="p-4 text-center">
-					<span className="text-muted-foreground text-sm font-normal">
-						{t("common.noLogs")}
-					</span>
-				</div>
+				<Empty>
+					<EmptyHeader>
+						<EmptyTitle>{t("common.noLogs")}</EmptyTitle>
+						<EmptyDescription>
+							{t("common.noLogsHint")}
+						</EmptyDescription>
+					</EmptyHeader>
+				</Empty>
 			</Card>
 		);
 	}

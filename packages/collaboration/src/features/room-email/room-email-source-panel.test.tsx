@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+	act,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ContextType } from "react";
 import { createWorkbenchStore, WorkbenchProvider } from "@semoss/workbench";
@@ -169,8 +175,12 @@ it("selects a permitted email with the keyboard and keeps selection in its room 
 	expect(
 		screen.queryByRole("option", { name: /Outside sender/ }),
 	).not.toBeInTheDocument();
+	// the list highlights the current email once it has opened; the arrows move from there
+	await waitFor(() =>
+		expect(screen.getByRole("option", { selected: true })).toHaveFocus(),
+	);
 	await user.keyboard("{ArrowUp}{Enter}");
-	expect(selector).toHaveFocus();
+	await waitFor(() => expect(selector).toHaveFocus());
 	expect(
 		screen.getByRole("heading", { name: "Original question" }),
 	).toBeVisible();

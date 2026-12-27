@@ -6,7 +6,7 @@ import {
 	getUserEnginePermission,
 	getUserProjectPermission,
 	type ModelUsageLimit,
-	type PostUser,
+	type PostUserChange,
 	type Role,
 } from "@semoss/sdk";
 import { useSession } from "@semoss/sdk/react";
@@ -41,7 +41,10 @@ import {
 	ModelUsageLimitEditor,
 	type ModelUsageLimitEditorHandle,
 } from "../model-usage-limit/model-usage-limit-editor";
-import { toExplicitUsageLimit } from "../model-usage-limit/model-usage-limit-format";
+import {
+	isSameModelUsageLimit,
+	toExplicitUsageLimit,
+} from "../model-usage-limit/model-usage-limit-format";
 import { UsageLimitGuideButton } from "../model-usage-limit/usage-limit-guide-button";
 import { OWNERS_ONLY_LIMIT_REASON } from "../model-usage-limit/usage-limit-labels";
 import { AddMembersOverlay, type AddMembersPeopleSource } from "./add-members";
@@ -61,6 +64,8 @@ import { PersonIdentity } from "./person-identity";
 export interface MembersSource extends MembersListSource {
 	/** Lists and adds people in the add dialog */
 	people: AddMembersPeopleSource;
+	/** The table's title, in place of "Members" */
+	title?: string;
 	/** The add button's label, in place of "Add Members" */
 	addLabel?: string;
 }
@@ -114,8 +119,10 @@ const ACCESS_LEVELS: readonly Role[] = ["READ_ONLY", "EDIT", "OWNER"];
 
 /**
  * A searchable table of a project's or engine's members, or of a host's
- * `source`, with buttons to add, edit and remove them as the viewer may. On a
- * model, the edit dialog and the add dialog set each person's usage limit.
+ * `source`, with buttons to add, edit and remove them as the viewer may. The
+ * members of a project or engine, and of a host whose source saves end dates,
+ * can have a day their access ends. On a model, the edit dialog and the add
+ * dialog set each person's usage limit.
  */
 export const MembersTable = ({
 	id,
@@ -168,8 +175,8 @@ export const MembersTable = ({
 		useState(false);
 	const [isSavingEdit, setIsSavingEdit] = useState(false);
 	const limitEditorRef = useRef<ModelUsageLimitEditorHandle>(null);
-	// only owners, and admins in admin mode, set usage limits; an editor still
-	// changes levels, and the limit is sent back as it is
+	// only owners, and admins in admin mode, set usage limits; an editor changes
+	// only levels
 	const canChangeEditLimit = adminMode || effectiveIsOwner;
 	const editLimitProblem =
 		isModel && canChangeEditLimit
@@ -197,15 +204,23 @@ export const MembersTable = ({
 			return;
 		}
 		const isProject = type === "PROJECT" || type === "WORKSPACE";
-		// a limit the viewer may not change is sent back as it was
-		const limit = canChangeEditLimit
-			? editLimit
-			: (editUser.usage_limit ?? null);
-		const payload: PostUser = {
+		const isLevelChanged = editPermission !== editUser.permission;
+		const isLimitChanged =
+			isModel &&
+			canChangeEditLimit &&
+			!isSameModelUsageLimit(editUser.usage_limit, editLimit);
+		if (!isLevelChanged && !isLimitChanged) {
+			setEditUser(null);
+			return;
+		}
+		// only what changed is sent, so the rest stays as it is now
+		const payload: PostUserChange = {
 			userid: editUser.id,
 			type: editUser.type,
-			permission: editPermission,
-			...(isModel ? { usageLimit: toExplicitUsageLimit(limit) } : {}),
+			...(isLevelChanged ? { permission: editPermission } : {}),
+			...(isLimitChanged
+				? { usageLimit: toExplicitUsageLimit(editLimit) }
+				: {}),
 		};
 
 		setIsSavingEdit(true);
@@ -239,7 +254,7 @@ export const MembersTable = ({
 		<div className="bg-card border-edge w-full overflow-hidden rounded-3xl border shadow-xs">
 			{/* Header Section */}
 			<div className="border-edge flex flex-wrap items-center justify-between gap-2 border-b px-6 py-3">
-				<H4>Members</H4>
+				<H4>{source?.title ?? "Members"}</H4>
 				<div className="flex items-center gap-2">
 					<InputGroup className="h-8 w-64">
 						<InputGroupInput

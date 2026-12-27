@@ -22,7 +22,10 @@ import { Textarea } from "@semoss/ui/textarea";
 import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { MarkdownEditor } from "@/components/common";
-import { EmptyValue, SettingsEntry } from "../engine/engine-metadata-display";
+import {
+	EmptyValue,
+	SettingsEntry,
+} from "@/components/engine/engine-metadata-display";
 
 type DescriptionForm = {
 	description: string;

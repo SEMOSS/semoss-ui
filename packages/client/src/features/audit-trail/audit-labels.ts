@@ -26,6 +26,7 @@ const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
 	GROUP_UPDATE: "Team Updated",
 	GROUP_DELETE: "Team Deleted",
 	GROUP_MEMBER_ADD: "Team Member Added",
+	GROUP_MEMBER_UPDATE: "Team Member End Date Changed",
 	GROUP_MEMBER_REMOVE: "Team Member Removed",
 	GROUP_MANAGER_ADD: "Team Manager Added",
 	GROUP_MANAGER_REMOVE: "Team Manager Removed",
@@ -175,6 +176,19 @@ export const PERMISSION_EXPIRED_ACTION = "PERMISSION_EXPIRED";
  */
 export function auditText(value: unknown): string {
 	return typeof value === "string" ? value : "";
+}
+
+/**
+ * Whether an event's affected user is the person who acted, as on a sign-in.
+ * The table shows a dash then, so the same person is not named three times.
+ *
+ * @param event an audit event, as the backend returns it
+ */
+export function isSelfAction(
+	event: Readonly<Record<string, unknown>>,
+): boolean {
+	const actor = auditText(event.ACTOR_USER_ID);
+	return actor !== "" && actor === auditText(event.SUBJECT_USER_ID);
 }
 
 /**

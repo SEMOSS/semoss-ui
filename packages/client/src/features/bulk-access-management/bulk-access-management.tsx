@@ -1,14 +1,14 @@
-import { Copy, Gauge, Plus, RefreshCw, Users, UsersRound } from "lucide-react";
+import { Copy, Plus, RefreshCw, Users, UsersRound } from "lucide-react";
 import { useMemo, useState } from "react";
 import type {
 	AccessLevel,
 	AccessPerson,
 	ModelUsageLimit,
 	PermissionBatch,
+	PermissionGrant,
 	PermissionTargetResource,
 } from "@semoss/sdk";
 import {
-	describeModelUsageLimit,
 	isSameModelUsageLimit,
 	OWNERS_ONLY_LIMIT_REASON,
 	UsageLimitGuideButton,
@@ -16,13 +16,6 @@ import {
 } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@semoss/ui/select";
 import { Spinner } from "@semoss/ui/spinner";
 import { toast } from "@semoss/ui/toast";
 import type { TeamSummary } from "@/api/teams";
@@ -46,6 +39,8 @@ import type { BringInAccessItem } from "./bring-in-access-menu";
 import { CopyAccessDialog } from "./copy-access-dialog";
 import { CopyTeamPeopleDialog } from "./copy-team-people-dialog";
 import { DiscardChangesDialog } from "./discard-changes-dialog";
+import { NewAccessButton } from "./new-access-button";
+import { NewAccessDialog } from "./new-access-dialog";
 import {
 	type BatchEntry,
 	canSetPersonLimitAt,
@@ -55,6 +50,7 @@ import {
 	getLimitBlockReason,
 	getSubjectKey,
 	type ModelLimitEntry,
+	withLevel,
 } from "./permission-batch";
 import { PermissionBatchConflicts } from "./permission-batch-conflicts";
 import { PermissionBatchList } from "./permission-batch-list";
@@ -66,6 +62,7 @@ import {
 	UsageLimitDialog,
 	type UsageLimitDialogProps,
 } from "./usage-limit-dialog";
+import type { NewAccessModel } from "./use-new-access";
 import { usePermissionBatch } from "./use-permission-batch";
 import { useUnsavedChangesGuard } from "./use-unsaved-changes-guard";
 
@@ -82,6 +79,7 @@ type BulkAccessDialog =
 	| "COPY_TEAM"
 	| "ADD_TEAM"
 	| "MAKE_TEAM"
+	| "NEW_ACCESS"
 	| "LIMIT"
 	| "REVIEW"
 	| "DISCARD"
@@ -91,7 +89,6 @@ type BulkAccessDialog =
 type LimitEditing =
 	| { mode: "ENTRY"; entry: BatchEntry }
 	| { mode: "MANY"; entries: BatchEntry[] }
-	| { mode: "ADD" }
 	| { mode: "MODEL_LIMIT"; entry: ModelLimitEntry };
 
 /** The people to add to a team made from the batch, saved with the batch */
@@ -114,8 +111,9 @@ interface BulkAccessManagementProps {
 	/** What it is called in sentences, such as "app" or "engine" */
 	noun: string;
 	/**
-	 * Where its access page is, relative to Bulk Access Management; left out
-	 * when the view sits in a page, such as Resource Governance, with no back
+	 * Where its access page is, relative to Bulk Access Management. Left out
+	 * when the view sits in a page with no back, such as Resource Governance,
+	 * whose header has the guide to usage limits.
 	 */
 	backTo?: string;
 	/**
@@ -151,9 +149,12 @@ export const BulkAccessManagement = ({
 	const [dialog, setDialog] = useState<BulkAccessDialog>(null);
 	// a new key each time a dialog opens starts it empty
 	const [dialogKey, setDialogKey] = useState(0);
-	const [addLevel, setAddLevel] = useState<AccessLevel>("READ_ONLY");
-	// on a model, the limit people are added with
-	const [addLimit, setAddLimit] = useState<ModelUsageLimit | null>(null);
+	// the access people are added with; its usage limit is used only on a model
+	const [newAccess, setNewAccess] = useState<PermissionGrant>({
+		level: "READ_ONLY",
+		endDate: null,
+		usageLimit: null,
+	});
 	const [limitEditing, setLimitEditing] = useState<LimitEditing | null>(null);
 	const [selectedKeys, setSelectedKeys] = useState<ReadonlySet<string>>(
 		() => new Set(),
@@ -176,10 +177,11 @@ export const BulkAccessManagement = ({
 		isModel &&
 		allowedChanges !== null &&
 		canSetPersonLimitAt(allowedChanges, level);
-	/** The limit people added at a level get; none from a user who cannot set limits */
-	const getAddLimitFor = (level: AccessLevel): ModelUsageLimit | null =>
-		canGiveLimitAt(level) ? addLimit : null;
-	const canGiveAddLimit = canGiveLimitAt(addLevel);
+	const canGiveNewLimit = canGiveLimitAt(newAccess.level);
+	/** On a model, what the usage limit of the people added can be */
+	const newAccessModel: NewAccessModel | undefined = isModel
+		? { isCostAvailable: batch.costLimitsAvailable, canGiveLimitAt }
+		: undefined;
 
 	const stagedKeys = useMemo(
 		() =>
@@ -384,12 +386,12 @@ export const BulkAccessManagement = ({
 				[{ subject: person, person }],
 				isModel
 					? {
-							level: addLevel,
-							usageLimit: canGiveAddLimit
-								? addLimit
+							...newAccess,
+							usageLimit: canGiveNewLimit
+								? newAccess.usageLimit
 								: currentLimit,
 						}
-					: { level: addLevel },
+					: { level: newAccess.level, endDate: newAccess.endDate },
 			);
 		}
 	};
@@ -400,28 +402,27 @@ export const BulkAccessManagement = ({
 	};
 
 	/**
-	 * A new level for an entry. A change sets the whole access, so the limit is
-	 * carried with it: the one staged when the user can set the limit at the new
-	 * level, and otherwise the one it has now, since only owners set limits.
+	 * Gives an entry a new level and leaves its end date as it is staged. Its
+	 * limit stays the one staged when the user can set the limit at the new
+	 * level, and otherwise goes back to the one it has now, since only owners set
+	 * limits.
 	 */
 	const handleLevelChange = (entry: BatchEntry, level: AccessLevel) => {
-		const base = entry.staged ?? entry.current;
-		if (!base) {
+		if (!entry.staged) {
 			return;
 		}
-		const next = { ...base, level };
 		const keepsStagedLimit =
 			!isModel ||
 			(allowedChanges !== null &&
 				getLimitBlockReason(
-					{ ...entry, staged: next },
+					{ ...entry, staged: withLevel(entry.staged, level) },
 					allowedChanges,
 				) === null);
-		batch.setStaged(
-			entry,
+		batch.changeAccess(
+			[entry],
 			keepsStagedLimit
-				? next
-				: { ...next, usageLimit: entry.current?.usageLimit ?? null },
+				? { level }
+				: { level, usageLimit: entry.current?.usageLimit ?? null },
 		);
 	};
 
@@ -432,23 +433,16 @@ export const BulkAccessManagement = ({
 		if (!editing) {
 			return;
 		}
-		if (editing.mode === "ADD") {
-			setAddLimit(usageLimit);
-			return;
-		}
 		if (editing.mode === "MODEL_LIMIT") {
 			batch.setModelLimit(editing.entry.category, usageLimit);
 			return;
 		}
 		if (editing.mode === "MANY") {
-			batch.setUsageLimits(editing.entries, usageLimit);
+			batch.changeAccess(editing.entries, { usageLimit });
 			setSelectedKeys(new Set());
 			return;
 		}
-		const base = editing.entry.staged;
-		if (base) {
-			batch.setStaged(editing.entry, { ...base, usageLimit });
-		}
+		batch.changeAccess([editing.entry], { usageLimit });
 	};
 
 	const handleCopied = (
@@ -538,15 +532,6 @@ export const BulkAccessManagement = ({
 		| "readOnlyReason"
 		| "saveLabel"
 	> => {
-		if (editing.mode === "ADD") {
-			return {
-				title: "Usage Limit for the People You Add",
-				description:
-					"Everyone you add from here, or copy from a team, gets this limit on the model.",
-				source: "DIRECT",
-				defaultValue: addLimit,
-			};
-		}
 		if (editing.mode === "MODEL_LIMIT") {
 			const isTotal = editing.entry.category === "MODEL";
 			return {
@@ -631,7 +616,7 @@ export const BulkAccessManagement = ({
 				backLabel="Back to Members"
 				actions={
 					<>
-						{isModel ? (
+						{isModel && backTo ? (
 							<UsageLimitGuideButton
 								section="who"
 								viewer={{
@@ -733,85 +718,20 @@ export const BulkAccessManagement = ({
 						}
 						onAdd={handleAddPeople}
 						disabled={!canAddPeople}
-						note={
-							isModel && canAddPeople && !canGiveAddLimit ? (
-								<p className="text-muted-foreground text-xs">
-									{OWNERS_ONLY_LIMIT_REASON}. People you add
-									get no limit, and anyone who has access
-									keeps their own.
-								</p>
-							) : null
-						}
 					>
+						{/* left out where it would be alone on its line */}
 						<span
-							className="text-muted-foreground text-sm"
+							className="text-muted-foreground hidden text-sm @md:inline"
 							aria-hidden
 						>
 							as
 						</span>
-						<Select
-							value={addLevel}
-							items={levels}
+						<NewAccessButton
+							access={newAccess}
+							hasUsageLimit={canGiveNewLimit}
 							disabled={!canAddPeople}
-							onValueChange={(value) => {
-								const option = levels.find(
-									(item) => item.value === value,
-								);
-								if (
-									option &&
-									(option.value === "OWNER" ||
-										option.value === "EDIT" ||
-										option.value === "READ_ONLY")
-								) {
-									setAddLevel(option.value);
-								}
-							}}
-						>
-							<SelectTrigger
-								aria-label="Access for the people you add"
-								className="w-40"
-							>
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								{levels.map((option) => (
-									<SelectItem
-										key={option.value}
-										value={option.value}
-									>
-										{option.label}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
-						{isModel ? (
-							<Button
-								type="button"
-								variant="outline"
-								className="max-w-64"
-								disabled={!canAddPeople || !canGiveAddLimit}
-								onClick={() => openLimit({ mode: "ADD" })}
-							>
-								<Gauge
-									className="size-4 shrink-0"
-									aria-hidden
-								/>
-								<span className="sr-only">
-									Usage limit for the people you add:{" "}
-								</span>
-								<span
-									className={
-										getAddLimitFor(addLevel)
-											? "truncate"
-											: "text-muted-foreground truncate"
-									}
-								>
-									{describeModelUsageLimit(
-										getAddLimitFor(addLevel),
-									)}
-								</span>
-							</Button>
-						) : null}
+							onClick={() => openDialog("NEW_ACCESS")}
+						/>
 					</AddPeopleBar>
 					<PermissionBatchList
 						entries={batch.entries}
@@ -822,7 +742,10 @@ export const BulkAccessManagement = ({
 						selectedKeys={selectedKeys}
 						onSelectedKeysChange={setSelectedKeys}
 						onLevelChange={handleLevelChange}
-						onRemove={(entry) => batch.setStaged(entry, null)}
+						onEndDateChange={(entry, endDate) =>
+							batch.changeAccess([entry], { endDate })
+						}
+						onRemove={batch.remove}
 						onRestore={(entry) => batch.restore(entry.key)}
 						onEditLimit={(entry) =>
 							openLimit({ mode: "ENTRY", entry })
@@ -866,20 +789,24 @@ export const BulkAccessManagement = ({
 				admin={admin}
 				teamsWithAccess={customTeamsWithAccess}
 				canGiveAuthorAccess={allowedChanges?.canGiveAuthorAccess}
-				onCopy={(rows, team, level) =>
+				startAccess={newAccess}
+				model={newAccessModel}
+				onCopy={(rows, team, access) =>
 					handleCopied(
 						rows.length,
 						batch.copy(rows, {
 							note: `Copied from the ${team} team`,
-							level,
-							// a team's members get the Add With limit from a user who
-							// can set it; otherwise each keeps the limit they have now
-							...(isModel && level
-								? { usageLimit: getAddLimitFor(level) }
+							level: access?.level,
+							endDate: access?.endDate,
+							// a team's members get the limit from a user who can set
+							// it; otherwise each keeps the limit they have now
+							...(isModel
+								? { usageLimit: access?.usageLimit ?? null }
 								: {}),
 							keepModelLimits: isModel,
 							canSetLimits:
-								level !== undefined && canGiveLimitAt(level),
+								access !== undefined &&
+								canGiveLimitAt(access.level),
 							costLimitsAvailable: batch.costLimitsAvailable,
 						}),
 						`the ${team} team`,
@@ -904,7 +831,7 @@ export const BulkAccessManagement = ({
 								}
 							: undefined
 					}
-					onStage={(team, level, usageLimit) => {
+					onStage={(team, level, usageLimit, endDate) => {
 						if (level === "DISCOVERABLE") {
 							return;
 						}
@@ -919,7 +846,9 @@ export const BulkAccessManagement = ({
 									person: null,
 								},
 							],
-							isModel ? { level, usageLimit } : { level },
+							isModel
+								? { level, endDate, usageLimit }
+								: { level, endDate },
 						);
 					}}
 					onClose={() => setDialog(null)}
@@ -933,6 +862,18 @@ export const BulkAccessManagement = ({
 					onClose={handleTeamMade}
 				/>
 			) : null}
+			<NewAccessDialog
+				key={`new-access-${dialogKey}`}
+				open={dialog === "NEW_ACCESS"}
+				levels={levels}
+				defaultValue={newAccess}
+				model={newAccessModel}
+				onApply={(access) => {
+					setNewAccess(access);
+					setDialog(null);
+				}}
+				onClose={() => setDialog(null)}
+			/>
 			{limitEditing ? (
 				<UsageLimitDialog
 					key={`limit-${dialogKey}`}

@@ -69,12 +69,11 @@ vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 	useInsight: () => insight,
 }));
 
-/** A work item as WorkListMyWork returns it. */
+/** A task as WorkListMyWork returns it. */
 const workItem = (index: number) => ({
 	id: `task-${index}`,
 	title: `Work item ${index}`,
-	state: "active",
-	mine: true,
+	status: "active",
 	openSteps: [],
 });
 
@@ -295,7 +294,7 @@ afterEach(() => {
 	fileRoom.openingId = "";
 });
 
-it("shows Today as greeting, ask box, your work, Your day and Recent activity without setup panels", () => {
+it("shows Today as greeting, ask box, Tasks, Your day and Recent activity without setup panels", () => {
 	const { container } = renderBrief();
 	expect(
 		[
@@ -309,12 +308,7 @@ it("shows Today as greeting, ask box, your work, Your day and Recent activity wi
 					region.getAttribute("aria-labelledby") || "",
 				)?.textContent,
 		),
-	).toEqual([
-		"Start a conversation",
-		"Your work",
-		"Your day",
-		"Recent activity",
-	]);
+	).toEqual(["Start a conversation", "Tasks", "Your day", "Recent activity"]);
 	for (const name of ["Brain wants to check", "Handled", "Needs you"]) {
 		expect(screen.queryByRole("region", { name })).not.toBeInTheDocument();
 	}
@@ -374,7 +368,7 @@ it("greets by the given name for first-last and last-first profile names", () =>
 	expect(screen.getByText("Nothing is due today.")).toBeVisible();
 });
 
-it("counts the listed work items due today or overdue in the headline", async () => {
+it("counts the listed tasks due today or overdue in the headline", async () => {
 	const now = Date.now();
 	insight.workItems = [
 		{ ...workItem(0), due: new Date(now - 86_400_000).toISOString() },
@@ -383,77 +377,54 @@ it("counts the listed work items due today or overdue in the headline", async ()
 		{ ...workItem(3) },
 	];
 	renderBrief();
-	await screen.findByRole("list", { name: "Your work items" });
+	await screen.findByRole("list", { name: "Your tasks" });
 	expect(await screen.findByText("2 things are due today.")).toBeVisible();
 });
 
-it("shows six work items without another click and keeps the rest behind Work", async () => {
+it("shows six tasks without another click and keeps the rest behind the Tasks page", async () => {
 	insight.workItems = Array.from({ length: 7 }, (_, index) =>
 		workItem(index),
 	);
 	renderBrief();
-	const work = await screen.findByRole("list", { name: "Your work items" });
+	const work = await screen.findByRole("list", { name: "Your tasks" });
 	expect(within(work).getAllByRole("listitem")).toHaveLength(6);
 	expect(
-		screen.queryByRole("button", { name: "Work item 6" }),
+		screen.queryByRole("link", { name: "Work item 6" }),
 	).not.toBeInTheDocument();
 	expect(screen.getByRole("link", { name: "See all 7" })).toHaveAttribute(
 		"href",
 		"/work",
 	);
-	expect(
-		screen.getByRole("link", { name: "All work items" }),
-	).toHaveAttribute("href", "/work");
+	expect(screen.getByRole("link", { name: "All tasks" })).toHaveAttribute(
+		"href",
+		"/work",
+	);
 });
 
-it("lists each work item with its next step or who it waits on, above what waits for review", async () => {
+it("lists each task with its next open step, or that it is waiting", async () => {
 	insight.workItems = [
 		{
 			...workItem(0),
 			title: "Set up GPU capacity",
 			openSteps: [
 				{ id: "s1", text: "Pick the instance type", status: "open" },
-				{
-					id: "s2",
-					text: "Ask AWS for quota",
-					status: "open",
-					kind: "waiting_on",
-					assigneeId: "kunal",
-					assigneeName: "Patel, Kunal",
-				},
+				{ id: "s2", text: "Ask for quota", status: "open" },
 			],
 		},
-		{
-			...workItem(1),
-			openSteps: [
-				{
-					id: "s3",
-					text: "Send the approval policy",
-					status: "open",
-					kind: "waiting_on",
-					assigneeId: "priya",
-					assigneeName: "Shah, Priya",
-				},
-			],
-		},
-		{ ...workItem(2), state: "proposed" },
+		{ ...workItem(1), status: "waiting" },
+		workItem(2),
 	];
 	renderBrief();
-	const work = within(
-		await screen.findByRole("list", { name: "Your work items" }),
-	);
+	const [first, second, third] = within(
+		await screen.findByRole("list", { name: "Your tasks" }),
+	).getAllByRole("listitem");
 	expect(
-		work.getByRole("link", { name: "Set up GPU capacity" }),
+		within(first).getByRole("link", { name: "Set up GPU capacity" }),
 	).toHaveAttribute("href", "/work/item/task-0");
-	// the owner's own step leads; who they wait on shows only when nothing is theirs
-	expect(work.getByText("Next: Pick the instance type")).toBeVisible();
-	expect(
-		work.getByText("Waiting on Priya Shah: Send the approval policy"),
-	).toBeVisible();
-	expect(work.queryByText(/Ask AWS for quota/)).not.toBeInTheDocument();
-	expect(
-		screen.getByRole("link", { name: /^1 new work item/ }),
-	).toHaveAttribute("href", "/work/review");
+	expect(first).toHaveTextContent("Next: Pick the instance type");
+	expect(first).not.toHaveTextContent("Ask for quota");
+	expect(second).toHaveTextContent("Waiting");
+	expect(third).toHaveTextContent("No open steps");
 });
 
 it("lists the newest conversations under Recent activity and leaves out muted and automated ones", () => {
@@ -608,11 +579,11 @@ it("keeps a failed work load distinct from having no work", async () => {
 	insight.workError = "Could not load your work.";
 	renderBrief();
 	expect(await screen.findByText("Could not load your work.")).toBeVisible();
-	expect(screen.queryByText(/^No work items yet/)).not.toBeInTheDocument();
+	expect(screen.queryByText(/^No open tasks/)).not.toBeInTheDocument();
 	cleanup();
 	insight.workError = "";
 	renderBrief();
-	expect(await screen.findByText(/^No work items yet/)).toBeVisible();
+	expect(await screen.findByText(/^No open tasks/)).toBeVisible();
 	expect(
 		screen.queryByText("Could not load your work."),
 	).not.toBeInTheDocument();

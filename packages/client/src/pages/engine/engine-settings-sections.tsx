@@ -8,7 +8,7 @@ import {
 	TriangleAlertIcon,
 } from "lucide-react";
 import type { Role } from "@semoss/sdk";
-import type { CatalogSettingsPanelSection } from "@/components/catalog/catalog-settings-panel";
+import type { CatalogSettingsPanelSection } from "@/features/catalog/catalog-settings-panel";
 import type { ENGINE_TYPES } from "@/types";
 import { EngineDangerousSettingsPage } from "./engine-dangerous-settings-page";
 import { EngineDescriptionSettingsPage } from "./engine-description-settings-page";

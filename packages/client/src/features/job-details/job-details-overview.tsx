@@ -25,7 +25,7 @@ import {
 	jobLastRunFailed,
 	NO_PROJECT_LABEL,
 } from "@/features/job-status/job-status";
-import { getTagBadgeStyle } from "@/utility/tags";
+import { getTagTone } from "@/utility/tags";
 
 /** Props for {@link JobDetailsOverview}. */
 export interface JobDetailsOverviewProps {
@@ -281,8 +281,8 @@ export const JobDetailsOverview = ({
 								{job.tags.map((tag) => (
 									<Badge
 										key={tag}
-										variant="secondary"
-										style={getTagBadgeStyle(tag)}
+										variant="tag"
+										tone={getTagTone(tag)}
 									>
 										{tag}
 									</Badge>

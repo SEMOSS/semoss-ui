@@ -1,6 +1,11 @@
 import { useId, useRef, useState } from "react";
 import { savePermissionBatches } from "@semoss/sdk";
-import { type Engine, EngineSelect } from "@semoss/shared";
+import {
+	AccessEndDayField,
+	type Engine,
+	EngineSelect,
+	useAccessEndDay,
+} from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import {
 	DialogDescription,
@@ -96,14 +101,14 @@ export interface AddEngineEngineDialogProps {
  * narrows the picker to one engine type or keeps every type, and each engine
  * picked, of the ones they can see or any engine in admin mode, joins a list.
  * Every engine on the list gets the same level, Read-Only or Editor, with what
- * each level allows said under the select, and on a model the same usage
- * limit, each engine its own copy, shared by the engine or for each of its
- * users. The list is saved at once as one permission batch, so every engine on
+ * each level allows said under the select, the same end date, which can be left
+ * blank, and on a model the same usage limit, each engine its own copy, shared
+ * by the engine or for each of its users. The list is saved at once as one permission batch, so every engine on
  * it is given access or none is: a refusal shows in the dialog, which stays
  * open. The engine itself, an engine that already has access, or one already
  * on the list is not added, and the field says why. Authorize Access stays
- * enabled, and pressing it with an empty list, or with a limit that is not
- * complete, shows what is missing. Give it a new key each time it opens so it
+ * enabled, and pressing it with an empty list, or with an end date or a limit
+ * that is not complete, shows what is missing. Give it a new key each time it opens so it
  * starts empty.
  */
 export const AddEngineEngineDialog = ({
@@ -126,6 +131,7 @@ export const AddEngineEngineDialog = ({
 	const [typeFilter, setTypeFilter] = useState<string>(ALL_GRANT_TYPES);
 	const [pickNote, setPickNote] = useState<string | null>(null);
 	const pickerRef = useRef<HTMLButtonElement | null>(null);
+	const endDayField = useAccessEndDay();
 	const canGiveLimit = model?.canChangeLimit === true;
 	const limit = useGrantLimit({
 		isOffered: canGiveLimit,
@@ -206,6 +212,7 @@ export const AddEngineEngineDialog = ({
 						values.grantees,
 						values.level,
 						canGiveLimit ? limit.usageLimit : null,
+						endDayField.endDate,
 					),
 				],
 				admin,
@@ -241,6 +248,7 @@ export const AddEngineEngineDialog = ({
 			<Form
 				form={form}
 				onSubmit={handleSubmit}
+				onSubmitCapture={endDayField.checkDayOnSubmit}
 				onError={limit.showProblems}
 				noValidate
 				aria-busy={isSubmitting}
@@ -345,6 +353,12 @@ export const AddEngineEngineDialog = ({
 
 				<GrantLevelSelect
 					description={`Every engine on the list gets this permission. ${describeGrantLevels("ENGINE")}`}
+					disabled={isSubmitting}
+				/>
+
+				<AccessEndDayField
+					{...endDayField.fieldProps}
+					label="End Date"
 					disabled={isSubmitting}
 				/>
 

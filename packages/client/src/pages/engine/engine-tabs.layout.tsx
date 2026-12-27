@@ -18,6 +18,7 @@ import { setEngineDisplayName } from "@/api/engines";
 import { EngineAccessButton } from "@/components/engine/engine-access-button";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
+import { CatalogTabHeader } from "@/features/catalog/catalog-tab-header";
 import { EngineActionsMenu } from "@/features/engine-actions/engine-actions-menu";
 import { MyAccessRequestNotice } from "@/features/my-access-request/my-access-request-notice";
 import { useMyAccessRequest } from "@/features/my-access-request/use-my-access-request";
@@ -224,11 +225,16 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 						}
 					>
 						<div className="w-full overflow-x-auto">
-							<TabsList>
+							{/* Page navigation: an underline strip that scrolls, never wraps, so the content below keeps its place. */}
+							<TabsList
+								variant="line"
+								className="w-max min-w-full justify-start"
+							>
 								{visibleTabs.map((t) => (
 									<TabsTrigger
 										key={t.path}
 										value={t.path}
+										className="flex-none"
 										onClick={() =>
 											navigate(
 												t.path
@@ -245,6 +251,14 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 						</div>
 					</Tabs>
 				)}
+				{activeTabIdx !== -1 &&
+				// the model overview opens with its own description as the line under the title
+				!(type === "MODEL" && visibleTabs[activeTabIdx].path === "") ? (
+					<CatalogTabHeader
+						tabName={visibleTabs[activeTabIdx].name}
+						item={catalog.name}
+					/>
+				) : null}
 				<Outlet />
 			</div>
 		</>

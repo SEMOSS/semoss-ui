@@ -38,7 +38,6 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@semoss/ui/dialog";
-import { Label } from "@semoss/ui/label";
 import { Spinner } from "@semoss/ui/spinner";
 import { toast } from "@semoss/ui/toast";
 import { Toggle } from "@semoss/ui/toggle";
@@ -391,7 +390,7 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 					</TooltipTrigger>
 					<TooltipContent>Refresh</TooltipContent>
 				</Tooltip>
-				<Label className="flex-1 truncate">SMSS Editor</Label>
+				<div className="flex-1" />
 				{isEngine && (
 					<Tooltip>
 						<TooltipTrigger
@@ -403,7 +402,6 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 							}
 						>
 							<ToggleGroup
-								variant="outline"
 								size="sm"
 								value={[view]}
 								disabled={hasUnsavedChanges}

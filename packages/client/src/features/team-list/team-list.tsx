@@ -135,23 +135,28 @@ export const TeamList = ({
 
 			<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
 				<div className="overflow-x-auto">
-					<Table>
+					{/* on a wide page the details share the width beside the name, which keeps enough for its description */}
+					<Table className="lg:table-fixed">
 						<TableHeader>
 							<TableRow>
 								<TableHead>Team</TableHead>
 								{shows("type") ? (
-									<TableHead>Members From</TableHead>
+									<TableHead className="lg:w-1/6">
+										Members From
+									</TableHead>
 								) : null}
 								{shows("members") ? (
-									<TableHead>Members</TableHead>
+									<TableHead className="lg:w-1/6">
+										Members
+									</TableHead>
 								) : null}
 								{shows("created") ? (
-									<TableHead className="hidden md:table-cell">
+									<TableHead className="hidden md:table-cell lg:w-1/6">
 										Created
 									</TableHead>
 								) : null}
 								{shows("managerSince") ? (
-									<TableHead className="hidden sm:table-cell">
+									<TableHead className="hidden sm:table-cell lg:w-1/6">
 										Manager Since
 									</TableHead>
 								) : null}

@@ -20,7 +20,7 @@ interface ModelUsageLimits {
 	 * Until it is known, Cost is offered and the backend checks it on save.
 	 */
 	costLimitsAvailable: boolean;
-	/** Whether a read is running */
+	/** Whether a read is running, or the first one is about to start */
 	isLoading: boolean;
 	/** Why the last read failed, or null */
 	error: string | null;
@@ -92,7 +92,7 @@ export const useModelUsageLimits = (
 		canChangeModelLimits:
 			permissions?.allowedPermissionChanges.canChangeModelLimits ?? false,
 		costLimitsAvailable: permissions?.costLimitsAvailable ?? true,
-		isLoading,
+		isLoading: isLoading || (permissions === null && error === null),
 		error,
 		refresh: () => setReadCount((count) => count + 1),
 	};

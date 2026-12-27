@@ -58,12 +58,20 @@ export const addProject = async (
 	return response;
 };
 
+/**
+ * Change a team's access to a project. Admins only.
+ * @param groupId - The team
+ * @param groupType - The team's type
+ * @param project - The project, the team's new level on it, and when the access
+ * ends: a date and time sets it and "" removes it. A level or an end date left
+ * out stays as it is.
+ */
 export const editProjectPermisison = async (
 	groupId: string,
 	groupType: string,
 	project: {
 		projectid: string;
-		permission: number;
+		permission?: number;
 		project_type?: string;
 		endDate?: string;
 	},
@@ -73,15 +81,17 @@ export const editProjectPermisison = async (
 	let postData: Record<string, unknown> = {
 		groupId: groupId,
 		projectId: project.projectid,
-		permission: project.permission,
 	};
+	if (project.permission !== undefined) {
+		postData = { ...postData, permission: project.permission };
+	}
 	if (groupType) {
 		postData = {
 			...postData,
 			type: project.project_type,
 		};
 	}
-	if (project.endDate) {
+	if (project.endDate !== undefined) {
 		postData = {
 			...postData,
 			endDate: project.endDate,

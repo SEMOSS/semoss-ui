@@ -52,7 +52,9 @@ import {
 import { UsageLimitGuideButton } from "../model-usage-limit/usage-limit-guide-button";
 import { OWNERS_ONLY_LIMIT_REASON } from "../model-usage-limit/usage-limit-labels";
 import { useScrollAreaViewport } from "../use-scroll-area-viewport";
+import { AccessEndDayField } from "./access-end-day-field";
 import { PersonIdentity } from "./person-identity";
+import { useAccessEndDay } from "./use-access-end-day";
 import { type UserSource, UserSourceToggle } from "./user-source-toggle";
 
 /** A person the dialog lists and can add */
@@ -85,9 +87,12 @@ export interface AddMembersPeopleSource {
 	/**
 	 * Adds the people picked, rejecting with a message when any fail. The dialog
 	 * then stays open with the people still picked, and the host's list reloads
-	 * when it closes.
+	 * when it closes. With `asksForEndDate`, `endDate` is when their access ends, as an
+	 * ISO date and time in UTC, or undefined for no end.
 	 */
-	add: (people: AddMembersCandidate[]) => Promise<void>;
+	add: (people: AddMembersCandidate[], endDate?: string) => Promise<void>;
+	/** Whether the dialog asks for an optional day the access of everyone added ends */
+	asksForEndDate?: boolean;
 	/** Why a listed person cannot be picked, or null when they can be */
 	getUnavailableReason?: (person: AddMembersCandidate) => string | null;
 	/** The dialog's title, in place of "Add Members" */
@@ -108,6 +113,13 @@ const ACCESS_LEVELS: Readonly<Record<string, Role>> = {
 	Editor: "EDIT",
 	Owner: "OWNER",
 };
+
+/**
+ * @param choice - a choice in the dialog, such as Viewer
+ * @returns the access level it gives, or READ_ONLY for an unknown one
+ */
+const getAccessLevel = (choice: string): Role =>
+	ACCESS_LEVELS[choice] ?? "READ_ONLY";
 
 /** Props for {@link AddMembersOverlay}. */
 export interface AddMembersOverlayProps {
@@ -160,7 +172,8 @@ const MEMBER_ROW_CLASS =
 
 /**
  * The dialog for adding people: to a project or engine with an access level
- * each, or, with `people`, to whatever the host's source adds them to.
+ * each and an optional day the access ends, or, with `people`, to whatever the
+ * host's source adds them to, with that day when the source takes one.
  */
 export const AddMembersOverlay = ({
 	id,
@@ -189,6 +202,12 @@ export const AddMembersOverlay = ({
 	const [shouldShowLimitProblems, setShouldShowLimitProblems] =
 		useState(false);
 	const limitEditorRef = useRef<ModelUsageLimitEditorHandle>(null);
+	// the day the access of everyone added ends; a host's people have no levels
+	const endDayField = useAccessEndDay(
+		people
+			? []
+			: selectedUsers.map((user) => getAccessLevel(user.permission)),
+	);
 	const [userPermission, setUserPermission] = useState<string>("");
 	// with both available, people already in the app are searched first
 	const [source, setSource] = useState<UserSource>("existing");
@@ -200,6 +219,7 @@ export const AddMembersOverlay = ({
 	const isOwner = adminMode || userPermission === "OWNER";
 	// a host's people are added without project or engine access levels
 	const hasAccessLevels = !people;
+	const asksForEndDate = hasAccessLevels || people?.asksForEndDate === true;
 	// Debounce hasn't caught up to the latest keystroke yet
 	const isDebouncePending = searchKey !== debouncedSearchKey;
 	const isModel = hasAccessLevels && type === "MODEL";
@@ -303,6 +323,9 @@ export const AddMembersOverlay = ({
 
 	const addNewMembers = async () => {
 		if (selectedUsers.length === 0 || isSubmitting) return;
+		if (!endDayField.checkDay()) {
+			return;
+		}
 		if (limitProblem) {
 			setShouldShowLimitProblems(true);
 			limitEditorRef.current?.focusFirstProblem();
@@ -317,11 +340,12 @@ export const AddMembersOverlay = ({
 	};
 
 	const submitMembers = async () => {
+		const endDate = endDayField.endDate ?? undefined;
 		if (people) {
 			// some may have been added even when the call fails
 			setHasAttemptedAdd(true);
 			try {
-				await people.add(selectedUsers);
+				await people.add(selectedUsers, endDate);
 			} catch (error) {
 				toast.add({
 					type: "error",
@@ -343,10 +367,9 @@ export const AddMembersOverlay = ({
 		if (!id) return;
 
 		const userpermissions = selectedUsers.map((m): PostUser => {
-			const permission = ACCESS_LEVELS[m.permission] ?? "READ_ONLY";
 			return {
 				userid: m.id,
-				permission,
+				permission: getAccessLevel(m.permission),
 				email: m.email,
 				name: m.name,
 				type: m.type,
@@ -362,11 +385,13 @@ export const AddMembersOverlay = ({
 						id,
 						userpermissions,
 						adminMode,
+						endDate,
 					)
 				: await addEngineUserPermissions(
 						id,
 						userpermissions,
 						adminMode,
+						endDate,
 					);
 			if (success) {
 				toast.add({
@@ -397,6 +422,7 @@ export const AddMembersOverlay = ({
 		setUsageLimit(null);
 		setLimitKey((key) => key + 1);
 		setShouldShowLimitProblems(false);
+		endDayField.reset();
 		setUserPermission("");
 		setSource("existing");
 	};
@@ -754,6 +780,17 @@ export const AddMembersOverlay = ({
 							</ScrollArea>
 						</div>
 					</div>
+
+					{/* when the access ends, for everyone added */}
+					{asksForEndDate ? (
+						<div className="border-border rounded-md border p-3">
+							<AccessEndDayField
+								{...endDayField.fieldProps}
+								label={t("endDate.labelForSelected")}
+								disabled={isSubmitting}
+							/>
+						</div>
+					) : null}
 
 					{/* a model's usage limit, for everyone added */}
 					{isModel ? (

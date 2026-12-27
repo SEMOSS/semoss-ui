@@ -9,7 +9,7 @@ import {
 import { type Engine, EngineSubtypeIcon } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { CatalogGridItem } from "@/components/catalog/catalog-grid-item";
+import { CatalogGridItem } from "@/features/catalog/catalog-grid-item";
 import { normalizeTagArray } from "@/utility/tags";
 
 interface EngineGridItemProps {

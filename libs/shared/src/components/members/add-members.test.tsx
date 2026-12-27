@@ -8,6 +8,7 @@ import {
 	waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getEndDayField, pickEndDay } from "../../testing-end-day";
 import {
 	type AddMembersCandidate,
 	AddMembersOverlay,
@@ -21,12 +22,18 @@ const mocks = vi.hoisted(() => {
 		"selected.remove": "Remove {{name}}",
 		"footer.add": "Add",
 		"footer.addWithCount": "Add ({{count}})",
+		"endDate.labelForSelected": "End Date (for All Selected People)",
+		"endDate.errors.past": "Choose today or a later day.",
 	};
 	return {
 		toastError: vi.fn(),
 		toastSuccess: vi.fn(),
 		getEngineUsers: vi.fn(),
 		getUserEnginePermission: vi.fn(),
+		addEngineUserPermissions: vi.fn(),
+		getProjectUsers: vi.fn(),
+		getUserProjectPermission: vi.fn(),
+		addProjectUserPermissions: vi.fn(),
 		translate: (key: string, options: Record<string, unknown> = {}) =>
 			(messages[key] ?? key).replace(
 				/\{\{(\w+)\}\}/g,
@@ -44,6 +51,10 @@ vi.mock("@semoss/sdk", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk")>()),
 	getEngineUsersNoCredentials: mocks.getEngineUsers,
 	getUserEnginePermission: mocks.getUserEnginePermission,
+	addEngineUserPermissions: mocks.addEngineUserPermissions,
+	getProjectUsersNoCredentials: mocks.getProjectUsers,
+	getUserProjectPermission: mocks.getUserProjectPermission,
+	addProjectUserPermissions: mocks.addProjectUserPermissions,
 }));
 
 vi.mock("@semoss/ui/toast", async (importOriginal) => {
@@ -81,6 +92,7 @@ const person = (id: string, name: string): AddMembersCandidate => ({
 
 const ADA = person("ada", "Ada Lovelace");
 const GRACE = person("grace", "Grace Hopper");
+const ALAN = person("alan", "Alan Turing");
 
 /** A promise the test settles by hand */
 function defer<T>() {
@@ -200,9 +212,10 @@ describe("AddMembersOverlay with a host's people", () => {
 		fireEvent.click(addButton);
 		fireEvent.click(addButton);
 
-		expect(add).toHaveBeenCalledExactlyOnceWith([
-			expect.objectContaining({ id: "grace", type: "NATIVE" }),
-		]);
+		expect(add).toHaveBeenCalledExactlyOnceWith(
+			[expect.objectContaining({ id: "grace", type: "NATIVE" })],
+			undefined,
+		);
 		expect(addButton.hasAttribute("disabled")).toBe(true);
 		expect(addButton.getAttribute("aria-busy")).toBe("true");
 		expect(onClose).not.toHaveBeenCalled();
@@ -333,5 +346,217 @@ describe("AddMembersOverlay on a model", () => {
 		expect(
 			screen.queryByText("Only owners can set usage limits"),
 		).toBeNull();
+	});
+});
+
+describe("AddMembersOverlay and when access ends", () => {
+	const END_DATE_LABEL = "End Date (for All Selected People)";
+	const GRACE_ADDED = {
+		userid: "grace",
+		type: "NATIVE",
+		name: "Grace Hopper",
+		email: "grace@example.com",
+		username: "grace",
+		permission: "READ_ONLY",
+	};
+
+	beforeEach(() => {
+		// only the clock is faked, so promises and timers still run
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date(2026, 11, 20, 12));
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				observe() {}
+				unobserve() {}
+				disconnect() {}
+			},
+		);
+		mocks.getProjectUsers.mockResolvedValue([GRACE]);
+		mocks.getUserProjectPermission.mockResolvedValue("OWNER");
+		mocks.addProjectUserPermissions.mockResolvedValue(true);
+		mocks.getEngineUsers.mockResolvedValue([GRACE]);
+		mocks.getUserEnginePermission.mockResolvedValue("OWNER");
+		mocks.addEngineUserPermissions.mockResolvedValue(true);
+	});
+
+	afterEach(() => {
+		cleanup();
+		vi.unstubAllGlobals();
+		vi.useRealTimers();
+		for (const mock of [
+			mocks.getProjectUsers,
+			mocks.getUserProjectPermission,
+			mocks.addProjectUserPermissions,
+			mocks.getEngineUsers,
+			mocks.getUserEnginePermission,
+			mocks.addEngineUserPermissions,
+			mocks.toastSuccess,
+		]) {
+			mock.mockReset();
+		}
+	});
+
+	/** Open the dialog, pick Grace and the day the access ends, or none for "" */
+	const pickGrace = async (type: "PROJECT" | "ENGINE", day: string) => {
+		const onClose = vi.fn();
+		render(
+			<AddMembersOverlay open onClose={onClose} id="r1" type={type} />,
+		);
+		fireEvent.click(
+			await screen.findByRole("button", { name: /Grace Hopper/ }),
+		);
+		if (day) {
+			await pickEndDay(getEndDayField(END_DATE_LABEL), day);
+		}
+		return onClose;
+	};
+
+	const addPicked = () =>
+		fireEvent.click(screen.getByRole("button", { name: "Add (1)" }));
+
+	it.each([
+		{ type: "PROJECT", add: mocks.addProjectUserPermissions },
+		{ type: "ENGINE", add: mocks.addEngineUserPermissions },
+	] as const)(
+		"gives access to a $type through the day picked",
+		async ({ type, add }) => {
+			const onClose = await pickGrace(type, "2026-12-31");
+			addPicked();
+
+			expect(add).toHaveBeenCalledExactlyOnceWith(
+				"r1",
+				[GRACE_ADDED],
+				false,
+				new Date(2026, 11, 31, 23, 59, 59).toISOString(),
+			);
+			await waitFor(() => expect(onClose).toHaveBeenCalledWith(true));
+		},
+	);
+
+	/** Give the person picked another level, from the level they have in the dialog */
+	const pickLevel = async (from: string, to: string) => {
+		fireEvent.click(screen.getByRole("button", { name: from }));
+		const level = await screen.findByRole("menuitemcheckbox", { name: to });
+		fireEvent.click(level);
+		// the menu stays open after a pick
+		fireEvent.keyDown(level, { key: "Escape" });
+		await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+	};
+
+	it("adds an Author with no end date, and has the day back at another level", async () => {
+		const onClose = await pickGrace("PROJECT", "2026-12-31");
+
+		await pickLevel("permission.viewer", "permission.owner");
+		const endDayButton = getEndDayField(END_DATE_LABEL);
+		await waitFor(() =>
+			expect(endDayButton.hasAttribute("disabled")).toBe(true),
+		);
+		expect(endDayButton.textContent).not.toContain("2026");
+		expect(screen.getByText("endDate.authorHint")).toBeTruthy();
+
+		await pickLevel("permission.owner", "permission.editor");
+		await waitFor(() => expect(endDayButton.textContent).toContain("2026"));
+
+		await pickLevel("permission.editor", "permission.owner");
+		await waitFor(() =>
+			expect(endDayButton.hasAttribute("disabled")).toBe(true),
+		);
+		addPicked();
+
+		expect(mocks.addProjectUserPermissions).toHaveBeenCalledExactlyOnceWith(
+			"r1",
+			[{ ...GRACE_ADDED, permission: "OWNER" }],
+			false,
+			undefined,
+		);
+		await waitFor(() => expect(onClose).toHaveBeenCalledWith(true));
+	});
+
+	it("adds no one while an Author is among people with an end date, and says why", async () => {
+		mocks.getProjectUsers.mockResolvedValue([GRACE, ALAN]);
+		await pickGrace("PROJECT", "2026-12-31");
+		await pickLevel("permission.viewer", "permission.owner");
+		fireEvent.click(
+			await screen.findByRole("button", { name: /Alan Turing/ }),
+		);
+
+		// nothing is said until Add is pressed
+		expect(screen.queryByRole("alert")).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Add (2)" }));
+		expect(screen.getByRole("alert").textContent).toBe(
+			"endDate.errors.author",
+		);
+		expect(mocks.addProjectUserPermissions).not.toHaveBeenCalled();
+
+		// it goes away with what caused it
+		await pickLevel("permission.owner", "permission.editor");
+		await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+		fireEvent.click(screen.getByRole("button", { name: "Add (2)" }));
+		expect(mocks.addProjectUserPermissions).toHaveBeenCalledTimes(1);
+	});
+
+	it("gives access with no end when the day is left blank", async () => {
+		const onClose = await pickGrace("PROJECT", "");
+		addPicked();
+
+		expect(mocks.addProjectUserPermissions).toHaveBeenCalledExactlyOnceWith(
+			"r1",
+			[GRACE_ADDED],
+			false,
+			undefined,
+		);
+		await waitFor(() => expect(onClose).toHaveBeenCalledWith(true));
+	});
+
+	it("adds no one while the day is over, and says why", async () => {
+		await pickGrace("PROJECT", "2026-12-20");
+		// the day ends while the dialog is open
+		vi.setSystemTime(new Date(2026, 11, 21, 12));
+		addPicked();
+
+		expect(screen.getByRole("alert").textContent).toBe(
+			"Choose today or a later day.",
+		);
+		expect(mocks.addProjectUserPermissions).not.toHaveBeenCalled();
+	});
+
+	it("gives a host that takes one the end of the day picked", async () => {
+		const add = vi
+			.fn<AddMembersPeopleSource["add"]>()
+			.mockResolvedValue(undefined);
+		const onClose = renderOverlay({
+			...makePeople(add),
+			asksForEndDate: true,
+		});
+		fireEvent.click(
+			await screen.findByRole("button", { name: /Grace Hopper/ }),
+		);
+
+		// a day that ends while the dialog is open stops the add
+		const endDayButton = getEndDayField(END_DATE_LABEL);
+		await pickEndDay(endDayButton, "2026-12-20");
+		vi.setSystemTime(new Date(2026, 11, 21, 12));
+		addPicked();
+		expect(screen.getByRole("alert").textContent).toBe(
+			"Choose today or a later day.",
+		);
+		expect(add).not.toHaveBeenCalled();
+
+		await pickEndDay(endDayButton, "2026-12-31");
+		addPicked();
+
+		expect(add).toHaveBeenCalledExactlyOnceWith(
+			[expect.objectContaining({ id: "grace", type: "NATIVE" })],
+			new Date(2026, 11, 31, 23, 59, 59).toISOString(),
+		);
+		await waitFor(() => expect(onClose).toHaveBeenCalledWith(true));
+	});
+
+	it("leaves the day out for people a host adds with no end date", async () => {
+		renderOverlay(makePeople(vi.fn<AddMembersPeopleSource["add"]>()));
+		await screen.findByText("Already a Manager");
+
+		expect(screen.queryByText(END_DATE_LABEL)).toBeNull();
 	});
 });

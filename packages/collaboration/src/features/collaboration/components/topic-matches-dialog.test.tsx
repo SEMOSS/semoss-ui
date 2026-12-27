@@ -313,15 +313,16 @@ function renderTopicPage(isSample: boolean) {
 it("opens the review from a live topic's threads and its menu", async () => {
 	const user = renderTopicPage(false);
 	await user.click(screen.getByRole("tab", { name: "Threads" }));
-	await user.click(
-		screen.getByRole("button", { name: "Find conversations" }),
-	);
+	const find = screen.getByRole("button", { name: "Find conversations" });
+	await user.click(find);
 	expect(
 		await screen.findByRole("dialog", {
 			name: `Find conversations for ${TOPIC}`,
 		}),
 	).toBeVisible();
 	await user.click(screen.getByRole("button", { name: "Cancel" }));
+	// the closed review hands focus back to the button that opened it
+	await waitFor(() => expect(find).toHaveFocus());
 	await user.click(
 		screen.getByRole("button", { name: "More topic actions" }),
 	);
@@ -344,6 +345,9 @@ it("offers no review for a sample topic", async () => {
 	await user.click(
 		screen.getByRole("button", { name: "More topic actions" }),
 	);
+	expect(
+		await screen.findByRole("menuitem", { name: "Delete topic" }),
+	).toBeVisible();
 	expect(
 		screen.queryByRole("menuitem", { name: "Find conversations..." }),
 	).not.toBeInTheDocument();

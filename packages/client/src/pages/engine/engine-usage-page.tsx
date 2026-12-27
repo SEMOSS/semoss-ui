@@ -3,8 +3,7 @@ import { useMemo } from "react";
 import { usePixel } from "@semoss/sdk/react";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
-import { Markdown, MarkdownDocumentTitle } from "@semoss/ui/markdown";
-import { Separator } from "@semoss/ui/separator";
+import { Markdown } from "@semoss/ui/markdown";
 import { Spinner } from "@semoss/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { H4, P } from "@semoss/ui/typography";
@@ -152,9 +151,6 @@ export const EngineUsagePage = () => {
 				</div>
 			</div>
 
-			<H4 className="font-semibold">API & SDK Usage</H4>
-			<Separator />
-
 			{GetEngineUsage.status === "ERROR" ? (
 				<Alert variant="destructive">
 					<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
@@ -208,16 +204,19 @@ export const EngineUsagePage = () => {
 					defaultValue={documented[0].value}
 					className="min-w-0 gap-4"
 				>
-					<TabsList className="flex-wrap justify-start">
-						{documented.map((section) => (
-							<TabsTrigger
-								key={section.value}
-								value={section.value}
-							>
-								{getTabTitle(section)}
-							</TabsTrigger>
-						))}
-					</TabsList>
+					<div className="scrollbar-none overflow-x-auto">
+						<TabsList className="w-max justify-start">
+							{documented.map((section) => (
+								<TabsTrigger
+									key={section.value}
+									value={section.value}
+									className="flex-none"
+								>
+									{getTabTitle(section)}
+								</TabsTrigger>
+							))}
+						</TabsList>
+					</div>
 
 					{documented.map((section) => (
 						<TabsContent
@@ -225,11 +224,10 @@ export const EngineUsagePage = () => {
 							value={section.value}
 							className="flex min-w-0 flex-col gap-3"
 						>
-							<MarkdownDocumentTitle>
-								{section.label}
-							</MarkdownDocumentTitle>
+							<H4>{section.label}</H4>
+							{/* The write-up's own headings step down from the tab title instead of above it. */}
 							<Markdown
-								className="w-full text-sm leading-relaxed"
+								className="w-full text-sm leading-relaxed [&_h1]:text-base [&_h1]:font-medium [&_h2]:text-base [&_h2]:font-medium [&_h3]:text-sm"
 								variant="document"
 							>
 								{section.code}

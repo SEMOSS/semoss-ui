@@ -93,7 +93,7 @@ it("shows who the twin is and whose, its greeting as written, and the ask box", 
 			'GetWorkspace(workspaceId=["twin-2"], includeDigitalTwinFileAccess=[true]);',
 		],
 		[
-			'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[true], project=["twin-2"], limit=[1]);',
+			'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[false], metaKeys=["persona_archetype"], project=["twin-2"], limit=[1]);',
 		],
 	]);
 	// a twin's name is its owner's to choose, so the page says whose it is

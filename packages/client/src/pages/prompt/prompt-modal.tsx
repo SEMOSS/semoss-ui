@@ -16,7 +16,7 @@ import { Switch } from "@semoss/ui/switch";
 import { Textarea } from "@semoss/ui/textarea";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { CatalogTagInput } from "@/components/catalog/catalog-tag-input";
+import { CatalogTagInput } from "@/features/catalog/catalog-tag-input";
 
 interface PromptModalProps {
 	/** Whether the modal is open */

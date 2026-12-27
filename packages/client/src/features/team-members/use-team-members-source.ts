@@ -4,6 +4,7 @@ import { getErrorMessage } from "@semoss/utility/error";
 import {
 	addTeamUser,
 	deleteTeamUser,
+	editTeamUserEndDate,
 	getNonTeamUsers,
 	getTeamUsers,
 	getTeamUsersCount,
@@ -21,12 +22,13 @@ const toMemberUser = (member: TeamMember): MemberUser => ({
 	permission_granted_by: "",
 	permission_granted_by_type: "",
 	date_added: member.dateAdded ?? "",
+	end_date: member.endDate,
 });
 
 /**
  * The source the shared members table reads a custom team's members from:
- * list and remove them, and add people from existing users or the
- * organization's directory.
+ * list and remove them, change when their membership ends, and add people from
+ * existing users or the organization's directory.
  *
  * @param groupId - the custom team
  * @param admin - whether to use the admin endpoints; a team's managers use the others
@@ -70,8 +72,17 @@ export const useTeamMembersSource = (
 					throw new Error(failures.join(" "));
 				}
 			},
+			saveEndDate: (member, endDate) =>
+				editTeamUserEndDate(
+					groupId,
+					member.type,
+					member.id,
+					endDate,
+					admin,
+				),
 			people: {
 				successMessage: "Members added",
+				asksForEndDate: true,
 				load: async (searchTerm, limit, offset, msGraphLookup) =>
 					toTeamMembers(
 						await getNonTeamUsers(
@@ -89,7 +100,7 @@ export const useTeamMembersSource = (
 						email: member.email,
 						username: member.username,
 					})),
-				add: async (people) => {
+				add: async (people, endDate) => {
 					const failures: string[] = [];
 					for (const person of people) {
 						try {
@@ -98,6 +109,7 @@ export const useTeamMembersSource = (
 								person.type,
 								person.id,
 								admin,
+								endDate,
 							);
 						} catch (e) {
 							failures.push(

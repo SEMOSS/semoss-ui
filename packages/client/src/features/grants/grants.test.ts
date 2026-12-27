@@ -21,7 +21,7 @@ const LIMIT: ModelUsageLimit = {
 /** An app with an end date and a usage limit on a model */
 const INTAKE: Grantee = {
 	subject: {
-		category: "ENGINE",
+		category: "GRANTEE",
 		id: "app1",
 		type: "PROJECT",
 		name: "Intake Form",
@@ -52,10 +52,31 @@ describe("toAddGranteesBatch", () => {
 			target: { resourceType: "PROJECT", id: "skill1" },
 			changes: ["agent1", "app1"].map((id) => ({
 				action: "ADD",
-				subject: { category: "ENGINE", id, type: "PROJECT" },
+				subject: { category: "GRANTEE", id, type: "PROJECT" },
 				to: { level: "EDIT", endDate: null },
 			})),
 		});
+	});
+
+	it("gives every grantee the same end date when there is one", () => {
+		expect(
+			toAddGranteesBatch(
+				MODEL,
+				[
+					{ id: "agent1", type: "PROJECT" },
+					{ id: "vectors1", type: "VECTOR" },
+				],
+				"READ_ONLY",
+				LIMIT,
+				"2030-12-31T23:59:59.000Z",
+			).changes.map((change) => change.to),
+		).toEqual(
+			Array.from({ length: 2 }, () => ({
+				level: "READ_ONLY",
+				endDate: "2030-12-31T23:59:59.000Z",
+				usageLimit: LIMIT,
+			})),
+		);
 	});
 
 	it("sends a model's limit with each grantee, and leaves out no limit defined", () => {
@@ -69,7 +90,11 @@ describe("toAddGranteesBatch", () => {
 		).toEqual([
 			{
 				action: "ADD",
-				subject: { category: "ENGINE", id: "vectors1", type: "VECTOR" },
+				subject: {
+					category: "GRANTEE",
+					id: "vectors1",
+					type: "VECTOR",
+				},
 				to: { level: "READ_ONLY", endDate: null, usageLimit: LIMIT },
 			},
 		]);
@@ -81,42 +106,40 @@ describe("toAddGranteesBatch", () => {
 			).changes[0],
 		).toEqual({
 			action: "ADD",
-			subject: { category: "ENGINE", id: "app1", type: "PROJECT" },
+			subject: { category: "GRANTEE", id: "app1", type: "PROJECT" },
 			to: { level: "READ_ONLY", endDate: null },
 		});
 	});
 });
 
 describe("toGranteeChangeBatch and toRemoveGranteeBatch", () => {
-	it("change the level and carry the end date and usage limit forward", () => {
-		expect(toGranteeChangeBatch(MODEL, INTAKE, { level: "EDIT" })).toEqual({
+	it("change the level alone, so the end date and the usage limit stay as they are", () => {
+		expect(
+			toGranteeChangeBatch(MODEL, INTAKE.subject, { level: "EDIT" }),
+		).toEqual({
 			target: { resourceType: "ENGINE", id: "model1" },
 			changes: [
 				{
 					action: "CHANGE",
 					subject: {
-						category: "ENGINE",
+						category: "GRANTEE",
 						id: "app1",
 						type: "PROJECT",
 					},
-					to: {
-						level: "EDIT",
-						endDate: "2027-01-01T00:00:00Z",
-						usageLimit: LIMIT,
-					},
+					to: { level: "EDIT" },
 				},
 			],
 		});
 	});
 
-	it("change the limit and carry the level forward, leaving out no limit defined", () => {
+	it("change the limit alone, with null for no limit defined", () => {
 		expect(
-			toGranteeChangeBatch(MODEL, INTAKE, { usageLimit: null })
+			toGranteeChangeBatch(MODEL, INTAKE.subject, { usageLimit: null })
 				.changes[0],
 		).toEqual({
 			action: "CHANGE",
-			subject: { category: "ENGINE", id: "app1", type: "PROJECT" },
-			to: { level: "READ_ONLY", endDate: "2027-01-01T00:00:00Z" },
+			subject: { category: "GRANTEE", id: "app1", type: "PROJECT" },
+			to: { usageLimit: null },
 		});
 	});
 
@@ -129,7 +152,7 @@ describe("toGranteeChangeBatch and toRemoveGranteeBatch", () => {
 				{
 					action: "REMOVE",
 					subject: {
-						category: "ENGINE",
+						category: "GRANTEE",
 						id: "agent1",
 						type: "PROJECT",
 					},

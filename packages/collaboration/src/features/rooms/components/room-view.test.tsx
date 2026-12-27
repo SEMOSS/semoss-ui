@@ -162,8 +162,23 @@ it("shows a topic the assistant made once its approval settles, and nothing for 
 	expect(refreshTopic).toHaveBeenCalledTimes(1);
 });
 
+/** The room with one restored call of the given tool, not waiting for anything. */
+function roomWith(restored: ConversationTool): RoomViewProps {
+	return {
+		...props,
+		thread: [
+			{
+				id: restored.parentMessageId,
+				role: "assistant",
+				parts: [{ type: "tool", tool: restored }],
+			},
+		],
+	};
+}
+
 it("keeps the workbench closed when entering a room with restored tools and approvals", async () => {
-	const { rerender } = render(<RoomView {...props} />);
+	const attached = roomWith({ ...tool, name: "ApproveInvoice" });
+	const { rerender } = render(<RoomView {...attached} />);
 	// the room's task read settles first
 	await act(async () => undefined);
 	expect(screen.getByLabelText("Dock visibility")).toHaveTextContent(
@@ -172,13 +187,13 @@ it("keeps the workbench closed when entering a room with restored tools and appr
 	const panelCount = screen.getByLabelText("Open panels").textContent;
 	rerender(
 		<RoomView
-			{...props}
+			{...attached}
 			pendingApprovals={[
 				{
 					toolId: tool.id,
 					parentMessageId: tool.parentMessageId,
-					toolName: "SendEmail",
-					arguments: { emailDraftId: "draft-one" },
+					toolName: "ApproveInvoice",
+					arguments: { invoiceId: "invoice-one" },
 				},
 			]}
 		/>,
@@ -190,5 +205,29 @@ it("keeps the workbench closed when entering a room with restored tools and appr
 		panelCount ?? "",
 	);
 	fireEvent.click(screen.getByRole("button", { name: "Review tool" }));
+	expect(screen.getByLabelText("Dock visibility")).toHaveTextContent("open");
+});
+
+it("opens the review panel of a built-in tool once its call waits for approval", async () => {
+	const builtIn = roomWith({ ...tool, name: "SendChatMessage" });
+	const { rerender } = render(<RoomView {...builtIn} />);
+	// the room's task read settles first
+	await act(async () => undefined);
+	expect(screen.getByLabelText("Dock visibility")).toHaveTextContent(
+		"closed",
+	);
+	rerender(
+		<RoomView
+			{...builtIn}
+			pendingApprovals={[
+				{
+					toolId: tool.id,
+					parentMessageId: tool.parentMessageId,
+					toolName: "SendChatMessage",
+					arguments: { message: "On my way" },
+				},
+			]}
+		/>,
+	);
 	expect(screen.getByLabelText("Dock visibility")).toHaveTextContent("open");
 });

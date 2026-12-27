@@ -186,7 +186,11 @@ export const DependencyNode = memo(
 				icon={<TypeIcon aria-hidden="true" />}
 				tone={isMuted ? undefined : family.tone}
 				title={
-					<span className={cn(isPrivate && "text-muted-foreground")}>
+					<span
+						className={cn(isPrivate && "text-muted-foreground")}
+						// the card truncates a long name; this shows it whole
+						title={node.name}
+					>
 						{node.name}
 					</span>
 				}

@@ -1,6 +1,7 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
+import { type ChartTone, chartToneTint } from "@/lib/chart-tone-classes";
 import { focusRing, invalidRing, statusTint } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
@@ -8,7 +9,8 @@ import { cn } from "@/lib/utils";
  * The board's badge: an h-5 (20px) medium-weight pill, px-2, 12px icons. `secondary` is the flat grey-tint
  * chip with no border; the status variants (`destructive`, `success`, `warning`, `info`) are the 10% status
  * tints with no border. Running and editor states use `info`. `tag` is the `muted` square-cornered
- * (`rounded-md`) label for topics and categories, with room for a leading swatch. `size="sm"` is the h-4
+ * (`rounded-md`) label for topics and categories, with room for a leading swatch; a `tone` tints it with
+ * a chart slot (`bg-chart-N/15`, `/20` in dark) and the label stays `foreground`. `size="sm"` is the h-4
  * (16px) count pill for an icon button's corner: `min-w-4` with no border keeps one digit a circle.
  * Exported so a link or other element can look like a badge.
  */
@@ -44,19 +46,28 @@ const badgeVariants = cva(
 	},
 );
 
-/** A short status or category label; use `render` to make it a link. */
+/**
+ * A short status or category label; use `render` to make it a link. `tone` is for the `tag`
+ * variant only: callers that colour tags pick one slot per tag, so a tag keeps its colour.
+ */
 function Badge({
 	className,
 	variant = "default",
 	size = "default",
+	tone,
 	render,
 	...props
-}: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
+}: useRender.ComponentProps<"span"> &
+	VariantProps<typeof badgeVariants> & { tone?: ChartTone }) {
 	return useRender({
 		defaultTagName: "span",
 		props: mergeProps<"span">(
 			{
-				className: cn(badgeVariants({ variant, size }), className),
+				className: cn(
+					badgeVariants({ variant, size }),
+					variant === "tag" && tone && chartToneTint[tone],
+					className,
+				),
 			},
 			props,
 		),
@@ -65,6 +76,7 @@ function Badge({
 			slot: "badge",
 			variant,
 			size,
+			tone,
 		},
 	});
 }

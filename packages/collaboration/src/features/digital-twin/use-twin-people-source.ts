@@ -98,10 +98,7 @@ export function useTwinPeopleSource(
 						permission_granted_by: "",
 						permission_granted_by_type: "",
 						date_added: member.date_added ?? "",
-						// the server sends it with each person; the user type leaves it out
-						access_ends: accessEndLabel(
-							"end_date" in member ? member.end_date : undefined,
-						),
+						access_ends: accessEndLabel(member.end_date),
 					})),
 					total: Number(totalMembers) || 0,
 				};

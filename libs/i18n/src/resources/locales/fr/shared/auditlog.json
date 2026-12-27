@@ -3,7 +3,8 @@
 		"success": "Réussi",
 		"failed": "Échoué",
 		"event": "Événement",
-		"noLogs": "Aucun journal disponible."
+		"noLogs": "Aucun journal disponible.",
+		"noLogsHint": "Élargissez la plage de dates ou effacez un filtre pour en voir plus."
 	},
 	"filter": {
 		"searchPlaceholder": "Rechercher dans les journaux...",

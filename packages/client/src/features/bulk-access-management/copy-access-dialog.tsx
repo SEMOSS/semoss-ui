@@ -108,7 +108,7 @@ export const CopyAccessDialog = ({
 					</DialogTitle>
 					<DialogDescription>
 						{target.resourceType === "TEAM"
-							? "Everyone given access to it directly becomes a member of this team. Its teams are not copied."
+							? "Everyone given access to it directly becomes a member of this team, until the day their access to it ends. Its teams are not copied."
 							: "Copies the people given access to it directly, with their access level, end date and model limits. Its teams are not copied."}{" "}
 						Nothing is saved until you review and apply your
 						changes.

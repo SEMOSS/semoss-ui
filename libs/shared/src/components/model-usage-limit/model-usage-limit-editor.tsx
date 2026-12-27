@@ -75,7 +75,7 @@ export interface ModelUsageLimitEditorProps {
 	 * limit; the editor keeps what is typed
 	 */
 	disabled?: boolean;
-	/** The label above the choice, such as "User's Total Model Limit" */
+	/** The label above the choice, such as "User's General Limit" */
 	label?: string;
 	/**
 	 * Whether each rule shows why it cannot be saved, with its field marked

@@ -22,6 +22,7 @@ import { setProjectDisplayName } from "@/api/projects";
 import { ProjectAccessRequestButton } from "@/components/project/project-access-request-button";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
+import { CatalogTabHeader } from "@/features/catalog/catalog-tab-header";
 import { MyAccessRequestNotice } from "@/features/my-access-request/my-access-request-notice";
 import { useMyAccessRequest } from "@/features/my-access-request/use-my-access-request";
 import { ProjectActionsMenu } from "@/features/project-actions/project-actions-menu";
@@ -226,11 +227,16 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 				{visibleTabs.length > 0 && (
 					<Tabs value={activeTab?.path ?? ""}>
 						<div className="w-full overflow-x-auto">
-							<TabsList>
+							{/* Page navigation: an underline strip that scrolls, never wraps, as on the engine pages. */}
+							<TabsList
+								variant="line"
+								className="w-max min-w-full justify-start"
+							>
 								{visibleTabs.map((tab) => (
 									<TabsTrigger
 										key={tab.name}
 										value={tab.path}
+										className="flex-none"
 										onClick={() => {
 											navigate(
 												tab.path
@@ -247,6 +253,12 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 						</div>
 					</Tabs>
 				)}
+				{activeTab ? (
+					<CatalogTabHeader
+						tabName={activeTab.name}
+						item={catalog.name}
+					/>
+				) : null}
 				<Outlet />
 			</div>
 		</div>

@@ -159,8 +159,6 @@ Client-specific targets:
   `shared/ColorPalatteSettings.tsx`) keeps literal hex because it edits user-chosen colour data
   ([DESIGN.md: Literal-colour carve-outs](../../DESIGN.md#literal-colour-carve-outs)); the rest of
   the file follows the tokens.
-- Known follow-up: `components/engine/engine-metadata-display.tsx` keeps a local `BADGE_TONES`
-  map; prefer `Badge` variants and status tokens when you touch it.
 
 ## Validation
 

@@ -1,5 +1,10 @@
 import { Badge } from "@semoss/ui/badge";
-import { getTagBadgeStyle, normalizeTagArray } from "@/utility";
+import {
+	getTagLabel,
+	getTagTone,
+	getTagVariant,
+	normalizeTagArray,
+} from "@/utility";
 
 interface CatalogTagsProps {
 	/** Tags to render as badges */
@@ -22,10 +27,10 @@ export const CatalogTags = ({ tags, emptyText = "None" }: CatalogTagsProps) => {
 			{normalizedTags.map((tag) => (
 				<Badge
 					key={tag}
-					variant="outline"
-					style={getTagBadgeStyle(tag)}
+					variant={getTagVariant(tag)}
+					tone={getTagTone(tag)}
 				>
-					{tag}
+					{getTagLabel(tag)}
 				</Badge>
 			))}
 		</div>

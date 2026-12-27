@@ -10,6 +10,12 @@ import { useTranslation } from "@semoss/i18n";
 import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
 import { Card } from "@semoss/ui/card";
+import {
+	Empty,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyTitle,
+} from "@semoss/ui/empty";
 import { PaginationPageSize } from "@semoss/ui/pagination";
 import {
 	Select,
@@ -255,11 +261,14 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 						{t("table.title")}
 					</span>
 				</div>
-				<div className="flex items-center justify-center border-b p-4">
-					<span className="text-muted-foreground">
-						{t("common.noLogs")}
-					</span>
-				</div>
+				<Empty>
+					<EmptyHeader>
+						<EmptyTitle>{t("common.noLogs")}</EmptyTitle>
+						<EmptyDescription>
+							{t("common.noLogsHint")}
+						</EmptyDescription>
+					</EmptyHeader>
+				</Empty>
 			</Card>
 		);
 	}

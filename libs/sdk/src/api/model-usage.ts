@@ -81,6 +81,24 @@ export const getTeamTotalLimit = async (
 };
 
 /**
+ * Read the total of a custom team the signed in user manages: a ceiling on the
+ * calls billed to the team, on any model. Only admins change it, with
+ * {@link setTeamTotalLimit}.
+ * @param groupId - The team's name
+ * @returns The limit, or null for no limit defined
+ * @throws When the user does not manage the team
+ */
+export const getManagedTeamTotalLimit = async (
+	groupId: string,
+): Promise<ModelUsageLimit | null> => {
+	const params = new URLSearchParams({ groupId });
+	const response = await get<unknown>(
+		`${Env.MODULE}/api/auth/group/getTeamTotal?${params.toString()}`,
+	);
+	return readLimitResponse(response?.data, "read the team's total");
+};
+
+/**
  * Set a team's total. Its rules are shared by every call billed to the team.
  * Admins only.
  * @param groupId - The team's name

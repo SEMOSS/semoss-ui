@@ -153,7 +153,7 @@ The material each component uses. Follow it when swapping or adding a component.
 | `foreground` (inverted) | Tooltip |
 | `accent` | Highlighted, active, and pressed items; selected Table rows (hover at 55%); the current Pagination page and selected Tabs pill (inset `edge` ring, `shadow-xs` and `shadow-sm`) |
 | Status tints | Status Badges, Alert, Field error, Toast types, destructive Button |
-| `muted`, `rounded-md` | `tag` Badge: topics and categories, with room for a leading swatch |
+| `muted`, `rounded-md` | `tag` Badge: topics and categories, with room for a leading swatch. A `tone` swaps the fill for the category tint (`bg-chart-N/15`, `dark:bg-chart-N/20`); the label stays `foreground` |
 | `border` | Separator, Table, Resizable, scrollbar thumbs |
 
 **Status tints** are `bg-<status>/10 hover:bg-<status>/20` in light and `dark:bg-<status>/15
@@ -354,7 +354,9 @@ component in `libs/ui` (or the shared composite in `libs/shared`) instead.
 Which kit part draws a recurring board element:
 
 - **Topic and category chips** are `Badge variant="tag"`; status words stay on the status Badge
-  variants.
+  variants. A list of user-typed tags (the catalog's) passes `tone`, one of `chart-1` to `chart-8`
+  hashed from the tag text, so a tag keeps one colour everywhere; chips for fixed categories pick
+  their tone by meaning instead.
 - **A picker in a toolbar** (the composer's model picker) is `EngineSelect triggerVariant="ghost"`,
   a compact ghost `sm` button; the default `field` trigger is for forms.
 - **A searchable picker** (engine, project, model) is `EngineSelect` or `ProjectSelect`: a

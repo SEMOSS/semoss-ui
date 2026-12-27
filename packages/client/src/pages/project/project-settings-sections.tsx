@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import type { Role } from "@semoss/sdk";
 import type { Project } from "@semoss/shared";
-import type { CatalogSettingsPanelSection } from "@/components/catalog/catalog-settings-panel";
+import type { CatalogSettingsPanelSection } from "@/features/catalog/catalog-settings-panel";
 import { AppImportExportSettingsPage } from "../app/app-import-export-settings.page";
 import { AppPortalSettingsPage } from "../app/app-portal-settings.page";
 import { AppPythonReactorsSettingsPage } from "../app/app-python-reactors-settings.page";

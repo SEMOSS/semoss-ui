@@ -1,5 +1,5 @@
 import type React from "react";
-import { Fragment, useMemo } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "@semoss/i18n";
 import type { EventData } from "./common";
 
@@ -71,100 +71,74 @@ export const AuditLogsSummary: React.FC<AuditLogsSummaryProps> = ({
 		};
 	}, [logs]);
 
-	const value = (text: string, danger = false) => (
-		<span
-			className={`font-semibold ${danger ? "text-destructive" : "text-foreground"}`}
-		>
-			{text}
-		</span>
-	);
-
-	const metrics: { key: string; node: React.ReactNode }[] = [
+	const metrics: {
+		key: string;
+		label: string;
+		text: string;
+		danger?: boolean;
+	}[] = [
 		{
 			key: "events",
-			node: (
-				<>
-					{value(totalCount.toLocaleString())} {t("summary.events")}
-				</>
-			),
+			label: t("summary.events"),
+			text: totalCount.toLocaleString(),
 		},
 		{
 			key: "shown",
-			node: (
-				<>
-					{value(logs.length.toLocaleString())} {t("summary.shown")}
-				</>
-			),
+			label: t("summary.shown"),
+			text: logs.length.toLocaleString(),
 		},
 		{
 			key: "errors",
-			node: (
-				<>
-					{value(String(stats.failures), stats.failures > 0)}{" "}
-					{t("summary.errors")}
-				</>
-			),
+			label: t("summary.errors"),
+			text: String(stats.failures),
+			danger: stats.failures > 0,
 		},
 		{
 			key: "p50",
-			node: (
-				<>
-					{t("summary.p50")} {value(formatLatency(stats.p50))}
-				</>
-			),
+			label: t("summary.p50"),
+			text: formatLatency(stats.p50),
 		},
 		{
 			key: "p95",
-			node: (
-				<>
-					{t("summary.p95")} {value(formatLatency(stats.p95))}
-				</>
-			),
+			label: t("summary.p95"),
+			text: formatLatency(stats.p95),
 		},
 		{
 			key: "tokens",
-			node: (
-				<>
-					{value(formatCompact(stats.tokens))} {t("summary.tokens")}
-				</>
-			),
+			label: t("summary.tokens"),
+			text: formatCompact(stats.tokens),
 		},
 		{
 			key: "cacheRead",
-			node: (
-				<>
-					{value(formatCompact(stats.cacheReadTokens))}{" "}
-					{t("summary.cacheRead")}
-				</>
-			),
+			label: t("summary.cacheRead"),
+			text: formatCompact(stats.cacheReadTokens),
 		},
 		{
 			key: "cacheWrite",
-			node: (
-				<>
-					{value(formatCompact(stats.cacheCreationTokens))}{" "}
-					{t("summary.cacheWrite")}
-				</>
-			),
+			label: t("summary.cacheWrite"),
+			text: formatCompact(stats.cacheCreationTokens),
 		},
 	];
 
 	return (
-		<div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-sm">
-			{metrics.map((metric, index) => (
-				<Fragment key={metric.key}>
-					{index > 0 && (
-						<span className="text-muted-foreground/40">•</span>
-					)}
-					<span>{metric.node}</span>
-				</Fragment>
-			))}
-			<span
-				className="text-muted-foreground/70 ms-auto text-xs"
-				title={t("summary.currentPageHint")}
-			>
-				{t("summary.currentPage")}
-			</span>
+		<div className="flex flex-col gap-2 px-1">
+			<dl className="grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-4 xl:flex xl:flex-wrap">
+				{metrics.map((metric) => (
+					<div key={metric.key} className="flex flex-col gap-0.5">
+						<dt className="text-muted-foreground text-xs">
+							{metric.label}
+						</dt>
+						<dd
+							className={`text-lg font-semibold tabular-nums ${metric.danger ? "text-destructive" : "text-foreground"}`}
+						>
+							{metric.text}
+						</dd>
+					</div>
+				))}
+			</dl>
+			<p className="text-muted-foreground text-xs">
+				{t("summary.currentPageHint")}
+			</p>
 		</div>
 	);
 };

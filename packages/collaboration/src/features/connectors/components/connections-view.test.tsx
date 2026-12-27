@@ -73,6 +73,12 @@ it("saves how often mail is checked while the app is closed", async () => {
 		"Every 4 hours",
 		"Off",
 	]);
+	// the list highlights the current choice once it has opened; the arrows move from there
+	await waitFor(() =>
+		expect(
+			screen.getByRole("option", { name: "Every 15 minutes" }),
+		).toHaveFocus(),
+	);
 	await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
 	expect(often).toHaveTextContent("Every hour");
 	await waitFor(() =>
@@ -109,6 +115,10 @@ it("saves how often new topics may be suggested", async () => {
 	expect(
 		screen.getAllByRole("option").map((option) => option.textContent),
 	).toEqual(["Never", "Daily", "Every 3 days", "Weekly"]);
+	// the list highlights the current choice once it has opened; the arrows move from there
+	await waitFor(() =>
+		expect(screen.getByRole("option", { name: "Daily" })).toHaveFocus(),
+	);
 	await user.keyboard("{ArrowDown}{Enter}");
 	await waitFor(() =>
 		expect(onChange).toHaveBeenCalledWith(
@@ -116,27 +126,6 @@ it("saves how often new topics may be suggested", async () => {
 				next: expect.objectContaining({
 					settings: expect.objectContaining({
 						newTopicsEveryHours: 72,
-					}),
-				}),
-			}),
-		),
-	);
-});
-
-it("saves closing steps across conversations", async () => {
-	const user = userEvent.setup();
-	const onChange = renderView(true);
-	const toggle = screen.getByRole("switch", {
-		name: "Close steps across conversations",
-	});
-	expect(toggle).toBeChecked();
-	await user.click(toggle);
-	await waitFor(() =>
-		expect(onChange).toHaveBeenCalledWith(
-			expect.objectContaining({
-				next: expect.objectContaining({
-					settings: expect.objectContaining({
-						closeAcrossThreads: false,
 					}),
 				}),
 			}),

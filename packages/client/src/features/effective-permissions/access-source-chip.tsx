@@ -64,7 +64,7 @@ export const AccessSourceChip = ({
 			<span className="shrink-0">{getLevelLabel(source.level)}</span>
 			{endDate ? (
 				<span className="text-muted-foreground shrink-0">
-					until {endDate}
+					Until {endDate}
 				</span>
 			) : null}
 		</span>

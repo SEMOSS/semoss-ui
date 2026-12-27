@@ -1,6 +1,10 @@
 import { Boxes, Plus, Search, Trash2 } from "lucide-react";
 import { useCallback, useState } from "react";
-import { AppCatalogAvatar, EngineSubtypeIcon } from "@semoss/shared";
+import {
+	AccessEndDate,
+	AppCatalogAvatar,
+	EngineSubtypeIcon,
+} from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
@@ -78,9 +82,10 @@ interface TeamResourceAccessPanelProps {
 }
 
 /**
- * The projects or engines a team can use, and at which level. Admins add more,
- * change a level, and take access away here; a team's managers only see them,
- * so they know what the people they add can use.
+ * The projects or engines a team can use, at which level, and the day the access
+ * ends. Admins add more, change a level or an end date, and take access away
+ * here; a team's managers only see them, so they know what the people they add
+ * can use.
  */
 export const TeamResourceAccessPanel = ({
 	kind,
@@ -170,7 +175,9 @@ export const TeamResourceAccessPanel = ({
 		}
 		setIsChanging(true);
 		try {
-			await editTeamResourceAccess(kind, group, resource.id, level.id);
+			await editTeamResourceAccess(kind, group, resource.id, {
+				permission: level.id,
+			});
 		} catch (e) {
 			toast.add({
 				type: "error",
@@ -185,6 +192,24 @@ export const TeamResourceAccessPanel = ({
 			title: `${group.id} now has ${level.label} access to ${resource.name}`,
 		});
 		refresh();
+	};
+
+	/** Saves when the team's access ends, or null for never; the team keeps its level */
+	const handleSaveEndDate = async (
+		resource: TeamResource,
+		endDate: string | null,
+	): Promise<boolean> => {
+		setIsChanging(true);
+		try {
+			// a refused change rejects, and the form shows the backend's reason
+			await editTeamResourceAccess(kind, group, resource.id, {
+				endDate,
+			});
+		} finally {
+			setIsChanging(false);
+		}
+		refresh();
+		return true;
 	};
 
 	const handleRemove = async () => {
@@ -287,7 +312,8 @@ export const TeamResourceAccessPanel = ({
 
 				<div className="overflow-hidden rounded-lg border">
 					<div className="overflow-x-auto">
-						<Table>
+						{/* on a wide page the type and access start where the login type and date do in the people lists above */}
+						<Table className="lg:table-fixed">
 							<TableHeader>
 								<TableRow>
 									{readOnly ? null : (
@@ -301,12 +327,18 @@ export const TeamResourceAccessPanel = ({
 										</TableHead>
 									)}
 									<TableHead>Name</TableHead>
-									<TableHead className="hidden md:table-cell">
+									<TableHead className="hidden md:table-cell lg:w-1/4">
 										Type
 									</TableHead>
-									<TableHead>Access</TableHead>
+									<TableHead
+										className={
+											readOnly ? "lg:w-7/20" : "lg:w-1/4"
+										}
+									>
+										Access
+									</TableHead>
 									{readOnly ? null : (
-										<TableHead className="w-12">
+										<TableHead className="w-12 lg:w-1/10">
 											<span className="sr-only">
 												Actions
 											</span>
@@ -317,6 +349,7 @@ export const TeamResourceAccessPanel = ({
 							<TableBody aria-busy={isLoading}>
 								{rows.length > 0 ? (
 									rows.map((resource) => {
+										const { permission } = resource;
 										const level = getGroupAccessLevel(
 											resource.permission,
 										);
@@ -443,6 +476,32 @@ export const TeamResourceAccessPanel = ({
 															</SelectContent>
 														</Select>
 													)}
+													<AccessEndDate
+														name={resource.name}
+														endDate={
+															resource.endDate
+														}
+														isAuthor={
+															level?.value ===
+															"OWNER"
+														}
+														// after a save, the row shows the
+														// old day until it is read again
+														disabled={
+															isChanging ||
+															isLoading
+														}
+														onSave={
+															readOnly ||
+															permission === null
+																? undefined
+																: (endDate) =>
+																		handleSaveEndDate(
+																			resource,
+																			endDate,
+																		)
+														}
+													/>
 												</TableCell>
 												{readOnly ? null : (
 													<TableCell className="w-12 text-end">

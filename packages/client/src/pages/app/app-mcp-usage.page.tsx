@@ -1,10 +1,18 @@
 import { Wrench } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
 import { Badge } from "@semoss/ui/badge";
+import {
+	Empty,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyMedia,
+	EmptyTitle,
+} from "@semoss/ui/empty";
 import { Spinner } from "@semoss/ui/spinner";
 import { toast } from "@semoss/ui/toast";
-import { H4 } from "@semoss/ui/typography";
+import { H3, H4 } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { McpUsage } from "@/components/shared/mcp-usage";
 import { RemoteMcpConnection } from "@/components/shared/remote-mcp-connection";
@@ -127,9 +135,9 @@ export const AppMcpUsagePage = ({
 	return (
 		<SettingsContext.Provider value={{ adminMode: false }}>
 			<div className="space-y-6">
-				<div className="bg-card border-edge rounded-3xl border p-6 shadow-xs">
-					<div className="mb-4">
-						<H4>Available Tools</H4>
+				<div className="flex flex-col gap-4">
+					<div>
+						<H3>Available Tools</H3>
 						<p className="text-muted-foreground text-sm">
 							These MCP tools are currently exposed by this{" "}
 							{entityLabel}.
@@ -144,31 +152,27 @@ export const AppMcpUsagePage = ({
 					)}
 
 					{!mcpToolsLoading && !!mcpToolsError && (
-						<div className="border-destructive/40 bg-destructive/5 rounded-xl border p-4">
-							<p className="text-destructive text-sm font-medium">
-								Unable to load tools
-							</p>
-							<p className="text-muted-foreground mt-1 text-sm">
-								{mcpToolsError}
-							</p>
-						</div>
+						<Alert variant="destructive">
+							<AlertTitle>Unable to load tools</AlertTitle>
+							<AlertDescription>{mcpToolsError}</AlertDescription>
+						</Alert>
 					)}
 
 					{!mcpToolsLoading &&
 						!mcpToolsError &&
 						mcpTools.length === 0 && (
-							<div className="border-input bg-secondary rounded-2xl border border-dashed p-8 text-center">
-								<div className="bg-muted mx-auto mb-3 flex size-10 items-center justify-center rounded-full">
-									<Wrench className="text-muted-foreground size-5" />
-								</div>
-								<p className="text-sm font-medium">
-									No tools available
-								</p>
-								<p className="text-muted-foreground mt-1 text-sm">
-									This {entityLabel} does not currently expose
-									MCP tools.
-								</p>
-							</div>
+							<Empty variant="border">
+								<EmptyHeader>
+									<EmptyMedia variant="icon">
+										<Wrench />
+									</EmptyMedia>
+									<EmptyTitle>No tools available</EmptyTitle>
+									<EmptyDescription>
+										This {entityLabel} does not currently
+										expose MCP tools.
+									</EmptyDescription>
+								</EmptyHeader>
+							</Empty>
 						)}
 
 					{!mcpToolsLoading &&

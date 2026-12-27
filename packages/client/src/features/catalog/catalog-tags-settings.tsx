@@ -14,8 +14,11 @@ import { Field, FieldGroup, FieldLabel } from "@semoss/ui/field";
 import { Spinner } from "@semoss/ui/spinner";
 import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
+import {
+	BadgeList,
+	SettingsEntry,
+} from "@/components/engine/engine-metadata-display";
 import { normalizeTagArray } from "@/utility";
-import { BadgeList, SettingsEntry } from "../engine/engine-metadata-display";
 import { CatalogTagInput } from "./catalog-tag-input";
 
 const TAG_FIELDS = [
