@@ -103,7 +103,7 @@ export const summarizeModelUsage = (
 	// a step that refuses calls is the one they stop at, so it is the limit applied
 	const applied =
 		path.steps.find((step) => step.state === "BILLED") ??
-		path.steps.find((step) => step.state === "REACHED") ??
+		path.steps.find((step) => step.state === "USED_UP") ??
 		null;
 	const ceilings = path.ceilings.filter((step) => step.state !== "SKIPPED");
 	const shares = [
@@ -121,7 +121,7 @@ export const summarizeModelUsage = (
 		null,
 	);
 	const isRefused = [...path.ceilings, ...path.steps].some(
-		(step) => step.state === "REACHED",
+		(step) => step.state === "USED_UP",
 	);
 	const hasRules =
 		ceilings.some((step) => step.rules.length > 0) ||

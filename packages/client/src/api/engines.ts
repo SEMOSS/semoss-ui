@@ -160,11 +160,18 @@ export const addEnginePermission = async (
 	return response;
 };
 
+/**
+ * Change a team's access to an engine. Admins only.
+ * @param groupId - The team
+ * @param engine - The engine, the team's new level on it, and when the access
+ * ends: a date and time sets it and "" removes it. A level or an end date left
+ * out stays as it is.
+ */
 export const editEnginePermission = async (
 	groupId: string,
 	engine: {
 		engineid: string;
-		permission: string;
+		permission?: string;
 		type?: string;
 		endDate?: string;
 	},
@@ -174,12 +181,14 @@ export const editEnginePermission = async (
 	let postData: Record<string, unknown> = {
 		groupId: groupId,
 		engineId: engine.engineid,
-		permission: engine.permission,
 	};
+	if (engine.permission !== undefined) {
+		postData = { ...postData, permission: engine.permission };
+	}
 	if (engine.type) {
 		postData = { ...postData, type: engine.type };
 	}
-	if (engine.endDate) {
+	if (engine.endDate !== undefined) {
 		postData = { ...postData, endDate: engine.endDate };
 	}
 

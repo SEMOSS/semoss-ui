@@ -1,24 +1,22 @@
-import { ListChecks } from "lucide-react";
-import { Link, useLocation } from "react-router";
+import { useLocation } from "react-router";
 import { useConfig } from "@semoss/sdk/react";
-import { MembersTable } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
+import { MembersTable, PermissionsGuideButton } from "@semoss/shared";
 import { H2 } from "@semoss/ui/typography";
 import { PendingMembersTable } from "@/components/settings/pending-members-table";
 import { SettingsTiles } from "@/components/settings/settings-tiles";
 import { TeamsTable } from "@/components/settings/teams-table";
 import { SettingsContext } from "@/contexts/settings-context";
-import { AccessToEnginesTable } from "@/features/access-to-engines/access-to-engines-table";
 import {
 	type AccessControlView,
 	getAccessControlPath,
 } from "@/features/bulk-access-management/access-control-path";
+import { AccessViewLinks } from "@/features/bulk-access-management/access-view-links";
 import { BulkAccessManagement } from "@/features/bulk-access-management/bulk-access-management";
-import { BulkAccessManagementCard } from "@/features/bulk-access-management/bulk-access-management-card";
 import { EffectivePermissions } from "@/features/effective-permissions/effective-permissions";
 import { EngineEnginesTable } from "@/features/engine-engine-permissions/engine-engines-table";
 import { GrantedAppsTable } from "@/features/granted-apps/granted-apps-table";
 import { ModelUsageLimitsCard } from "@/features/model-usage-limits/model-usage-limits-card";
+import { ReceivedPermissionsTable } from "@/features/received-permissions/received-permissions-table";
 import { useEngine } from "@/hooks/useEngine";
 
 interface EngineSettingsPageProps {
@@ -77,20 +75,25 @@ export const EngineSettingsPage = ({
 						<H2 className="text-base font-medium">
 							Member Permissions
 						</H2>
-						{view === "MEMBERS" && canOpenViews ? (
-							<Button
-								variant="outline"
-								size="sm"
-								render={
-									<Link
-										to={`${accessControlPath}/effective-permissions`}
+						{view === "MEMBERS" ? (
+							<div className="flex flex-wrap items-center gap-2">
+								<PermissionsGuideButton
+									// on a line of its own under the title, its icon starts where the title does
+									className="max-sm:-ms-2.5"
+									hasUsageLimits={type === "MODEL"}
+									viewer={{
+										canSetModelLimits:
+											permission === "OWNER",
+									}}
+								/>
+								{canOpenViews ? (
+									<AccessViewLinks
+										accessControlPath={accessControlPath}
+										noun="engine"
+										isModel={type === "MODEL"}
 									/>
-								}
-								nativeButton={false}
-							>
-								<ListChecks className="size-4" aria-hidden />
-								Effective Permissions
-							</Button>
+								) : null}
+							</div>
 						) : null}
 					</div>
 					{view !== "MEMBERS" && !canEditAccess ? (
@@ -124,17 +127,13 @@ export const EngineSettingsPage = ({
 						/>
 					) : (
 						<div className="flex flex-col gap-6">
-							{canOpenViews ? (
-								<BulkAccessManagementCard
-									to={`${accessControlPath}/bulk-access-management`}
-									noun="engine"
-								/>
-							) : null}
 							{type === "MODEL" && canEditAccess ? (
 								<ModelUsageLimitsCard
 									// a new model reads its own limits afresh
 									key={engine.engine_id}
 									engineId={engine.engine_id}
+									isOwner={permission === "OWNER"}
+									isPublicModel={model?.isPublic}
 								/>
 							) : null}
 							<PendingMembersTable
@@ -168,8 +167,8 @@ export const EngineSettingsPage = ({
 										id={engine.engine_id}
 										type={type}
 									/>
-									<AccessToEnginesTable
-										key={`access-to-engines-${engine.engine_id}`}
+									<ReceivedPermissionsTable
+										key={`received-permissions-${engine.engine_id}`}
 										resourceType="ENGINE"
 										id={engine.engine_id}
 										type={type}

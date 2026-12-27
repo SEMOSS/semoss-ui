@@ -30,8 +30,6 @@ export interface AddPeopleBarProps {
 	 * with, so the row reads as one sentence
 	 */
 	children?: ReactNode;
-	/** A line under the row, such as why a control is off */
-	note?: ReactNode;
 	/** Classes for the bar */
 	className?: string;
 }
@@ -52,7 +50,6 @@ export const AddPeopleBar = ({
 	onAdd,
 	disabled = false,
 	children,
-	note,
 	className,
 }: AddPeopleBarProps) => {
 	const titleId = useId();
@@ -94,8 +91,9 @@ export const AddPeopleBar = ({
 				</div>
 			</div>
 			<div className="flex flex-col gap-2">
-				<div className="flex flex-col gap-2 @2xl:flex-row @2xl:items-start">
-					<div className="min-w-0 flex-1">
+				{/* the controls go under the picker when it would be too narrow beside them */}
+				<div className="flex flex-wrap items-start gap-2">
+					<div className="min-w-0 flex-1 basis-64">
 						<AccessPersonPicker
 							selected={selected}
 							onSelectedChange={updateSelected}
@@ -106,7 +104,7 @@ export const AddPeopleBar = ({
 							describedBy={error ? errorId : undefined}
 						/>
 					</div>
-					<div className="flex flex-wrap items-center gap-2">
+					<div className="flex min-w-0 flex-wrap items-center gap-2">
 						{children}
 						<Button
 							type="button"
@@ -144,7 +142,6 @@ export const AddPeopleBar = ({
 					{error}
 				</p>
 			) : null}
-			{note}
 		</section>
 	);
 };

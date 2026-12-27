@@ -235,7 +235,7 @@ it("associates invalid recipient feedback with its field and keeps the draft", a
 			initialBody="Keep this message"
 		/>,
 	);
-	const to = screen.getByRole("textbox", { name: "To" });
+	const to = screen.getByRole("combobox", { name: "To" });
 	await user.type(to, "invalid");
 	await user.click(screen.getByRole("button", { name: "Save Draft" }));
 	await waitFor(() => expect(to).toHaveAttribute("aria-invalid", "true"));
@@ -314,7 +314,7 @@ it("uses native reply identity and saves the visible reply-all recipients", asyn
 			initialBody="Thanks"
 		/>,
 	);
-	expect(screen.getByRole("textbox", { name: "To" })).toBeEnabled();
+	expect(screen.getByRole("combobox", { name: "To" })).toBeEnabled();
 	expect(
 		screen.getByRole("button", {
 			name: "Edit Cc recipient excluded@example.com",
@@ -361,7 +361,7 @@ it("requires a forward recipient while leaving its note optional", async () => {
 	await user.click(screen.getByRole("button", { name: "Save Draft" }));
 	expect(saveEmailDraft).not.toHaveBeenCalled();
 	await user.type(
-		screen.getByRole("textbox", { name: "To (required)" }),
+		screen.getByRole("combobox", { name: "To (required)" }),
 		"p@example.com",
 	);
 	await user.click(screen.getByRole("button", { name: "Save Draft" }));
@@ -583,14 +583,14 @@ it("reopens with the unsaved rich document and resets when the source changes", 
 it("reveals and focuses Cc and Bcc, retaining recipients and inline errors", async () => {
 	const user = userEvent.setup();
 	render(<EmailDraftDialog isOpen onOpenChange={vi.fn()} mode="new" />);
-	expect(screen.queryByRole("textbox", { name: "Cc" })).toBeNull();
-	expect(screen.queryByRole("textbox", { name: "Bcc" })).toBeNull();
+	expect(screen.queryByRole("combobox", { name: "Cc" })).toBeNull();
+	expect(screen.queryByRole("combobox", { name: "Bcc" })).toBeNull();
 	await user.click(screen.getByRole("button", { name: /^Cc$/ }));
-	const cc = screen.getByRole("textbox", { name: /^Cc$/ });
+	const cc = screen.getByRole("combobox", { name: /^Cc$/ });
 	expect(cc).toHaveFocus();
 	await user.type(cc, "invalid-address");
 	await user.click(screen.getByRole("button", { name: /^Bcc$/ }));
-	const bcc = screen.getByRole("textbox", { name: /^Bcc$/ });
+	const bcc = screen.getByRole("combobox", { name: /^Bcc$/ });
 	expect(bcc).toHaveFocus();
 	await user.type(bcc, "private@example.com");
 	await user.click(screen.getByRole("button", { name: "Save Draft" }));
@@ -635,7 +635,7 @@ it("edits the full reply envelope in place and saves exactly the displayed addre
 			name: "Edit To recipient alex@example.com",
 		}),
 	);
-	const to = screen.getByRole("textbox", { name: "To" });
+	const to = screen.getByRole("combobox", { name: "To" });
 	expect(to).toHaveFocus();
 	await user.clear(to);
 	await user.type(to, "edited@example.com{Enter}");
@@ -673,7 +673,7 @@ it("blocks saving while recipients load and provides an inline retry after failu
 	expect(
 		screen.getByRole("status", { name: "Loading reply recipients" }),
 	).toBeVisible();
-	expect(screen.getByRole("textbox", { name: "To" })).toBeDisabled();
+	expect(screen.getByRole("combobox", { name: "To" })).toBeDisabled();
 	expect(screen.getByRole("button", { name: "Save Draft" })).toBeDisabled();
 	const body = screen.getByRole("textbox", { name: "Reply text (required)" });
 	const user = userEvent.setup();
@@ -788,7 +788,7 @@ it("ignores stale recipient reads after switching to a different source email", 
 	};
 	const view = render(<EmailDraftDialog {...props} />);
 	await user.type(
-		screen.getByRole("textbox", { name: "To" }),
+		screen.getByRole("combobox", { name: "To" }),
 		"local@example.com{Enter}",
 	);
 	recipientRead.result = {

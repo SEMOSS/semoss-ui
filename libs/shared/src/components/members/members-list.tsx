@@ -13,7 +13,7 @@ import {
 	getEngineUsers,
 	getProjectUsers,
 	type ModelUsageLimit,
-	type PostUser,
+	type PostUserChange,
 	type Role,
 	removeEngineUserPermissions,
 	removeProjectUserPermissions,
@@ -51,10 +51,15 @@ import { getErrorMessage } from "@semoss/utility/error";
 import { getLoginTypeName } from "../../features/login/login-type-names.constants";
 import { RelativeTime } from "../../features/relative-time/relative-time";
 import { useIsCurrentLogin } from "../../hooks/use-is-current-login";
-import { toExplicitUsageLimit } from "../model-usage-limit/model-usage-limit-format";
 import { ModelUsageLimitRules } from "../model-usage-limit/model-usage-limit-rules";
 import { OWNERS_END_LIMITED_ACCESS_REASON } from "../model-usage-limit/usage-limit-labels";
+import { AccessEndDate } from "./access-end-date";
+import { getAccessTableColumns } from "./access-table-columns";
 import { PersonIdentity } from "./person-identity";
+
+// the widths of a list with no permissions: its three columns share the width evenly and leave
+// the row's button a tenth
+const PEOPLE_COLUMNS = { name: "w-2/5", type: "w-1/4", date: "w-1/4" };
 
 /** A member as the members endpoints list them */
 export interface MemberUser {
@@ -75,8 +80,15 @@ export interface MemberUser {
 	/** When the access was given or the member was added */
 	date_added: string;
 	/**
-	 * When the access ends, in the host's words, such as "Until Dec 31, 2026".
-	 * Shown under the date added; left out for access with no end.
+	 * When the access ends, in UTC, or null for no end. Shown under the date, on a
+	 * project or engine and for a host whose `source` has `saveEndDate`, with a
+	 * button to change it for whoever can remove the member.
+	 */
+	end_date?: string | null;
+	/**
+	 * When the access ends, in the words of a host whose `source` has no
+	 * `saveEndDate`, such as "Until Dec 31, 2026". Shown under the date added;
+	 * left out for access with no end.
 	 */
 	access_ends?: string;
 	/** On a model engine, the usage limit on their own grant, or null for no limit defined */
@@ -126,6 +138,13 @@ export interface MembersListSource {
 	) => Promise<{ members: MemberUser[]; total: number }>;
 	/** Removes members, rejecting with a message when any fail */
 	remove: (members: MemberUser[]) => Promise<void>;
+	/**
+	 * Saves when a member's access ends, as an ISO date and time in UTC, or null
+	 * for no end, rejecting with a message when it fails. The list then shows each
+	 * member's `end_date`, for who can remove them to change. Left out for members
+	 * with no end date.
+	 */
+	saveEndDate?: (member: MemberUser, endDate: string | null) => Promise<void>;
 	/** What one member is called, such as "Manager", in place of "Member" */
 	memberLabel?: string;
 }
@@ -177,9 +196,9 @@ interface MembersListProps {
 
 /**
  * The members of a project or engine, or of a host's `source`, with each
- * person's login and, for a project or engine, their access level. Its endpoints
- * read a page at a time, so it pages under the table like the other paged
- * tables, and asks before removing anyone.
+ * person's login, the day their access ends and, for a project or engine, their
+ * access level. Its endpoints read a page at a time, so it pages under the table
+ * like the other paged tables, and asks before removing anyone.
  */
 export const MembersList = ({
 	id,
@@ -198,6 +217,8 @@ export const MembersList = ({
 }: MembersListProps) => {
 	// a host's members have no project or engine permission
 	const hasPermissions = !source;
+	const shouldShowEndDates =
+		hasPermissions || source?.saveEndDate !== undefined;
 	const memberLabel = source?.memberLabel ?? "Member";
 	const isCurrentLogin = useIsCurrentLogin();
 	const [userData, setUserData] = useState<MemberUser[]>([]);
@@ -305,14 +326,12 @@ export const MembersList = ({
 	const updateUserPermission = async (user: MemberUser, permission: Role) => {
 		if (!id) return;
 		const isProject = type === "PROJECT" || type === "WORKSPACE";
-		// a level change keeps a model member's limit as it is
-		const payload: PostUser = {
+		// a level change sends only the level, so the end date and a model member's
+		// limit stay as they are
+		const payload: PostUserChange = {
 			userid: user.id,
 			type: user.type,
 			permission,
-			...(type === "MODEL"
-				? { usageLimit: toExplicitUsageLimit(user.usage_limit ?? null) }
-				: {}),
 		};
 		const success = await (isProject
 			? editProjectUserPermissions(id, [payload], adminMode)
@@ -327,7 +346,16 @@ export const MembersList = ({
 		if (success) {
 			setUserData((prev) =>
 				prev.map((u) =>
-					memberKey(u) === memberKey(user) ? { ...u, permission } : u,
+					memberKey(u) === memberKey(user)
+						? {
+								...u,
+								permission,
+								// making someone an Author removes their end date
+								...(permission === "OWNER"
+									? { end_date: null }
+									: {}),
+							}
+						: u,
 				),
 			);
 			toast.add({
@@ -335,6 +363,43 @@ export const MembersList = ({
 				title: "User permission updated successfully.",
 			});
 		}
+	};
+
+	/** Saves when a person's access to the project or engine ends */
+	const savePermissionEndDate = async (
+		user: MemberUser,
+		endDate: string | null,
+	): Promise<boolean> => {
+		if (!id) {
+			return false;
+		}
+		const isProject = type === "PROJECT" || type === "WORKSPACE";
+		// the level and a model member's limit are left out, which keeps them
+		const person: PostUserChange = { userid: user.id, type: user.type };
+		return isProject
+			? editProjectUserPermissions(id, [person], adminMode, endDate)
+			: editEngineUserPermissions(id, [person], adminMode, endDate);
+	};
+
+	/** Saves when a member's access ends, or null for no end, and shows it */
+	const saveEndDate = async (
+		user: MemberUser,
+		endDate: string | null,
+	): Promise<boolean> => {
+		if (source) {
+			// a host rejects when the end date is not saved
+			await source.saveEndDate?.(user, endDate);
+		} else if (!(await savePermissionEndDate(user, endDate))) {
+			return false;
+		}
+		setUserData((prev) =>
+			prev.map((u) =>
+				memberKey(u) === memberKey(user)
+					? { ...u, end_date: endDate }
+					: u,
+			),
+		);
+		return true;
 	};
 
 	const resetSelectedMembers = () => {
@@ -411,6 +476,8 @@ export const MembersList = ({
 		selectedKeys.has(memberKey(u)),
 	);
 	const showSelectionAndActions = !isAddMember && !readOnly;
+	const accessColumns = getAccessTableColumns(type === "MODEL");
+	const columns = hasPermissions ? accessColumns : PEOPLE_COLUMNS;
 	const colCount =
 		(type === "MODEL" ? 4 : 3) -
 		(hasPermissions ? 0 : 1) +
@@ -468,11 +535,11 @@ export const MembersList = ({
 				)}
 				{/* a long page scrolls inside the kit's table container, which scrolls sideways already; sticky rows would show the rows through the glass, so the pager sits under the box instead */}
 				<div className="w-full [&>[data-slot=table-container]]:max-h-100">
-					{/* column fractions line this table up with the others on the access control page and the last column takes the rest; below min-w-4xl the grid scrolls instead of squashing */}
-					<Table className="min-w-4xl table-fixed [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6">
+					{/* the shared widths line this table up with the others on the access control page; below min-w-5xl the grid scrolls instead of squashing */}
+					<Table className="min-w-5xl table-fixed [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6">
 						<TableHeader>
 							<TableRow>
-								<TableHead className="w-3/10">
+								<TableHead className={columns.name}>
 									{/* the select box sits in the name column so the columns line up with the other tables' */}
 									<div className="flex items-center gap-3">
 										{showSelectionAndActions ? (
@@ -490,23 +557,27 @@ export const MembersList = ({
 										Name
 									</div>
 								</TableHead>
-								<TableHead className="w-1/8">
+								<TableHead className={columns.type}>
 									Login Type
 								</TableHead>
 								{hasPermissions && (
-									<TableHead className="w-1/7">
+									<TableHead
+										className={accessColumns.permission}
+									>
 										Permission
 									</TableHead>
 								)}
 								{type === "MODEL" && (
-									<TableHead className="w-1/7">
+									<TableHead
+										className={accessColumns.usageLimit}
+									>
 										Usage Limit
 									</TableHead>
 								)}
 								<TableHead
 									className={
 										showSelectionAndActions
-											? "w-1/7"
+											? columns.date
 											: undefined
 									}
 								>
@@ -712,17 +783,43 @@ export const MembersList = ({
 												)}
 											</TableCell>
 										)}
-										<TableCell className="max-w-32 whitespace-normal">
-											<span className="text-muted-foreground text-sm">
+										<TableCell className="whitespace-normal">
+											{/* read in its own direction, or a right to left page would put the number of "5 min ago" last */}
+											<span
+												dir="auto"
+												className="text-muted-foreground text-sm"
+											>
 												<RelativeTime
 													value={user.date_added}
 												/>
 											</span>
-											{user.access_ends && (
+											{shouldShowEndDates ? (
+												<AccessEndDate
+													name={user.name}
+													endDate={user.end_date}
+													isAuthor={
+														hasPermissions &&
+														user.permission ===
+															"OWNER"
+													}
+													// an end date takes access away later, so
+													// it is for who can remove the member
+													onSave={
+														showSelectionAndActions &&
+														canRemove(user)
+															? (endDate) =>
+																	saveEndDate(
+																		user,
+																		endDate,
+																	)
+															: undefined
+													}
+												/>
+											) : user.access_ends ? (
 												<span className="block text-sm">
 													{user.access_ends}
 												</span>
-											)}
+											) : null}
 										</TableCell>
 										{showSelectionAndActions && (
 											<TableCell>

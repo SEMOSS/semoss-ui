@@ -370,6 +370,29 @@ export const addTeamUser = async (
 	await postTeamChange(url, postData, "The member was not added");
 };
 
+/**
+ * Change when a person's membership in a custom team ends. Admins, and the
+ * team's managers.
+ * @param groupId - The team
+ * @param type - The person's login type
+ * @param userId - The person's user id
+ * @param endDate - When it ends, as an ISO date and time, or null for never
+ * @param admin - Whether to use the admin endpoint; a team's managers use the other
+ */
+export const editTeamUserEndDate = async (
+	groupId: string,
+	type: string,
+	userId: string,
+	endDate: string | null,
+	admin: boolean,
+) =>
+	postTeamChange(
+		`${Env.MODULE}/api/auth/${admin ? "admin/" : ""}group/editGroupMember`,
+		// a blank date is a membership that never ends
+		{ groupId, type, userId, endDate: endDate ?? "" },
+		"The end date was not saved",
+	);
+
 export const deleteTeamUser = async (
 	user: {
 		groupid: string;
@@ -736,6 +759,8 @@ export const getAvailableGroupsForResource = async (
  * @param permission - The access everyone in the team gets
  * @param usageLimit - On a model, the team limit, with shared and each-member
  * rules; left out or null for no limit defined
+ * @param endDate - When the access ends, as an ISO date and time; left out or
+ * null for never
  */
 export const addGroupResourceAccess = async (
 	resource: GroupAccessResource,
@@ -743,6 +768,7 @@ export const addGroupResourceAccess = async (
 	group: GroupKey,
 	permission: Role,
 	usageLimit?: ModelUsageLimit | null,
+	endDate?: string | null,
 ) =>
 	post<{ success: boolean }>(
 		`${groupAccessUrl(resource)}/${resource === "PROJECT" ? "addGroupProjectPermission" : "addGroupEnginePermission"}`,
@@ -753,23 +779,35 @@ export const addGroupResourceAccess = async (
 			permission,
 			// sent as JSON in the usageLimit form field
 			...(usageLimit ? { usageLimit } : {}),
+			...(endDate ? { endDate } : {}),
 		},
 		{},
 	);
 
+/** What to change of the access a team has to a project or engine */
+export interface TeamAccessChange<Level> {
+	/** The new level; left out, the team keeps the level it has */
+	permission?: Level;
+	/**
+	 * When the access ends, as an ISO date and time, or null for never; left out,
+	 * the team keeps the end date it has
+	 */
+	endDate?: string | null;
+}
+
 /**
- * Change the access a team has to a project or engine. Its owners only; admins
- * act in admin mode.
+ * Change the access a team has to a project or engine: its level, when it ends,
+ * or both. Its owners only; admins act in admin mode.
  * @param resource - Project or engine
  * @param resourceId - Its id
  * @param group - The team
- * @param permission - The new access
+ * @param change - The new level, the new end date, or both
  */
 export const editGroupResourceAccess = async (
 	resource: GroupAccessResource,
 	resourceId: string,
 	group: GroupKey,
-	permission: Role,
+	{ permission, endDate }: TeamAccessChange<Role>,
 ) =>
 	// the engine endpoints keep their original app names
 	post<{ success: boolean }>(
@@ -778,7 +816,9 @@ export const editGroupResourceAccess = async (
 			groupId: group.id,
 			type: group.type,
 			[resource === "PROJECT" ? "projectId" : "appId"]: resourceId,
-			permission,
+			...(permission === undefined ? {} : { permission }),
+			// a blank date removes the end date the team has
+			...(endDate === undefined ? {} : { endDate: endDate ?? "" }),
 		},
 		{},
 	);
@@ -915,6 +955,8 @@ export interface TeamResource {
 	subtype: string | null;
 	/** The team's permission number (1 Author, 2 Editor, 3 Read-Only), when it has access */
 	permission: number | null;
+	/** When the team's access ends, in UTC, or null for never or for no access */
+	endDate: string | null;
 	/** When the project or engine was created */
 	dateCreated: string | null;
 }
@@ -949,6 +991,7 @@ const toTeamResources = (
 				subtype:
 					kind === "ENGINE" ? readText(row.engine_subtype) : null,
 				permission: Number.isFinite(permission) ? permission : null,
+				endDate: readText(row.enddate),
 				dateCreated: readText(row[`${prefix}_date_created`]),
 			},
 		];
@@ -1071,41 +1114,57 @@ export const getAvailableTeamResources = async (
  * @param group - The team
  * @param resourceId - The project or engine id
  * @param permission - 1 Author, 2 Editor, 3 Read-Only
+ * @param endDate - When the access ends, as an ISO date and time; left out for never
  */
 export const addTeamResourceAccess = async (
 	kind: GroupAccessResource,
 	group: GroupKey,
 	resourceId: string,
 	permission: number,
+	endDate?: string,
 ) =>
 	kind === "PROJECT"
-		? addProject(group.id, resourceId, permission, group.type)
-		: addEnginePermission(group.id, resourceId, permission, group.type);
+		? addProject(group.id, resourceId, permission, group.type, endDate)
+		: addEnginePermission(
+				group.id,
+				resourceId,
+				permission,
+				group.type,
+				endDate,
+			);
 
 /**
- * Change a team's access to a project or engine. Admins only.
+ * Change a team's access to a project or engine: its level, when it ends, or
+ * both. Admins only.
  * @param kind - Project or engine
  * @param group - The team
  * @param resourceId - The project or engine id
- * @param permission - 1 Author, 2 Editor, 3 Read-Only
+ * @param change - The new level (1 Author, 2 Editor, 3 Read-Only), the new end
+ * date, or both
  */
 export const editTeamResourceAccess = async (
 	kind: GroupAccessResource,
 	group: GroupKey,
 	resourceId: string,
-	permission: number,
-) =>
-	kind === "PROJECT"
+	{ permission, endDate }: TeamAccessChange<number>,
+) => {
+	// a blank date removes the end date the team has
+	const sentEndDate = endDate === null ? "" : endDate;
+	return kind === "PROJECT"
 		? editProjectPermisison(group.id, group.type, {
 				projectid: resourceId,
 				permission,
 				project_type: group.type,
+				endDate: sentEndDate,
 			})
 		: editEnginePermission(group.id, {
 				engineid: resourceId,
-				permission: String(permission),
+				permission:
+					permission === undefined ? undefined : String(permission),
 				type: group.type,
+				endDate: sentEndDate,
 			});
+};
 
 /**
  * Take a team's access to a project or engine away. Admins only.
@@ -1142,6 +1201,8 @@ export interface TeamMember {
 	username: string | null;
 	/** When they joined the team */
 	dateAdded: string | null;
+	/** When their membership ends, in UTC, or null for never */
+	endDate: string | null;
 }
 
 /**
@@ -1167,6 +1228,7 @@ export const toTeamMembers = (data: unknown): TeamMember[] =>
 								email: readText(row.email),
 								username: readText(row.username),
 								dateAdded: readText(row.dateadded),
+								endDate: readText(row.enddate),
 							},
 						]
 					: [];

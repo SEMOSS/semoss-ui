@@ -93,6 +93,12 @@ describe("audit labels", () => {
 		).toBe("GRANT_ALL_ENGINES");
 	});
 
+	it("names a new end date on a place in a team", () => {
+		expect(describeAuditEvent("GROUP_MEMBER_UPDATE", null, "SUCCESS")).toBe(
+			"Team Member End Date Changed",
+		);
+	});
+
 	it("names a place in a team removed at its end date Team Membership Ended", () => {
 		expect(
 			describeAuditEvent(

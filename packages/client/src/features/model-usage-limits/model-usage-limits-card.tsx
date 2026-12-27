@@ -1,23 +1,17 @@
-import { Gauge } from "lucide-react";
 import { useState } from "react";
 import { type ModelUsageLimit, savePermissionBatches } from "@semoss/sdk";
-import {
-	ModelUsageLimitRules,
-	OWNERS_ONLY_LIMIT_REASON,
-	UsageLimitGuideButton,
-} from "@semoss/shared";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { surfaceVariants } from "@semoss/ui/surface";
+import { OWNERS_ONLY_LIMIT_REASON } from "@semoss/shared";
+import { Badge } from "@semoss/ui/badge";
 import { toast } from "@semoss/ui/toast";
-import { P } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
 import type { ModelLimitCategory } from "@/features/bulk-access-management/permission-batch";
 import { UsageLimitDialog } from "@/features/bulk-access-management/usage-limit-dialog";
-import { UsageLimitEditButton } from "@/features/bulk-access-management/usage-limit-edit-button";
-import { UsageLimitSummary } from "@/features/bulk-access-management/usage-limit-summary";
+import { UsageLimitBar } from "@/features/usage-limit-bar/usage-limit-bar";
+import { UsageLimitBarValue } from "@/features/usage-limit-bar/usage-limit-bar-value";
 import {
+	MODEL_LIMIT_INFO,
 	MODEL_LIMIT_NAMES,
+	MODEL_LIMITS_OVERVIEW,
 	MODEL_TOTAL_DESCRIPTION,
 	PUBLIC_USE_DESCRIPTION,
 	PUBLIC_USE_NOT_PUBLIC_DESCRIPTION,
@@ -25,33 +19,44 @@ import {
 } from "./model-usage-limits";
 import { useModelUsageLimits } from "./use-model-usage-limits";
 
-/** What each row says about its limit, under its name */
-const ROW_HINTS: Readonly<Record<ModelLimitCategory, string>> = {
-	MODEL: "Every call to this model, by anyone, counts toward it.",
-	PUBLIC: "Everyone with no limit from their own grant or a team.",
-};
+/** The model's limits, in the order they show */
+const MODEL_LIMIT_CATEGORIES = ["MODEL", "PUBLIC"] as const;
 
-interface ModelUsageLimitsCardProps {
+/** Props for the model usage limits card. */
+export interface ModelUsageLimitsCardProps {
 	/** The model */
 	engineId: string;
 	/** Whether to read and save in admin mode */
 	admin?: boolean;
+	/**
+	 * Whether the viewer is one of the model's owners, as the page knows it.
+	 * Until the limits are read it decides whether the card says why they cannot
+	 * be changed, so the card keeps its height; then the backend's answer does.
+	 */
+	isOwner?: boolean;
+	/** Whether the model is public, as the page knows it, until the limits are read */
+	isPublicModel?: boolean;
 }
 
 /**
  * A model's total and its public use limit on the model's Access Control tab,
- * each with its summary. The model's owners, and admins in admin mode, open
- * either one and save it at once, as one permission batch; everyone else sees
- * them with the reason they cannot change them.
+ * in a {@link UsageLimitBar}. The model's owners, and admins in admin mode,
+ * press a value to change it in a dialog, which saves it at once as one
+ * permission batch; everyone else sees the values with the reason they cannot
+ * change them.
  */
 export const ModelUsageLimitsCard = ({
 	engineId,
 	admin = false,
+	isOwner = true,
+	isPublicModel = true,
 }: ModelUsageLimitsCardProps) => {
 	const limits = useModelUsageLimits(engineId, admin);
 	const [editing, setEditing] = useState<ModelLimitCategory | null>(null);
 	const [dialogKey, setDialogKey] = useState(0);
-	const isPublic = limits.publicUse?.isPublic ?? false;
+	const isRead = limits.modelTotal !== null && limits.publicUse !== null;
+	const isPublic = limits.publicUse?.isPublic ?? isPublicModel;
+	const canChange = isRead ? limits.canChangeModelLimits : isOwner;
 
 	const limitOf = (category: ModelLimitCategory): ModelUsageLimit | null =>
 		(category === "MODEL"
@@ -78,134 +83,86 @@ export const ModelUsageLimitsCard = ({
 		limits.refresh();
 	};
 
-	const isRead = limits.modelTotal !== null && limits.publicUse !== null;
-
 	return (
-		<div
-			className={cn(
-				// the same frosted card surface as the page's other cards
-				surfaceVariants({ material: "card" }),
-				"flex w-full items-start gap-3 rounded-3xl p-4",
-			)}
-		>
-			<Gauge
-				className="text-muted-foreground mt-0.5 size-4 shrink-0"
-				aria-hidden
-			/>
-			<div className="flex min-w-0 flex-1 flex-col gap-3">
-				<div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-					<div className="flex min-w-0 flex-1 flex-col gap-1">
-						<span className="text-sm font-medium">
-							Model Usage Limits
-						</span>
-						<P className="text-muted-foreground text-sm">
-							Caps on the whole model, on top of each person's and
-							team's own limit. Every rule in a limit applies: a
-							call must be within all of them.
-						</P>
-					</div>
-					<UsageLimitGuideButton
-						className="-mt-1 shrink-0"
-						viewer={{
-							canSetModelLimits: limits.canChangeModelLimits,
-							isAdminMode: admin,
-						}}
-					/>
-				</div>
-				{limits.error !== null ? (
-					<Alert variant="destructive">
-						<AlertDescription className="flex flex-wrap items-center gap-2">
-							The limits could not be read. {limits.error}
-							<Button
-								type="button"
-								variant="outline"
-								size="sm"
-								onClick={limits.refresh}
-							>
-								Try Again
-							</Button>
-						</AlertDescription>
-					</Alert>
-				) : (
-					// side by side on wide screens, each limit's name beside its rules
-					<dl className="divide-border grid divide-y xl:grid-cols-2 xl:divide-x xl:divide-y-0">
-						{(["MODEL", "PUBLIC"] as const).map((category) => {
-							const source =
-								category === "MODEL" ? "MODEL_TOTAL" : "PUBLIC";
-							const limit = limitOf(category);
-							const summary = (
-								<UsageLimitSummary
-									limit={limit}
-									isChanged={false}
-									source={source}
-								/>
-							);
-							return (
-								<div
-									key={category}
-									className="grid gap-x-6 gap-y-2 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] sm:items-center xl:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] xl:px-6 xl:py-0 xl:first:ps-0 xl:last:pe-0"
-								>
-									<dt className="flex flex-col gap-0.5">
-										<span className="text-sm">
-											{MODEL_LIMIT_NAMES[category]}
-										</span>
-										<span className="text-muted-foreground text-xs">
-											{category === "PUBLIC" &&
-											!isPublic &&
-											isRead
-												? PUBLIC_USE_NOT_PUBLIC_DESCRIPTION
-												: ROW_HINTS[category]}
-										</span>
+		<>
+			<UsageLimitBar
+				title="Model Usage Limits"
+				info={
+					<>
+						<p>{MODEL_LIMITS_OVERVIEW}</p>
+						<dl className="flex flex-col gap-2">
+							{MODEL_LIMIT_CATEGORIES.map((category) => (
+								<div key={category}>
+									<dt className="font-medium">
+										{MODEL_LIMIT_NAMES[category]}
 									</dt>
-									<dd className="text-sm">
-										{!isRead ? (
-											<span className="text-muted-foreground">
-												{limits.isLoading
-													? "Loading..."
-													: "Unknown"}
-											</span>
-										) : limits.canChangeModelLimits ? (
-											<UsageLimitEditButton
-												context={
-													MODEL_LIMIT_NAMES[category]
-												}
-												// framed, so the limit reads as something to change rather than a value
-												variant="outline"
-												className="max-w-none"
-												onClick={() =>
-													handleOpen(category)
-												}
-											>
-												{/* full-strength text in the button, where the plain summary is muted */}
-												<ModelUsageLimitRules
-													limit={limit}
-													source={source}
-													className="text-foreground"
-												/>
-											</UsageLimitEditButton>
-										) : (
-											summary
-										)}
+									<dd className="text-muted-foreground">
+										{MODEL_LIMIT_INFO[category]}
 									</dd>
 								</div>
-							);
-						})}
-					</dl>
-				)}
-				{isRead && !limits.canChangeModelLimits ? (
-					<P className="text-muted-foreground text-xs">
-						{OWNERS_ONLY_LIMIT_REASON}.
-					</P>
-				) : null}
-			</div>
+							))}
+						</dl>
+					</>
+				}
+				readOnlyNote={canChange ? null : `${OWNERS_ONLY_LIMIT_REASON}.`}
+				error={
+					limits.error === null
+						? null
+						: `The limits could not be read. ${limits.error}`
+				}
+				onRetry={limits.refresh}
+			>
+				<dl className="flex flex-col gap-x-8 gap-y-1 @xl:flex-row">
+					{MODEL_LIMIT_CATEGORIES.map((category) => (
+						<div
+							key={category}
+							className={cn(
+								// the first line of a value lines up with its name and the bar's title, however many rules follow
+								"flex min-h-7 min-w-0 flex-wrap items-baseline gap-x-3 py-1",
+								// the public use limit gets more of the row, for its badge
+								category === "PUBLIC"
+									? "@xl:flex-3"
+									: "@xl:flex-2",
+							)}
+						>
+							<dt className="flex flex-wrap items-baseline gap-x-2 text-sm">
+								<span className="text-muted-foreground">
+									{MODEL_LIMIT_NAMES[category]}
+								</span>
+								{category === "PUBLIC" && !isPublic ? (
+									<Badge variant="secondary">
+										Model Not Public
+									</Badge>
+								) : null}
+							</dt>
+							<dd className="min-w-0 text-xs">
+								<UsageLimitBarValue
+									name={MODEL_LIMIT_NAMES[category]}
+									limit={limitOf(category)}
+									source={
+										category === "MODEL"
+											? "MODEL_TOTAL"
+											: "PUBLIC"
+									}
+									isRead={isRead}
+									isLoading={limits.isLoading}
+									onEdit={
+										canChange
+											? () => handleOpen(category)
+											: null
+									}
+								/>
+							</dd>
+						</div>
+					))}
+				</dl>
+			</UsageLimitBar>
 			{editing ? (
 				<UsageLimitDialog
 					// a new key per open starts from the limit saved now, with no problems shown
 					key={dialogKey}
 					open
-					title={
-						editing === "MODEL" ? "Model Total" : "Public Use Limit"
-					}
+					title={MODEL_LIMIT_NAMES[editing]}
 					description={
 						editing === "MODEL"
 							? MODEL_TOTAL_DESCRIPTION
@@ -221,6 +178,6 @@ export const ModelUsageLimitsCard = ({
 					onClose={() => setEditing(null)}
 				/>
 			) : null}
-		</div>
+		</>
 	);
 };

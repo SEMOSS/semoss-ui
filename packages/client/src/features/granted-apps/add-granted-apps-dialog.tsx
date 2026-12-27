@@ -1,6 +1,11 @@
 import { useId, useRef, useState } from "react";
 import { savePermissionBatches } from "@semoss/sdk";
-import { type Project, ProjectSelect } from "@semoss/shared";
+import {
+	AccessEndDayField,
+	type Project,
+	ProjectSelect,
+	useAccessEndDay,
+} from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import {
 	DialogDescription,
@@ -95,14 +100,15 @@ export interface AddGrantedAppsDialogProps {
  * The owner narrows the picker to Code, Blocks or Agent, or keeps every type,
  * and each one picked, of the ones they can see or any in admin mode, joins a
  * list. Everything on the list gets the same level, Read-Only or Editor, with
- * what each level allows said under the select, and on a model the same usage
- * limit, each its own copy, shared or for each of its users. The list is saved
+ * what each level allows said under the select, the same end date, which can be
+ * left blank, and on a model the same usage limit, each its own copy, shared or
+ * for each of its users. The list is saved
  * at once as one permission batch, so everything on it is given access or
  * nothing is: a refusal shows in the dialog, which stays open. The target
  * itself, one that already has access, or one already on the list is not
  * added, and the field says why. Authorize Access stays enabled, and pressing
- * it with an empty list, or with a limit that is not complete, shows what is
- * missing. Give it a new key each time it opens so it starts empty.
+ * it with an empty list, or with an end date or a limit that is not complete,
+ * shows what is missing. Give it a new key each time it opens so it starts empty.
  */
 export const AddGrantedAppsDialog = ({
 	open,
@@ -125,6 +131,7 @@ export const AddGrantedAppsDialog = ({
 	const [typeFilter, setTypeFilter] = useState<string>(ALL_GRANT_TYPES);
 	const [pickNote, setPickNote] = useState<string | null>(null);
 	const pickerRef = useRef<HTMLButtonElement | null>(null);
+	const endDayField = useAccessEndDay();
 	const canGiveLimit = model?.canChangeLimit === true;
 	const limit = useGrantLimit({
 		isOffered: canGiveLimit,
@@ -200,6 +207,7 @@ export const AddGrantedAppsDialog = ({
 						values.apps,
 						values.level,
 						canGiveLimit ? limit.usageLimit : null,
+						endDayField.endDate,
 					),
 				],
 				admin,
@@ -232,6 +240,7 @@ export const AddGrantedAppsDialog = ({
 			<Form
 				form={form}
 				onSubmit={handleSubmit}
+				onSubmitCapture={endDayField.checkDayOnSubmit}
 				onError={limit.showProblems}
 				noValidate
 				aria-busy={isSubmitting}
@@ -335,6 +344,12 @@ export const AddGrantedAppsDialog = ({
 
 				<GrantLevelSelect
 					description={`Everything on the list gets this permission. ${describeGrantLevels(target.resourceType)}`}
+					disabled={isSubmitting}
+				/>
+
+				<AccessEndDayField
+					{...endDayField.fieldProps}
+					label="End Date"
 					disabled={isSubmitting}
 				/>
 

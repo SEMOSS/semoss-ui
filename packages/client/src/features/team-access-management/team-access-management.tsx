@@ -1,7 +1,7 @@
 import { Copy, RefreshCw, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PermissionsToCopy, TeamRole } from "@semoss/sdk";
-import { useIsCurrentLogin } from "@semoss/shared";
+import { AccessEndDate, useIsCurrentLogin } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
@@ -52,8 +52,8 @@ interface TeamAccessManagementProps {
  * Bulk Access Management for a custom team, for its members or its managers: see
  * who is in each, add many people at once from the app and the organization,
  * copy members from another team or an app or engine, copy managers from
- * another team, and remove people. Every change to both is saved together
- * after a review.
+ * another team, set when members leave, and remove people. Every change to both
+ * is saved together after a review.
  */
 export const TeamAccessManagement = ({
 	groupId,
@@ -66,6 +66,10 @@ export const TeamAccessManagement = ({
 	const [dialog, setDialog] = useState<TeamAccessDialog>(null);
 	// a new key each time a dialog opens starts it empty
 	const [dialogKey, setDialogKey] = useState(0);
+	// when the people added by name leave the team, or null for never
+	const [newMembersEndDate, setNewMembersEndDate] = useState<string | null>(
+		null,
+	);
 	const { people, edits } = team;
 	const copy = TEAM_ROLE_COPY[role];
 	const target = useMemo(
@@ -113,7 +117,11 @@ export const TeamAccessManagement = ({
 	const handleCopied = (rows: PermissionsToCopy[], from: string) => {
 		const added = team.addPeople(
 			role,
-			rows.map((row) => row.subject),
+			rows.map((row) => ({
+				...row.subject,
+				// a member leaves when what they were copied with ends; managers have no end
+				endDate: role === "MEMBERS" ? row.sourceEndDate : null,
+			})),
 		);
 		if (added === 0) {
 			toast.add({ type: "info", title: copy.getAlreadyInText(from) });
@@ -269,10 +277,33 @@ export const TeamAccessManagement = ({
 										stagedKeys.has(getTeamPersonKey(person))
 									}
 									onAdd={(people) =>
-										team.addPeople(item, people)
+										team.addPeople(
+											item,
+											people.map((person) => ({
+												...person,
+												endDate:
+													item === "MEMBERS"
+														? newMembersEndDate
+														: null,
+											})),
+										)
 									}
 									disabled={!team.canChange[item]}
-								/>
+								>
+									{item === "MEMBERS" &&
+									team.canChange.MEMBERS ? (
+										<AccessEndDate
+											name="the people you add"
+											endDate={newMembersEndDate}
+											isSavedLater
+											isOutlined
+											onSave={async (endDate) => {
+												setNewMembersEndDate(endDate);
+												return true;
+											}}
+										/>
+									) : null}
+								</AddPeopleBar>
 								<TeamRoleList
 									role={item}
 									people={people[item]}
@@ -280,6 +311,9 @@ export const TeamAccessManagement = ({
 									canChange={team.canChange[item]}
 									onRemove={(person) =>
 										team.removePerson(item, person)
+									}
+									onEndDateChange={(person, endDate) =>
+										team.setEndDate(item, person, endDate)
 									}
 									onUndo={(key) =>
 										team.undoPeople(item, [key])

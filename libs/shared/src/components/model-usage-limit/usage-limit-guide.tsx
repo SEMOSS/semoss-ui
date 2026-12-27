@@ -36,6 +36,9 @@ import {
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Badge } from "@semoss/ui/badge";
 import { cn } from "@semoss/ui/utils";
+import { GuideEntries } from "../guide/guide-entries";
+import { GuidePoints } from "../guide/guide-points";
+import { GuideSectionTitle } from "../guide/guide-section-title";
 import type { ModelUsageLimitSource } from "./model-usage-limit-format";
 import {
 	CEILINGS_INTRO,
@@ -57,7 +60,6 @@ import {
 	USAGE_LIMIT_TEAM_RULES,
 	USAGE_LIMIT_VIEWER_NOTES,
 	USAGE_LIMIT_WHO_RULES,
-	type UsageLimitGuideEntry,
 	type UsageLimitGuideSection,
 	type UsageLimitGuideSource,
 } from "./usage-limit-guide-content";
@@ -101,10 +103,6 @@ const RULE_TERM_ICONS: readonly LucideIcon[] = [
 	ShieldCheck,
 ];
 
-/** An icon in a tinted square, beside a title */
-const ICON_TILE_CLASS =
-	"flex shrink-0 items-center justify-center rounded-md bg-info/10 text-info";
-
 /** A framed group inside a section */
 const GROUP_CLASS = "rounded-lg border border-border";
 
@@ -131,6 +129,8 @@ export interface UsageLimitGuideProps {
 	viewer?: UsageLimitGuideViewer;
 	/** Whether the reader is looking at their own limits, which leaves out the common setups */
 	isOwnView?: boolean;
+	/** Whether every section starts closed, where the guide is one part of a longer one */
+	isCollapsed?: boolean;
 	/** Classes for the guide */
 	className?: string;
 }
@@ -157,27 +157,6 @@ const getViewerNote = (viewer: UsageLimitGuideViewer): string =>
 		: viewer.canSetModelLimits
 			? USAGE_LIMIT_VIEWER_NOTES.owner
 			: USAGE_LIMIT_VIEWER_NOTES.editor;
-
-/**
- * @param value - a section
- * @returns its trigger: its icon, title and summary
- */
-const renderTrigger = (value: UsageLimitGuideSection) => {
-	const Icon = SECTION_ICONS[value];
-	return (
-		<span className="flex items-start gap-3">
-			<span className={cn(ICON_TILE_CLASS, "size-8")}>
-				<Icon className="size-4" aria-hidden />
-			</span>
-			<span className="flex flex-col gap-0.5">
-				<span>{USAGE_LIMIT_GUIDE_SECTION_TITLES[value]}</span>
-				<span className="text-muted-foreground text-xs font-normal">
-					{USAGE_LIMIT_GUIDE_SECTION_SUMMARIES[value]}
-				</span>
-			</span>
-		</span>
-	);
-};
 
 /**
  * @param source - a limit as the guide explains it
@@ -241,14 +220,14 @@ const renderGroupHeader = (Icon: LucideIcon, title: string, intro: string) => (
 
 /**
  * @param viewer - what the viewer can set, or undefined to mark nothing
- * @returns How a Limit Is Picked: the ceilings, then the limits in the order
+ * @returns How a Limit Is Picked: the totals, then the limits in the order
  *          they are tried, numbered as steps
  */
 const renderOrder = (viewer?: UsageLimitGuideViewer) => (
 	<div className="flex flex-col gap-4">
 		<p>{ORDER_INTRO}</p>
 		<section className={GROUP_CLASS}>
-			{renderGroupHeader(ShieldCheck, "Ceilings", CEILINGS_INTRO)}
+			{renderGroupHeader(ShieldCheck, "Totals", CEILINGS_INTRO)}
 			<ul className="divide-border divide-y">
 				{USAGE_LIMIT_CEILINGS.map((source) => (
 					<li key={source.source} className="px-3 py-3">
@@ -296,53 +275,6 @@ const renderOrder = (viewer?: UsageLimitGuideViewer) => (
 );
 
 /**
- * @param entries - terms and what each means
- * @param icons - each term's icon, in the same order
- * @returns them as framed rows, each with its icon
- */
-const renderEntries = (
-	entries: readonly UsageLimitGuideEntry[],
-	icons: readonly LucideIcon[],
-) => (
-	<dl className="flex flex-col gap-3">
-		{entries.map((entry, index) => {
-			const Icon = icons[index];
-			return (
-				<div key={entry.term} className={cn(GROUP_CLASS, "p-3")}>
-					<dt className="flex items-center gap-2 font-medium">
-						{Icon ? (
-							<span className={cn(ICON_TILE_CLASS, "size-7")}>
-								<Icon className="size-4" aria-hidden />
-							</span>
-						) : null}
-						{entry.term}
-					</dt>
-					<dd className="text-muted-foreground mt-2">{entry.text}</dd>
-				</div>
-			);
-		})}
-	</dl>
-);
-
-/**
- * @param points - a section's points, in order
- * @returns them as a list with a dot before each
- */
-const renderPoints = (points: readonly string[]) => (
-	<ul className="flex flex-col gap-2">
-		{points.map((point) => (
-			<li key={point} className="flex gap-2">
-				<span
-					aria-hidden
-					className="bg-foreground mt-2 size-1.5 shrink-0 rounded-full"
-				/>
-				<span>{point}</span>
-			</li>
-		))}
-	</ul>
-);
-
-/**
  * @returns Common Setups: each goal, and the limits that reach it
  */
 const renderSetups = () => (
@@ -365,20 +297,27 @@ const renderSetups = () => (
 /**
  * How Usage Limits Work: the rules every usage limit follows, the same
  * wherever limits are set or shown. Each section opens on its own, with its
- * icon and a summary; How a Limit Is Picked and the host's section start open.
+ * icon and a summary; How a Limit Is Picked and the host's section start open,
+ * unless the host asks for them closed.
  * Given what the viewer can set, it marks the limits they can.
  */
 export const UsageLimitGuide = ({
 	section,
 	viewer,
 	isOwnView = false,
+	isCollapsed = false,
 	className,
 }: UsageLimitGuideProps) => {
 	const sections = USAGE_LIMIT_GUIDE_SECTIONS.filter(
 		(value) => !(isOwnView && value === "setups"),
 	);
-	const opened: UsageLimitGuideSection[] =
-		section && section !== "order" && sections.includes(section)
+	const isSectionShown =
+		section !== undefined &&
+		section !== "order" &&
+		sections.includes(section);
+	const opened: UsageLimitGuideSection[] = isCollapsed
+		? []
+		: isSectionShown
 			? ["order", section]
 			: ["order"];
 
@@ -387,11 +326,21 @@ export const UsageLimitGuide = ({
 			case "order":
 				return renderOrder(viewer);
 			case "modes":
-				return renderEntries(USAGE_LIMIT_MODES, MODE_ICONS);
+				return (
+					<GuideEntries
+						entries={USAGE_LIMIT_MODES}
+						icons={MODE_ICONS}
+					/>
+				);
 			case "rules":
-				return renderEntries(USAGE_LIMIT_RULE_TERMS, RULE_TERM_ICONS);
+				return (
+					<GuideEntries
+						entries={USAGE_LIMIT_RULE_TERMS}
+						icons={RULE_TERM_ICONS}
+					/>
+				);
 			case "teams":
-				return renderPoints(USAGE_LIMIT_TEAM_RULES);
+				return <GuidePoints points={USAGE_LIMIT_TEAM_RULES} />;
 			case "who":
 				return (
 					<div className="flex flex-col gap-3">
@@ -403,7 +352,7 @@ export const UsageLimitGuide = ({
 								</AlertDescription>
 							</Alert>
 						) : null}
-						{renderPoints(USAGE_LIMIT_WHO_RULES)}
+						<GuidePoints points={USAGE_LIMIT_WHO_RULES} />
 					</div>
 				);
 			case "setups":
@@ -431,7 +380,11 @@ export const UsageLimitGuide = ({
 					<AccordionTrigger
 						className={cn("items-center", index === 0 && "pt-2")}
 					>
-						{renderTrigger(value)}
+						<GuideSectionTitle
+							icon={SECTION_ICONS[value]}
+							title={USAGE_LIMIT_GUIDE_SECTION_TITLES[value]}
+							summary={USAGE_LIMIT_GUIDE_SECTION_SUMMARIES[value]}
+						/>
 					</AccordionTrigger>
 					<AccordionContent>{contentOf(value)}</AccordionContent>
 				</AccordionItem>

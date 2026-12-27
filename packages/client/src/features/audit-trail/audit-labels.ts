@@ -26,6 +26,7 @@ const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
 	GROUP_UPDATE: "Team Updated",
 	GROUP_DELETE: "Team Deleted",
 	GROUP_MEMBER_ADD: "Team Member Added",
+	GROUP_MEMBER_UPDATE: "Team Member End Date Changed",
 	GROUP_MEMBER_REMOVE: "Team Member Removed",
 	GROUP_MANAGER_ADD: "Team Manager Added",
 	GROUP_MANAGER_REMOVE: "Team Manager Removed",

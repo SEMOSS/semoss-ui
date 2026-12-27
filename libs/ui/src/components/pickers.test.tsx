@@ -244,6 +244,47 @@ describe("DatePicker", () => {
 	});
 });
 
+describe("DatePicker with a locale", () => {
+	it.each([
+		{ locale: "fr", text: "12 déc. 2026", month: "décembre 2026" },
+		{ locale: "fr-CA", text: "12 déc. 2026", month: "décembre 2026" },
+		{ locale: "ja", text: "2026/12/12", month: "2026年12月" },
+	])(
+		"writes the day and its calendar in $locale",
+		async ({ locale, text, month }) => {
+			render(
+				<DatePicker
+					aria-label="Due"
+					locale={locale}
+					value={new Date(2026, 11, 12)}
+				/>,
+			);
+			const trigger = screen.getByRole("button", { name: "Due" });
+			expect(trigger.textContent).toBe(text);
+			await act(async () => {
+				fireEvent.click(trigger);
+			});
+			expect(screen.getByRole("grid", { name: month })).toBeTruthy();
+		},
+	);
+
+	it("keeps an English calendar for a language it has no words for", async () => {
+		render(
+			<DatePicker
+				aria-label="Due"
+				locale="de"
+				value={new Date(2026, 11, 12)}
+			/>,
+		);
+		await act(async () => {
+			fireEvent.click(screen.getByRole("button", { name: "Due" }));
+		});
+		expect(
+			screen.getByRole("grid", { name: "December 2026" }),
+		).toBeTruthy();
+	});
+});
+
 describe("DateRangePicker", () => {
 	it("writes a range as Dec 8 – Dec 12, 2026", () => {
 		render(

@@ -8,6 +8,7 @@ import {
 	within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getEndDayField, pickEndDay } from "@semoss/shared/testing-end-day";
 import {
 	type AvailableGroup,
 	addGroupResourceAccess,
@@ -87,6 +88,7 @@ const GRACE: TeamMember = {
 	email: null,
 	username: null,
 	dateAdded: null,
+	endDate: null,
 };
 
 /** A promise the test settles by hand */
@@ -135,6 +137,10 @@ const pickOption = (option: HTMLElement): void => {
 
 describe("AddGroupAccessDialog", () => {
 	beforeEach(() => {
+		// only the clock is faked, so promises and timers still run; the calendar
+		// opens on the month of today
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date(2099, 11, 20, 12));
 		vi.mocked(getAvailableGroupsForResource)
 			.mockReset()
 			.mockResolvedValue([SALES, ENGINEERING]);
@@ -156,6 +162,7 @@ describe("AddGroupAccessDialog", () => {
 	afterEach(() => {
 		cleanup();
 		vi.unstubAllGlobals();
+		vi.useRealTimers();
 	});
 
 	it("lists the teams with where their members come from", async () => {
@@ -288,6 +295,8 @@ describe("AddGroupAccessDialog", () => {
 			"project-1",
 			ENGINEERING,
 			"EDIT",
+			null,
+			null,
 		);
 		expect(getGroupManagers).not.toHaveBeenCalled();
 	});
@@ -361,6 +370,7 @@ describe("AddGroupAccessDialog", () => {
 					},
 				],
 			},
+			null,
 		);
 	});
 
@@ -398,7 +408,107 @@ describe("AddGroupAccessDialog", () => {
 			ENGINEERING,
 			"READ_ONLY",
 			null,
+			null,
 		);
+	});
+
+	it("gives a team access until the end of the day picked", async () => {
+		vi.mocked(addGroupResourceAccess).mockResolvedValue({
+			response: {} as Response,
+			data: { success: true },
+		});
+		const onClose = renderDialog();
+		fireEvent.click(await findTeam("Engineering"));
+		const endDayButton = getEndDayField();
+
+		// a day that ends while the dialog is open is explained only once
+		// Authorize is pressed
+		await pickEndDay(endDayButton, "2099-12-20");
+		vi.setSystemTime(new Date(2099, 11, 21, 12));
+		expect(endDayButton).not.toHaveAttribute("aria-invalid", "true");
+		fireEvent.click(getAuthorize());
+		expect(endDayButton).toHaveAttribute("aria-invalid", "true");
+		expect(endDayButton).toHaveFocus();
+		expect(addGroupResourceAccess).not.toHaveBeenCalled();
+
+		await pickEndDay(endDayButton, "2099-12-31");
+		fireEvent.click(getAuthorize());
+
+		await waitFor(() => expect(onClose).toHaveBeenCalledWith(true));
+		expect(addGroupResourceAccess).toHaveBeenCalledExactlyOnceWith(
+			"PROJECT",
+			"project-1",
+			ENGINEERING,
+			"READ_ONLY",
+			null,
+			new Date(2099, 11, 31, 23, 59, 59).toISOString(),
+		);
+	});
+
+	it("gives a team Author access with no end date, and has the day back at another level", async () => {
+		vi.mocked(addGroupResourceAccess).mockResolvedValue({
+			response: {} as Response,
+			data: { success: true },
+		});
+		const onClose = renderDialog();
+		fireEvent.click(await findTeam("Engineering"));
+		await pickEndDay(getEndDayField(), "2099-12-31");
+		const pickLevel = async (name: string) => {
+			fireEvent.click(
+				screen.getByRole("combobox", { name: "Access Level" }),
+			);
+			pickOption(await screen.findByRole("option", { name }));
+		};
+
+		await pickLevel("Author");
+		expect(getEndDayField()).toBeDisabled();
+		expect(getEndDayField()).toHaveTextContent("endDate.none");
+		expect(getEndDayField()).toHaveAccessibleDescription(
+			"endDate.authorHint",
+		);
+
+		await pickLevel("Editor");
+		expect(getEndDayField()).toBeEnabled();
+		expect(getEndDayField()).toHaveTextContent("2099");
+
+		await pickLevel("Author");
+		fireEvent.click(getAuthorize());
+
+		await waitFor(() => expect(onClose).toHaveBeenCalledWith(true));
+		expect(addGroupResourceAccess).toHaveBeenCalledExactlyOnceWith(
+			"PROJECT",
+			"project-1",
+			ENGINEERING,
+			"OWNER",
+			null,
+			null,
+		);
+	});
+
+	it("stages a team with the day its access ends", async () => {
+		const onStage = vi.fn();
+		render(
+			<AddGroupAccessDialog
+				open
+				resource="PROJECT"
+				resourceId="project-1"
+				onClose={vi.fn()}
+				onStage={onStage}
+			/>,
+		);
+		fireEvent.click(await findTeam("Engineering"));
+		await pickEndDay(getEndDayField(), "2099-12-31");
+		fireEvent.click(
+			screen.getByRole("button", { name: "Add to My Changes" }),
+		);
+
+		expect(onStage).toHaveBeenCalledExactlyOnceWith(
+			ENGINEERING,
+			"READ_ONLY",
+			null,
+			new Date(2099, 11, 31, 23, 59, 59).toISOString(),
+		);
+		expect(addGroupResourceAccess).not.toHaveBeenCalled();
 	});
 
 	it("shows why access was not given and stays open", async () => {
@@ -418,6 +528,8 @@ describe("AddGroupAccessDialog", () => {
 			"project-1",
 			ENGINEERING,
 			"READ_ONLY",
+			null,
+			null,
 		);
 		expect(onClose).not.toHaveBeenCalled();
 		expect(getAuthorize()).toBeEnabled();

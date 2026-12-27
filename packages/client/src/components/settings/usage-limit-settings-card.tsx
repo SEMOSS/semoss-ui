@@ -39,8 +39,8 @@ interface UsageLimitSettingsCardProps {
 
 /**
  * A settings card that edits one usage limit that belongs to no grant, such as
- * the platform default or a team's total: the editor, with Reset and Save,
- * the loading and error states of its read, and How Usage Limits Work. Save stays enabled except
+ * the platform default: the editor, with Reset and Save, the loading and error
+ * states of its read, and How Usage Limits Work. Save stays enabled except
  * while saving, and a limit that cannot be saved shows its problems when it is
  * pressed; Reset is enabled once something changed. After a save, the editor
  * starts again from the limit the backend saved.

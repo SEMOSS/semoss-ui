@@ -1,6 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { useConfig } from "@semoss/sdk/react";
+import { PermissionsGuideButton } from "@semoss/shared";
 import { buttonVariants } from "@semoss/ui/button";
 import { surfaceVariants } from "@semoss/ui/surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
@@ -11,7 +12,6 @@ import { PendingMembersTable } from "@/components/settings/pending-members-table
 import { SettingsTiles } from "@/components/settings/settings-tiles";
 import { UpdateSMSS } from "@/components/settings/update-smss";
 import { ResourceId } from "@/components/shared/resource-id";
-import { AccessToEnginesTable } from "@/features/access-to-engines/access-to-engines-table";
 import { ResourceAuditTrail } from "@/features/audit-trail/resource-audit-trail";
 import { BulkAccessManagement } from "@/features/bulk-access-management/bulk-access-management";
 import { useAdminResourceName } from "@/features/bulk-access-management/use-admin-resource-name";
@@ -19,6 +19,7 @@ import { EffectivePermissions } from "@/features/effective-permissions/effective
 import { EngineEnginesTable } from "@/features/engine-engine-permissions/engine-engines-table";
 import { GrantedAppsTable } from "@/features/granted-apps/granted-apps-table";
 import { ModelUsageLimitsCard } from "@/features/model-usage-limits/model-usage-limits-card";
+import { ReceivedPermissionsTable } from "@/features/received-permissions/received-permissions-table";
 import { getResourcePagePath } from "@/utility/catalog";
 import { GovernanceResourceIcon } from "./governance-resource-icon";
 import { GOVERNANCE_NOUNS, type GovernanceType } from "./governance-types";
@@ -67,8 +68,9 @@ interface GovernanceResourceDetailsProps {
  * its effective permissions, a model's usage limits, and its requests,
  * visibility, audit trail and SMSS. The tab is kept in the address, so a link
  * opens it. Per the board it is one `rounded-3xl` card panel: a header with the 52px
- * icon, the name (`text-lg` 500), the mono id and a "Type · Created by · date" meta line, and an
- * outline Open, then a bare `sm` tab track, each divided by a `border` rule.
+ * icon, the name (`text-lg` 500), the mono id and a "Type · Created by · date" meta line, the
+ * guide to permissions and an outline Open, then a bare `sm` tab track, each divided by a
+ * `border` rule.
  */
 export const GovernanceResourceDetails = ({
 	entry,
@@ -142,18 +144,26 @@ export const GovernanceResourceDetails = ({
 						</Muted>
 					</div>
 				</div>
-				{pagePath ? (
-					<Link
-						to={pagePath}
-						target="_blank"
-						rel="noopener noreferrer"
-						aria-label={`Open ${name} (opens in a new tab)`}
-						className={buttonVariants({ variant: "outline" })}
-					>
-						<ExternalLink aria-hidden />
-						Open
-					</Link>
-				) : null}
+				<div className="flex flex-wrap items-center gap-2">
+					<PermissionsGuideButton
+						// on a line of its own under the name, its icon starts where the logo does
+						className="max-sm:-ms-2.5"
+						hasUsageLimits={isModel}
+						viewer={{ isAdminMode: true }}
+					/>
+					{pagePath ? (
+						<Link
+							to={pagePath}
+							target="_blank"
+							rel="noopener noreferrer"
+							aria-label={`Open ${name} (opens in a new tab)`}
+							className={buttonVariants({ variant: "outline" })}
+						>
+							<ExternalLink aria-hidden />
+							Open
+						</Link>
+					) : null}
+				</div>
 			</div>
 
 			<Tabs
@@ -209,8 +219,8 @@ export const GovernanceResourceDetails = ({
 								admin
 							/>
 						) : null}
-						<AccessToEnginesTable
-							key={`access-to-engines-${resourceId}`}
+						<ReceivedPermissionsTable
+							key={`received-permissions-${resourceId}`}
 							resourceType={entry.kind}
 							id={resourceId}
 							type={entry.type}

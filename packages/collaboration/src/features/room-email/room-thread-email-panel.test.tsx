@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ContextType } from "react";
 import { createWorkbenchStore, WorkbenchProvider } from "@semoss/workbench";
@@ -130,8 +130,10 @@ it("reads the thread through the room and shows the newest email someone else se
 	expect(
 		screen.queryByRole("button", { name: "Reply" }),
 	).not.toBeInTheDocument();
-	expect(test.store.getState().layout.panels[test.id]?.name).toBe(
-		nomination.subject,
+	await waitFor(() =>
+		expect(test.store.getState().layout.panels[test.id]?.name).toBe(
+			nomination.subject,
+		),
 	);
 });
 

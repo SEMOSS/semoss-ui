@@ -1,5 +1,6 @@
 import { Search } from "lucide-react";
 import { useCallback, useState } from "react";
+import { AccessEndDate } from "@semoss/shared";
 import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 import {
 	InputGroup,
@@ -31,10 +32,10 @@ interface TeamPeopleMembersProps {
 }
 
 /**
- * A custom team's members, searchable and paged, read through a project or
- * engine: its owners see who a team would give access to before they give it
- * access, and its editors see them once the team can use it. In admin mode an
- * admin reads them directly.
+ * A custom team's members, searchable and paged, with the day each membership
+ * that ends does. They are read through a project or engine: its owners see who
+ * a team would give access to before they give it access, and its editors see
+ * them once the team can use it. In admin mode an admin reads them directly.
  */
 export const TeamPeopleMembers = ({
 	groupId,
@@ -128,7 +129,16 @@ export const TeamPeopleMembers = ({
 								}
 								id={member.userId}
 								email={member.email}
-							/>
+							>
+								<AccessEndDate
+									name={
+										member.name ||
+										member.email ||
+										member.userId
+									}
+									endDate={member.endDate}
+								/>
+							</AccessIdentity>
 						</li>
 					))}
 				</ul>

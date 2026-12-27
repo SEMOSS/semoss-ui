@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import type {
-	AccessLevel,
+	PermissionGrant,
 	PermissionsToCopy,
 	PermissionTargetResource,
 	TeamRole,
@@ -30,6 +30,8 @@ import { getTeams, toTeamSummaries } from "@/api/teams";
 import { GROUP_ACCESS_LEVELS } from "@/features/group-access/group-access-levels";
 import { CUSTOM_TEAM_TYPE } from "@/features/team-type/team-type";
 import { CopySourceOption } from "./copy-source-option";
+import { NewAccessFields } from "./new-access-fields";
+import { type NewAccessModel, useNewAccess } from "./use-new-access";
 import { canCopyFrom, useTeamPeopleToCopy } from "./use-team-people-to-copy";
 
 /** The most teams the picker lists */
@@ -40,6 +42,9 @@ const TEAM_LISTS: readonly TeamRole[] = ["MEMBERS", "MANAGERS"];
 
 /** The one list of a team that can go into a project or an engine */
 const MEMBERS_ONLY: readonly TeamRole[] = ["MEMBERS"];
+
+/** The access people get when the host has none to start from */
+const DEFAULT_ACCESS: PermissionGrant = { level: "READ_ONLY", endDate: null };
 
 interface CopyTeamPeopleDialogProps {
 	/** Whether the dialog is open */
@@ -55,14 +60,18 @@ interface CopyTeamPeopleDialogProps {
 	teamsWithAccess: string[];
 	/** Whether Author access can be given, for a project or engine */
 	canGiveAuthorAccess?: boolean;
+	/** On a project or engine, the access it starts from, which the user can change */
+	startAccess?: PermissionGrant;
+	/** On a model, what the usage limit can be; left out on anything else */
+	model?: NewAccessModel;
 	/**
-	 * Called with the people copied, the team's name, and the level each gets
-	 * on a project or engine
+	 * Called with the people copied, the team's name, and on a project or
+	 * engine the access each of them gets
 	 */
 	onCopy: (
 		rows: PermissionsToCopy[],
 		teamName: string,
-		level?: AccessLevel,
+		access?: PermissionGrant,
 	) => void;
 	/** Called when the dialog closes */
 	onClose: () => void;
@@ -76,10 +85,12 @@ interface CopyTeamPeopleDialogProps {
  * in it is already there, when it cannot be read, or when it is the list being
  * changed. So a team's managers can become its members, or the other way round,
  * in one step. On a project or engine only a team's members can be copied, and
- * each gets their own access at the level chosen, which they keep if they
- * later leave the team. The teams listed are the ones the user manages and the
- * ones that already have access to the target; in admin mode, every custom
- * team. Give it a new key each time it opens so it starts empty.
+ * each gets their own access at the level chosen, until the end date chosen,
+ * and on a model with the usage limit chosen, which they keep if they later
+ * leave the team. The teams listed are the ones
+ * the user manages and the ones that already have access to the target; in
+ * admin mode, every custom team. Give it a new key each time it opens, so it
+ * starts with no team and the access it is given.
  */
 export const CopyTeamPeopleDialog = ({
 	open,
@@ -87,11 +98,12 @@ export const CopyTeamPeopleDialog = ({
 	admin,
 	teamsWithAccess,
 	canGiveAuthorAccess = false,
+	startAccess = DEFAULT_ACCESS,
+	model,
 	onCopy,
 	onClose,
 }: CopyTeamPeopleDialogProps) => {
 	const teamId = useId();
-	const levelId = useId();
 	const optionId = useId();
 	const isManagers = target.resourceType === "TEAM_MANAGERS";
 	const isTeamTarget = target.resourceType === "TEAM" || isManagers;
@@ -101,7 +113,7 @@ export const CopyTeamPeopleDialog = ({
 	const [team, setTeam] = useState("");
 	// the list the user picked; until they pick, the best one is chosen for them
 	const [pickedRole, setPickedRole] = useState<TeamRole | null>(null);
-	const [level, setLevel] = useState<AccessLevel>("READ_ONLY");
+	const access = useNewAccess(startAccess, model);
 	const [error, setError] = useState<string | null>(null);
 	const levels = canGiveAuthorAccess
 		? GROUP_ACCESS_LEVELS
@@ -182,8 +194,17 @@ export const CopyTeamPeopleDialog = ({
 		if (!chosen) {
 			return;
 		}
-		onCopy(chosen.rows, team, isTeamTarget ? undefined : level);
-		onClose();
+		if (isTeamTarget) {
+			onCopy(chosen.rows, team);
+			onClose();
+			return;
+		}
+		// what cannot be used is explained in the fields instead
+		const grant = access.checkAccess();
+		if (grant) {
+			onCopy(chosen.rows, team, grant);
+			onClose();
+		}
 	};
 
 	return (
@@ -195,7 +216,8 @@ export const CopyTeamPeopleDialog = ({
 				}
 			}}
 		>
-			<DialogContent className="sm:max-w-lg">
+			{/* wider for a usage limit, whose rules are a row each */}
+			<DialogContent className={model ? "sm:max-w-2xl" : "sm:max-w-lg"}>
 				<DialogHeader>
 					<DialogTitle className="text-base leading-6 font-medium">
 						{isTeamTarget
@@ -205,7 +227,7 @@ export const CopyTeamPeopleDialog = ({
 					<DialogDescription>
 						{isTeamTarget
 							? `Bring in the members or the managers of a team, this one included, as ${isManagers ? "managers" : "members"} of this team.`
-							: "Each member of the team you choose gets their own access at the level below. They keep it even if they leave the team. To give access through the team instead, use Add Team."}{" "}
+							: "Each member of the team you choose gets their own access, as you set it below. They keep it even if they leave the team. To give access through the team instead, use Add Team."}{" "}
 						Nothing is saved until you review and apply your
 						changes.
 					</DialogDescription>
@@ -272,40 +294,7 @@ export const CopyTeamPeopleDialog = ({
 				) : null}
 
 				{isTeamTarget ? null : (
-					<div className="flex flex-col gap-2">
-						<Label htmlFor={levelId}>Access Level</Label>
-						<Select
-							value={level}
-							items={levels}
-							onValueChange={(value) => {
-								const option = levels.find(
-									(item) => item.value === value,
-								);
-								if (
-									option &&
-									(option.value === "OWNER" ||
-										option.value === "EDIT" ||
-										option.value === "READ_ONLY")
-								) {
-									setLevel(option.value);
-								}
-							}}
-						>
-							<SelectTrigger id={levelId} className="w-full">
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								{levels.map((option) => (
-									<SelectItem
-										key={option.value}
-										value={option.value}
-									>
-										{option.label}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
-					</div>
+					<NewAccessFields levels={levels} access={access} />
 				)}
 
 				{error ? (

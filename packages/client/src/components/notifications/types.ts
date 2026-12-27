@@ -5,6 +5,7 @@ export type NotificationType =
 	| "REQUEST_APPROVAL"
 	| "USER_ADDITION"
 	| "PERMISSION_CHANGE"
+	| "END_DATE_CHANGE"
 	| "REQUEST_DENIAL"
 	| "SMSS_UPDATE";
 export interface NotificationRecord {
@@ -30,5 +31,11 @@ export interface NotificationRecord {
 	recipient_user_name?: string;
 	user_existingrole?: Role | null;
 	user_newrole?: Role;
+	/**
+	 * When the person's access ends after the change, as an ISO date and time in
+	 * UTC. Empty when the change removed the end date; null or left out when the
+	 * access never ended and still does not.
+	 */
+	user_enddate?: string | null;
 	catalog_id?: string;
 }
