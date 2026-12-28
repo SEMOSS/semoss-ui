@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { P } from "@semoss/ui/next";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 
 interface AlertTileProps {
 	/** Icon shown before the title */
@@ -34,12 +36,16 @@ export const AlertTile = ({
 	testId,
 }: AlertTileProps) => (
 	<div
-		className={`flex w-full flex-1 items-start gap-4 self-stretch rounded-xl border border--card-foreground p-4 bg-card${setBounds ? "h-[104px] max-w-[600px]" : "h-full"}
-			`}
+		className={cn(
+			// the same frosted card surface as the page's other cards, so the backdrop does not show through
+			surfaceVariants({ material: "card" }),
+			"flex w-full flex-1 items-start gap-4 self-stretch rounded-3xl p-4",
+			setBounds ? "h-[104px] max-w-[600px]" : "h-full",
+		)}
 		data-testid={testId}
 	>
 		<div className="flex flex-1 items-start gap-2">
-			<span className="h-5 w-5 text-secondary-foreground [&_svg]:h-5 [&_svg]:w-5">
+			<span className="text-secondary-foreground h-5 w-5 [&_svg]:h-5 [&_svg]:w-5">
 				{icon}
 			</span>
 			<div>

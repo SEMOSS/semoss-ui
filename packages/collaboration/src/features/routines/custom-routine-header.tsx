@@ -1,37 +1,28 @@
-import { MoreHorizontal, Play, Trash2 } from "lucide-react";
+import { MoreHorizontal, Play, Trash2, UserPlus } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { CardDescription, CardHeader, CardTitle } from "@semoss/ui/card";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	CardDescription,
-	CardHeader,
-	CardTitle,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	FormSwitch,
-	H2,
-	Spinner,
-} from "@semoss/ui/next";
-import type { CustomRoutine } from "./custom-routine-schema";
+} from "@semoss/ui/dropdown-menu";
+import { FormSwitch } from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { H2 } from "@semoss/ui/typography";
+import { type CustomRoutine, DELIVERY_STATUS } from "./custom-routine-schema";
 import { RoutineAgentAvatar } from "./routine-agent-avatar";
 import { describeSchedule } from "./routine-schedule-summary";
-
-/** Where the result goes, as the status line says it. */
-const DELIVERY_STATUS = {
-	email: "Emails you",
-	teams: "Messages you in Teams",
-	brief: "Shown as a section of the brief",
-	none: "Kept here",
-} as const;
 
 interface CustomRoutineHeaderProps {
 	/** The saved routine: its schedule, delivery, and last run. */
@@ -44,17 +35,23 @@ interface CustomRoutineHeaderProps {
 	isStarting: boolean;
 	/** Starts a run now, off the schedule. */
 	onRunNow: () => void;
+	/** Opens who the routine is shared with. */
+	onShare: () => void;
 	/** Deletes the routine; rejects with a message for the dialog. */
 	onDelete: () => Promise<void>;
 }
 
-/** One routine's name, one status line, and its controls: on or off, Run now, and Delete behind a confirmation. */
+/**
+ * One routine's name, one status line, and its controls: on or off, Run now, and a menu with Share and, behind a
+ * confirmation, Delete.
+ */
 export function CustomRoutineHeader({
 	routine,
 	name,
 	saveStatus,
 	isStarting,
 	onRunNow,
+	onShare,
 	onDelete,
 }: CustomRoutineHeaderProps) {
 	const [isConfirming, setIsConfirming] = useState(false);
@@ -104,12 +101,15 @@ export function CustomRoutineHeader({
 		<CardHeader className="gap-0 border-b py-6">
 			<div className="flex flex-wrap items-start gap-x-4 gap-y-3">
 				<div className="size-12 shrink-0">
-					<RoutineAgentAvatar routineId={routine.id} />
+					<RoutineAgentAvatar
+						name={routine.name}
+						routineId={routine.id}
+					/>
 				</div>
 				<div className="flex min-w-0 flex-1 basis-48 flex-col gap-1">
 					<div className="flex items-start justify-between gap-2">
 						<CardTitle className="min-w-0">
-							<H2 className="break-words font-medium text-xl">
+							<H2 className="text-xl font-medium break-words">
 								{title}
 							</H2>
 						</CardTitle>
@@ -118,7 +118,7 @@ export function CustomRoutineHeader({
 					<CardDescription className="text-sm">
 						{facts.join(" · ")}
 						{isRunning && (
-							<span className="ms-2 inline-flex items-center gap-1 text-foreground">
+							<span className="text-foreground ms-2 inline-flex items-center gap-1">
 								<Spinner
 									className="size-3"
 									aria-hidden="true"
@@ -127,7 +127,7 @@ export function CustomRoutineHeader({
 							</span>
 						)}
 						{!isRunning && routine.lastRun?.status === "failed" && (
-							<span className="ms-2 text-destructive">
+							<span className="text-destructive ms-2">
 								Last run failed
 							</span>
 						)}
@@ -152,20 +152,26 @@ export function CustomRoutineHeader({
 						{isStarting ? "Starting…" : "Run now"}
 					</Button>
 					<DropdownMenu>
-						<DropdownMenuTrigger asChild>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon"
-								aria-label={`More actions for ${title}`}
-							>
-								<MoreHorizontal aria-hidden="true" />
-							</Button>
+						<DropdownMenuTrigger
+							render={
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon"
+									aria-label={`More actions for ${title}`}
+								/>
+							}
+						>
+							<MoreHorizontal aria-hidden="true" />
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end">
+							<DropdownMenuItem onClick={onShare}>
+								<UserPlus aria-hidden="true" />
+								Share routine
+							</DropdownMenuItem>
 							<DropdownMenuItem
 								variant="destructive"
-								onSelect={() => setIsConfirming(true)}
+								onClick={() => setIsConfirming(true)}
 							>
 								<Trash2 aria-hidden="true" />
 								Delete routine

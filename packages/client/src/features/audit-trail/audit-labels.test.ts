@@ -4,6 +4,7 @@ import {
 	auditLabel,
 	describeAuditAction,
 	describeAuditEvent,
+	isSelfAction,
 	PERMISSION_EXPIRED_ACTION,
 } from "./audit-labels";
 
@@ -60,6 +61,12 @@ describe("audit labels", () => {
 		expect(describeAuditEvent(eventType, null, "SUCCESS")).toBe(label);
 	});
 
+	it("names a user's first sign in", () => {
+		expect(describeAuditEvent("USER_FIRST_LOGIN", null, "SUCCESS")).toBe(
+			"First Sign In",
+		);
+	});
+
 	it("names an admin closing a user's agent room", () => {
 		expect(describeAuditEvent("AGENT_ROOM_CLOSE", null, "SUCCESS")).toBe(
 			"Agent Room Closed",
@@ -84,6 +91,12 @@ describe("audit labels", () => {
 		expect(
 			describeAuditAction("PERMISSION_BULK_GRANT", "GRANT_ALL_ENGINES"),
 		).toBe("GRANT_ALL_ENGINES");
+	});
+
+	it("names a new end date on a place in a team", () => {
+		expect(describeAuditEvent("GROUP_MEMBER_UPDATE", null, "SUCCESS")).toBe(
+			"Team Member End Date Changed",
+		);
 	});
 
 	it("names a place in a team removed at its end date Team Membership Ended", () => {
@@ -111,5 +124,20 @@ describe("audit labels", () => {
 			"Something New",
 		);
 		expect(auditLabel(AUDIT_STATUS_LABELS, null)).toBe("");
+	});
+});
+
+describe("isSelfAction", () => {
+	it("is true when the affected user is the actor", () => {
+		expect(
+			isSelfAction({ ACTOR_USER_ID: "u1", SUBJECT_USER_ID: "u1" }),
+		).toBe(true);
+	});
+
+	it("is false for another user or when ids are missing", () => {
+		expect(
+			isSelfAction({ ACTOR_USER_ID: "u1", SUBJECT_USER_ID: "u2" }),
+		).toBe(false);
+		expect(isSelfAction({})).toBe(false);
 	});
 });

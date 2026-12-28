@@ -1,4 +1,5 @@
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -8,7 +9,9 @@ import {
 import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AccessEndDateProps } from "@semoss/shared";
 import {
+	editTeamResourceAccess,
 	getTeamResourceCount,
 	getTeamResources,
 	type TeamResource,
@@ -22,6 +25,26 @@ vi.mock("@/api/teams", () => ({
 	removeTeamResourceAccess: vi.fn(),
 }));
 vi.mock("@semoss/shared", () => ({
+	// the end date and a button that takes it away, for who can change it
+	AccessEndDate: ({
+		name,
+		endDate,
+		onSave,
+		disabled,
+	}: AccessEndDateProps) => (
+		<div>
+			{endDate ? <span>Until {endDate}</span> : null}
+			{onSave ? (
+				<button
+					type="button"
+					disabled={disabled}
+					onClick={() => onSave(null)}
+				>
+					Clear End Date for {name}
+				</button>
+			) : null}
+		</div>
+	),
 	AppCatalogAvatar: ({ name }: { name: string }) => <span>{name} icon</span>,
 	EngineSubtypeIcon: () => <span>engine icon</span>,
 }));
@@ -39,6 +62,7 @@ const PIPELINE: TeamResource = {
 	resourceType: "APP",
 	subtype: null,
 	permission: 3,
+	endDate: "2026-12-31",
 	dateCreated: null,
 };
 
@@ -49,12 +73,22 @@ const SALES_DB: TeamResource = {
 	resourceType: "DATABASE",
 	subtype: "H2_DB",
 	permission: 2,
+	endDate: null,
 	dateCreated: null,
 };
 
 /** The panel's names link to pages, so it renders inside a router */
 const renderPanel = (panel: ReactElement) =>
 	render(<MemoryRouter>{panel}</MemoryRouter>);
+
+/** Base UI picks a Select option on the full press, not on a bare click. */
+const pickOption = (option: HTMLElement): void => {
+	fireEvent.pointerDown(option, { pointerType: "mouse" });
+	fireEvent.mouseDown(option);
+	fireEvent.pointerUp(option, { pointerType: "mouse" });
+	fireEvent.mouseUp(option);
+	fireEvent.click(option);
+};
 
 describe("TeamResourceAccessPanel", () => {
 	beforeEach(() => {
@@ -147,6 +181,109 @@ describe("TeamResourceAccessPanel", () => {
 				true,
 			),
 		);
+	});
+
+	it("changes the level alone, so the team keeps its end date", async () => {
+		vi.mocked(editTeamResourceAccess)
+			.mockReset()
+			.mockResolvedValue({
+				response: {} as Response,
+				data: { success: true },
+			});
+		Element.prototype.scrollIntoView = vi.fn();
+		renderPanel(<TeamResourceAccessPanel kind="PROJECT" group={TEAM} />);
+
+		fireEvent.click(
+			await screen.findByRole("combobox", {
+				name: "Access level for Pipeline",
+			}),
+		);
+		pickOption(await screen.findByRole("option", { name: "Editor" }));
+
+		await waitFor(() =>
+			expect(editTeamResourceAccess).toHaveBeenCalledExactlyOnceWith(
+				"PROJECT",
+				TEAM,
+				"pid1",
+				{ permission: 2 },
+			),
+		);
+	});
+
+	it("changes when the access ends alone, so the team keeps its level", async () => {
+		vi.mocked(editTeamResourceAccess).mockReset();
+		renderPanel(<TeamResourceAccessPanel kind="PROJECT" group={TEAM} />);
+		expect(await screen.findByText("Until 2026-12-31")).toBeTruthy();
+		vi.mocked(getTeamResources).mockResolvedValue([
+			{ ...PIPELINE, endDate: null },
+		]);
+
+		fireEvent.click(
+			screen.getByRole("button", { name: "Clear End Date for Pipeline" }),
+		);
+
+		// the list is read again, so it shows what was saved
+		await waitFor(() =>
+			expect(screen.queryByText("Until 2026-12-31")).toBeNull(),
+		);
+		expect(editTeamResourceAccess).toHaveBeenCalledExactlyOnceWith(
+			"PROJECT",
+			TEAM,
+			"pid1",
+			{ endDate: null },
+		);
+	});
+
+	it("holds other changes while an end date is saved and the list is read again", async () => {
+		let finishSave: () => void = () => {};
+		vi.mocked(editTeamResourceAccess)
+			.mockReset()
+			.mockImplementation(
+				() =>
+					new Promise((resolve) => {
+						finishSave = () =>
+							resolve({
+								response: {} as Response,
+								data: { success: true },
+							});
+					}),
+			);
+		renderPanel(<TeamResourceAccessPanel kind="PROJECT" group={TEAM} />);
+		await screen.findByText("Pipeline");
+		const isHeld = (name: string) =>
+			screen.getByRole("button", { name }).hasAttribute("disabled");
+		await waitFor(() =>
+			expect(isHeld("Clear End Date for Pipeline")).toBe(false),
+		);
+		let finishRead: (rows: TeamResource[]) => void = () => {};
+		vi.mocked(getTeamResources).mockReturnValue(
+			new Promise((resolve) => {
+				finishRead = resolve;
+			}),
+		);
+
+		fireEvent.click(
+			screen.getByRole("button", { name: "Clear End Date for Pipeline" }),
+		);
+		expect(isHeld("Clear End Date for Pipeline")).toBe(true);
+		expect(isHeld("Remove access to Pipeline")).toBe(true);
+
+		// the row still shows the access from before the save
+		await act(async () => finishSave());
+		expect(isHeld("Clear End Date for Pipeline")).toBe(true);
+		expect(isHeld("Remove access to Pipeline")).toBe(false);
+
+		await act(async () => finishRead([{ ...PIPELINE, endDate: null }]));
+		expect(isHeld("Clear End Date for Pipeline")).toBe(false);
+	});
+
+	it("shows a team's managers when the access ends as text", async () => {
+		renderPanel(
+			<TeamResourceAccessPanel kind="PROJECT" group={TEAM} readOnly />,
+		);
+
+		expect(await screen.findByText("Until 2026-12-31")).toBeTruthy();
+		expect(screen.queryByRole("button", { name: /End Date/ })).toBeNull();
 	});
 
 	it("links each project and engine to its page in a new tab", async () => {

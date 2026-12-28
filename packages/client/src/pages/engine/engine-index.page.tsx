@@ -7,26 +7,24 @@ import {
 	usePixel,
 } from "@semoss/sdk/react";
 import type { Engine } from "@semoss/shared";
-import {
-	Button,
-	Muted,
-	P,
-	Spinner,
-	toast,
-	useDebouncedValue,
-	useInfiniteScroll,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { P } from "@semoss/ui/typography";
 import { formatToDataTestId } from "@semoss/utility/text";
 import { setEngineFavorite, setEngineGlobal } from "@/api/engines";
-import { CatalogFilterBox } from "@/components/catalog/catalog-filter-box";
-import { CatalogGrid } from "@/components/catalog/catalog-grid";
-import { CatalogLayout } from "@/components/catalog/catalog-layout";
-import { CatalogSearchBar } from "@/components/catalog/catalog-search-bar";
-import { CatalogTabs } from "@/components/catalog/catalog-tabs";
 import { EngineGridItem } from "@/components/engine/engine-grid-item";
 import { DeleteEntityDialog } from "@/components/shared/delete-entity-dialog";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
+import { CatalogEmpty } from "@/features/catalog/catalog-empty";
+import { CatalogFilterBox } from "@/features/catalog/catalog-filter-box";
+import { CatalogGrid } from "@/features/catalog/catalog-grid";
+import { CatalogLayout } from "@/features/catalog/catalog-layout";
+import { CatalogSearchBar } from "@/features/catalog/catalog-search-bar";
+import { CatalogTabs } from "@/features/catalog/catalog-tabs";
 import { useNavigate } from "@/hooks/useNavigate";
 import {
 	buildAccessFilterParams,
@@ -206,7 +204,7 @@ export const EngineIndexPage: React.FC<EngineIndexPageProps> = ({
 			getFavoritedEngines.refresh();
 		} catch (error) {
 			console.error(error);
-			toast.error("Error updating global status");
+			toast.add({ title: "Error updating global status", type: "error" });
 		}
 	};
 
@@ -227,7 +225,10 @@ export const EngineIndexPage: React.FC<EngineIndexPageProps> = ({
 			getEngines.reset();
 		} catch (error) {
 			console.error(error);
-			toast.error("Error updating favorite status");
+			toast.add({
+				title: "Error updating favorite status",
+				type: "error",
+			});
 		}
 	};
 
@@ -252,18 +253,22 @@ export const EngineIndexPage: React.FC<EngineIndexPageProps> = ({
 			const output = response.pixelReturn?.[0]?.output;
 
 			if (operationType.indexOf("ERROR") === -1) {
-				toast.success(
-					`Successfully deleted ${engineToDelete.engine_display_name || engineToDelete.engine_name}`,
-				);
+				toast.add({
+					title: `Successfully deleted ${engineToDelete.engine_display_name || engineToDelete.engine_name}`,
+					type: "success",
+				});
 				resetScroll();
 				getFavoritedEngines.refresh();
 				getEngines.reset();
 				setFilterKey((prev) => prev + 1);
 			} else {
-				toast.error(String(output || "Failed to delete"));
+				toast.add({
+					title: String(output || "Failed to delete"),
+					type: "error",
+				});
 			}
 		} catch (error) {
-			toast.error(String(error));
+			toast.add({ title: String(error), type: "error" });
 		} finally {
 			setIsDeletingEngine(false);
 			setEngineToDelete(null);
@@ -280,6 +285,20 @@ export const EngineIndexPage: React.FC<EngineIndexPageProps> = ({
 	 */
 	const handleDeleteRequest = (engine: Engine) => {
 		setEngineToDelete(engine);
+	};
+
+	// whether a search or filter is narrowing the list, so an empty list offers the way back
+	const isNarrowed =
+		search !== "" ||
+		Object.keys(metaFilters).length > 0 ||
+		(tab === "Mine" && access.length > 0);
+
+	const clearNarrowing = () => {
+		setSearch("");
+		setMetaFilters({});
+		setAccess([]);
+		setFilterKey((prev) => prev + 1);
+		resetScroll();
 	};
 
 	// filter out the bookmarked
@@ -381,7 +400,7 @@ export const EngineIndexPage: React.FC<EngineIndexPageProps> = ({
 						{/* Bookmarked Section */}
 						{getFavoritedEngines.data.length > 0 && (
 							<>
-								<p className="font-medium text-sm">
+								<p className="text-sm font-medium">
 									Bookmarked
 								</p>
 								<CatalogGrid variant={gridStyle}>
@@ -411,7 +430,7 @@ export const EngineIndexPage: React.FC<EngineIndexPageProps> = ({
 						{/* All Section Label */}
 						{Object.entries(metaFilters).length === 0 &&
 							nonBookmarked.length > 0 && (
-								<p className="font-medium text-sm">
+								<p className="text-sm font-medium">
 									All {route.name}s
 								</p>
 							)}
@@ -452,9 +471,11 @@ export const EngineIndexPage: React.FC<EngineIndexPageProps> = ({
 							getFavoritedEngines.status !== "LOADING" &&
 							nonBookmarked.length === 0 &&
 							getFavoritedEngines.data.length === 0 && (
-								<div className="w-full px-2 py-4 text-center">
-									<Muted>No results found</Muted>
-								</div>
+								<CatalogEmpty
+									items={`${route.name}s`}
+									filtered={isNarrowed}
+									onClearFilters={clearNarrowing}
+								/>
 							)}
 					</>
 				)}
@@ -505,9 +526,11 @@ export const EngineIndexPage: React.FC<EngineIndexPageProps> = ({
 						{/* Empty State */}
 						{!getEngines.isLoading &&
 							getEngines.data.length === 0 && (
-								<div className="w-full px-2 py-4 text-center">
-									<Muted>No results found</Muted>
-								</div>
+								<CatalogEmpty
+									items={`${route.name}s`}
+									filtered={isNarrowed}
+									onClearFilters={clearNarrowing}
+								/>
 							)}
 					</>
 				)}

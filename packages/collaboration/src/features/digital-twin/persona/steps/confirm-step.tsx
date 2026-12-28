@@ -1,6 +1,10 @@
 import { Check, Plus } from "lucide-react";
 import { useId, useState } from "react";
-import { Button, cn, Input, Label, z } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { z } from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { cn } from "@semoss/ui/utils";
 import type { ConfirmStep as ConfirmStepData } from "../api/persona-interview";
 
 const keptSchema = z.object({ items: z.array(z.string()) });
@@ -63,7 +67,7 @@ export function ConfirmStep({ step, initial, onChange }: ConfirmStepProps) {
 						className={cn(
 							"flex min-w-0 items-center gap-3 rounded-lg border p-2 transition-colors",
 							item.isKept
-								? "border-primary bg-primary/10"
+								? "border-ring bg-ring/10"
 								: "bg-muted/40",
 						)}
 					>
@@ -73,7 +77,7 @@ export function ConfirmStep({ step, initial, onChange }: ConfirmStepProps) {
 							variant={item.isKept ? "default" : "outline"}
 							aria-pressed={item.isKept}
 							aria-label={`Keep: ${item.text}`}
-							className="pointer-coarse:size-11 size-8 shrink-0 rounded-full"
+							className="size-8 shrink-0 rounded-full pointer-coarse:size-11"
 							onClick={() =>
 								change(
 									items.map((entry) =>
@@ -94,7 +98,7 @@ export function ConfirmStep({ step, initial, onChange }: ConfirmStepProps) {
 							value={item.text}
 							disabled={!item.isKept}
 							className={cn(
-								"min-w-0 flex-1 bg-background",
+								"bg-background min-w-0 flex-1",
 								!item.isKept && "line-through",
 							)}
 							onChange={(event) =>

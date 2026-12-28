@@ -1,14 +1,14 @@
 import { Plus, RotateCcw, Search, X } from "lucide-react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupButton,
 	InputGroupInput,
 	InputGroupText,
-	ScrollArea,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { ScrollArea } from "@semoss/ui/scroll-area";
 import type { EditorTool } from "../../types/mcp.types";
 import {
 	getExecutionMode,
@@ -106,7 +106,7 @@ export const MCPToolList = ({
 		<ScrollArea className="min-h-0 flex-1">
 			<div className="flex flex-col gap-1 p-2">
 				{tools.length === 0 && (
-					<p className="px-2 py-6 text-center text-muted-foreground text-sm">
+					<p className="text-muted-foreground px-2 py-6 text-center text-sm">
 						{totalCount === 0
 							? "No tools in this file yet."
 							: "No tools match your search."}
@@ -125,8 +125,8 @@ export const MCPToolList = ({
 							key={id}
 							className={`group flex items-start gap-1 rounded-md border transition-colors ${
 								isSelected
-									? "border-primary/40 bg-accent"
-									: "border-transparent hover:bg-accent/60"
+									? "border-ring/40 bg-accent"
+									: "hover:bg-accent/60 border-transparent"
 							}`}
 						>
 							<button
@@ -136,7 +136,7 @@ export const MCPToolList = ({
 							>
 								<span className="flex min-w-0 items-center gap-1.5">
 									<span
-										className={`truncate font-medium text-sm ${
+										className={`truncate text-sm font-medium ${
 											isDeleted
 												? "text-muted-foreground line-through"
 												: "text-foreground"
@@ -151,12 +151,12 @@ export const MCPToolList = ({
 											role="img"
 											aria-label="Unsaved changes"
 											title="Unsaved changes"
-											className="size-1.5 flex-shrink-0 rounded-full bg-primary"
+											className="bg-warning size-1.5 flex-shrink-0 rounded-full"
 										/>
 									)}
 								</span>
 
-								<code className="truncate font-mono text-[11px] text-muted-foreground">
+								<code className="text-muted-foreground truncate font-mono text-[11px]">
 									{tool.name || "unnamed"}
 								</code>
 
@@ -208,7 +208,7 @@ export const MCPToolList = ({
 									size="icon-sm"
 									onClick={() => onRestore(id)}
 									aria-label={`Restore ${tool.name}`}
-									className="mt-2 mr-1 text-muted-foreground hover:text-foreground"
+									className="text-muted-foreground hover:text-foreground mt-2 mr-1"
 								>
 									<RotateCcw size={14} />
 								</Button>

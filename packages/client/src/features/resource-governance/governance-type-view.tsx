@@ -1,7 +1,10 @@
 import { ArrowLeft } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { Button, Card, cn, useDebouncedValue } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { cn } from "@semoss/ui/utils";
 import { GovernanceResourceDetails } from "./governance-resource-details";
 import { GovernanceResourceList } from "./governance-resource-list";
 import { GOVERNANCE_NOUNS, type GovernanceType } from "./governance-types";
@@ -21,7 +24,7 @@ const BOTH_PANELS_QUERY = "(min-width: 1024px)";
  * page never does.
  */
 export const GOVERNANCE_COLUMNS_CLASS =
-	"flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] lg:items-start";
+	"flex flex-1 flex-col gap-4 lg:grid lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start";
 
 /**
  * A panel as tall as the page below the navbar that stays in view while the
@@ -155,10 +158,15 @@ export const GovernanceTypeView = ({
 						</div>
 					</>
 				) : (
-					<Card className="flex flex-1 items-center justify-center border border-border/60 p-3 text-center text-muted-foreground text-sm">
+					<section
+						className={cn(
+							surfaceVariants({ material: "card" }),
+							"text-muted-foreground flex flex-1 items-center justify-center rounded-3xl p-3 text-center text-sm",
+						)}
+					>
 						Select one of the {GOVERNANCE_NOUNS[entry.kind].plural}{" "}
 						to see everything about it
-					</Card>
+					</section>
 				)}
 			</div>
 		</div>

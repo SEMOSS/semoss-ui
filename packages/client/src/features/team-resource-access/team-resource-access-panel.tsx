@@ -1,45 +1,53 @@
 import { Boxes, Plus, Search, Trash2 } from "lucide-react";
 import { useCallback, useState } from "react";
-import { AppCatalogAvatar, EngineSubtypeIcon } from "@semoss/shared";
 import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
+	AccessEndDate,
+	AppCatalogAvatar,
+	EngineSubtypeIcon,
+} from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import {
 	Card,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-	Checkbox,
-	cn,
+} from "@semoss/ui/card";
+import { Checkbox } from "@semoss/ui/checkbox";
+import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
+} from "@semoss/ui/input-group";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-	useDebouncedValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	editTeamResourceAccess,
@@ -74,9 +82,10 @@ interface TeamResourceAccessPanelProps {
 }
 
 /**
- * The projects or engines a team can use, and at which level. Admins add more,
- * change a level, and take access away here; a team's managers only see them,
- * so they know what the people they add can use.
+ * The projects or engines a team can use, at which level, and the day the access
+ * ends. Admins add more, change a level or an end date, and take access away
+ * here; a team's managers only see them, so they know what the people they add
+ * can use.
  */
 export const TeamResourceAccessPanel = ({
 	kind,
@@ -166,17 +175,41 @@ export const TeamResourceAccessPanel = ({
 		}
 		setIsChanging(true);
 		try {
-			await editTeamResourceAccess(kind, group, resource.id, level.id);
+			await editTeamResourceAccess(kind, group, resource.id, {
+				permission: level.id,
+			});
 		} catch (e) {
-			toast.error(getErrorMessage(e, "Could not change the access"));
+			toast.add({
+				type: "error",
+				title: getErrorMessage(e, "Could not change the access"),
+			});
 			setIsChanging(false);
 			return;
 		}
 		setIsChanging(false);
-		toast.success(
-			`${group.id} now has ${level.label} access to ${resource.name}`,
-		);
+		toast.add({
+			type: "success",
+			title: `${group.id} now has ${level.label} access to ${resource.name}`,
+		});
 		refresh();
+	};
+
+	/** Saves when the team's access ends, or null for never; the team keeps its level */
+	const handleSaveEndDate = async (
+		resource: TeamResource,
+		endDate: string | null,
+	): Promise<boolean> => {
+		setIsChanging(true);
+		try {
+			// a refused change rejects, and the form shows the backend's reason
+			await editTeamResourceAccess(kind, group, resource.id, {
+				endDate,
+			});
+		} finally {
+			setIsChanging(false);
+		}
+		refresh();
+		return true;
 	};
 
 	const handleRemove = async () => {
@@ -197,12 +230,13 @@ export const TeamResourceAccessPanel = ({
 		setRemoveTargets([]);
 		setSelectedIds(new Set());
 		if (removed > 0) {
-			toast.success(
-				`Removed ${removed} ${removed === 1 ? nouns.singular : nouns.plural}`,
-			);
+			toast.add({
+				type: "success",
+				title: `Removed ${removed} ${removed === 1 ? nouns.singular : nouns.plural}`,
+			});
 		}
 		if (failures.length > 0) {
-			toast.error(failures.join(" "));
+			toast.add({ type: "error", title: failures.join(" ") });
 		}
 		refresh();
 	};
@@ -278,11 +312,12 @@ export const TeamResourceAccessPanel = ({
 
 				<div className="overflow-hidden rounded-lg border">
 					<div className="overflow-x-auto">
-						<Table>
+						{/* on a wide page the type and access start where the login type and date do in the people lists above */}
+						<Table className="lg:table-fixed">
 							<TableHeader>
 								<TableRow>
 									{readOnly ? null : (
-										<TableHead className="w-10 pl-4">
+										<TableHead className="w-10">
 											<Checkbox
 												aria-label={`Select every ${nouns.singular} on this page`}
 												checked={isAllSelected}
@@ -291,19 +326,19 @@ export const TeamResourceAccessPanel = ({
 											/>
 										</TableHead>
 									)}
-									<TableHead
-										className={
-											readOnly ? "pl-4" : undefined
-										}
-									>
-										Name
-									</TableHead>
-									<TableHead className="hidden md:table-cell">
+									<TableHead>Name</TableHead>
+									<TableHead className="hidden md:table-cell lg:w-1/4">
 										Type
 									</TableHead>
-									<TableHead>Access</TableHead>
+									<TableHead
+										className={
+											readOnly ? "lg:w-7/20" : "lg:w-1/4"
+										}
+									>
+										Access
+									</TableHead>
 									{readOnly ? null : (
-										<TableHead className="w-12">
+										<TableHead className="w-12 lg:w-1/10">
 											<span className="sr-only">
 												Actions
 											</span>
@@ -314,13 +349,14 @@ export const TeamResourceAccessPanel = ({
 							<TableBody aria-busy={isLoading}>
 								{rows.length > 0 ? (
 									rows.map((resource) => {
+										const { permission } = resource;
 										const level = getGroupAccessLevel(
 											resource.permission,
 										);
 										return (
 											<TableRow key={resource.id}>
 												{readOnly ? null : (
-													<TableCell className="pl-4">
+													<TableCell>
 														<Checkbox
 															aria-label={`Select ${resource.name}`}
 															checked={selectedIds.has(
@@ -334,12 +370,7 @@ export const TeamResourceAccessPanel = ({
 														/>
 													</TableCell>
 												)}
-												<TableCell
-													className={cn(
-														"max-w-0",
-														readOnly && "pl-4",
-													)}
-												>
+												<TableCell className="max-w-0">
 													<div className="flex items-center gap-3">
 														{kind === "ENGINE" ? (
 															<EngineSubtypeIcon
@@ -401,6 +432,9 @@ export const TeamResourceAccessPanel = ({
 													) : (
 														<Select
 															value={level?.value}
+															items={
+																GROUP_ACCESS_LEVELS
+															}
 															disabled={
 																isChanging
 															}
@@ -442,33 +476,59 @@ export const TeamResourceAccessPanel = ({
 															</SelectContent>
 														</Select>
 													)}
+													<AccessEndDate
+														name={resource.name}
+														endDate={
+															resource.endDate
+														}
+														isAuthor={
+															level?.value ===
+															"OWNER"
+														}
+														// after a save, the row shows the
+														// old day until it is read again
+														disabled={
+															isChanging ||
+															isLoading
+														}
+														onSave={
+															readOnly ||
+															permission === null
+																? undefined
+																: (endDate) =>
+																		handleSaveEndDate(
+																			resource,
+																			endDate,
+																		)
+														}
+													/>
 												</TableCell>
 												{readOnly ? null : (
-													<TableCell className="w-12 pr-4 text-right">
+													<TableCell className="w-12 text-end">
 														<Tooltip>
 															<TooltipTrigger
-																asChild
-															>
-																<Button
-																	variant="ghost"
-																	size="icon-sm"
-																	disabled={
-																		isChanging
-																	}
-																	aria-label={`Remove access to ${resource.name}`}
-																	onClick={() =>
-																		setRemoveTargets(
-																			[
-																				resource,
-																			],
-																		)
-																	}
-																>
-																	<Trash2
-																		className="size-4"
-																		aria-hidden
+																render={
+																	<Button
+																		variant="ghost"
+																		size="icon-sm"
+																		disabled={
+																			isChanging
+																		}
+																		aria-label={`Remove access to ${resource.name}`}
+																		onClick={() =>
+																			setRemoveTargets(
+																				[
+																					resource,
+																				],
+																			)
+																		}
 																	/>
-																</Button>
+																}
+															>
+																<Trash2
+																	className="size-4"
+																	aria-hidden
+																/>
 															</TooltipTrigger>
 															<TooltipContent>
 																Remove Access

@@ -1,7 +1,9 @@
 import { BlocksIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { CatalogDependencyRow, Engine } from "@semoss/shared";
-import { Muted, ScrollArea, toast } from "@semoss/ui/next";
+import { ScrollArea } from "@semoss/ui/scroll-area";
+import { toast } from "@semoss/ui/toast";
+import { Muted } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import type { WorkbenchPanelConfig } from "@semoss/workbench";
 import { setCatalogDependencies } from "@/api/catalog-dependencies";
@@ -38,8 +40,7 @@ const EXTRA_CATEGORIES: readonly Engine["engine_type"][] = [
  * on the backend.
  */
 const CatalogEnginesPanel = () => {
-	const { project, dependencies, permission, refreshDependencies } =
-		useProject();
+	const { project, dependencies, permission, refresh } = useProject();
 	const [manageCategory, setManageCategory] = useState<
 		Engine["engine_type"] | null
 	>(null);
@@ -78,10 +79,16 @@ const CatalogEnginesPanel = () => {
 					)
 					.map(toCatalogDependencyPayload),
 			);
-			toast.success(`Removed ${getDependencyDisplayName(engine)}`);
-			refreshDependencies();
+			toast.add({
+				type: "success",
+				title: `Removed ${getDependencyDisplayName(engine)}`,
+			});
+			refresh();
 		} catch (error) {
-			toast.error(getErrorMessage(error, "Couldn't remove the engine"));
+			toast.add({
+				type: "error",
+				title: getErrorMessage(error, "Couldn't remove the engine"),
+			});
 		} finally {
 			setIsRemoving(false);
 		}
@@ -119,7 +126,7 @@ const CatalogEnginesPanel = () => {
 					catalogId={project.project_id}
 					dependencies={dependencies}
 					onClose={(didSave) => {
-						if (didSave) refreshDependencies();
+						if (didSave) refresh();
 						setManageCategory(null);
 					}}
 				/>

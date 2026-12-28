@@ -9,25 +9,23 @@ import {
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { ActionMessages, useBlocks, type Variable } from "@semoss/renderer";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { useWorkspace } from "@/hooks";
 import { suggestVariableRenames } from "../blocks-workspace/utils";
 import { AddVariablePopover } from "./add-variable-popover";
@@ -87,11 +85,17 @@ export const NotebookVariable = observer((props: NotebookTokenProps) => {
 				setSuggestedNewName(changes[id]);
 				setIsAutoRenameModalOpen(true);
 			} else {
-				toast.warning("No suggestion available for this variable");
+				toast.add({
+					title: "No suggestion available for this variable",
+					type: "warning",
+				});
 			}
 		} catch (error) {
 			console.error("Error getting suggested changes:", error);
-			toast.error("Failed to get variable name suggestion");
+			toast.add({
+				title: "Failed to get variable name suggestion",
+				type: "error",
+			});
 		} finally {
 			setIsProcessing(false);
 		}
@@ -114,9 +118,10 @@ export const NotebookVariable = observer((props: NotebookTokenProps) => {
 		if (!suggestedNewName) return;
 
 		if (!isValidPythonVariableName(suggestedNewName)) {
-			toast.error(
-				`Invalid variable name: ${suggestedNewName}. Must start with letter/underscore and contain only letters, numbers, and underscores.`,
-			);
+			toast.add({
+				title: `Invalid variable name: ${suggestedNewName}. Must start with letter/underscore and contain only letters, numbers, and underscores.`,
+				type: "error",
+			});
 			return;
 		}
 
@@ -202,17 +207,24 @@ export const NotebookVariable = observer((props: NotebookTokenProps) => {
 			});
 
 			if (success) {
-				toast.success(
-					`Successfully renamed variable ${id} to ${suggestedNewName}`,
-				);
+				toast.add({
+					title: `Successfully renamed variable ${id} to ${suggestedNewName}`,
+					type: "success",
+				});
 				setIsAutoRenameModalOpen(false);
 				setSuggestedNewName("");
 			} else {
-				toast.error(`Failed to rename variable ${id}`);
+				toast.add({
+					title: `Failed to rename variable ${id}`,
+					type: "error",
+				});
 			}
 		} catch (error) {
 			console.error("Error applying rename:", error);
-			toast.error("Error applying variable rename");
+			toast.add({
+				title: "Error applying variable rename",
+				type: "error",
+			});
 		} finally {
 			setIsProcessing(false);
 		}
@@ -225,9 +237,12 @@ export const NotebookVariable = observer((props: NotebookTokenProps) => {
 	const copyAlias = (alias: string) => {
 		try {
 			navigator.clipboard.writeText(`{{${alias}}}`);
-			toast.success("Successfully copied to clipboard");
+			toast.add({
+				title: "Successfully copied to clipboard",
+				type: "success",
+			});
 		} catch (e) {
-			toast.error(e.message);
+			toast.add({ title: e.message, type: "error" });
 		}
 	};
 
@@ -237,38 +252,41 @@ export const NotebookVariable = observer((props: NotebookTokenProps) => {
 		<>
 			<li
 				key={id}
-				className="group/var mx-1 flex min-h-7 items-center justify-between gap-2 rounded-md py-1 pr-2 pl-6 transition-colors focus-within:bg-muted hover:bg-muted"
+				className="group/var focus-within:bg-muted hover:bg-muted mx-1 flex min-h-7 items-center justify-between gap-2 rounded-md py-1 pr-2 pl-6 transition-colors"
 			>
 				{/* Left: variable info */}
-				<Tooltip disableHoverableContent={false} delayDuration={500}>
-					<TooltipTrigger asChild>
-						<Button
-							variant="ghost"
-							size="sm"
-							type="button"
-							className="h-auto min-w-0 flex-1 justify-start gap-2 p-0 text-left hover:bg-transparent"
-							onClick={() => {
-								setIsRenameDialogOpen(true);
-							}}
-							data-testid={"notebook-variable-rename-trigger"}
-						>
-							<VariableIcon
-								variable={variable}
-								engines={engines}
-								className="size-4"
+				<Tooltip>
+					<TooltipTrigger
+						delay={500}
+						render={
+							<Button
+								variant="ghost"
+								size="sm"
+								type="button"
+								className="h-auto min-w-0 flex-1 justify-start gap-2 p-0 text-left hover:bg-transparent"
+								onClick={() => {
+									setIsRenameDialogOpen(true);
+								}}
+								data-testid={"notebook-variable-rename-trigger"}
 							/>
-							<span className="block min-w-0 flex-shrink truncate font-normal text-foreground text-sm">
-								{id}
+						}
+					>
+						<VariableIcon
+							variable={variable}
+							engines={engines}
+							className="size-4"
+						/>
+						<span className="text-foreground block min-w-0 flex-shrink truncate text-sm font-normal">
+							{id}
+						</span>
+						{constantValueDisplay !== null && (
+							<span
+								className="text-muted-foreground block min-w-0 flex-shrink-[2] truncate font-mono text-xs"
+								title={constantValueDisplay}
+							>
+								= {constantValueDisplay}
 							</span>
-							{constantValueDisplay !== null && (
-								<span
-									className="block min-w-0 flex-shrink-[2] truncate font-mono text-muted-foreground text-xs"
-									title={constantValueDisplay}
-								>
-									= {constantValueDisplay}
-								</span>
-							)}
-						</Button>
+						)}
 					</TooltipTrigger>
 					<TooltipContent>{`Rename variable ${id}`}</TooltipContent>
 				</Tooltip>
@@ -279,18 +297,22 @@ export const NotebookVariable = observer((props: NotebookTokenProps) => {
 					data-menu-open={isMenuOpen}
 				>
 					<Popover>
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<PopoverTrigger asChild>
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										className="size-7"
-										aria-label={`Preview variable ${id}`}
-									>
-										<Eye aria-hidden className="size-3.5" />
-									</Button>
-								</PopoverTrigger>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<PopoverTrigger
+										render={
+											<Button
+												variant="ghost"
+												size="icon-sm"
+												className="size-7"
+												aria-label={`Preview variable ${id}`}
+											/>
+										}
+									/>
+								}
+							>
+								<Eye aria-hidden className="size-3.5" />
 							</TooltipTrigger>
 							<TooltipContent>Preview variable</TooltipContent>
 						</Tooltip>
@@ -307,40 +329,46 @@ export const NotebookVariable = observer((props: NotebookTokenProps) => {
 							/>
 						</PopoverContent>
 					</Popover>
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								className="size-7 text-muted-foreground hover:text-foreground"
-								aria-label={`Copy variable ${id}`}
-								onClick={() => copyAlias(id)}
-								data-testid="notebook-variable-copy-btn"
-							>
-								<Copy aria-hidden className="size-3.5" />
-							</Button>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									className="text-muted-foreground hover:text-foreground size-7"
+									aria-label={`Copy variable ${id}`}
+									onClick={() => copyAlias(id)}
+									data-testid="notebook-variable-copy-btn"
+								/>
+							}
+						>
+							<Copy aria-hidden className="size-3.5" />
 						</TooltipTrigger>
 						<TooltipContent>Copy variable</TooltipContent>
 					</Tooltip>
 
 					<DropdownMenu onOpenChange={setIsMenuOpen}>
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<DropdownMenuTrigger asChild>
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										aria-label={`Actions for variable ${id}`}
-										type="button"
-										className="flex h-7 w-7 items-center justify-center text-muted-foreground hover:text-foreground"
-										data-testid={
-											"notebook-variable-more-btn"
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<DropdownMenuTrigger
+										render={
+											<Button
+												variant="ghost"
+												size="icon-sm"
+												aria-label={`Actions for variable ${id}`}
+												type="button"
+												className="text-muted-foreground hover:text-foreground flex h-7 w-7 items-center justify-center"
+												data-testid={
+													"notebook-variable-more-btn"
+												}
+											/>
 										}
-									>
-										<MoreVertical className="size-3.5" />
-									</Button>
-								</DropdownMenuTrigger>
+									/>
+								}
+							>
+								<MoreVertical className="size-3.5" />
 							</TooltipTrigger>
 							<TooltipContent
 								sideOffset={4}
@@ -403,7 +431,7 @@ export const NotebookVariable = observer((props: NotebookTokenProps) => {
 			>
 				<DialogContent aria-describedby={undefined}>
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Delete Selected Item?
 						</DialogTitle>
 					</DialogHeader>
@@ -428,9 +456,10 @@ export const NotebookVariable = observer((props: NotebookTokenProps) => {
 										id: id,
 									},
 								});
-								toast.warning(
-									`Successfully deleted ${id}, please be aware this likely will affect your data notebook.`,
-								);
+								toast.add({
+									title: `Successfully deleted ${id}, please be aware this likely will affect your data notebook.`,
+									type: "warning",
+								});
 								setIsDeleteModalOpen(false);
 							}}
 							data-testid={"notebook-variable-delete-confirm-btn"}
@@ -448,7 +477,7 @@ export const NotebookVariable = observer((props: NotebookTokenProps) => {
 			>
 				<DialogContent aria-describedby={undefined}>
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Suggested Variable Name Change
 						</DialogTitle>
 					</DialogHeader>
@@ -460,13 +489,13 @@ export const NotebookVariable = observer((props: NotebookTokenProps) => {
 							<span className="text-muted-foreground text-sm">
 								Current name:
 							</span>
-							<p className="font-bold">{id}</p>
+							<p className="font-semibold">{id}</p>
 						</div>
 						<div>
 							<span className="text-muted-foreground text-sm">
 								Suggested name:
 							</span>
-							<p className="font-bold text-primary">
+							<p className="text-primary font-semibold">
 								{suggestedNewName}
 							</p>
 						</div>

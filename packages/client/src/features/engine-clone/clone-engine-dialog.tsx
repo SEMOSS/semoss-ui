@@ -1,27 +1,25 @@
 import {
 	applyModelCatalogMetadata,
 	cloneEngine,
+	getResourceNameError,
 	setModelId,
+	toResourceName,
 } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
+import { CatalogNewFormInput } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Form,
-	FormInput,
-	Spinner,
-	toast,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Form, FormInput, useForm, z, zodResolver } from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { modelIdSchema } from "@/features/engine-model-id/model-id-schema";
 
@@ -32,13 +30,13 @@ const schema = z.object({
 	name: z
 		.string()
 		.trim()
-		.min(1, "Name is required")
 		.max(255, "Use 255 characters or fewer")
-		// the name is part of the clone's folder on the server
-		.refine(
-			(name) => !name.includes("/") && !name.includes("\\"),
-			"Names cannot contain / or \\",
-		),
+		// a clone's name follows the rule for a new engine's name, whatever
+		// the engine's type
+		.superRefine((name, ctx) => {
+			const message = getResourceNameError(name);
+			if (message) ctx.addIssue({ code: "custom", message });
+		}),
 	modelId: modelIdSchema.optional(),
 });
 
@@ -49,7 +47,10 @@ interface CloneEngineDialogProps {
 	open: boolean;
 	/** The engine to clone */
 	engineId: string;
-	/** The engine's name, which the clone's name starts from */
+	/**
+	 * The engine's name. The clone's name starts from it, without the characters
+	 * a new engine's name cannot hold.
+	 */
 	engineName: string;
 	/** What the catalog calls this kind of engine, such as "Database" */
 	engineLabel: string;
@@ -81,7 +82,7 @@ export const CloneEngineDialog = ({
 	const form = useForm<CloneEngineValues>({
 		resolver: zodResolver(schema),
 		defaultValues: {
-			name: `${engineName}${DEFAULT_NAME_SUFFIX}`,
+			name: `${toResourceName(engineName)}${DEFAULT_NAME_SUFFIX}`.trim(),
 			modelId,
 		},
 	});
@@ -106,28 +107,32 @@ export const CloneEngineDialog = ({
 			);
 			catalogKey = change.catalogKey;
 		} catch (e: unknown) {
-			toast.warning(
-				`${cloned}, but its model ID could not be changed: ${getErrorMessage(e, "unknown error")}`,
-			);
+			toast.add({
+				type: "warning",
+				title: `${cloned}, but its model ID could not be changed: ${getErrorMessage(e, "unknown error")}`,
+			});
 			return;
 		}
 		if (!catalogKey) {
-			toast.warning(
-				`${cloned}. It calls ${newModelId}, which the model catalog has no entry for, so it keeps the settings of ${engineName}.`,
-			);
+			toast.add({
+				type: "warning",
+				title: `${cloned}. It calls ${newModelId}, which the model catalog has no entry for, so it keeps the settings of ${engineName}.`,
+			});
 			return;
 		}
 		try {
 			await applyModelCatalogMetadata({ engineId: cloneId }, insightId);
 		} catch (e: unknown) {
-			toast.warning(
-				`${cloned}. It calls ${newModelId}, but its settings could not be reset to the catalog's: ${getErrorMessage(e, "unknown error")}`,
-			);
+			toast.add({
+				type: "warning",
+				title: `${cloned}. It calls ${newModelId}, but its settings could not be reset to the catalog's: ${getErrorMessage(e, "unknown error")}`,
+			});
 			return;
 		}
-		toast.success(
-			`${cloned}. It calls ${newModelId} with the model catalog's settings for it.`,
-		);
+		toast.add({
+			type: "success",
+			title: `${cloned}. It calls ${newModelId} with the model catalog's settings for it.`,
+		});
 	};
 
 	const handleSubmit = async (values: CloneEngineValues): Promise<void> => {
@@ -151,7 +156,7 @@ export const CloneEngineDialog = ({
 		if (modelId && values.modelId && values.modelId !== modelId) {
 			await moveCloneToModel(cloneId, cloned, values.modelId);
 		} else {
-			toast.success(cloned);
+			toast.add({ type: "success", title: cloned });
 		}
 		onSubmit(cloneId);
 	};
@@ -165,19 +170,7 @@ export const CloneEngineDialog = ({
 				}
 			}}
 		>
-			<DialogContent
-				showCloseButton={!isSubmitting}
-				onEscapeKeyDown={(event) => {
-					if (isSubmitting) {
-						event.preventDefault();
-					}
-				}}
-				onInteractOutside={(event) => {
-					if (isSubmitting) {
-						event.preventDefault();
-					}
-				}}
-			>
+			<DialogContent showCloseButton={!isSubmitting}>
 				<Form
 					form={form}
 					onSubmit={handleSubmit}
@@ -201,7 +194,8 @@ export const CloneEngineDialog = ({
 							there.
 						</DialogDescription>
 					</DialogHeader>
-					<FormInput
+					<CatalogNewFormInput
+						kind="engine"
 						name="name"
 						label="Name"
 						required

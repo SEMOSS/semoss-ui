@@ -1,6 +1,6 @@
 import { Bot } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import { P } from "@semoss/ui/next";
+import { P } from "@semoss/ui/typography";
 
 interface RoutineRunningProps {
 	/** The routine's own status sentence; announced once when the run starts. */
@@ -43,14 +43,14 @@ export function RoutineRunning({
 				className="relative flex size-24 items-center justify-center"
 				aria-hidden="true"
 			>
-				<span className="absolute inset-0 rounded-full bg-primary/10 motion-safe:animate-pulse" />
-				<span className="absolute inset-3 rounded-full bg-primary/15 motion-safe:animate-pulse" />
-				<span className="relative flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground">
+				<span className="bg-primary/10 absolute inset-0 rounded-full motion-safe:animate-pulse" />
+				<span className="bg-primary/15 absolute inset-3 rounded-full motion-safe:animate-pulse" />
+				<span className="bg-primary text-primary-foreground relative flex size-14 items-center justify-center rounded-full">
 					<Bot className="size-7" />
 				</span>
 			</div>
 			<div className="flex max-w-md flex-col gap-2">
-				<output className="font-medium text-base">{message}</output>
+				<output className="text-base font-medium">{message}</output>
 				{/* the timer ticks outside the status region, so it is never read out every second */}
 				{elapsed && (
 					<P className="text-muted-foreground text-sm">

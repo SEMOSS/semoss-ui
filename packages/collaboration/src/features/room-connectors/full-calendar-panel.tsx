@@ -2,7 +2,9 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { CalendarAgendaView } from "@semoss/connectors";
 import { useTranslation } from "@semoss/i18n";
-import { Button, H3, Spinner } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { H3 } from "@semoss/ui/typography";
 import type { WorkbenchPanelProps } from "@semoss/workbench";
 import { useRoomConnectors } from "./room-connectors.context";
 import type { ConnectorPanelConfig } from "./room-connectors.types";
@@ -38,7 +40,7 @@ export function FullCalendarPanel({ id }: WorkbenchPanelProps) {
 			<H3
 				ref={heading}
 				tabIndex={-1}
-				className="mx-3 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+				className="focus-visible:outline-ring mx-3 text-sm focus-visible:outline-2"
 			>
 				{t(
 					provider === "microsoft"

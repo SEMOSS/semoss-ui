@@ -34,6 +34,29 @@ export const resourceKey = (resource: PickedResource): string =>
 	`${resource.resourceType}:${resource.type}:${resource.id}`;
 
 /**
+ * @param resourceType - ENGINE or PROJECT
+ * @param id - its id
+ * @param type - an engine's catalog type, or a project's type, such as WORKSPACE
+ * @param name - its name
+ * @returns the engine or project as a side of a permission, or null for a
+ * catalog type a permission does not name
+ */
+export const toPickedResource = (
+	resourceType: PickedResource["resourceType"],
+	id: string,
+	type: string,
+	name: string,
+): PickedResource | null => {
+	if (resourceType === "PROJECT") {
+		return { resourceType, id, type: "PROJECT", subtype: type, name };
+	}
+	const engineType = ENGINE_RESOURCE_TYPES.find((option) => option === type);
+	return engineType
+		? { resourceType, id, type: engineType, subtype: null, name }
+		: null;
+};
+
+/**
  * @param engine - an engine picked
  * @returns the engine as a side of a permission, or null for a catalog type a
  * permission does not name

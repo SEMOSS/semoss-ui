@@ -1,7 +1,8 @@
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button, Muted } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Muted } from "@semoss/ui/typography";
 import { ConnectorAuthorAvatar } from "../components/connector-author-avatar";
 import { ConnectorTextBody } from "../components/connector-text-body";
 import { ConnectorViewerStatus } from "../components/connector-viewer-status";
@@ -104,7 +105,7 @@ export const MailThreadMessage = ({
 	);
 
 	return (
-		<article className="flex min-w-0 flex-col gap-2 rounded-md border border-border p-3">
+		<article className="border-border flex min-w-0 flex-col gap-2 rounded-md border p-3">
 			<Button
 				variant="ghost"
 				className="h-auto min-w-0 justify-start gap-2 px-1 py-1 text-start font-normal"
@@ -115,22 +116,22 @@ export const MailThreadMessage = ({
 				<Chevron aria-hidden className="size-4 shrink-0" />
 				<ConnectorAuthorAvatar name={sender} />
 				<span className="flex min-w-0 flex-1 flex-col">
-					<span className="truncate font-medium text-foreground text-sm">
+					<span className="text-foreground truncate text-sm font-medium">
 						{sender}
 					</span>
 					{isExpanded ? (
 						message.fromName && message.from ? (
-							<span className="truncate text-muted-foreground text-xs">
+							<span className="text-muted-foreground truncate text-xs">
 								{message.from}
 							</span>
 						) : null
 					) : (
-						<span className="truncate text-muted-foreground text-xs">
+						<span className="text-muted-foreground truncate text-xs">
 							{toTextSnippet(own.text, 120) || t("mail.noText")}
 						</span>
 					)}
 				</span>
-				<span className="shrink-0 text-muted-foreground text-xs">
+				<span className="text-muted-foreground shrink-0 text-xs">
 					{formatFullDate(
 						message.receivedDate ?? message.sentDate,
 						i18n.language,

@@ -1,4 +1,5 @@
 import { makeObservable, observable } from "mobx";
+import { type AgentRunSteer, readAgentSteers } from "@semoss/sdk";
 import type { InputPixelMessage } from "@/types";
 import { AbstractMessageStore } from "./abstract-message.store";
 
@@ -13,6 +14,13 @@ export class InputMessageStore extends AbstractMessageStore {
 	 */
 	parts: InputPixelMessage["parts"] = [];
 
+	/**
+	 * What the person sent while the agent worked and the agent read with this
+	 * message's tool results, oldest first. The conversation shows each at
+	 * this point, though the tool results themselves stay hidden.
+	 */
+	steers: AgentRunSteer[] = [];
+
 	constructor(
 		room: AbstractMessageStore["room"],
 		message: InputPixelMessage,
@@ -21,6 +29,7 @@ export class InputMessageStore extends AbstractMessageStore {
 
 		makeObservable(this, {
 			parts: observable,
+			steers: observable,
 		});
 
 		// sync the message
@@ -39,6 +48,9 @@ export class InputMessageStore extends AbstractMessageStore {
 
 		// set the parts
 		this.parts = message.parts;
+
+		// set what the agent read with them
+		this.steers = readAgentSteers(message.ornaments);
 
 		// sync the tools
 		for (const part of message.parts) {

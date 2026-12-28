@@ -1,4 +1,4 @@
-import { Badge } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
 import type { DependencyAccess } from "./catalog-dependency";
 import {
 	DELEGATED_ACCESS_STATUS,

@@ -62,9 +62,9 @@ export const VisualizationBlockMenu: BlockComponent = ({ id }) => {
 					<button
 						type="button"
 						key={tab}
-						className={`flex-1 px-4 py-2 font-medium text-sm transition-colors ${
+						className={`flex-1 px-4 py-2 text-sm font-medium transition-colors ${
 							selectedTab === tab
-								? "border-primary border-b-2 text-primary shadow-sm"
+								? "border-primary text-primary border-b-2 shadow-sm"
 								: "text-muted-foreground hover:text-foreground"
 						}`}
 						onClick={() => setSelectedTab(tab)}

@@ -1,4 +1,11 @@
 {
+	"resourceName": {
+		"placeholder": "名前を入力",
+		"checking": "名前が利用可能か確認しています…",
+		"available": "この名前は使用できます",
+		"taken": "この名前はすでに使われています",
+		"error": "名前が利用可能か確認できませんでした"
+	},
 	"buttons": {
 		"save": "保存",
 		"cancel": "キャンセル",
@@ -68,6 +75,7 @@
 	},
 	"fileExplorer": {
 		"search": "検索",
+		"clearSearch": "検索をクリア",
 		"name": "名前",
 		"dateModified": "更新日",
 		"pathLabel": "パス: {{path}}",
@@ -192,7 +200,9 @@
 				"directoryCreated": "ディレクトリを作成しました",
 				"anError": "エラーが発生しました"
 			}
-		}
+		},
+		"emptyFolder": "空のフォルダ",
+		"noResults": "結果が見つかりません"
 	},
 	"cellOutput": {
 		"panels": {
@@ -222,5 +232,21 @@
 		"lines_other": "{{count}} 行",
 		"images_one": "{{count}} 件の画像",
 		"images_other": "{{count}} 件の画像"
+	},
+	"import": {
+		"advancedSettings": "詳細設定",
+		"toggleAdvanced": "詳細設定の表示を切り替え",
+		"zipFile": "Zip ファイル",
+		"dropFile": "ここにファイルをドロップするか、クリックして選択",
+		"zipOnly": "ZIP ファイルのみ対応",
+		"uploadZip": "ZIP ファイルをアップロード",
+		"newSkill": "新しいスキル",
+		"newSkillSubtitle": "タスクが一致したときにエージェントが読み込む再利用可能な指示を作成します。",
+		"newNotebook": "新しいノートブック",
+		"newNotebookSubtitle": "データ処理と分析のための再利用可能なノートブックを作成します。",
+		"newAutomation": "新しい自動化",
+		"newAutomationSubtitle": "データ、ツール、モデル、アプリケーションをつなぐ管理されたワークフローを作成します。",
+		"removeTag": "{{tag}} を削除",
+		"image": "画像"
 	}
 }

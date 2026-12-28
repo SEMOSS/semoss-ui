@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { P } from "@semoss/ui/next";
+import { P } from "@semoss/ui/typography";
 import type {
 	WorkbenchPanelConfig,
 	WorkbenchPanelProps,
@@ -8,6 +8,7 @@ import { TeamsIcon } from "@/components/common/app-icons";
 import { useRoomEmail } from "./room-email.context";
 import { LIVE_TEAMS_NOTICE, RoomTeamsReader } from "./room-teams-reader";
 
+/** Panel type of the source Teams chat of a room. */
 export const ROOM_TEAMS_SOURCE_PANEL_TYPE = "collaboration-teams-source";
 
 /** Read the Teams chat a room was opened from, oldest message first. */

@@ -30,10 +30,11 @@ const mocks = vi.hoisted(() => ({
 		permission: "OWNER",
 	},
 	runPixel: vi.fn(),
-	/** The project context's full refresh, which reloads the whole page */
+	/**
+	 * The project context's refresh, which reads the project again with the
+	 * page kept mounted
+	 */
 	refreshProject: vi.fn(),
-	/** The project context's refresh of the dependencies only */
-	refreshDependencies: vi.fn(),
 	/** What Add Dependency's search lists */
 	options: [] as {
 		engine_id: string;
@@ -66,7 +67,6 @@ vi.mock("@semoss/sdk/react", () => ({
 		refresh: mocks.refreshGraph,
 	}),
 	useSessionInsight: () => ({ insightId: "insight-1" }),
-	useDebouncedValue: (value: string) => value,
 	useIteratorPixel: (
 		_pixel: unknown,
 		_next: unknown,
@@ -80,9 +80,12 @@ vi.mock("@semoss/sdk/react", () => ({
 }));
 
 // the drawer sits beside the canvas on a wide screen
-vi.mock("@semoss/ui/next", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/ui/next")>()),
+vi.mock("@semoss/ui/hooks/use-mobile", () => ({
 	useIsMobile: () => false,
+}));
+
+vi.mock("@semoss/ui/hooks/use-debounced-value", () => ({
+	useDebouncedValue: (value: string) => value,
 }));
 
 vi.mock("@semoss/shared", () => ({
@@ -102,7 +105,7 @@ vi.mock("@xyflow/react", async (importOriginal) => ({
 vi.mock("./catalog-dependency-canvas", async () => {
 	const { useState } = await import("react");
 	const { ContextMenu, ContextMenuContent, ContextMenuTrigger } =
-		await import("@semoss/ui/next");
+		await import("@semoss/ui/context-menu");
 	return {
 		CatalogDependencyCanvas: (props: {
 			view: DependencyGraphView;
@@ -117,59 +120,60 @@ vi.mock("./catalog-dependency-canvas", async () => {
 			const items = props.renderMenu(target);
 			return (
 				<ContextMenu>
-					<ContextMenuTrigger asChild disabled={!items}>
-						<div>
-							<ul aria-label="Dependency graph">
-								{props.view.nodes.map((node) => (
-									<li
-										key={node.id}
-										data-testid={`node-${node.id}`}
+					<ContextMenuTrigger
+						onContextMenu={(event) => {
+							if (!items) event.preventBaseUIHandler();
+						}}
+						render={<div />}
+					>
+						<ul aria-label="Dependency graph">
+							{props.view.nodes.map((node) => (
+								<li
+									key={node.id}
+									data-testid={`node-${node.id}`}
+								>
+									<button
+										type="button"
+										onClick={() => props.onSelect(node.id)}
+										onContextMenu={() =>
+											setTarget({
+												kind: "node",
+												id: node.id,
+											})
+										}
 									>
-										<button
-											type="button"
-											onClick={() =>
-												props.onSelect(node.id)
-											}
-											onContextMenu={() =>
-												setTarget({
-													kind: "node",
-													id: node.id,
-												})
-											}
-										>
-											{node.name}
-										</button>
-										{props.edit?.links.has(node.id) ? (
-											props.edit.links.get(node.id)
-												?.isRemoved ? (
-												<button
-													type="button"
-													onClick={() =>
-														props.edit?.onRestore(
-															node.id,
-														)
-													}
-												>
-													{`Undo ${node.name}`}
-												</button>
-											) : (
-												<button
-													type="button"
-													onClick={() =>
-														props.edit?.onRemove(
-															node.id,
-														)
-													}
-												>
-													{`Remove ${node.name}`}
-												</button>
-											)
-										) : null}
-									</li>
-								))}
-							</ul>
-							{props.children}
-						</div>
+										{node.name}
+									</button>
+									{props.edit?.links.has(node.id) ? (
+										props.edit.links.get(node.id)
+											?.isRemoved ? (
+											<button
+												type="button"
+												onClick={() =>
+													props.edit?.onRestore(
+														node.id,
+													)
+												}
+											>
+												{`Undo ${node.name}`}
+											</button>
+										) : (
+											<button
+												type="button"
+												onClick={() =>
+													props.edit?.onRemove(
+														node.id,
+													)
+												}
+											>
+												{`Remove ${node.name}`}
+											</button>
+										)
+									) : null}
+								</li>
+							))}
+						</ul>
+						{props.children}
 					</ContextMenuTrigger>
 					{items ? (
 						<ContextMenuContent className="w-56">
@@ -192,7 +196,6 @@ vi.mock("@/hooks/use-project", () => ({
 		permission: mocks.project.permission,
 		dependencies: [],
 		refresh: mocks.refreshProject,
-		refreshDependencies: mocks.refreshDependencies,
 	}),
 }));
 
@@ -200,7 +203,6 @@ afterEach(() => {
 	cleanup();
 	mocks.runPixel.mockReset();
 	mocks.refreshProject.mockReset();
-	mocks.refreshDependencies.mockReset();
 	mocks.options = [];
 	mocks.reply = null;
 	mocks.graphError = undefined;
@@ -345,6 +347,7 @@ const renderAgentView = ({
 			<CatalogDependenciesView
 				catalogId="agent-1"
 				catalogName="Helpdesk"
+				catalogType="WORKSPACE"
 				canEdit={canEdit}
 				onDependenciesChanged={onRefresh}
 			/>
@@ -648,7 +651,11 @@ describe("CatalogDependenciesView", () => {
 			nodes: [...NODES, JUDGE],
 			links: [
 				...LINKS,
-				link("model-1", "judge-1", { role: "ROUTE_MODEL" }),
+				// the backend says the user's calls reach this link with nothing to cover it
+				link("model-1", "judge-1", {
+					role: "ROUTE_MODEL",
+					access: "GAP",
+				}),
 			],
 		});
 		const sheet = openNode("GPT");
@@ -945,6 +952,7 @@ describe("CatalogDependenciesView", () => {
 				<CatalogDependenciesView
 					catalogId="agent-1"
 					catalogName="Helpdesk"
+					catalogType="WORKSPACE"
 					canEdit
 				/>
 			</MemoryRouter>,
@@ -969,12 +977,13 @@ describe("CatalogDependenciesView", () => {
 		expect(mocks.refreshGraph).toHaveBeenCalledOnce();
 	});
 
-	it("shows a placeholder until the first read arrives", () => {
+	it("shows an empty canvas until the first read arrives", () => {
 		render(
 			<MemoryRouter>
 				<CatalogDependenciesView
 					catalogId="agent-1"
 					catalogName="Helpdesk"
+					catalogType="WORKSPACE"
 					canEdit
 				/>
 			</MemoryRouter>,
@@ -982,7 +991,10 @@ describe("CatalogDependenciesView", () => {
 		expect(
 			screen.getByRole("status", { name: "Loading dependencies" }),
 		).toBeInTheDocument();
-		expect(screen.queryByText("Ontology")).not.toBeInTheDocument();
+		// nothing can be edited before what it has is known
+		expect(
+			screen.queryByRole("button", { name: "Edit Dependencies" }),
+		).not.toBeInTheDocument();
 	});
 
 	it("says when there are no dependencies, and offers the edit", () => {
@@ -996,6 +1008,7 @@ describe("CatalogDependenciesView", () => {
 				<CatalogDependenciesView
 					catalogId="model-1"
 					catalogName="GPT"
+					catalogType="MODEL"
 					canEdit
 				/>
 			</MemoryRouter>,
@@ -1004,26 +1017,6 @@ describe("CatalogDependenciesView", () => {
 		expect(
 			screen.getByRole("button", { name: "Edit Dependencies" }),
 		).toBeInTheDocument();
-	});
-
-	it("titles the tab at the size the other tabs title a section", () => {
-		renderAgentView();
-		const title = screen.getByRole("heading", {
-			level: 4,
-			name: "Ontology",
-		});
-		expect(title.className).toContain("text-xl");
-		expect(title.className).toContain("font-medium");
-		expect(title.className).not.toContain("text-base");
-	});
-
-	it("says what the tab shows in one short line", () => {
-		renderAgentView();
-		const intro = screen.getByText(
-			"What this agent uses and what uses it. Right-click an item to traverse upstream or downstream.",
-		);
-		// it spans the page rather than a narrow column
-		expect(intro.className).not.toContain("max-w-prose");
 	});
 });
 
@@ -1548,9 +1541,7 @@ describe("ProjectCatalogDependenciesPage", () => {
 		expect(
 			screen.queryByRole("button", { name: "Edit Dependencies" }),
 		).not.toBeInTheDocument();
-		expect(
-			screen.getByRole("button", { name: new RegExp(hint) }),
-		).toBeInTheDocument();
+		expect(screen.getByText(new RegExp(hint))).toBeInTheDocument();
 	});
 
 	it("lets an agent's editors sync, though its manual dependencies are set elsewhere", () => {
@@ -1573,15 +1564,6 @@ describe("ProjectCatalogDependenciesPage", () => {
 		},
 	);
 
-	it("tells editors how to edit", () => {
-		renderPage("CODE", "OWNER");
-		expect(
-			screen.getByRole("button", {
-				name: "Add or remove dependencies using the edit button",
-			}),
-		).toBeInTheDocument();
-	});
-
 	it("keeps viewers read-only", () => {
 		renderPage("CODE", "READ_ONLY");
 		expect(
@@ -1589,7 +1571,7 @@ describe("ProjectCatalogDependenciesPage", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("reads only the dependencies again after a save, so the page stays", async () => {
+	it("reads the project again after a save", async () => {
 		mocks.runPixel.mockResolvedValue({ errors: [], pixelReturn: [] });
 		mocks.options = [
 			{
@@ -1614,9 +1596,8 @@ describe("ProjectCatalogDependenciesPage", () => {
 		fireEvent.click(saveButton());
 
 		await waitFor(() =>
-			expect(mocks.refreshDependencies).toHaveBeenCalledOnce(),
+			expect(mocks.refreshProject).toHaveBeenCalledOnce(),
 		);
 		expect(mocks.refreshGraph).toHaveBeenCalledOnce();
-		expect(mocks.refreshProject).not.toHaveBeenCalled();
 	});
 });

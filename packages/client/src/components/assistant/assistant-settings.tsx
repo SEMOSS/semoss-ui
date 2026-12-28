@@ -2,28 +2,27 @@ import { ChevronDownIcon, TriangleAlertIcon } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { usePixel } from "@semoss/sdk/react";
 import { EngineSelect, ProjectSelect } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
-	Field,
-	FieldDescription,
-	FieldLabel,
-	Input,
-	ScrollArea,
+} from "@semoss/ui/collapsible";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { z } from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
+import { ScrollArea } from "@semoss/ui/scroll-area";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Separator,
-	Spinner,
-	z,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Separator } from "@semoss/ui/separator";
+import { Spinner } from "@semoss/ui/spinner";
+import { cn } from "@semoss/ui/utils";
 import { agentResourcesQuery } from "@/api/assistant-tools";
 import { AssistantSettingSkills } from "@/features/assistant-tools/assistant-setting-skills";
 import { AssistantSettingTools } from "@/features/assistant-tools/assistant-setting-tools";
@@ -137,8 +136,8 @@ export const AssistantSettings = () => {
 			: null;
 
 	return (
-		<ScrollArea className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!">
-			<div className="flex min-w-0 flex-col gap-4 p-3">
+		<ScrollArea className="min-h-0 flex-1">
+			<div className="flex min-w-0 flex-col gap-6 p-3">
 				<Field>
 					<div className="flex min-h-7 items-center justify-between gap-2">
 						<FieldLabel htmlFor={agentId}>Agent</FieldLabel>
@@ -156,7 +155,6 @@ export const AssistantSettings = () => {
 					</div>
 					<ProjectSelect
 						id={agentId}
-						className="h-9 shadow-xs"
 						name={agentName}
 						value={selectedAgent.workspace_id}
 						projectTypes={["WORKSPACE"]}
@@ -175,7 +173,6 @@ export const AssistantSettings = () => {
 				<Field>
 					<FieldLabel>Model</FieldLabel>
 					<EngineSelect
-						className="border-input h-9 w-full max-w-none justify-start border px-3 shadow-xs"
 						name={modelName}
 						value={model?.engine_id || ""}
 						engineTypes={["MODEL"]}
@@ -304,6 +301,13 @@ export const AssistantSettings = () => {
 							<Field>
 								<FieldLabel>Permission mode</FieldLabel>
 								<Select
+									items={[
+										{
+											value: INHERIT,
+											label: "Use workspace default",
+										},
+										...PERMISSION_MODE_OPTIONS,
+									]}
 									value={permissionMode ?? INHERIT}
 									onValueChange={(value) =>
 										setPermissionMode(
@@ -353,6 +357,13 @@ export const AssistantSettings = () => {
 							<Field>
 								<FieldLabel>Reasoning effort</FieldLabel>
 								<Select
+									items={[
+										{
+											value: INHERIT,
+											label: "Model default",
+										},
+										...EFFORT_OPTIONS,
+									]}
 									value={effort ?? INHERIT}
 									onValueChange={(value) =>
 										setEffort(
@@ -388,6 +399,14 @@ export const AssistantSettings = () => {
 							<Field>
 								<FieldLabel>Extended thinking</FieldLabel>
 								<Select
+									items={[
+										{
+											value: INHERIT,
+											label: "Model default",
+										},
+										{ value: "on", label: "On" },
+										{ value: "off", label: "Off" },
+									]}
 									value={
 										thinking == null
 											? INHERIT

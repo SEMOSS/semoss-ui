@@ -5,7 +5,7 @@ Use the narrowest public category subpath. Hosts compile this source-only packag
 
 | Import suffix | Functions |
 | --- | --- |
-| `/text` | Text transforms, initials, hashing, non-empty strings, ANSI stripping, line counts, text size, occurrence counting |
+| `/text` | Text transforms, initials, hashing, non-empty strings, whole-number text checks, ANSI stripping, line counts, text size, occurrence counting |
 | `/identifier` | Identifier labels, slugs, validation, collision suffixes |
 | `/date` | Date/time and duration formatting, timestamp normalization, local-day calculations, relative date buckets |
 | `/array` | Ordered item-by-item array comparison |
@@ -20,7 +20,9 @@ Use the narrowest public category subpath. Hosts compile this source-only packag
 | `/csv` | CSV cell escaping |
 | `/async` | Timer-based sleep |
 | `/error` | Error-message extraction with optional fallback |
-| `/image` | Image MIME lookup and inline-image parsing |
+| `/image` | Image MIME lookup, inline-image parsing and data-URI checks |
+| `/html` | `sanitizeHtml`: DOMPurify on its own instance, for any HTML that reaches `innerHTML` (browser only; not in the root export) |
+| `/sanitize` | Safe CSS colours and image/link sources (https, server path, image data URI) for values written into style elements, `img` or `href` |
 | `/markdown` | Markdown/HTML detection and Markdown input normalization |
 
 Import helpers by their function category:

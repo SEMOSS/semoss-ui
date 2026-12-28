@@ -2,7 +2,7 @@ import { X } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { type CSSProperties, type FC, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import { useBlock, useBlocks } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 import { Slot } from "../../blocks";
@@ -57,10 +57,10 @@ const ModalContent: FC<{
 	return (
 		<div
 			style={{ minWidth, maxWidth, ...data.style }}
-			className="relative z-[2] max-h-[90vh] overflow-auto rounded-md bg-background p-8 shadow-2xl outline-none"
+			className="bg-background relative z-[2] max-h-[90vh] overflow-auto rounded-md p-8 shadow-2xl outline-none"
 		>
 			<div className="mb-4 flex items-center justify-between border-b pb-2">
-				<h2 className="font-semibold text-lg">{data.title}</h2>
+				<h2 className="text-lg font-semibold">{data.title}</h2>
 				{onClose && (
 					<Button variant="ghost" size="icon-sm" onClick={onClose}>
 						<X className="size-4" />
@@ -69,7 +69,7 @@ const ModalContent: FC<{
 			</div>
 
 			<div
-				className={`min-h-[100px] rounded-md border border-primary border-dashed p-4 relative${isStatic ? '[&:empty::after]:-translate-x-1/2 [&:empty::after]:-translate-y-1/2 [&:empty::after]:pointer-events-none [&:empty::after]:absolute [&:empty::after]:top-1/2 [&:empty::after]:left-1/2 [&:empty::after]:text-muted-foreground [&:empty::after]:content-["Drop_components_here"]' : ""}`}
+				className={`border-primary min-h-[100px] rounded-md border border-dashed p-4 relative${isStatic ? '[&:empty::after]:text-muted-foreground [&:empty::after]:pointer-events-none [&:empty::after]:absolute [&:empty::after]:top-1/2 [&:empty::after]:left-1/2 [&:empty::after]:-translate-x-1/2 [&:empty::after]:-translate-y-1/2 [&:empty::after]:content-["Drop_components_here"]' : ""}`}
 			>
 				<Slot slot={slots.content} />
 			</div>

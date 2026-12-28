@@ -1,14 +1,15 @@
 import type { ComponentProps } from "react";
-import { cn, TabsList } from "@semoss/ui/next";
+import { TabsList } from "@semoss/ui/tabs";
+import { cn } from "@semoss/ui/utils";
 
-/** Compact, content-width navigation for connector panels. */
+/** Content-width navigation for connector panels, on the board's `muted` pill track. */
 export const ConnectorTabsList = ({
 	className,
 	...props
 }: ComponentProps<typeof TabsList>) => (
 	<TabsList
 		className={cn(
-			"h-9 max-w-full shrink-0 justify-start gap-1 overflow-x-auto rounded-none bg-transparent p-0 text-xs",
+			"max-w-full shrink-0 justify-start overflow-x-auto",
 			className,
 		)}
 		{...props}

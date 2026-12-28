@@ -2,9 +2,11 @@ import type {
 	AgentRunItem,
 	AgentRunItemEvent,
 	AgentRunSnapshot,
+	AgentRunSteer,
 	PendingAgentAction,
 	SubagentRunSummary,
 } from "@semoss/sdk";
+import { readAgentSteers } from "@semoss/sdk";
 import type { PlaygroundMessage } from "@/api/rooms";
 
 /**
@@ -101,6 +103,42 @@ export const subagentSummaryToRecord = (
 	jobId: summary.jobId,
 });
 
+/**
+ * A prompt and its reply that the model answered as a chat, without an agent
+ * run. The timeline shows it as a finished run.
+ */
+export interface ChatTurn {
+	/** The turn as a run record, under the id of its prompt message. */
+	record: WorkbenchRunRecord;
+	/** Ids of the turn's messages, starting with the prompt. */
+	messageIds: string[];
+}
+
+/**
+ * The agent run that wrote a saved message.
+ *
+ * @name getAgentRunId
+ * @param message - Saved room message.
+ * @return The run's id, or undefined for a chat message.
+ */
+export const getAgentRunId = (message: PlaygroundMessage): string | undefined =>
+	message.agentRun?.runId ?? message.ornaments?.agentRunId;
+
+/**
+ * The words the user typed in a saved prompt. The text the model reads can
+ * wrap them in context, so the display text comes first.
+ *
+ * @name getPromptText
+ * @param message - Saved prompt message, when the room has one.
+ * @return The prompt's text, or an empty string when it has none.
+ */
+export const getPromptText = (message?: PlaygroundMessage): string =>
+	(message?.parts ?? [])
+		.filter((part) => part.type === "TEXT")
+		.map((part) => part.uiText || part.text)
+		.filter(Boolean)
+		.join("\n\n");
+
 /** File attached to a run's input message. */
 export interface BuildAttachment {
 	/** Original name of the uploaded file. */
@@ -113,12 +151,18 @@ export interface BuildAttachment {
 	mimeType?: string;
 }
 
-/** Assistant text or reasoning entry on a run's feed. */
+/**
+ * Assistant text or reasoning entry on a run's feed, or a message the user
+ * sent while the run worked, at the point the run read it.
+ */
 export interface BuildMessage {
 	/** Stream item id, replaced by the durable message id on completion. */
 	id: string;
-	/** Whether the entry is assistant text or collapsed thinking. */
-	kind: "text" | "reasoning";
+	/**
+	 * Whether the entry is assistant text, collapsed thinking, or (`steer`)
+	 * the user's own message, read by the run between two of its steps.
+	 */
+	kind: "text" | "reasoning" | "steer";
 	/** Accumulated message text. */
 	text: string;
 	/** When the entry was first seen. */
@@ -805,9 +849,65 @@ const mergeLoadedMessages = (
 		if (message.text.length > existing.text.length) {
 			existing.text = message.text;
 		}
+		// the saved place of a message the run read follows the saved tool
+		// results, whose times replace the live ones
+		if (message.kind === "steer") {
+			existing.timestamp = message.timestamp;
+		}
 		existing.completed = existing.completed || message.completed;
 	}
 	return merged;
+};
+
+/**
+ * A message the user sent while a run worked, as an entry on that run's
+ * feed, placed right after the tool results the run read it with.
+ *
+ * @name steerMessage
+ * @param steer - The message, as the run's progress or the room names it.
+ * @param savedAt - When the room message that holds it was saved; the tool
+ * results of that message carry this time once they are read from the room.
+ * @return The feed entry.
+ */
+const steerMessage = (steer: AgentRunSteer, savedAt?: string): BuildMessage => {
+	const times = [steer.readAt, savedAt]
+		.map((value) => Date.parse(normalizeTimestamp(value)))
+		.filter((time) => !Number.isNaN(time));
+	return {
+		id: `steer:${steer.runId}`,
+		kind: "steer",
+		text: steer.text,
+		timestamp:
+			times.length > 0
+				? new Date(Math.max(...times) + 1).toISOString()
+				: nowIso(),
+		completed: true,
+	};
+};
+
+/**
+ * Show messages a run read as it worked on that run's feed, each once.
+ *
+ * @name addSteers
+ * @param store - Current run store.
+ * @param payload - The run that read them and the messages; one without
+ * words is left out until the room supplies them.
+ * @return The next run store.
+ */
+export const addSteers = (
+	store: RunStore,
+	payload: { runId: string; steers: AgentRunSteer[] },
+): RunStore => {
+	const steers = payload.steers.filter((steer) => steer.text);
+	if (steers.length === 0 || !store.runs[payload.runId]) return store;
+	const draft = createDraft(store.runs);
+	const run = draft.get(payload.runId);
+	if (!run) return store;
+	run.messages = mergeLoadedMessages(
+		run.messages,
+		steers.map((steer) => steerMessage(steer)),
+	);
+	return { ...store, runs: draft.next };
 };
 
 /**
@@ -948,16 +1048,43 @@ const upsertDurableTool = (tools: BuildTool[], next: BuildTool): void => {
  * @param runs - Run projections keyed by run id; parts are attached to the
  * run tagged in each message's agentRun context (or inferred via tool call ids).
  * @param messages - Durable playground messages to project.
+ * @param chatTurnIds - Turn id of each chat message, keyed by message id.
  */
 export const attachDurableMessages = (
 	runs: Record<string, BuildRun>,
 	messages: PlaygroundMessage[],
+	chatTurnIds: ReadonlyMap<string, string> = new Map(),
 ): void => {
 	for (const message of messages) {
 		const timestamp = normalizeTimestamp(message.dateCreated);
+		// The reply that ends a stopped or failed run's turn holds only a
+		// stand-in line when the run wrote no text; the run's header already
+		// says how it ended.
+		const isStandInReply =
+			message.ornaments?.agentRunStatus !== undefined &&
+			message.ornaments.agentRunPartialText === false;
+		// What the user sent while the run worked is kept on the tool-results
+		// message the run read it with.
+		const steerRun =
+			message.io === "INPUT"
+				? runs[
+						message.agentRun?.runId ??
+							message.ornaments?.agentRunId ??
+							""
+					]
+				: undefined;
+		if (steerRun) {
+			for (const steer of readAgentSteers(message.ornaments)) {
+				const entry = steerMessage(steer, message.dateCreated);
+				if (!steerRun.messages.some((item) => item.id === entry.id)) {
+					steerRun.messages.push(entry);
+				}
+			}
+		}
 		for (const [partIndex, part] of (message.parts ?? []).entries()) {
 			const taggedRunId =
-				message.agentRun?.runId ?? message.ornaments?.agentRunId;
+				getAgentRunId(message) ??
+				chatTurnIds.get(message.messageId ?? "");
 			const inferredRun =
 				part.type === "TOOL_RESULT" && part.toolResult?.toolCallId
 					? Object.values(runs).find((candidate) =>
@@ -991,15 +1118,19 @@ export const attachDurableMessages = (
 				continue;
 			}
 
+			// the display text; the model can read more, such as the note on
+			// a stopped run's reply
+			const displayText = part.uiText || part.text;
 			if (
 				part.type === "TEXT" &&
 				message.io === "OUTPUT" &&
-				part.text?.trim()
+				!isStandInReply &&
+				displayText?.trim()
 			) {
 				const durableMessage: BuildMessage = {
 					id: message.messageId ?? `${runId}:message:${partIndex}`,
 					kind: "text",
-					text: part.text,
+					text: displayText,
 					timestamp,
 					completed: true,
 				};
@@ -1077,30 +1208,49 @@ export const attachDurableMessages = (
 
 /**
  * Project a room's durable records + messages into a full run set: root runs
- * in record order, children sorted by creation date under their parents, and
- * message parts attached to their runs.
+ * and chat turns in the order of their messages, children sorted by creation
+ * date under their parents, and message parts attached to their runs.
  *
  * @name projectDurableRoom
  * @param params - The room's root run `records`, its durable playground
- * `messages`, and `childrenByParent` mapping root run ids to child records.
+ * `messages`, oldest first, `childrenByParent` mapping root run ids to child
+ * records, and the `chatTurns` grouped from the messages no run wrote.
  * @return The projected runs plus the ordered root run ids.
  */
 export const projectDurableRoom = ({
 	records,
 	messages,
 	childrenByParent,
+	chatTurns,
 }: {
 	records: WorkbenchRunRecord[];
 	messages: PlaygroundMessage[];
 	childrenByParent: Record<string, WorkbenchRunRecord[]>;
+	chatTurns: ChatTurn[];
 }): { runs: BuildRun[]; roomRunIds: string[] } => {
 	const runs: Record<string, BuildRun> = {};
-	const roomRunIds: string[] = [];
+	for (const record of [
+		...records,
+		...chatTurns.map((turn) => turn.record),
+	]) {
+		runs[record.runId] = createBuildRunFromRecord(record);
+	}
 
-	for (const record of records) {
-		const run = createBuildRunFromRecord(record);
-		runs[run.runId] = run;
-		roomRunIds.push(run.runId);
+	const chatTurnIds = new Map(
+		chatTurns.flatMap((turn) =>
+			turn.messageIds.map((messageId): [string, string] => [
+				messageId,
+				turn.record.runId,
+			]),
+		),
+	);
+	const roomRunIds: string[] = [];
+	for (const message of messages) {
+		const turnId =
+			getAgentRunId(message) ?? chatTurnIds.get(message.messageId ?? "");
+		if (turnId && runs[turnId] && !roomRunIds.includes(turnId)) {
+			roomRunIds.push(turnId);
+		}
 	}
 
 	for (const parentRunId of roomRunIds) {
@@ -1120,6 +1270,6 @@ export const projectDurableRoom = ({
 		}
 	}
 
-	attachDurableMessages(runs, messages);
+	attachDurableMessages(runs, messages, chatTurnIds);
 	return { runs: Object.values(runs), roomRunIds };
 };

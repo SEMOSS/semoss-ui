@@ -14,10 +14,11 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 import {
+	ContextMenuGroup,
 	ContextMenuItem,
 	ContextMenuLabel,
 	ContextMenuSeparator,
-} from "@semoss/ui/next";
+} from "@semoss/ui/context-menu";
 import type { GraphMenuTarget } from "@/features/dependency-map/dependency-flow-canvas";
 import { canRequestDependency, TRAVERSE_LABELS } from "./catalog-dependency";
 import type { CanvasEditState } from "./catalog-dependency-canvas";
@@ -119,26 +120,26 @@ export const CatalogDependencyMenuItems = ({
 			<>
 				{edit ? (
 					<>
-						<ContextMenuItem onSelect={edit.onAdd}>
+						<ContextMenuItem onClick={edit.onAdd}>
 							<Plus aria-hidden="true" />
 							Add Dependency
 						</ContextMenuItem>
 						<ContextMenuSeparator />
 					</>
 				) : null}
-				<ContextMenuItem onSelect={onFitView}>
+				<ContextMenuItem onClick={onFitView}>
 					<Maximize aria-hidden="true" />
 					Fit View
 				</ContextMenuItem>
 				<ContextMenuItem
-					onSelect={onShowDirectOnly}
+					onClick={onShowDirectOnly}
 					disabled={!hasTraversals}
 				>
 					<Undo2 aria-hidden="true" />
 					Show Direct Links
 				</ContextMenuItem>
 				<ContextMenuItem
-					onSelect={onShowAllLinks}
+					onClick={onShowAllLinks}
 					disabled={!hasMoreToShow}
 				>
 					<Network aria-hidden="true" />
@@ -159,11 +160,13 @@ export const CatalogDependencyMenuItems = ({
 
 	return (
 		<>
-			<ContextMenuLabel className="truncate" title={node.name}>
-				{node.name}
-			</ContextMenuLabel>
+			<ContextMenuGroup>
+				<ContextMenuLabel className="truncate" title={node.name}>
+					{node.name}
+				</ContextMenuLabel>
+			</ContextMenuGroup>
 			<ContextMenuSeparator />
-			<ContextMenuItem onSelect={() => onOpenItem(node.id)}>
+			<ContextMenuItem onClick={() => onOpenItem(node.id)}>
 				<Info aria-hidden="true" />
 				Open Details
 			</ContextMenuItem>
@@ -185,7 +188,7 @@ export const CatalogDependencyMenuItems = ({
 							return (
 								<ContextMenuItem
 									key={direction}
-									onSelect={() => onHide(node.id, direction)}
+									onClick={() => onHide(node.id, direction)}
 								>
 									<Minus aria-hidden="true" />
 									{hide}
@@ -199,7 +202,7 @@ export const CatalogDependencyMenuItems = ({
 							<ContextMenuItem
 								key={direction}
 								disabled={state === "NONE" || isLoading}
-								onSelect={() => onTraverse(node.id, direction)}
+								onClick={() => onTraverse(node.id, direction)}
 							>
 								<Icon aria-hidden="true" />
 								{isLoading ? "Loading..." : show}
@@ -211,7 +214,7 @@ export const CatalogDependencyMenuItems = ({
 					<ContextMenuSeparator />
 					{draftLink.isRemoved ? (
 						<ContextMenuItem
-							onSelect={() => edit.onRestore(node.id)}
+							onClick={() => edit.onRestore(node.id)}
 						>
 							<Undo2 aria-hidden="true" />
 							Undo Removal
@@ -219,14 +222,14 @@ export const CatalogDependencyMenuItems = ({
 					) : (
 						<>
 							<ContextMenuItem
-								onSelect={() => edit.onEditLink(node.id)}
+								onClick={() => edit.onEditLink(node.id)}
 							>
 								<Pencil aria-hidden="true" />
 								Edit Dependency
 							</ContextMenuItem>
 							<ContextMenuItem
 								variant="destructive"
-								onSelect={() => edit.onRemove(node.id)}
+								onClick={() => edit.onRemove(node.id)}
 							>
 								<Trash2 aria-hidden="true" />
 								Remove Dependency
@@ -237,22 +240,24 @@ export const CatalogDependencyMenuItems = ({
 			) : null}
 			{hasItemActions ? <ContextMenuSeparator /> : null}
 			{isRequestable ? (
-				<ContextMenuItem onSelect={() => onRequestAccess(node)}>
+				<ContextMenuItem onClick={() => onRequestAccess(node)}>
 					<LockKeyhole aria-hidden="true" />
 					Request Access
 				</ContextMenuItem>
 			) : null}
 			{catalogPath ? (
-				<ContextMenuItem asChild>
-					<Link
-						to={catalogPath}
-						target="_blank"
-						rel="noopener noreferrer"
-					>
-						<ExternalLink aria-hidden="true" />
-						Open in Catalog
-						<span className="sr-only"> (opens in a new tab)</span>
-					</Link>
+				<ContextMenuItem
+					render={
+						<Link
+							to={catalogPath}
+							target="_blank"
+							rel="noopener noreferrer"
+						/>
+					}
+				>
+					<ExternalLink aria-hidden="true" />
+					Open in Catalog
+					<span className="sr-only"> (opens in a new tab)</span>
 				</ContextMenuItem>
 			) : null}
 		</>

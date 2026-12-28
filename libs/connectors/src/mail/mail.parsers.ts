@@ -12,6 +12,7 @@ import type {
 	MailAttachment,
 	MailDisplayBody,
 	MailFolder,
+	MailFolderPage,
 	MailInlineImage,
 	MailMessage,
 	MailPage,
@@ -43,19 +44,70 @@ const parseMailFolder = (entry: unknown): MailFolder | null => {
 				? depth
 				: 0,
 		wellKnownName: readNonBlankString(entry.wellKnownName)?.toLowerCase(),
+		childFolderCount: readNumber(entry.childFolderCount),
 		totalCount: readNumber(entry.totalCount),
 		unreadCount: readNumber(entry.unreadCount),
 	};
 };
 
 /**
- * The places a mailbox files mail, from `ListMailFolders`.
+ * How many entries the server counted on a page, which the page after it
+ * skips past: the server's own count, or what it listed when it gave none.
+ *
+ * @param raw - The reactor's output.
+ * @param listed - How many entries the page lists.
+ * @return The count.
+ */
+const readPageCount = (raw: unknown, listed: number): number => {
+	const count = isRecord(raw) ? readNumber(raw.count) : undefined;
+	return count !== undefined && Number.isSafeInteger(count) && count >= 0
+		? count
+		: listed;
+};
+
+/**
+ * One batch of the places a mailbox files mail, from `ListMailFolders`.
  *
  * @param raw - The reactor's output, `{ offset, count, hasMore, folders }`.
- * @return The folders, each right after the one it sits in.
+ * @param parentId - When provided, require a complete page of this Outlook folder's direct children.
+ * @return The folders, each right after the one it sits in, and whether the
+ * mailbox holds more after them.
  */
-export const parseMailFolders = (raw: unknown): MailFolder[] =>
-	parseEach(requireList(raw, "folders", "any folders"), parseMailFolder);
+export const parseMailFolderPage = (
+	raw: unknown,
+	parentId?: string,
+): MailFolderPage => {
+	// Older Outlook reactors ignore the requested parent and return the global picker tree.
+	if (
+		parentId !== undefined &&
+		(!isRecord(raw) || raw.parentId !== parentId)
+	) {
+		throw new Error("Outlook could not list this folder's subfolders.");
+	}
+	const folders = requireList(raw, "folders", "any folders");
+	const page = {
+		folders: parseEach(folders, parseMailFolder),
+		rawCount: readPageCount(raw, folders.length),
+		hasMore: isRecord(raw) && raw.hasMore === true,
+	};
+	if (parentId !== undefined) {
+		if (page.folders.some((folder) => folder.parentId !== parentId)) {
+			throw new Error(
+				"Outlook returned folders outside the selected folder.",
+			);
+		}
+		if (
+			page.folders.length !== folders.length ||
+			folders.length !== page.rawCount ||
+			(page.hasMore && page.rawCount === 0)
+		) {
+			throw new Error(
+				"Outlook returned an incomplete list of subfolders.",
+			);
+		}
+	}
+	return page;
+};
 
 const parseMailAttachment = (entry: unknown): MailAttachment | null => {
 	if (!isRecord(entry)) {
@@ -183,13 +235,9 @@ const parseMailMessage = (entry: unknown): MailMessage | null => {
  */
 export const parseMailPage = (raw: unknown): MailPage => {
 	const messages = requireList(raw, "messages", "any messages");
-	const count = isRecord(raw) ? readNumber(raw.count) : undefined;
 	return {
 		messages: parseEach(messages, parseMailMessage),
-		rawCount:
-			count !== undefined && Number.isSafeInteger(count) && count >= 0
-				? count
-				: messages.length,
+		rawCount: readPageCount(raw, messages.length),
 		hasMore: isRecord(raw) && raw.hasMore === true,
 	};
 };

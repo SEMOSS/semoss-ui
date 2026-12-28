@@ -10,7 +10,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { observable, runInAction } from "mobx";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { CodeEditorProps } from "@semoss/ui/next";
+import type { CodeEditorProps } from "@semoss/ui/code-editor";
 import { ToolsDefaultView } from "@/components/mcp/tools-default-view/tools-default-view";
 import { ChatToolCard } from "@/features/chat-tools/components/chat-tool-card";
 import type { RoomStore } from "@/stores/room/room.store";
@@ -22,7 +22,8 @@ import { formatToolPayload } from "./tool-payload";
 const mocks = vi.hoisted(() => ({
 	decideAgent: vi.fn().mockResolvedValue(undefined),
 	find: vi.fn(),
-	toastError: vi.fn(),
+	toastAdd: vi.fn(),
+	pixel: vi.fn(),
 }));
 
 vi.mock("@semoss/i18n", () => ({
@@ -38,31 +39,41 @@ vi.mock("@/stores/message/response-message.store", () => ({
 	ResponseMessageStore: class {},
 }));
 vi.mock("@semoss/sdk/react", () => ({
-	usePixel: () => ({
-		status: "SUCCESS",
-		data: {
-			tools: [
-				{
-					name: "example_tool",
-					description: "The declared tool description.",
-					inputSchema: {
-						properties: { subject: { type: "string" } },
-						required: ["subject"],
+	usePixel: (pixel: string) => {
+		mocks.pixel(pixel);
+		return {
+			status: "SUCCESS",
+			data: {
+				tools: [
+					{
+						name: "example_tool",
+						description: "The declared tool description.",
+						inputSchema: {
+							properties: { subject: { type: "string" } },
+							required: ["subject"],
+						},
 					},
-				},
-			],
-		},
-	}),
+				],
+			},
+		};
+	},
 }));
 vi.mock("@/features/connectors/use-connect-provider", () => ({
 	useConnectProvider: () => vi.fn(),
 }));
-vi.mock("@semoss/ui/next", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@semoss/ui/next")>();
+vi.mock("@semoss/ui/toast", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@semoss/ui/toast")>();
+	return {
+		...actual,
+		toast: Object.assign(actual.toast, { add: mocks.toastAdd }),
+	};
+});
+vi.mock("@semoss/ui/code-editor", async (importOriginal) => {
+	const actual =
+		await importOriginal<typeof import("@semoss/ui/code-editor")>();
 	const { forwardRef, useImperativeHandle } = await import("react");
 	return {
 		...actual,
-		toast: { ...actual.toast, error: mocks.toastError },
 		// Monaco's layout is exercised in a real browser; retain its read-only
 		// payload and accessible name here to test the surrounding interactions.
 		CodeEditor: forwardRef(({ code, options }: CodeEditorProps, ref) => {
@@ -125,7 +136,7 @@ test("completed tools open on Output and preserve empty, false, zero and null in
 	expect(within(pretty).getByText("false")).toBeVisible();
 	expect(within(pretty).getByText("0")).toBeVisible();
 	expect(within(pretty).getByText("null")).toBeVisible();
-	await user.click(screen.getByRole("radio", { name: "inspector.raw" }));
+	await user.click(screen.getByRole("button", { name: "inspector.raw" }));
 	expect(
 		JSON.parse(
 			(
@@ -329,7 +340,10 @@ test("failed approvals report the error and allow retry", async () => {
 	render(<ChatToolCard tool={tool} variant="panel" />);
 	fireEvent.click(screen.getByRole("button", { name: "card.allow" }));
 	await waitFor(() =>
-		expect(mocks.toastError).toHaveBeenCalledWith("card.decisionError"),
+		expect(mocks.toastAdd).toHaveBeenCalledWith({
+			type: "error",
+			title: "card.decisionError",
+		}),
 	);
 	expect(screen.getByRole("button", { name: "card.allow" })).toBeEnabled();
 	expect(screen.getByRole("button", { name: "card.deny" })).toBeEnabled();
@@ -382,10 +396,67 @@ test("completed default tools show the arguments actually executed and no execut
 		"The tool failed.",
 	);
 	await user.click(screen.getByRole("tab", { name: "inspector.input" }));
-	await user.click(screen.getByRole("radio", { name: "inspector.raw" }));
+	await user.click(screen.getByRole("button", { name: "inspector.raw" }));
 	expect(
 		screen.getByRole("textbox", { name: /inspector.input/ }),
 	).toHaveValue(JSON.stringify(tool.parameters, null, 2));
+	expect(
+		screen.queryByRole("button", { name: "form.execute" }),
+	).not.toBeInTheDocument();
+});
+
+test("default tools read their schema from the project or engine that holds them", () => {
+	render(
+		<ToolsDefaultView
+			tool={createTool("INITIAL")}
+			room={{} as RoomStore}
+			app="example-app"
+			message="message-1"
+		/>,
+	);
+	expect(mocks.pixel).toHaveBeenCalledWith(
+		'GetMCPTools(project=["example-app"]);',
+	);
+	cleanup();
+	const engineTool = createTool("INITIAL");
+	runInAction(() => {
+		engineTool.json._meta.SMSS_ENGINE_TYPE = "FUNCTION";
+	});
+	render(
+		<ToolsDefaultView
+			tool={engineTool}
+			room={{} as RoomStore}
+			app="function-engine"
+			message="message-1"
+		/>,
+	);
+	expect(mocks.pixel).toHaveBeenCalledWith(
+		'GetMCPTools(engine=["function-engine"]);',
+	);
+});
+
+test("a platform tool reads no schema and shows the arguments it was called with", async () => {
+	const user = userEvent.setup();
+	const tool = createTool("INITIAL");
+	tool.parameters = { path: "notes.doc" };
+	render(
+		<ToolsDefaultView
+			tool={tool}
+			room={{} as RoomStore}
+			app=""
+			message="message-1"
+		/>,
+	);
+	expect(mocks.pixel).toHaveBeenCalledWith("");
+	expect(mocks.pixel).not.toHaveBeenCalledWith(
+		expect.stringContaining("GetMCPTools"),
+	);
+	await user.click(screen.getByRole("tab", { name: "inspector.input" }));
+	await user.click(screen.getByRole("button", { name: "inspector.raw" }));
+	expect(
+		screen.getByRole("textbox", { name: /inspector.input/ }),
+	).toHaveValue(JSON.stringify(tool.parameters, null, 2));
+	expect(screen.queryByText("form.schemaLoading")).not.toBeInTheDocument();
 	expect(
 		screen.queryByRole("button", { name: "form.execute" }),
 	).not.toBeInTheDocument();
@@ -416,11 +487,11 @@ test("Pretty uses schema descriptions and keeps expanded fields when switching m
 	await user.click(screen.getByTitle("advanced"));
 	expect(await screen.findByText("Maximum items")).toBeVisible();
 	expect(screen.getByText("How many messages to return")).toBeVisible();
-	await user.click(screen.getByRole("radio", { name: "inspector.raw" }));
+	await user.click(screen.getByRole("button", { name: "inspector.raw" }));
 	expect(
 		screen.getByRole("textbox", { name: /inspector.input/ }),
 	).toHaveValue(JSON.stringify(tool.parameters, null, 2));
-	await user.click(screen.getByRole("radio", { name: "inspector.pretty" }));
+	await user.click(screen.getByRole("button", { name: "inspector.pretty" }));
 	expect(screen.getByText("Maximum items")).toBeVisible();
 	expect(screen.getByText("25")).toBeVisible();
 });
@@ -462,7 +533,7 @@ test("changing mode in the expanded input restores focus to the current mode's E
 	render(<ToolInspector tool={createTool("INITIAL")} />);
 	await user.click(screen.getByRole("button", { name: "actions.expand" }));
 	await user.click(
-		within(screen.getByRole("dialog")).getByRole("radio", {
+		within(screen.getByRole("dialog")).getByRole("button", {
 			name: "inspector.raw",
 		}),
 	);
@@ -471,8 +542,8 @@ test("changing mode in the expanded input restores focus to the current mode's E
 		expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 	);
 	expect(
-		screen.getByRole("radio", { name: "inspector.raw" }),
-	).toHaveAttribute("aria-checked", "true");
+		screen.getByRole("button", { name: "inspector.raw" }),
+	).toHaveAttribute("aria-pressed", "true");
 	expect(
 		screen.getByRole("button", { name: "actions.expand" }),
 	).toHaveFocus();

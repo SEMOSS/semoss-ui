@@ -71,6 +71,7 @@ export { type MailFolders, useMailFolders } from "./mail/use-mail-folders";
 export {
 	type MailListedThread,
 	type MailPages,
+	type MailThreadListing,
 	useMailPages,
 } from "./mail/use-mail-pages";
 export {
@@ -84,6 +85,7 @@ export {
 	OneDriveViewer,
 	type OneDriveViewerProps,
 } from "./microsoft/onedrive/onedrive-viewer";
+export type { TeamsFilesSelectAll } from "./microsoft/teams/api/teams-file-selection";
 export {
 	TeamsChannelViewer,
 	type TeamsChannelViewerProps,
@@ -92,6 +94,10 @@ export {
 	TeamsChatViewer,
 	type TeamsChatViewerProps,
 } from "./microsoft/teams/teams-chat-viewer";
+export {
+	TeamsConversation,
+	type TeamsConversationMessage,
+} from "./microsoft/teams/teams-conversation";
 export {
 	TeamsFilesViewer,
 	type TeamsFilesViewerProps,

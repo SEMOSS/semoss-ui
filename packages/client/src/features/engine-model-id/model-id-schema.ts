@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 
 /**
  * The characters a provider model id may hold. The backend writes the id into

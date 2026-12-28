@@ -6,13 +6,9 @@ import {
 	useState,
 } from "react";
 import { useInsight, usePixel } from "@semoss/sdk/react";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	Skeleton,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Skeleton } from "@semoss/ui/skeleton";
 import { callPixel, type OutputSchema } from "@/lib/pixel";
 import { ROUTINE_RUN_DELETED } from "./api/delete-routine-run";
 

@@ -30,7 +30,9 @@
 		"fastForwardToEnd": "Avanzar al final",
 		"completeToolsAsk_one": "Por favor, completa la herramienta para continuar.",
 		"completeToolsAsk_other": "Por favor, completa las herramientas para continuar.",
-		"emptyResponse": "Respuesta vacía."
+		"emptyResponse": "Respuesta vacía.",
+		"agentRunStopped": "Respuesta detenida.",
+		"agentRunFailed": "La respuesta falló."
 	},
 	"input": {
 		"copyMessage": "Copiar mensaje"

@@ -1,6 +1,6 @@
 import { observer } from "mobx-react-lite";
 import { type CSSProperties, useEffect } from "react";
-import { RadioGroup, RadioGroupItem } from "@semoss/ui/next";
+import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
 import { useBlock } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 
@@ -57,10 +57,10 @@ export const RadioBlock: BlockComponent = observer(({ id }) => {
 		<div {...attrs} className="p-2">
 			<fieldset disabled={data.disabled} className="w-full p-2">
 				{data.label && (
-					<legend className="mb-2 font-medium text-sm">
+					<legend className="mb-2 text-sm font-medium">
 						{data.label}
 						{data.required && (
-							<span className="ml-0.5 text-destructive">*</span>
+							<span className="text-destructive ml-0.5">*</span>
 						)}
 					</legend>
 				)}

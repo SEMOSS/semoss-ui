@@ -52,6 +52,6 @@ describe("switch block", () => {
 			"[data-slot='switch']",
 		) as HTMLElement;
 		expect(switchElement).toBeInTheDocument();
-		expect(switchElement).toHaveAttribute("data-state", "unchecked");
+		expect(switchElement).toHaveAttribute("data-unchecked");
 	});
 });

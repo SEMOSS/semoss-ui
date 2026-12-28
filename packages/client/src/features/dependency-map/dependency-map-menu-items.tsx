@@ -14,11 +14,12 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 import {
+	ContextMenuGroup,
 	ContextMenuItem,
 	ContextMenuLabel,
 	ContextMenuSeparator,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/context-menu";
+import { toast } from "@semoss/ui/toast";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import type { DependencyDirection } from "@/api/dependency-map";
 import { getResourcePagePath } from "@/utility/catalog";
@@ -104,11 +105,13 @@ export const DependencyMapMenuItems = ({
 			const name = describeGroup(index, card);
 			return (
 				<>
-					<ContextMenuLabel className="truncate" title={name}>
-						{name}
-					</ContextMenuLabel>
+					<ContextMenuGroup>
+						<ContextMenuLabel className="truncate" title={name}>
+							{name}
+						</ContextMenuLabel>
+					</ContextMenuGroup>
 					<ContextMenuSeparator />
-					<ContextMenuItem onSelect={() => onUngroup(card.target)}>
+					<ContextMenuItem onClick={() => onUngroup(card.target)}>
 						<Ungroup aria-hidden="true" />
 						Ungroup
 					</ContextMenuItem>
@@ -129,40 +132,43 @@ export const DependencyMapMenuItems = ({
 			);
 			return (
 				<>
-					<ContextMenuLabel className="truncate" title={node.name}>
-						{node.name}
-					</ContextMenuLabel>
+					<ContextMenuGroup>
+						<ContextMenuLabel
+							className="truncate"
+							title={node.name}
+						>
+							{node.name}
+						</ContextMenuLabel>
+					</ContextMenuGroup>
 					<ContextMenuSeparator />
-					<ContextMenuItem onSelect={() => onSelectNode(node.id)}>
+					<ContextMenuItem onClick={() => onSelectNode(node.id)}>
 						<Info aria-hidden="true" />
 						Open Details
 					</ContextMenuItem>
 					<ContextMenuSeparator />
 					{exploration?.rootId === node.id ? null : (
-						<ContextMenuItem
-							onSelect={() => onExploreFrom(node.id)}
-						>
+						<ContextMenuItem onClick={() => onExploreFrom(node.id)}>
 							<Waypoints aria-hidden="true" />
 							Explore From Here
 						</ContextMenuItem>
 					)}
 					<ContextMenuItem
 						disabled={upstream === 0}
-						onSelect={() => onTraverse(node.id, "DEPENDENCIES")}
+						onClick={() => onTraverse(node.id, "DEPENDENCIES")}
 					>
 						<ArrowUpFromLine aria-hidden="true" />
 						Traverse Upstream
 					</ContextMenuItem>
 					<ContextMenuItem
 						disabled={downstream === 0}
-						onSelect={() => onTraverse(node.id, "DEPENDENTS")}
+						onClick={() => onTraverse(node.id, "DEPENDENTS")}
 					>
 						<ArrowDownToLine aria-hidden="true" />
 						Traverse Downstream
 					</ContextMenuItem>
 					<ContextMenuItem
 						disabled={upstream === 0 && downstream === 0}
-						onSelect={() => onTraverse(node.id, "BOTH")}
+						onClick={() => onTraverse(node.id, "BOTH")}
 					>
 						<ArrowDownUp aria-hidden="true" />
 						Traverse Both Ways
@@ -178,7 +184,7 @@ export const DependencyMapMenuItems = ({
 							<ContextMenuItem
 								key={group.id}
 								title={describeGroup(index, group)}
-								onSelect={() =>
+								onClick={() =>
 									group.isGrouped
 										? onUngroup(group.target)
 										: onGroup(group.target)
@@ -195,31 +201,40 @@ export const DependencyMapMenuItems = ({
 					})}
 					<ContextMenuSeparator />
 					{node.missing ? null : (
-						<ContextMenuItem asChild>
-							<Link
-								to={getResourcePagePath(
-									node.kind,
-									node.type,
-									node.id,
-								)}
-								target="_blank"
-								rel="noopener noreferrer"
-							>
-								<ExternalLink aria-hidden="true" />
-								Open in Catalog
-								<span className="sr-only">
-									{" "}
-									(opens in a new tab)
-								</span>
-							</Link>
+						<ContextMenuItem
+							render={
+								<Link
+									to={getResourcePagePath(
+										node.kind,
+										node.type,
+										node.id,
+									)}
+									target="_blank"
+									rel="noopener noreferrer"
+								/>
+							}
+						>
+							<ExternalLink aria-hidden="true" />
+							Open in Catalog
+							<span className="sr-only">
+								{" "}
+								(opens in a new tab)
+							</span>
 						</ContextMenuItem>
 					)}
 					<ContextMenuItem
-						onSelect={() =>
+						onClick={() =>
 							void copyTextToClipboard(node.id, {
 								onSuccess: () =>
-									toast.success("Copied to clipboard"),
-								onError: () => toast.error("Failed to copy"),
+									toast.add({
+										type: "success",
+										title: "Copied to clipboard",
+									}),
+								onError: () =>
+									toast.add({
+										type: "error",
+										title: "Failed to copy",
+									}),
 							})
 						}
 					>
@@ -238,19 +253,19 @@ export const DependencyMapMenuItems = ({
 			const dependency = index.nodes.get(edge.target);
 			return (
 				<>
-					<ContextMenuItem onSelect={() => onSelectEdge(edge.id)}>
+					<ContextMenuItem onClick={() => onSelectEdge(edge.id)}>
 						<Info aria-hidden="true" />
 						Open Link Details
 					</ContextMenuItem>
 					<ContextMenuSeparator />
 					{source ? (
-						<ContextMenuItem onSelect={() => onJump(source.id)}>
+						<ContextMenuItem onClick={() => onJump(source.id)}>
 							<MousePointerClick aria-hidden="true" />
 							<span className="truncate">{`Go to ${source.name}`}</span>
 						</ContextMenuItem>
 					) : null}
 					{dependency ? (
-						<ContextMenuItem onSelect={() => onJump(dependency.id)}>
+						<ContextMenuItem onClick={() => onJump(dependency.id)}>
 							<MousePointerClick aria-hidden="true" />
 							<span className="truncate">{`Go to ${dependency.name}`}</span>
 						</ContextMenuItem>
@@ -262,20 +277,20 @@ export const DependencyMapMenuItems = ({
 
 	return (
 		<>
-			<ContextMenuItem onSelect={onFitView}>
+			<ContextMenuItem onClick={onFitView}>
 				<Maximize aria-hidden="true" />
 				Fit View
 			</ContextMenuItem>
 			<ContextMenuItem
 				disabled={!hasSelection}
-				onSelect={onClearSelection}
+				onClick={onClearSelection}
 			>
 				<X aria-hidden="true" />
 				Close Details
 			</ContextMenuItem>
 			<ContextMenuItem
 				disabled={exploration === null}
-				onSelect={onStopExploring}
+				onClick={onStopExploring}
 			>
 				<X aria-hidden="true" />
 				Stop Exploring

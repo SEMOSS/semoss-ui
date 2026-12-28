@@ -1,3 +1,4 @@
+import type { PermissionLogin } from "@semoss/sdk";
 import {
 	Env,
 	get,
@@ -5,40 +6,6 @@ import {
 	post,
 	readModelUsageLimit,
 } from "@semoss/sdk/react";
-
-/**
- * Ask the server to email a password reset link. The server builds the link and
- * the subject itself, and answers the same whether or not an account exists for
- * the email.
- *
- * @param email - The account's email.
- * @param type - The login type whose password to reset.
- * @returns The server's answer, with the message to show the user.
- */
-export const setupResetPassword = async (
-	email: string,
-	type: "NATIVE" | "LDAP" | "LINOTP",
-): Promise<{ success: boolean; message?: string }> => {
-	const response = await post<{ success: boolean; message?: string }>(
-		`${Env.MODULE}/api/auth/user/setupResetPassword`,
-		{ email, type },
-	).catch((error) => {
-		const errorMessage =
-			error?.response?.data?.errorMessage ||
-			error?.response?.data?.ERROR_MESSAGE ||
-			error?.response?.data?.message ||
-			error?.message ||
-			"Failed to request a password reset.";
-
-		throw Error(errorMessage);
-	});
-
-	if (!response) {
-		throw Error("No response while requesting password reset.");
-	}
-
-	return response.data;
-};
 
 /**
  * Change the signed in user's native password.
@@ -132,10 +99,19 @@ export const editInsightUserPermissions = async (
 	return response;
 };
 
+/**
+ * Takes people's access to an insight away.
+ *
+ * @param admin - Whether to use the admin endpoint
+ * @param id - The insight
+ * @param people - The people, each by user id and login type
+ * @param projectId - The project the insight belongs to
+ * @returns The server's answer
+ */
 export const removeInsightUserPermissions = async (
 	admin: boolean,
 	id: string,
-	userIds: string[],
+	people: PermissionLogin[],
 	projectId: string,
 ) => {
 	let url = `${Env.MODULE}/api/auth/`;
@@ -147,7 +123,10 @@ export const removeInsightUserPermissions = async (
 	const postData = {
 		projectId: projectId,
 		insightId: id,
-		ids: userIds,
+		ids: people.map(({ id: userId, type }) => ({
+			id: userId,
+			type: type ?? null,
+		})),
 	};
 
 	const response = await post<{

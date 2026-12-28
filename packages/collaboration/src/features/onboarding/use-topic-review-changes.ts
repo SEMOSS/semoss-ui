@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { UseFormReturn } from "@semoss/ui/next";
+import type { UseFormReturn } from "@semoss/ui/form";
 import type { InsightActions } from "@/lib/pixel";
 import { message } from "./onboarding-ui";
 import {

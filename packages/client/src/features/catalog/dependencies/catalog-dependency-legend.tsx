@@ -1,11 +1,7 @@
 import { Info, Lock } from "lucide-react";
-import {
-	Button,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	Separator,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Separator } from "@semoss/ui/separator";
 import {
 	FAMILY_ORDER,
 	getDependencyFamily,
@@ -82,11 +78,9 @@ export const CatalogDependencyLegend = ({
 
 	return (
 		<Popover>
-			<PopoverTrigger asChild>
-				<Button variant="ghost" size="sm">
-					<Info aria-hidden="true" />
-					Legend
-				</Button>
+			<PopoverTrigger render={<Button variant="ghost" size="sm" />}>
+				<Info aria-hidden="true" />
+				Legend
 			</PopoverTrigger>
 			<PopoverContent
 				align="end"

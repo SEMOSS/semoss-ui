@@ -10,7 +10,6 @@ import { getDeclaredToolComponent, resolveToolUiUrl } from "./tool-metadata";
 export const TOOL_COMPONENTS = {
 	emailCompose: "email-compose",
 	emailDraft: "email-draft",
-	emailSend: "email-send",
 	calendarEvent: "calendar-event",
 	memory: "memory",
 	orgChart: "org-chart",
@@ -47,18 +46,14 @@ export function getToolComponent(
 		names.some((name) => typeof name === "string" && name.endsWith(suffix));
 	if (endsWith("SaveDraft")) return TOOL_COMPONENTS.emailDraft;
 	if (endsWith("ComposeEmail")) return TOOL_COMPONENTS.emailCompose;
-	if (endsWith("SendEmail")) return TOOL_COMPONENTS.emailSend;
 	if (endsWith("Remember") || endsWith("Forget"))
 		return TOOL_COMPONENTS.memory;
 	return undefined;
 }
 
-/** Whether the tool's content is an email, saved as a draft or sent. */
+/** Whether the tool's content is an email saved as a draft. */
 export function isEmailComponent(
 	component: ToolComponent | undefined,
-): component is "email-draft" | "email-send" {
-	return (
-		component === TOOL_COMPONENTS.emailDraft ||
-		component === TOOL_COMPONENTS.emailSend
-	);
+): component is "email-draft" {
+	return component === TOOL_COMPONENTS.emailDraft;
 }

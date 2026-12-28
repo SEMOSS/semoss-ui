@@ -32,8 +32,7 @@ interface ProjectAction extends ActionsMenuItem {
  * notebook or automation, each for the roles that can run it. It is not shown
  * to a viewer who has none.
  *
- * - Clone: the project's owners, and anyone who can see it when it is a
- *   template.
+ * - Clone: the project's owners.
  * - Export: the owners of an app, agent or skill.
  */
 export const ProjectActionsMenu = () => {
@@ -48,9 +47,7 @@ export const ProjectActionsMenu = () => {
 			label: "Clone",
 			icon: CopyPlus,
 			roles: ["OWNER", "EDIT", "READ_ONLY"],
-			// owners can clone any of their projects, everyone else only a template
-			applies:
-				permission === "OWNER" || project.project_is_template === true,
+			applies: permission === "OWNER",
 			onSelect: () => setIsCloneOpen(true),
 		},
 		{

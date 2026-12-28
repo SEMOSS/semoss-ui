@@ -164,8 +164,8 @@ describe("toggle button block", () => {
 			expect(items.length).toBe(2);
 			expect(screen.getByText("on")).toBeInTheDocument();
 			expect(screen.getByText("off")).toBeInTheDocument();
-			expect(items[0].getAttribute("data-state")).toBe("off");
-			expect(items[1].getAttribute("data-state")).toBe("off");
+			expect(items[0].getAttribute("aria-pressed")).toBe("false");
+			expect(items[1].getAttribute("aria-pressed")).toBe("false");
 		});
 	});
 
@@ -188,8 +188,8 @@ describe("toggle button block", () => {
 			expect(items.length).toBe(2);
 			expect(screen.getByText("on")).toBeInTheDocument();
 			expect(screen.getByText("off")).toBeInTheDocument();
-			expect(items[0].getAttribute("data-state")).toBe("on");
-			expect(items[1].getAttribute("data-state")).toBe("off");
+			expect(items[0].getAttribute("aria-pressed")).toBe("true");
+			expect(items[1].getAttribute("aria-pressed")).toBe("false");
 		});
 	});
 
@@ -212,8 +212,8 @@ describe("toggle button block", () => {
 			expect(items.length).toBe(2);
 			expect(screen.getByText("on")).toBeInTheDocument();
 			expect(screen.getByText("off")).toBeInTheDocument();
-			expect(items[0].getAttribute("data-state")).toBe("off");
-			expect(items[1].getAttribute("data-state")).toBe("on");
+			expect(items[0].getAttribute("aria-pressed")).toBe("false");
+			expect(items[1].getAttribute("aria-pressed")).toBe("true");
 		});
 	});
 
@@ -236,8 +236,8 @@ describe("toggle button block", () => {
 			expect(items.length).toBe(2);
 			expect(screen.getByText("on")).toBeInTheDocument();
 			expect(screen.getByText("off")).toBeInTheDocument();
-			expect(items[0].getAttribute("data-state")).toBe("off");
-			expect(items[1].getAttribute("data-state")).toBe("on");
+			expect(items[0].getAttribute("aria-pressed")).toBe("false");
+			expect(items[1].getAttribute("aria-pressed")).toBe("true");
 			expect((items[0] as HTMLButtonElement).disabled).toBeTruthy();
 			expect((items[1] as HTMLButtonElement).disabled).toBeTruthy();
 		});
@@ -256,8 +256,8 @@ describe("toggle button block", () => {
 				"[data-slot='toggle-group-item']",
 			);
 			expect(items.length).toBe(2);
-			expect(items[0].getAttribute("data-state")).toBe("off");
-			expect(items[1].getAttribute("data-state")).toBe("off");
+			expect(items[0].getAttribute("aria-pressed")).toBe("false");
+			expect(items[1].getAttribute("aria-pressed")).toBe("false");
 		});
 
 		const onButton = screen
@@ -269,8 +269,8 @@ describe("toggle button block", () => {
 			const items = container.querySelectorAll(
 				"[data-slot='toggle-group-item']",
 			);
-			expect(items[0].getAttribute("data-state")).toBe("on");
-			expect(items[1].getAttribute("data-state")).toBe("off");
+			expect(items[0].getAttribute("aria-pressed")).toBe("true");
+			expect(items[1].getAttribute("aria-pressed")).toBe("false");
 		});
 	});
 });

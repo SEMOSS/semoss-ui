@@ -6,6 +6,11 @@ import { ProjectDetailTabs } from "@/components/project/project-detail-tabs";
 const SETTINGS_TABS: ComponentProps<typeof ProjectDetailTabs>["tabs"] = [
 	{ name: "Overview", component: "project-overview" },
 	{
+		name: "Dependencies",
+		component: "project-dependencies",
+		restrict: ["OWNER", "EDIT", "READ_ONLY"],
+	},
+	{
 		name: "MCP",
 		component: "mcp-usage",
 		restrict: ["OWNER", "EDIT", "READ_ONLY"],

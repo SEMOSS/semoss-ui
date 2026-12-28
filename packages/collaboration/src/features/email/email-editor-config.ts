@@ -18,6 +18,7 @@ import {
 } from "lexical";
 import { sanitizeDraftHtml } from "./email-html";
 
+/** The Lexical nodes the email editor can hold. */
 export const EMAIL_NODES = [
 	HeadingNode,
 	QuoteNode,
@@ -29,18 +30,19 @@ export const EMAIL_NODES = [
 	TableRowNode,
 	TableCellNode,
 ];
+/** Lexical theme classes for the email editor, on semantic tokens. */
 export const EMAIL_THEME = {
 	paragraph: "my-1",
 	heading: {
-		h1: "font-bold text-2xl",
-		h2: "font-bold text-xl",
-		h3: "font-bold text-lg",
+		h1: "font-semibold text-2xl",
+		h2: "font-semibold text-xl",
+		h3: "font-semibold text-lg",
 	},
 	quote: "border-l-2 border-border pl-3",
 	list: { ul: "list-disc pl-6", ol: "list-decimal pl-6", listitem: "my-1" },
 	link: "text-primary underline",
 	text: {
-		bold: "font-bold",
+		bold: "font-semibold",
 		italic: "italic",
 		underline: "underline",
 		strikethrough: "line-through",
@@ -48,7 +50,7 @@ export const EMAIL_THEME = {
 	table: "border-collapse my-2",
 	tableScrollableWrapper: "max-w-full overflow-x-auto",
 	tableCell: "border border-border min-w-20 p-2",
-	tableCellHeader: "bg-muted font-bold",
+	tableCellHeader: "bg-muted font-semibold",
 	tableSelection: "bg-accent",
 	tableCellSelected: "bg-accent",
 };

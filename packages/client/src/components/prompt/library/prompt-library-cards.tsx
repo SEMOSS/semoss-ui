@@ -1,3 +1,4 @@
+import { useIsCurrentLogin } from "@semoss/shared";
 import type { Prompt, Token } from "../prompt.types";
 import { PromptCard } from "./prompt-card";
 
@@ -13,11 +14,6 @@ interface PromptLibraryCardsProps {
 	 * View mode - grid or list
 	 */
 	view?: ViewMode;
-
-	/**
-	 * Current user ID for ownership checks
-	 */
-	currentUserId?: string;
 
 	/**
 	 * TODO: Get rid of this and use onClick
@@ -41,7 +37,9 @@ interface PromptLibraryCardsProps {
 }
 
 export const PromptLibraryCards = (props: PromptLibraryCardsProps) => {
-	const { prompts, view = "grid", currentUserId, onClick, onDelete } = props;
+	const { prompts, view = "grid", onClick, onDelete } = props;
+	// a prompt is the user's own when one of the session's logins saved it
+	const isCurrentLogin = useIsCurrentLogin();
 
 	const containerClass =
 		view === "list"
@@ -55,7 +53,10 @@ export const PromptLibraryCards = (props: PromptLibraryCardsProps) => {
 					key={prompt.id || i}
 					prompt={prompt}
 					variant={view === "list" ? "row" : "catalog"}
-					isOwner={currentUserId === prompt.created_by}
+					isOwner={isCurrentLogin(
+						prompt.created_by_type,
+						prompt.created_by,
+					)}
 					onDelete={onDelete}
 					onClick={(p) => {
 						onClick(p);

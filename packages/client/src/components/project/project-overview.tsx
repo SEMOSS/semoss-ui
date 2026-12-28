@@ -1,6 +1,6 @@
 import { useConfig } from "@semoss/sdk/react";
 import type { Project } from "@semoss/shared";
-import { CatalogOverview } from "@/components/catalog/catalog-overview";
+import { CatalogOverview } from "@/features/catalog/catalog-overview";
 import { normalizeTagArray } from "@/utility/tags";
 
 interface ProjectOverviewProps {

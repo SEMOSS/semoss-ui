@@ -1,5 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Button, Label, P, Switch, Textarea } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Label } from "@semoss/ui/label";
+import { Switch } from "@semoss/ui/switch";
+import { Textarea } from "@semoss/ui/textarea";
+import { P } from "@semoss/ui/typography";
 import type { InsightActions } from "@/lib/pixel";
 import { getWorkContext, saveWorkContext } from "./onboarding-api";
 

@@ -1,4 +1,4 @@
-import { CatalogSettingsLayout } from "@/components/catalog/catalog-settings-layout";
+import { CatalogSettingsLayout } from "@/features/catalog/catalog-settings-layout";
 import { useEngine } from "@/hooks/useEngine";
 import { getEngineSettingsSections } from "./engine-settings-sections";
 

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "@semoss/i18n";
 import type { ToolViewProps } from "@semoss/shared";
-import { Muted } from "@semoss/ui/next";
+import { Muted } from "@semoss/ui/typography";
 import { isRecord } from "@semoss/utility/object";
 import { ToolApprovalActions } from "../components/tool-approval-actions";
 import { ToolCallNotice } from "../components/tool-call-notice";

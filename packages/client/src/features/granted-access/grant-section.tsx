@@ -1,25 +1,20 @@
 import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
-import type { GranteePermission } from "@semoss/sdk";
+import type { DelegatedPermission } from "@semoss/sdk";
 import { UsageLimitGuideButton } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	H3,
-	Muted,
-	P,
-	Spinner,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H3, Muted, P } from "@semoss/ui/typography";
 import { UsageLimitDialog } from "@/features/bulk-access-management/usage-limit-dialog";
 import { GrantEndDate } from "@/features/grants/grant-end-date";
 import { GrantLevelCell } from "@/features/grants/grant-level-cell";
@@ -56,7 +51,7 @@ export interface GrantSectionProps {
  * @param grant - a permission the section lists
  * @returns it as a row the shared grant changes take
  */
-const toRow = (grant: GranteePermission): GrantRow => ({
+const toRow = (grant: DelegatedPermission): GrantRow => ({
 	target: grant.target,
 	grantee: { subject: grant.subject, access: grant.access },
 });
@@ -68,9 +63,9 @@ const toRow = (grant: GranteePermission): GrantRow => ({
  * the page's search; its title counts what matches. Each row reads "this app,
  * agent or engine can use this engine or project", with its level and what the
  * level allows, a model's usage limit and the end date. A row's `canChange`
- * (the target's owners, and admin mode) lets the user change its level or its
- * limit in place, or take it away after a confirmation; everyone else sees it
- * read-only.
+ * (the target's owners, and admin mode) lets the user change its level, its
+ * limit or its end date in place, or take it away after a confirmation;
+ * everyone else sees it read-only.
  */
 export const GrantSection = ({
 	grantKind,
@@ -105,15 +100,16 @@ export const GrantSection = ({
 
 	const shown = grants ?? [];
 	const hasLimits = shown.some((grant) => grant.target.type === "MODEL");
-	const hasEndDates = shown.some((grant) => grant.access.endDate);
 	const canChangeAny = shown.some((grant) => grant.canChange);
+	const shouldShowEndDates =
+		canChangeAny || shown.some((grant) => grant.access.endDate);
 	const isBusy = changes.isChanging || isLoading;
 	const firstShown = offset + 1;
 	const lastShown = offset + shown.length;
 	const columnCount =
 		3 +
 		(hasLimits ? 1 : 0) +
-		(hasEndDates ? 1 : 0) +
+		(shouldShowEndDates ? 1 : 0) +
 		(canChangeAny ? 1 : 0);
 	const limitSource = grantee.kind === "PROJECT" ? "APP" : "ENGINE";
 	const { limitRow, removeRow } = changes;
@@ -185,28 +181,21 @@ export const GrantSection = ({
 				</Alert>
 			) : null}
 
-			<div className="border-border rounded-xl border">
-				<Table
-					className="bg-background rounded-xl"
-					aria-labelledby={headingId}
-				>
+			<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
+				<Table className="rounded-3xl" aria-labelledby={headingId}>
 					<TableHeader>
 						<TableRow>
-							<TableHead className="pr-4 pl-6">
-								{grantee.noun}
-							</TableHead>
-							<TableHead className="px-4">Can Use</TableHead>
-							<TableHead className="px-4">Permission</TableHead>
+							<TableHead>{grantee.noun}</TableHead>
+							<TableHead>Can Use</TableHead>
+							<TableHead>Permission</TableHead>
 							{hasLimits ? (
-								<TableHead className="px-4">
-									Usage Limit
-								</TableHead>
+								<TableHead>Usage Limit</TableHead>
 							) : null}
-							{hasEndDates ? (
-								<TableHead className="px-4">Ends</TableHead>
+							{shouldShowEndDates ? (
+								<TableHead>End Date</TableHead>
 							) : null}
 							{canChangeAny ? (
-								<TableHead className="w-px px-4 text-center whitespace-nowrap">
+								<TableHead className="w-px text-center">
 									Actions
 								</TableHead>
 							) : null}
@@ -224,7 +213,7 @@ export const GrantSection = ({
 											grant.subject,
 										)}
 									>
-										<TableCell className="pr-4 pl-6">
+										<TableCell>
 											<GrantResource
 												type={grant.subject.type}
 												id={grant.subject.id}
@@ -232,7 +221,7 @@ export const GrantSection = ({
 												subtype={grant.subject.subtype}
 											/>
 										</TableCell>
-										<TableCell className="px-4">
+										<TableCell>
 											<GrantResource
 												type={grant.target.type}
 												id={grant.target.id}
@@ -240,7 +229,7 @@ export const GrantSection = ({
 												subtype={grant.target.subtype}
 											/>
 										</TableCell>
-										<TableCell className="px-4">
+										<TableCell>
 											<GrantLevelCell
 												resourceType={
 													grant.target.resourceType
@@ -260,7 +249,7 @@ export const GrantSection = ({
 											/>
 										</TableCell>
 										{hasLimits ? (
-											<TableCell className="px-4 text-sm">
+											<TableCell>
 												<GrantUsageLimitCell
 													limit={
 														grant.access.usageLimit
@@ -284,39 +273,52 @@ export const GrantSection = ({
 												/>
 											</TableCell>
 										) : null}
-										{hasEndDates ? (
-											<TableCell className="px-4">
+										{shouldShowEndDates ? (
+											<TableCell>
 												<GrantEndDate
+													name={pair}
 													endDate={
 														grant.access.endDate
+													}
+													disabled={isBusy}
+													onSave={
+														grant.canChange
+															? (endDate) =>
+																	changes.saveEndDate(
+																		row,
+																		endDate,
+																	)
+															: undefined
 													}
 												/>
 											</TableCell>
 										) : null}
 										{canChangeAny ? (
-											<TableCell className="px-4 text-center">
+											<TableCell className="text-center">
 												{grant.canChange ? (
 													<Tooltip>
-														<TooltipTrigger asChild>
-															<Button
-																type="button"
-																variant="ghost"
-																size="icon-sm"
-																disabled={
-																	isBusy
-																}
-																aria-label={`Remove access for ${pair}`}
-																onClick={() =>
-																	changes.openRemove(
-																		row,
-																	)
-																}
-															>
-																<Trash2
-																	className="size-4"
-																	aria-hidden
+														<TooltipTrigger
+															render={
+																<Button
+																	type="button"
+																	variant="ghost"
+																	size="icon-sm"
+																	disabled={
+																		isBusy
+																	}
+																	aria-label={`Remove access for ${pair}`}
+																	onClick={() =>
+																		changes.openRemove(
+																			row,
+																		)
+																	}
 																/>
-															</Button>
+															}
+														>
+															<Trash2
+																className="size-4"
+																aria-hidden
+															/>
 														</TooltipTrigger>
 														<TooltipContent>
 															Remove Access

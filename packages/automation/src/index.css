@@ -1,4 +1,5 @@
 @import "@semoss/ui/globals.css";
+@import "@semoss/shared/globals.css";
 
 * {
   box-sizing: border-box;
@@ -15,52 +16,26 @@ button, input {
   font: inherit;
 }
 
-@keyframes automation-border-rotate {
-  from {
-    transform: translate(-50%, -50%) rotate(0deg);
+/* This app's SEMOSS backdrop: the Twilight wallpaper, a soft blue-to-peach
+ * wash in light mode and its navy-to-plum version in dark, painted once behind
+ * the whole page so the translucent `card`, `popover`, `sidebar` and `control`
+ * surfaces from `@semoss/ui/globals.css` have something to blur. The scenes
+ * are shared (`@semoss/shared/assets/img/backdrops/`); the app owns this rule.
+ * A fixed pseudo-element (rather than `background-attachment: fixed`) keeps it
+ * still while the page scrolls, including on iOS. Over the scene,
+ * `bg-background` stays the solid colour shown while the image loads.
+ */
+@layer base {
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url("@semoss/shared/assets/img/backdrops/twilight.svg") center / cover no-repeat;
   }
 
-  to {
-    transform: translate(-50%, -50%) rotate(360deg);
+  .dark body::before {
+    background-image: url("@semoss/shared/assets/img/backdrops/twilight-dark.svg");
   }
 }
-
-.automation-node-running,
-.automation-trigger-running {
-  overflow: hidden;
-}
-
-.automation-node-running::before,
-.automation-trigger-running::before {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 500px;
-  height: 500px;
-  z-index: 0;
-  background: linear-gradient(
-    90deg,
-    transparent 0% 25%,
-    rgb(125 211 252 / 0.98) 38%,
-    rgb(37 99 235 / 1) 50%,
-    rgb(125 211 252 / 0.98) 62%,
-    transparent 75% 100%
-  );
-  filter: drop-shadow(0 0 4px rgb(37 99 235 / 0.9));
-  animation: automation-border-rotate 2.4s linear infinite;
-  content: "";
-  pointer-events: none;
-}
-
-.automation-trigger-running::before {
-  width: 180px;
-  height: 180px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .automation-node-running::before,
-  .automation-trigger-running::before {
-    animation: none;
-  }
-}
-

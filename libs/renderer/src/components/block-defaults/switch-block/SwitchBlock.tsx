@@ -1,6 +1,6 @@
 import { observer } from "mobx-react-lite";
 import { type CSSProperties, useEffect } from "react";
-import { Switch } from "@semoss/ui/next";
+import { Switch } from "@semoss/ui/switch";
 import { useBlock } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 
@@ -68,7 +68,7 @@ export const SwitchBlock: BlockComponent = observer(({ id }) => {
 				className={`flex items-center gap-2${isColumn ? "flex-col" : ""}`}
 			>
 				{showLabel && isLabelBefore && (
-					<span className="font-medium text-sm">{data.label}</span>
+					<span className="text-sm font-medium">{data.label}</span>
 				)}
 				<Switch
 					checked={data.value}
@@ -77,7 +77,7 @@ export const SwitchBlock: BlockComponent = observer(({ id }) => {
 					required={data.required}
 				/>
 				{showLabel && !isLabelBefore && (
-					<span className="font-medium text-sm">{data.label}</span>
+					<span className="text-sm font-medium">{data.label}</span>
 				)}
 			</div>
 			{showHelperText && (

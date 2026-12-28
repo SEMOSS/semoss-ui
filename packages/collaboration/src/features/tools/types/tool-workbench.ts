@@ -16,6 +16,8 @@ export interface ToolWorkbenchContextValue {
 	snapshot: WorkbenchSnapshot;
 	roomId: string;
 	insightId: string;
+	/** The room agent's project, used when sharing a linked file from its shared folder. */
+	agentId?: string;
 	openRun: (runId: string) => void;
 	tools: Record<string, ConversationTool>;
 	/** Presentation metadata from each tool's original message. */

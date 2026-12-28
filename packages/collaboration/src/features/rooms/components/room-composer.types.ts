@@ -2,6 +2,7 @@ import type { SerializedEditorState } from "lexical";
 import type { RefObject } from "react";
 import type { AppIcon } from "@/components/common/app-icons";
 
+/** The most characters one message can hold. */
 export const COMPOSER_MAX_CHARACTERS = 8_000;
 
 /** Shared upload and focus controls for a host-owned composer actions menu. */

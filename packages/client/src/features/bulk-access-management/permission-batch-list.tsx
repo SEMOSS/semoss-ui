@@ -5,35 +5,36 @@ import {
 	type ModelUsageLimitSource,
 	OWNERS_ONLY_LIMIT_REASON,
 } from "@semoss/shared";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Badge,
-	Button,
-	Checkbox,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
+} from "@semoss/ui/input-group";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
+} from "@semoss/ui/select";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	ToggleGroup,
-	ToggleGroupItem,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
-import { formatLocalDateTime } from "@semoss/utility/date";
+} from "@semoss/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { TablePagination } from "@/components/ui/table-pagination/table-pagination";
 import { GROUP_ACCESS_LEVELS } from "@/features/group-access/group-access-levels";
 import { MODEL_LIMIT_NAMES } from "@/features/model-usage-limits/model-usage-limits";
 import { AccessIdentity } from "./access-identity";
+import { BatchEndDate } from "./batch-end-date";
 import {
 	type BatchEntry,
 	type BatchEntryStatus,
@@ -82,6 +83,8 @@ interface PermissionBatchListProps {
 	onSelectedKeysChange?: (keys: Set<string>) => void;
 	/** Called with an entry's new level */
 	onLevelChange: (entry: BatchEntry, level: AccessLevel) => void;
+	/** Called with when an entry's access is to end, or null for never */
+	onEndDateChange: (entry: BatchEntry, endDate: string | null) => void;
 	/** Called to take an entry's access away, or to drop a person or team the batch adds */
 	onRemove: (entry: BatchEntry) => void;
 	/** Called to put an entry back the way it is now */
@@ -98,8 +101,8 @@ interface PermissionBatchListProps {
 
 /**
  * The people and teams in a permission batch, with the access each has now and
- * after the batch is saved. The user changes levels and usage limits, takes
- * access away and undoes changes here; nothing is saved until the changes are
+ * after the batch is saved. The user changes levels, end dates and usage limits,
+ * takes access away and undoes changes here; nothing is saved until the changes are
  * reviewed. On a model, the model total and the public use limit are pinned at
  * the top, and rows can be picked to be given one usage limit together.
  */
@@ -112,6 +115,7 @@ export const PermissionBatchList = ({
 	selectedKeys,
 	onSelectedKeysChange,
 	onLevelChange,
+	onEndDateChange,
 	onRemove,
 	onRestore,
 	onEditLimit,
@@ -229,10 +233,9 @@ export const PermissionBatchList = ({
 					/>
 				</InputGroup>
 				<ToggleGroup
-					type="single"
 					variant="outline"
-					value={filter}
-					onValueChange={(value) => {
+					value={[filter]}
+					onValueChange={([value]) => {
 						if (value === "ALL" || value === "CHANGES") {
 							setFilter(value);
 							setPage(0);
@@ -248,8 +251,8 @@ export const PermissionBatchList = ({
 			</div>
 
 			{canSelect && selectedEntries.length > 0 ? (
-				<div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-3 py-2">
-					<span className="font-medium text-sm">
+				<div className="border-edge bg-secondary flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2">
+					<span className="text-sm font-medium">
 						{selectedEntries.length === 1
 							? "1 selected"
 							: `${selectedEntries.length.toLocaleString()} selected`}
@@ -275,19 +278,16 @@ export const PermissionBatchList = ({
 				</div>
 			) : null}
 
-			<div className="grow overflow-x-auto rounded-xl border border-border bg-background">
-				<Table className="bg-background">
+			<div className="bg-card border-edge grow overflow-x-auto rounded-3xl border shadow-xs">
+				<Table>
 					<TableHeader>
 						<TableRow>
 							{canSelect ? (
-								<TableHead className="w-10 pl-4">
+								<TableHead className="w-10">
 									<Checkbox
-										checked={
-											isAllSelected
-												? true
-												: isSomeSelected
-													? "indeterminate"
-													: false
+										checked={isAllSelected}
+										indeterminate={
+											!isAllSelected && isSomeSelected
 										}
 										disabled={selectable.length === 0}
 										onCheckedChange={toggleAll}
@@ -295,18 +295,14 @@ export const PermissionBatchList = ({
 									/>
 								</TableHead>
 							) : null}
-							<TableHead
-								className={canSelect ? undefined : "pl-6"}
-							>
-								Name
-							</TableHead>
+							<TableHead>Name</TableHead>
 							<TableHead>Access</TableHead>
 							{showModelLimits ? (
 								<TableHead>Usage Limit</TableHead>
 							) : null}
-							<TableHead>Ends</TableHead>
-							{/* as narrow as its contents: the change and its action */}
-							<TableHead className="w-px">
+							<TableHead>End Date</TableHead>
+							{/* as wide as the longest change and its action, so the columns stay still when a row changes */}
+							<TableHead className="w-32">
 								<span className="sr-only">Change</span>
 							</TableHead>
 						</TableRow>
@@ -325,23 +321,17 @@ export const PermissionBatchList = ({
 									return (
 										<TableRow
 											key={entry.key}
-											className="bg-muted/30"
+											className="bg-secondary"
 										>
 											{canSelect ? <TableCell /> : null}
-											<TableCell
-												className={
-													canSelect
-														? undefined
-														: "pl-6"
-												}
-											>
+											<TableCell>
 												<AccessIdentity
 													category={entry.category}
 													type=""
 													name={name}
 												/>
 											</TableCell>
-											<TableCell className="text-sm">
+											<TableCell>
 												{entry.category === "MODEL" ? (
 													"Everyone Together"
 												) : isPublic ? (
@@ -353,7 +343,7 @@ export const PermissionBatchList = ({
 													</span>
 												)}
 											</TableCell>
-											<TableCell className="text-sm">
+											<TableCell>
 												{canSetLimits ? (
 													<UsageLimitEditButton
 														context={name}
@@ -395,7 +385,7 @@ export const PermissionBatchList = ({
 												)}
 											</TableCell>
 											<TableCell />
-											<TableCell className="pr-4">
+											<TableCell>
 												{isChanged ? (
 													<div className="flex items-center justify-end gap-2">
 														<Badge
@@ -414,23 +404,23 @@ export const PermissionBatchList = ({
 														</Badge>
 														<Tooltip>
 															<TooltipTrigger
-																asChild
-															>
-																<Button
-																	variant="ghost"
-																	size="icon-sm"
-																	aria-label={`Undo the change for ${name}`}
-																	onClick={() =>
-																		onRestoreModelLimit?.(
-																			entry,
-																		)
-																	}
-																>
-																	<Undo2
-																		className="size-4"
-																		aria-hidden
+																render={
+																	<Button
+																		variant="ghost"
+																		size="icon-sm"
+																		aria-label={`Undo the change for ${name}`}
+																		onClick={() =>
+																			onRestoreModelLimit?.(
+																				entry,
+																			)
+																		}
 																	/>
-																</Button>
+																}
+															>
+																<Undo2
+																	className="size-4"
+																	aria-hidden
+																/>
 															</TooltipTrigger>
 															<TooltipContent>
 																Undo
@@ -447,7 +437,7 @@ export const PermissionBatchList = ({
 							<TableRow>
 								<TableCell
 									colSpan={columnCount}
-									className="py-6 text-center text-muted-foreground"
+									className="text-muted-foreground text-center"
 								>
 									{entries.length === 0
 										? "No one has access yet"
@@ -477,10 +467,6 @@ export const PermissionBatchList = ({
 									entry.person?.email ||
 									entry.subject.id;
 								const grant = entry.staged ?? entry.current;
-								const endDate = formatLocalDateTime(
-									grant?.endDate ?? undefined,
-									"MMM D, YYYY",
-								);
 								const limitSource: ModelUsageLimitSource =
 									entry.subject.category === "TEAM"
 										? "TEAM"
@@ -503,7 +489,7 @@ export const PermissionBatchList = ({
 										}
 									>
 										{canSelect ? (
-											<TableCell className="w-10 pl-4">
+											<TableCell className="w-10">
 												<Checkbox
 													checked={selected.has(
 														entry.key,
@@ -521,11 +507,7 @@ export const PermissionBatchList = ({
 												/>
 											</TableCell>
 										) : null}
-										<TableCell
-											className={
-												canSelect ? undefined : "pl-6"
-											}
-										>
+										<TableCell>
 											<AccessIdentity
 												category={
 													entry.subject.category
@@ -551,6 +533,7 @@ export const PermissionBatchList = ({
 											{entry.staged && canEdit ? (
 												<Select
 													value={entry.staged.level}
+													items={levels}
 													onValueChange={(value) => {
 														const level =
 															levels.find(
@@ -579,12 +562,7 @@ export const PermissionBatchList = ({
 														className="w-36"
 														aria-label={`Access for ${label}`}
 													>
-														<SelectValue>
-															{getLevelLabel(
-																entry.staged
-																	.level,
-															)}
-														</SelectValue>
+														<SelectValue />
 													</SelectTrigger>
 													<SelectContent>
 														{levels.map(
@@ -629,7 +607,7 @@ export const PermissionBatchList = ({
 											) : null}
 										</TableCell>
 										{showModelLimits ? (
-											<TableCell className="text-sm">
+											<TableCell>
 												{limitBlockReason === null ? (
 													<UsageLimitEditButton
 														context={`Usage limit for ${label}`}
@@ -653,14 +631,23 @@ export const PermissionBatchList = ({
 												)}
 											</TableCell>
 										) : null}
-										<TableCell className="text-sm">
-											{endDate ?? (
-												<span className="text-muted-foreground">
-													Never
-												</span>
-											)}
+										<TableCell>
+											<BatchEndDate
+												entry={entry}
+												name={label}
+												allowedChanges={allowedChanges}
+												onChange={
+													canEdit
+														? (endDate) =>
+																onEndDateChange(
+																	entry,
+																	endDate,
+																)
+														: undefined
+												}
+											/>
 										</TableCell>
-										<TableCell className="pr-4">
+										<TableCell>
 											<div className="flex items-center justify-end gap-2">
 												{badge ? (
 													<Badge
@@ -676,38 +663,38 @@ export const PermissionBatchList = ({
 													canEdit ? (
 														<Tooltip>
 															<TooltipTrigger
-																asChild
-															>
-																<Button
-																	variant="ghost"
-																	size="icon-sm"
-																	aria-label={`Remove access for ${label}`}
-																	// stays focusable, so its tooltip can say why
-																	aria-disabled={
-																		removeBlockReason !==
-																		null
-																	}
-																	className={
-																		removeBlockReason
-																			? "cursor-not-allowed opacity-50"
-																			: undefined
-																	}
-																	onClick={() => {
-																		if (
-																			removeBlockReason ===
+																render={
+																	<Button
+																		variant="ghost"
+																		size="icon-sm"
+																		aria-label={`Remove access for ${label}`}
+																		// stays focusable, so its tooltip can say why
+																		aria-disabled={
+																			removeBlockReason !==
 																			null
-																		) {
-																			onRemove(
-																				entry,
-																			);
 																		}
-																	}}
-																>
-																	<Trash2
-																		className="size-4"
-																		aria-hidden
+																		className={
+																			removeBlockReason
+																				? "cursor-not-allowed opacity-50"
+																				: undefined
+																		}
+																		onClick={() => {
+																			if (
+																				removeBlockReason ===
+																				null
+																			) {
+																				onRemove(
+																					entry,
+																				);
+																			}
+																		}}
 																	/>
-																</Button>
+																}
+															>
+																<Trash2
+																	className="size-4"
+																	aria-hidden
+																/>
 															</TooltipTrigger>
 															<TooltipContent>
 																{removeBlockReason ??
@@ -717,22 +704,24 @@ export const PermissionBatchList = ({
 													) : null
 												) : (
 													<Tooltip>
-														<TooltipTrigger asChild>
-															<Button
-																variant="ghost"
-																size="icon-sm"
-																aria-label={`Undo the change for ${label}`}
-																onClick={() =>
-																	onRestore(
-																		entry,
-																	)
-																}
-															>
-																<Undo2
-																	className="size-4"
-																	aria-hidden
+														<TooltipTrigger
+															render={
+																<Button
+																	variant="ghost"
+																	size="icon-sm"
+																	aria-label={`Undo the change for ${label}`}
+																	onClick={() =>
+																		onRestore(
+																			entry,
+																		)
+																	}
 																/>
-															</Button>
+															}
+														>
+															<Undo2
+																className="size-4"
+																aria-hidden
+															/>
 														</TooltipTrigger>
 														<TooltipContent>
 															Undo

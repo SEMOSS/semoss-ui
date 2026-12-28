@@ -7,7 +7,7 @@ import {
 	within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useRef, useState } from "react";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
 import type { MainTwin } from "@/features/collaboration/state/collaboration.types";
@@ -15,7 +15,7 @@ import {
 	CollaborationSessionProvider,
 	useCollaborationSession,
 } from "@/features/collaboration/state/collaboration-session.context";
-import { MainTwinEdit } from "./main-twin-edit";
+import { MainTwinCard } from "./main-twin-card";
 
 // one actions object, as the provider gives
 const insight = vi.hoisted(() => ({ actions: { run: vi.fn() } }));
@@ -52,30 +52,22 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-/** The button that opens the dialog, and the twin the session holds, as every other surface reads it. */
+/** The actual profile card and the saved twin as read by other surfaces. */
 function Host() {
-	const button = useRef<HTMLButtonElement>(null);
-	const [isOpen, setIsOpen] = useState(false);
 	const { state } = useCollaborationSession();
 	return (
-		<>
-			<button ref={button} type="button" onClick={() => setIsOpen(true)}>
-				Name and Picture
-			</button>
+		<MemoryRouter>
+			<MainTwinCard />
 			<output aria-label="Twin in the session">
 				{JSON.stringify(state.mainTwin)}
 			</output>
-			{isOpen && (
-				<MainTwinEdit
-					returnFocusRef={button}
-					onClose={() => setIsOpen(false)}
-				/>
-			)}
-		</>
+		</MemoryRouter>
 	);
 }
 
-/** Open the dialog for a twin, on a server that can make avatar options. */
+const editor = () => screen.queryByRole("region", { name: "Name and Picture" });
+
+/** Open the panel for a twin, on a server that can make avatar options. */
 async function open(mainTwin: MainTwin = ROBIN) {
 	const base = createInitialCollaborationState();
 	render(
@@ -94,10 +86,11 @@ async function open(mainTwin: MainTwin = ROBIN) {
 		</CollaborationSessionProvider>,
 	);
 	const user = userEvent.setup();
-	await user.click(screen.getByRole("button", { name: "Name and Picture" }));
+	await user.click(opener());
+	expect(screen.queryByRole("dialog")).toBeNull();
 	return {
 		user,
-		dialog: screen.getByRole("dialog", { name: "Name and Picture" }),
+		panel: screen.getByRole("region", { name: "Name and Picture" }),
 	};
 }
 const opener = () => screen.getByRole("button", { name: "Name and Picture" });
@@ -107,13 +100,13 @@ const saveButton = () => screen.getByRole("button", { name: "Save" });
 
 it("renames the twin, shows the new name everywhere at once, and gives the focus back to the button", async () => {
 	save.mockResolvedValue({ name: "Rob" });
-	const { user, dialog } = await open();
-	const name = within(dialog).getByRole("textbox", { name: "Name" });
+	const { user, panel } = await open();
+	const name = within(panel).getByRole("textbox", { name: "Name" });
 	expect(name).toHaveValue("Robin's Digital Twin");
 	await user.clear(name);
 	await user.type(name, "  Rob  ");
 	await user.click(saveButton());
-	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	await waitFor(() => expect(editor()).toBeNull());
 	// only the name went, trimmed: the picture is left as it is
 	expect(save).toHaveBeenCalledExactlyOnceWith(insight.actions, {
 		name: "Rob",
@@ -123,10 +116,10 @@ it("renames the twin, shows the new name everywhere at once, and gives the focus
 });
 
 it("goes back to the default name when the name is cleared", async () => {
-	const { user, dialog } = await open({ ...ROBIN, name: "Rob" });
-	await user.clear(within(dialog).getByRole("textbox", { name: "Name" }));
+	const { user, panel } = await open({ ...ROBIN, name: "Rob" });
+	await user.clear(within(panel).getByRole("textbox", { name: "Name" }));
 	await user.click(saveButton());
-	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	await waitFor(() => expect(editor()).toBeNull());
 	expect(save).toHaveBeenCalledExactlyOnceWith(insight.actions, { name: "" });
 	// the server answers with the name it fell back to
 	expect(held().name).toBe("Robin's Digital Twin");
@@ -134,12 +127,12 @@ it("goes back to the default name when the name is cleared", async () => {
 
 it("saves a chosen file as the picture, and only the picture", async () => {
 	save.mockResolvedValue({ name: "Robin's Digital Twin", image: "NEW" });
-	const { user, dialog } = await open();
+	const { user, panel } = await open();
 	const file = new File(["picture"], "me.png", { type: "image/png" });
-	await user.upload(within(dialog).getByLabelText("Image"), file);
-	expect(dialog.querySelector("img")).toHaveAttribute("src", "blob:preview");
+	await user.upload(within(panel).getByLabelText("Image"), file);
+	expect(panel.querySelector("img")).toHaveAttribute("src", "blob:preview");
 	await user.click(saveButton());
-	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	await waitFor(() => expect(editor()).toBeNull());
 	expect(save).toHaveBeenCalledExactlyOnceWith(insight.actions, {
 		image: file,
 	});
@@ -148,35 +141,35 @@ it("saves a chosen file as the picture, and only the picture", async () => {
 
 it("saves a generated option the same way a chosen file is saved", async () => {
 	save.mockResolvedValue({ name: "Robin's Digital Twin", image: "NEW" });
-	const { user, dialog } = await open();
+	const { user, panel } = await open();
 	await user.click(
-		within(dialog).getByRole("button", { name: "Generate options" }),
+		within(panel).getByRole("button", { name: "Generate options" }),
 	);
-	const [first] = await within(dialog).findAllByRole("radio");
+	const [first] = await within(panel).findAllByRole("radio");
 	await user.click(first);
 	await user.click(saveButton());
-	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	await waitFor(() => expect(editor()).toBeNull());
 	expect(save).toHaveBeenCalledExactlyOnceWith(insight.actions, {
 		image: generated.file,
 	});
 });
 
 it("offers the Microsoft photo back only once a picture is saved, and saves that as no picture", async () => {
-	const { user, dialog } = await open({ ...ROBIN, avatar: PICTURE });
-	expect(dialog.querySelector("img")).toHaveAttribute("src", PICTURE);
+	const { user, panel } = await open({ ...ROBIN, avatar: PICTURE });
+	expect(panel.querySelector("img")).toHaveAttribute("src", PICTURE);
 	await user.click(
-		within(dialog).getByRole("button", { name: "Use My Microsoft Photo" }),
+		within(panel).getByRole("button", { name: "Use My Microsoft Photo" }),
 	);
 	// the portrait is the photo again, and the change is said, not only shown
-	expect(dialog.querySelector("img")).toHaveAttribute(
+	expect(panel.querySelector("img")).toHaveAttribute(
 		"src",
 		expect.stringMatching(/\/msgraph\/photo\?email=robin%40northwind/),
 	);
-	expect(dialog).toHaveTextContent(
+	expect(panel).toHaveTextContent(
 		"Your Microsoft photo is used once you save.",
 	);
 	await user.click(saveButton());
-	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	await waitFor(() => expect(editor()).toBeNull());
 	expect(save).toHaveBeenCalledExactlyOnceWith(insight.actions, {
 		image: "",
 	});
@@ -191,13 +184,13 @@ it("offers the Microsoft photo back only once a picture is saved, and saves that
 });
 
 it("keeps a picture chosen after going back to the photo", async () => {
-	const { user, dialog } = await open({ ...ROBIN, avatar: PICTURE });
+	const { user, panel } = await open({ ...ROBIN, avatar: PICTURE });
 	await user.click(
-		within(dialog).getByRole("button", { name: "Use My Microsoft Photo" }),
+		within(panel).getByRole("button", { name: "Use My Microsoft Photo" }),
 	);
 	const file = new File(["picture"], "me.png", { type: "image/png" });
-	await user.upload(within(dialog).getByLabelText("Image"), file);
-	expect(dialog).not.toHaveTextContent("Your Microsoft photo is used");
+	await user.upload(within(panel).getByLabelText("Image"), file);
+	expect(panel).not.toHaveTextContent("Your Microsoft photo is used");
 	await user.click(saveButton());
 	await waitFor(() => expect(save).toHaveBeenCalledOnce());
 	expect(save).toHaveBeenCalledWith(insight.actions, { image: file });
@@ -206,7 +199,7 @@ it("keeps a picture chosen after going back to the photo", async () => {
 it("makes no call when nothing was changed, and closes", async () => {
 	const { user } = await open({ ...ROBIN, avatar: PICTURE });
 	await user.click(saveButton());
-	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	await waitFor(() => expect(editor()).toBeNull());
 	expect(save).not.toHaveBeenCalled();
 	expect(held()).toEqual({ ...ROBIN, avatar: PICTURE });
 	await waitFor(() => expect(opener()).toHaveFocus());
@@ -216,12 +209,12 @@ it("stays open with the server's reason when a save is refused, keeps what was e
 	save.mockRejectedValueOnce(
 		new Error("That picture is too large. Choose a smaller one."),
 	);
-	const { user, dialog } = await open();
-	const name = within(dialog).getByRole("textbox", { name: "Name" });
+	const { user, panel } = await open();
+	const name = within(panel).getByRole("textbox", { name: "Name" });
 	await user.clear(name);
 	await user.type(name, "Rob");
 	await user.click(saveButton());
-	expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+	expect(await within(panel).findByRole("alert")).toHaveTextContent(
 		"That picture is too large. Choose a smaller one.",
 	);
 	expect(name).toHaveValue("Rob");
@@ -229,33 +222,33 @@ it("stays open with the server's reason when a save is refused, keeps what was e
 	expect(held()).toEqual(ROBIN);
 	save.mockResolvedValue({ name: "Rob" });
 	await user.click(saveButton());
-	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	await waitFor(() => expect(editor()).toBeNull());
 	expect(save).toHaveBeenCalledTimes(2);
 	expect(held().name).toBe("Rob");
 });
 
 it("checks the name and the file before anything is sent", async () => {
-	const { user, dialog } = await open();
-	const name = within(dialog).getByRole("textbox", { name: "Name" });
+	const { user, panel } = await open();
+	const name = within(panel).getByRole("textbox", { name: "Name" });
 	await user.clear(name);
 	// typing 81 letters one key at a time is slow; the field takes them at once
 	fireEvent.change(name, { target: { value: "x".repeat(81) } });
 	await user.click(saveButton());
 	expect(
-		await within(dialog).findByText(
+		await within(panel).findByText(
 			"Keep the name to 80 characters or fewer.",
 		),
 	).toBeVisible();
 	fireEvent.change(name, { target: { value: "x".repeat(80) } });
 	// a file the server would not take is refused here, as a twin's image is
-	fireEvent.change(within(dialog).getByLabelText("Image"), {
+	fireEvent.change(within(panel).getByLabelText("Image"), {
 		target: {
 			files: [new File(["text"], "notes.txt", { type: "text/plain" })],
 		},
 	});
 	await user.click(saveButton());
 	expect(
-		await within(dialog).findByText("Choose a PNG, JPEG, or GIF image."),
+		await within(panel).findByText("Choose a PNG, JPEG, or GIF image."),
 	).toBeVisible();
 	expect(save).not.toHaveBeenCalled();
 });
@@ -267,31 +260,34 @@ it("cannot be closed or changed while it saves, and gives the focus back when cl
 			finish = resolve;
 		}),
 	);
-	const { user, dialog } = await open();
-	const name = within(dialog).getByRole("textbox", { name: "Name" });
+	const { user, panel } = await open();
+	const name = within(panel).getByRole("textbox", { name: "Name" });
 	await user.clear(name);
 	await user.type(name, "Rob");
 	await user.click(saveButton());
 	await waitFor(() =>
+		// a busy Button stays focusable and says so with aria-disabled
 		expect(
-			within(dialog).getByRole("button", { name: /Saving\.\.\./ }),
-		).toBeDisabled(),
+			within(panel).getByRole("button", { name: /Saving\.\.\./ }),
+		).toHaveAttribute("aria-disabled", "true"),
 	);
 	expect(name).toBeDisabled();
-	expect(within(dialog).getByLabelText("Image")).toBeDisabled();
-	expect(within(dialog).queryByRole("button", { name: "Close" })).toBeNull();
+	expect(within(panel).getByLabelText("Image")).toBeDisabled();
+	expect(
+		within(panel).getByRole("button", { name: "Cancel" }),
+	).toBeDisabled();
 	await user.keyboard("{Escape}");
-	expect(screen.getByRole("dialog")).toBe(dialog);
+	expect(editor()).toBe(panel);
 	finish({ name: "Rob" });
-	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	await waitFor(() => expect(editor()).toBeNull());
 
 	// opened again and closed unsaved: Escape and Cancel both close it and send nothing
 	await user.click(opener());
 	await user.keyboard("{Escape}");
-	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	await waitFor(() => expect(editor()).toBeNull());
 	await waitFor(() => expect(opener()).toHaveFocus());
 	await user.click(opener());
 	await user.click(screen.getByRole("button", { name: "Cancel" }));
-	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	await waitFor(() => expect(editor()).toBeNull());
 	expect(save).toHaveBeenCalledOnce();
 });

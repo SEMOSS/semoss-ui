@@ -2,7 +2,7 @@ import { observer } from "mobx-react-lite";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router";
 import { usePixel } from "@semoss/sdk/react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/next";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import ImageSkeleton from "../../../assets/img/Image-placeholder.svg";
 import { useBlock } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
@@ -60,7 +60,7 @@ const Placeholder = ({ title }: { title?: string }) => (
 			alt={title || "Image"}
 			className="h-[50px] w-[50px] object-contain"
 		/>
-		<span className="cursor-pointer text-secondary-foreground text-sm">
+		<span className="text-secondary-foreground cursor-pointer text-sm">
 			Add image
 		</span>
 	</div>
@@ -176,20 +176,18 @@ export const ImageBlock: BlockComponent = observer(({ id }) => {
 
 	return (
 		<Tooltip>
-			<TooltipTrigger asChild>
-				<div style={style} {...attrs}>
-					{isLoading && <LoadingIndicator />}
-					{!style.backgroundImage && !src && (
-						<Placeholder title={title} />
-					)}
-					{src && hasError && (
-						<ErrorDisplay
-							unavailable={unavailable}
-							placeholderText={placeholderText}
-							title={title}
-						/>
-					)}
-				</div>
+			<TooltipTrigger render={<div style={style} {...attrs} />}>
+				{isLoading && <LoadingIndicator />}
+				{!style.backgroundImage && !src && (
+					<Placeholder title={title} />
+				)}
+				{src && hasError && (
+					<ErrorDisplay
+						unavailable={unavailable}
+						placeholderText={placeholderText}
+						title={title}
+					/>
+				)}
 			</TooltipTrigger>
 			{title && <TooltipContent>{title}</TooltipContent>}
 		</Tooltip>

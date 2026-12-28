@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import type { ALL_TYPES } from "@/types/types";
 import { getDeleteRequest } from "./delete-request";
 
@@ -52,7 +52,7 @@ export const useDeleteResource = ({
 
 	const deleteResource = async (): Promise<boolean> => {
 		if (!request) {
-			toast.error("This cannot be deleted here");
+			toast.add({ type: "error", title: "This cannot be deleted here" });
 			return false;
 		}
 		setIsDeleting(true);
@@ -60,13 +60,19 @@ export const useDeleteResource = ({
 			const response = await runPixel(request.pixel);
 			const [result] = response.pixelReturn;
 			if (!result || result.operationType.indexOf("ERROR") > -1) {
-				toast.error(String(result?.output ?? "Could not delete"));
+				toast.add({
+					type: "error",
+					title: String(result?.output ?? "Could not delete"),
+				});
 				return false;
 			}
-			toast.success(`Successfully deleted ${request.entityLabel}`);
+			toast.add({
+				type: "success",
+				title: `Successfully deleted ${request.entityLabel}`,
+			});
 			return true;
 		} catch (e) {
-			toast.error(String(e));
+			toast.add({ type: "error", title: String(e) });
 			return false;
 		} finally {
 			setIsDeleting(false);

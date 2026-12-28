@@ -10,20 +10,18 @@ import {
 	EngineSubtypeIcon,
 	ProjectSelect,
 } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Label,
-	ToggleGroup,
-	ToggleGroupItem,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Label } from "@semoss/ui/label";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
 import { getErrorMessage } from "@semoss/utility/error";
 
 /** The resource picked to copy from */
@@ -105,12 +103,12 @@ export const CopyAccessDialog = ({
 		>
 			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Copy From an App or Engine
 					</DialogTitle>
 					<DialogDescription>
 						{target.resourceType === "TEAM"
-							? "Everyone given access to it directly becomes a member of this team. Its teams are not copied."
+							? "Everyone given access to it directly becomes a member of this team, until the day their access to it ends. Its teams are not copied."
 							: "Copies the people given access to it directly, with their access level, end date and model limits. Its teams are not copied."}{" "}
 						Nothing is saved until you review and apply your
 						changes.
@@ -120,10 +118,9 @@ export const CopyAccessDialog = ({
 				<div className="flex flex-col gap-2">
 					{/* one switch picks the resource type; the picker under it is labelled for screen readers */}
 					<ToggleGroup
-						type="single"
 						variant="outline"
-						value={resourceType}
-						onValueChange={(value) => {
+						value={[resourceType]}
+						onValueChange={([value]) => {
 							if (value === "PROJECT" || value === "ENGINE") {
 								setResourceType(value);
 								setSource(null);

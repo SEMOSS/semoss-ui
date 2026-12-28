@@ -18,15 +18,15 @@ import {
 	runPixel,
 	runPixelAsync,
 } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuItem,
 	ContextMenuSeparator,
 	ContextMenuTrigger,
-	Muted,
-} from "@semoss/ui/next";
+} from "@semoss/ui/context-menu";
+import { Muted } from "@semoss/ui/typography";
 import { downloadBlob } from "@semoss/utility/browser";
 import { getErrorMessage } from "@semoss/utility/error";
 import type {
@@ -704,255 +704,204 @@ export const Notebook = forwardRef<NotebookHandle, NotebookProps>(
 
 		return (
 			<ContextMenu>
-				<ContextMenuTrigger asChild>
-					<div className="relative flex h-full w-full flex-col overflow-hidden bg-background">
-						{/* Notebook body */}
-						<div className="flex-1 overflow-y-auto">
-							{parseError && (
-								<div className="flex h-full w-full items-center justify-center">
-									<Muted className="text-destructive">
-										{parseError}
-									</Muted>
-								</div>
-							)}
-							{!parseError && notebook && (
-								<DndContext
-									collisionDetection={closestCenter}
-									modifiers={[restrictToParentElement]}
-									onDragEnd={handleDragEnd}
+				<ContextMenuTrigger
+					render={
+						<div className="bg-background relative flex h-full w-full flex-col overflow-hidden" />
+					}
+				>
+					{/* Notebook body */}
+					<div className="flex-1 overflow-y-auto">
+						{parseError && (
+							<div className="flex h-full w-full items-center justify-center">
+								<Muted className="text-destructive">
+									{parseError}
+								</Muted>
+							</div>
+						)}
+						{!parseError && notebook && (
+							<DndContext
+								collisionDetection={closestCenter}
+								modifiers={[restrictToParentElement]}
+								onDragEnd={handleDragEnd}
+							>
+								<SortableContext
+									items={notebook.cells.map((c) => c.id)}
+									strategy={verticalListSortingStrategy}
 								>
-									<SortableContext
-										items={notebook.cells.map((c) => c.id)}
-										strategy={verticalListSortingStrategy}
-									>
-										<div className="container mx-auto flex w-full flex-col pt-4 pr-15 pb-20 pl-1">
-											{notebook.cells.map(
-												(cell, index) => {
-													const commonCellProps: NotebookCellBaseProps =
-														{
-															index,
-															disabled: isBusy,
-															readOnly,
-															isActive:
-																activeCellIndex ===
-																index,
-															onActivate:
-																setActiveCellIndex,
-															onChangeType:
-																changeType,
-															onRename:
-																renameCell,
-															onInsertAbove: (
-																i,
-																type,
-															) =>
-																addCell(
-																	type,
-																	i,
-																),
-															onInsertBelow: (
-																i,
-																type,
-															) =>
-																addCell(
-																	type,
-																	i + 1,
-																),
-															onDuplicate:
-																duplicateCell,
-															onDelete:
-																deleteCell,
-															onMoveUp: (i) =>
-																moveCell(
-																	i,
-																	i - 1,
-																),
-															onMoveDown: (i) =>
-																moveCell(
-																	i,
-																	i + 1,
-																),
-															canMoveUp:
-																index > 0,
-															canMoveDown:
-																index <
-																notebook.cells
-																	.length -
-																	1,
-														};
+									<div className="container mx-auto flex w-full flex-col pt-4 pr-15 pb-20 pl-1">
+										{notebook.cells.map((cell, index) => {
+											const commonCellProps: NotebookCellBaseProps =
+												{
+													index,
+													disabled: isBusy,
+													readOnly,
+													isActive:
+														activeCellIndex ===
+														index,
+													onActivate:
+														setActiveCellIndex,
+													onChangeType: changeType,
+													onRename: renameCell,
+													onInsertAbove: (i, type) =>
+														addCell(type, i),
+													onInsertBelow: (i, type) =>
+														addCell(type, i + 1),
+													onDuplicate: duplicateCell,
+													onDelete: deleteCell,
+													onMoveUp: (i) =>
+														moveCell(i, i - 1),
+													onMoveDown: (i) =>
+														moveCell(i, i + 1),
+													canMoveUp: index > 0,
+													canMoveDown:
+														index <
+														notebook.cells.length -
+															1,
+												};
 
-													let cellBody: React.ReactElement<{
-														dragHandleProps?: React.HTMLAttributes<HTMLElement>;
-													}>;
-													if (
-														cell.cell_type ===
-														"code"
-													) {
-														cellBody = (
-															<NotebookCodeCell
-																cell={cell}
-																{...commonCellProps}
-																isRunning={
-																	runningCellIndex ===
-																	index
-																}
-																executionDurationMs={
-																	executionDurations[
-																		cell.id
-																	]
-																}
-																canRunAbove={notebook.cells
-																	.slice(
-																		0,
-																		index,
-																	)
-																	.some(
-																		(
-																			above,
-																		) =>
-																			above.cell_type ===
-																			"code",
-																	)}
-																canRunBelow={notebook.cells
-																	.slice(
-																		index +
-																			1,
-																	)
-																	.some(
-																		(
-																			below,
-																		) =>
-																			below.cell_type ===
-																			"code",
-																	)}
-																onRun={runCell}
-																onRunAndAdvance={
-																	runAndAdvanceCell
-																}
-																onInterrupt={
-																	interruptExecution
-																}
-																onRunAbove={
-																	runCellsAbove
-																}
-																onRunBelow={
-																	runCellsBelow
-																}
-																onClearOutput={
-																	clearCellOutputs
-																}
-																onSourceChange={
-																	updateCellSource
-																}
-																streamingLogs={
-																	streamingLogs[
-																		cell.id
-																	]
-																}
-															/>
-														);
-													} else if (
-														cell.cell_type ===
-														"markdown"
-													) {
-														cellBody = (
-															<NotebookMarkdownCell
-																cell={cell}
-																{...commonCellProps}
-																onSourceChange={
-																	updateCellSource
-																}
-															/>
-														);
-													} else {
-														cellBody = (
-															<NotebookRawCell
-																cell={cell}
-																{...commonCellProps}
-															/>
-														);
-													}
-
-													return (
-														<React.Fragment
-															key={cell.id}
-														>
-															<SortableCell
-																id={cell.id}
-																disabled={
-																	isBusy ||
-																	readOnly
-																}
-																label={`Moving ${cell.metadata.name || "cell"}`}
-																onNodeRef={(
-																	node,
-																) => {
-																	cellRefs.current[
-																		index
-																	] = node;
-																}}
-															>
-																{cellBody}
-															</SortableCell>
-															{index <
-																notebook.cells
-																	.length -
-																	1 && (
-																<NotebookCellSeparator
-																	readOnly={
-																		readOnly
-																	}
-																	disabled={
-																		isBusy
-																	}
-																	onInsert={(
-																		type,
-																	) =>
-																		addCell(
-																			type,
-																			index +
-																				1,
-																		)
-																	}
-																/>
+											let cellBody: React.ReactElement<{
+												dragHandleProps?: React.HTMLAttributes<HTMLElement>;
+											}>;
+											if (cell.cell_type === "code") {
+												cellBody = (
+													<NotebookCodeCell
+														cell={cell}
+														{...commonCellProps}
+														isRunning={
+															runningCellIndex ===
+															index
+														}
+														executionDurationMs={
+															executionDurations[
+																cell.id
+															]
+														}
+														canRunAbove={notebook.cells
+															.slice(0, index)
+															.some(
+																(above) =>
+																	above.cell_type ===
+																	"code",
 															)}
-														</React.Fragment>
-													);
-												},
-											)}
+														canRunBelow={notebook.cells
+															.slice(index + 1)
+															.some(
+																(below) =>
+																	below.cell_type ===
+																	"code",
+															)}
+														onRun={runCell}
+														onRunAndAdvance={
+															runAndAdvanceCell
+														}
+														onInterrupt={
+															interruptExecution
+														}
+														onRunAbove={
+															runCellsAbove
+														}
+														onRunBelow={
+															runCellsBelow
+														}
+														onClearOutput={
+															clearCellOutputs
+														}
+														onSourceChange={
+															updateCellSource
+														}
+														streamingLogs={
+															streamingLogs[
+																cell.id
+															]
+														}
+													/>
+												);
+											} else if (
+												cell.cell_type === "markdown"
+											) {
+												cellBody = (
+													<NotebookMarkdownCell
+														cell={cell}
+														{...commonCellProps}
+														onSourceChange={
+															updateCellSource
+														}
+													/>
+												);
+											} else {
+												cellBody = (
+													<NotebookRawCell
+														cell={cell}
+														{...commonCellProps}
+													/>
+												);
+											}
 
-											{/* Add cell */}
-											{!readOnly && (
-												<div className="mt-2 flex items-center justify-center gap-2 pt-1">
-													<Button
-														variant="outline"
-														size="sm"
-														disabled={isBusy}
-														onClick={() =>
-															addCell("code")
+											return (
+												<React.Fragment key={cell.id}>
+													<SortableCell
+														id={cell.id}
+														disabled={
+															isBusy || readOnly
 														}
+														label={`Moving ${cell.metadata.name || "cell"}`}
+														onNodeRef={(node) => {
+															cellRefs.current[
+																index
+															] = node;
+														}}
 													>
-														<PlusIcon className="size-4" />
-														Code
-													</Button>
-													<Button
-														variant="outline"
-														size="sm"
-														disabled={isBusy}
-														onClick={() =>
-															addCell("markdown")
-														}
-													>
-														<PlusIcon className="size-4" />
-														Markdown
-													</Button>
-												</div>
-											)}
-										</div>
-									</SortableContext>
-								</DndContext>
-							)}
-						</div>
+														{cellBody}
+													</SortableCell>
+													{index <
+														notebook.cells.length -
+															1 && (
+														<NotebookCellSeparator
+															readOnly={readOnly}
+															disabled={isBusy}
+															onInsert={(type) =>
+																addCell(
+																	type,
+																	index + 1,
+																)
+															}
+														/>
+													)}
+												</React.Fragment>
+											);
+										})}
+
+										{/* Add cell */}
+										{!readOnly && (
+											<div className="mt-2 flex items-center justify-center gap-2 pt-1">
+												<Button
+													variant="outline"
+													size="sm"
+													disabled={isBusy}
+													onClick={() =>
+														addCell("code")
+													}
+												>
+													<PlusIcon className="size-4" />
+													Code
+												</Button>
+												<Button
+													variant="outline"
+													size="sm"
+													disabled={isBusy}
+													onClick={() =>
+														addCell("markdown")
+													}
+												>
+													<PlusIcon className="size-4" />
+													Markdown
+												</Button>
+											</div>
+										)}
+									</div>
+								</SortableContext>
+							</DndContext>
+						)}
 					</div>
 				</ContextMenuTrigger>
 				<ContextMenuContent>

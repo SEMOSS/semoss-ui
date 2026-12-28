@@ -1,20 +1,44 @@
 import type { ReactNode } from "react";
-import { cn, Muted } from "@semoss/ui/next";
+import { Bubble, BubbleContent } from "@semoss/ui/bubble";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import type { AgentConfiguration } from "@/features/agents/types/agent";
 import { DelegationReplyCard } from "@/features/delegations/components/delegation-reply-card";
 import { DelegationRequestCard } from "@/features/delegations/components/delegation-request-card";
 import type { ConversationMessage } from "../types/message";
 import {
+	liveThinkingKey,
 	messagePartBlocks,
 	type OwnedMessagePart,
 	ownedMessageParts,
+	withoutRecoveredFailures,
 } from "../utils/message-presentation";
+import { thinkingStage } from "../utils/thinking-stage";
 import { MessageActions } from "./message-actions";
 import { MessagePart } from "./message-part";
 import { MessageTaskOutcome } from "./message-task-outcome";
 import { MessageTimestamp } from "./message-timestamp";
 import { MessageToolActivity } from "./message-tool-activity";
+import { MessageUserEntry } from "./message-user-entry";
+
+/** The tinted bubble around the person's own message; any other message is left as it is. */
+function Bubbled({
+	isTinted,
+	children,
+}: {
+	isTinted: boolean;
+	children: ReactNode;
+}) {
+	if (!isTinted) return children;
+	return (
+		// The article is `w-fit`, so its width comes from this bubble. The default `max-w-4/5`
+		// would cap the bubble at 80% of that content-derived width and wrap short text per letter.
+		<Bubble variant="tinted" align="end" className="max-w-full">
+			<BubbleContent>{children}</BubbleContent>
+		</Bubble>
+	);
+}
 
 /** One response shell, with original ownership retained for every part. */
 export function MessageTimelineEntry({
@@ -23,7 +47,6 @@ export function MessageTimelineEntry({
 	agentImage,
 	parts = ownedMessageParts(message),
 	createdAt = message.createdAt,
-	userMessageTone = "accent",
 	layout = "chat",
 	leadingVisual,
 }: {
@@ -34,20 +57,32 @@ export function MessageTimelineEntry({
 	/** Presentation parts may span several consecutive assistant messages. */
 	parts?: OwnedMessagePart[];
 	createdAt?: string;
-	/** Tone for user bubbles in the direct-room layout. */
-	userMessageTone?: "accent" | "muted";
 	/** Work can distinguish assistant turns from source cards with opposing bubbles. */
 	layout?: "chat" | "flat" | "bubbles";
 	/** Optional decorative Work identity; direct chat keeps its own avatar. */
 	leadingVisual?: ReactNode;
 }) {
 	const isUser = message.role === "user";
+	const liveThinking = liveThinkingKey(parts);
 	const isFlat = layout === "flat";
 	const isBubble = layout === "bubbles";
 	const isWork = isFlat || isBubble;
+	// the person's own words sit in a tinted bubble, its tail toward them
+	const isTinted = isUser && !isFlat;
 	const reply = message.delegationReply;
 	const request = message.delegationRequest;
 	const isDelegation = !!(reply || request);
+	// the person's own words get their own playground-style message, not this agent-side shell
+	if (isUser && !isFlat && !isDelegation)
+		return (
+			<MessageUserEntry
+				message={message}
+				parts={parts}
+				createdAt={createdAt}
+				layout={isBubble ? "bubbles" : "chat"}
+				agentName={agent.name}
+			/>
+		);
 	// only the agent's side: the person's own messages never show a picture
 	const portrait = { name: agent.name, avatar: agentImage };
 	const outcomes = new Map<string, ConversationMessage["taskOutcome"]>();
@@ -66,7 +101,7 @@ export function MessageTimelineEntry({
 					? "ms-auto w-fit max-w-full items-end"
 					: !isBubble && "w-full",
 				isBubble &&
-					"w-fit @md/conversation:max-w-prose max-w-full flex-col",
+					"w-fit max-w-full flex-col @md/conversation:max-w-prose",
 				isBubble && (isUser ? "ms-auto ps-4" : "me-auto pe-4"),
 			)}
 			aria-label={
@@ -85,7 +120,7 @@ export function MessageTimelineEntry({
 				))}
 			<div
 				className={cn(
-					"flex min-w-0 max-w-full flex-1 flex-col gap-2",
+					"flex max-w-full min-w-0 flex-1 flex-col gap-2",
 					!isWork && isUser && "w-full max-w-prose",
 				)}
 			>
@@ -98,7 +133,7 @@ export function MessageTimelineEntry({
 							: !isFlat && (
 									<AgentAvatar agent={portrait} size="xs" />
 								)}
-						<Muted className="wrap-anywhere font-medium text-foreground text-sm">
+						<Muted className="text-foreground text-sm font-medium wrap-anywhere">
 							{isUser ? "You" : agent.name}
 						</Muted>
 						{!isBubble && (
@@ -109,63 +144,89 @@ export function MessageTimelineEntry({
 						)}
 					</div>
 				)}
-				<div
-					className={cn(
-						"flex min-w-0 max-w-full flex-col gap-2",
-						!isWork &&
-							isUser &&
-							"rounded-2xl px-4 py-3 text-foreground",
-						!isWork &&
-							isUser &&
-							(userMessageTone === "muted"
-								? "bg-muted"
-								: "bg-primary/5"),
-						isBubble && "overflow-hidden rounded-2xl px-4 py-3",
-						isBubble &&
-							(isUser
-								? "rounded-br-md bg-primary/10 text-foreground dark:bg-primary/20"
-								: "rounded-bl-md border border-border bg-card text-card-foreground"),
-					)}
-				>
-					{isDelegation && (
-						<div className="min-w-0">
-							{reply && <DelegationReplyCard reply={reply} />}
-							{request && (
-								<DelegationRequestCard request={request} />
-							)}
-						</div>
-					)}
-					{!isDelegation &&
-						messagePartBlocks(parts).map((block) =>
-							block.type === "tools" ? (
-								<MessageToolActivity
-									key={block.key}
-									items={block.items}
-									agentName={agent.name}
-								/>
-							) : (
-								<div
-									key={block.key}
-									data-scroll-anchor={block.key}
-									className={cn(
-										"min-w-0 max-w-full",
-										isBubble &&
-											isUser &&
-											block.item.part.type === "media" &&
-											"rounded-xl bg-background p-1 text-foreground",
-									)}
-								>
-									<MessagePart
-										part={block.item.part}
-										role={block.item.message.role}
-										phase={block.item.message.live?.phase}
-										createdAt={block.item.message.createdAt}
-										agentName={agent.name}
-									/>
-								</div>
-							),
+				<Bubbled isTinted={isTinted}>
+					<div
+						className={cn(
+							"flex max-w-full min-w-0 flex-col gap-2",
+							isTinted && "w-full",
+							isBubble &&
+								!isUser &&
+								"border-border bg-card text-card-foreground overflow-hidden rounded-2xl rounded-bl-md border px-4 py-3",
 						)}
-				</div>
+					>
+						{isDelegation && (
+							<div className="min-w-0">
+								{reply && <DelegationReplyCard reply={reply} />}
+								{request && (
+									<DelegationRequestCard request={request} />
+								)}
+							</div>
+						)}
+						{!isDelegation &&
+							messagePartBlocks(
+								withoutRecoveredFailures(parts),
+							).map((block) =>
+								block.type === "tools" ? (
+									<MessageToolActivity
+										key={block.key}
+										items={block.items}
+										agentName={agent.name}
+										liveThinking={liveThinking}
+									/>
+								) : liveThinking &&
+									block.item.part.type === "thinking" &&
+									block.item.key !== liveThinking ? null : (
+									<div
+										key={block.key}
+										data-scroll-anchor={block.key}
+										className={cn(
+											"max-w-full min-w-0",
+											isBubble &&
+												isUser &&
+												block.item.part.type ===
+													"media" &&
+												"bg-background text-foreground rounded-xl p-1",
+										)}
+									>
+										<MessagePart
+											part={block.item.part}
+											role={block.item.message.role}
+											phase={
+												block.item.message.live?.phase
+											}
+											createdAt={
+												block.item.message.createdAt
+											}
+											agentName={agent.name}
+											keepOpen={
+												block.item.key === liveThinking
+											}
+											stage={
+												block.item.part.type ===
+												"thinking"
+													? thinkingStage(
+															parts.map(
+																({ part }) =>
+																	part,
+															),
+															parts.indexOf(
+																block.item,
+															),
+														)
+													: undefined
+											}
+										/>
+									</div>
+								),
+							)}
+					</div>
+				</Bubbled>
+				{message.sentWhileWorking && (
+					// under the message: at its end, except in the flat layout, which starts every line at the left
+					<Muted className={cn(!isFlat && "self-end")}>
+						Sent while {agent.name} was working
+					</Muted>
+				)}
 				{!isUser &&
 					[...outcomes].map(([id, outcome]) => (
 						<MessageTaskOutcome key={id} outcome={outcome} />

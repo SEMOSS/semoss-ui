@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MCPToolRequest } from "@semoss/sdk";
-import { Alert, AlertDescription, Skeleton } from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Skeleton } from "@semoss/ui/skeleton";
 import type { ConversationTool } from "@/features/messages/types/message";
 import { useToolWorkbench } from "../tool-workbench.context";
 import { readToolFrameResponse } from "../utils/tool-frame-message";
@@ -116,7 +117,7 @@ export function ToolUiFrame({ tool, url }: ToolUiFrameProps) {
 	}, [action, onApproveTool, onRejectTool, roomId, tool, url]);
 
 	return (
-		<div className="relative flex size-full min-h-64 flex-col overflow-hidden bg-background">
+		<div className="bg-background relative flex size-full min-h-64 flex-col overflow-hidden">
 			{error && (
 				<Alert variant="destructive">
 					<AlertDescription>{error}</AlertDescription>

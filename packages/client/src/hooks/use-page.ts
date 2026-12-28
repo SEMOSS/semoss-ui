@@ -1,5 +1,6 @@
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useMemo } from "react";
 import { useStore } from "zustand";
+import { useMediaQuery } from "@semoss/ui/hooks/use-media-query";
 import { PageContext } from "@/contexts";
 import type { PageState } from "@/stores";
 
@@ -10,25 +11,30 @@ interface usePageOptions {
 	showNavbarLogo?: boolean;
 
 	/**
-	 * Show the navbar logo
+	 * Show the navbar search
 	 */
 	showNavbarSearch?: boolean;
 }
 
-/**
- * Access the Page Context
- * @returns the Page Context
- */
+/** The drawer pins beside the page only from this width, matching Playground and Collaboration. */
+const PINNED_SIDEBAR_QUERY = "(min-width: 64rem)";
 
-export function usePage<T = PageState>(
-	optionsOrSelector: usePageOptions | ((state: PageState) => T) = {},
-): T {
-	const selector =
-		typeof optionsOrSelector === "function"
-			? optionsOrSelector
-			: (state: PageState) => state as T;
-	const options =
-		typeof optionsOrSelector === "function" ? {} : optionsOrSelector;
+/**
+ * The page store as a component sees it: the store's state, with the sidebar's pin made viewport
+ * aware. Below the pinning width the drawer always opens over the page, whatever pin the person
+ * saved, so `sidebar.pinned` reads false there and `canPinSidebar` says whether to offer the Pin
+ * button at all. A drawer pinned on a phone would take the page's width.
+ */
+export interface PageView extends PageState {
+	/** Whether the viewport has room to pin the sidebar beside the page. */
+	canPinSidebar: boolean;
+}
+
+/**
+ * Access the Page Context as a {@link PageView}. The options set what the page's navbar shows
+ * while it is mounted.
+ */
+export function usePage(options: usePageOptions = {}): PageView {
 	const context = useContext(PageContext);
 	if (context === undefined) {
 		throw new Error("usePage must be used within PageContext.Provider");
@@ -64,5 +70,17 @@ export function usePage<T = PageState>(
 		};
 	}, [hasShowNavbarSearch, showNavbarSearch, store]);
 
-	return useStore(store, selector);
+	const state = useStore(store);
+	const canPinSidebar = useMediaQuery(PINNED_SIDEBAR_QUERY, true);
+	return useMemo(
+		() => ({
+			...state,
+			canPinSidebar,
+			sidebar: {
+				...state.sidebar,
+				pinned: canPinSidebar && state.sidebar.pinned,
+			},
+		}),
+		[state, canPinSidebar],
+	);
 }

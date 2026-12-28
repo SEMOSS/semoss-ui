@@ -1,5 +1,5 @@
 import { useConfig, useSessionInsight } from "@semoss/sdk/react";
-import { CatalogTagsSettings } from "@/components/catalog/catalog-tags-settings";
+import { CatalogTagsSettings } from "@/features/catalog/catalog-tags-settings";
 import { useProject } from "@/hooks/use-project";
 
 /** Settings section for a project's tags, classification, and domain. */

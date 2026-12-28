@@ -100,17 +100,17 @@ it.each(["flat", "bubbles"] as const)(
 		);
 		if (layout === "bubbles") expect(screen.queryByText("You")).toBeNull();
 		else expect(screen.getByText("You")).toBeVisible();
-		expect(
-			screen.getByRole("article", { name: "Your message" }),
-		).toBeVisible();
-		expect(container.querySelectorAll("time")).toHaveLength(
-			layout === "bubbles" ? 0 : 1,
-		);
+		// flat keeps the agent-side article; the person's other layouts render a user entry
+		const entry = () => screen.getByLabelText("Your message");
+		expect(entry()).toBeVisible();
+		expect(container.querySelectorAll("time")).toHaveLength(1);
 		expect(screen.queryByRole("button", { name: /copy/i })).toBeNull();
-		expect(screen.getByRole("article")).not.toHaveAttribute("tabindex");
-		expect(screen.getByRole("article")).not.toHaveClass("items-end");
+		expect(entry()).not.toHaveAttribute("tabindex");
+		// only the flat article sits at the start; the user entry aligns to the end
+		if (layout === "flat") expect(entry()).not.toHaveClass("items-end");
+		else expect(entry()).toHaveClass("items-end");
 		rerender(<MessageTimelineEntry message={message} agent={agent} />);
-		expect(screen.getByRole("article")).toHaveClass("items-end");
+		expect(entry()).toHaveClass("items-end");
 		expect(container.querySelectorAll("time")).toHaveLength(1);
 	},
 );
@@ -122,7 +122,9 @@ it.each(["chat", "bubbles"] as const)(
 		const { container, rerender } = render(
 			<MessageTimelineEntry {...entry} agent={agent} layout={layout} />,
 		);
-		const thinking = screen.getByRole("button", { name: "Thinking" });
+		const thinking = screen.getByRole("button", {
+			name: "Thinking",
+		});
 		fireEvent.click(thinking);
 		const text = screen.getByText("Second answer");
 		const restored = sources.map((source) => ({
@@ -257,5 +259,45 @@ it.each(["chat", "flat", "bubbles"] as const)(
 			/>,
 		);
 		expect(view.container.querySelector("img")).toBeNull();
+	},
+);
+
+it.each(["chat", "flat", "bubbles"] as const)(
+	"says under a %s message that it was sent while the agent worked",
+	(layout) => {
+		const message: ConversationMessage = {
+			id: "steer:steer-1",
+			role: "user",
+			createdAt: sources[0].createdAt,
+			parts: [{ type: "text", text: "Use the 2026 numbers" }],
+			sentWhileWorking: true,
+		};
+		const { rerender } = render(
+			<MessageTimelineEntry
+				message={message}
+				agent={agent}
+				layout={layout}
+			/>,
+		);
+		const caption = screen.getByText(
+			"Sent while Research agent was working",
+		);
+		expect(caption).toBeVisible();
+		expect(
+			screen
+				.getByText("Use the 2026 numbers")
+				.compareDocumentPosition(caption) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+
+		// a message that started its own turn says nothing more
+		rerender(
+			<MessageTimelineEntry
+				message={{ ...message, sentWhileWorking: false }}
+				agent={agent}
+				layout={layout}
+			/>,
+		);
+		expect(screen.queryByText(/Sent while/)).toBeNull();
 	},
 );

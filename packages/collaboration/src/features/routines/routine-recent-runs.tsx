@@ -2,7 +2,10 @@ import { TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
-import { Button, cn, Spinner, toast } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { cn } from "@semoss/ui/utils";
 import { formatDateTimeWithRelativeDay } from "@semoss/utility/date";
 import { useVisibleResource } from "@/features/dashboard/use-visible-resource";
 import { ROOM_HISTORY_CHANGED } from "@/features/rooms/api/list-rooms";
@@ -14,7 +17,7 @@ import {
 import { openRoutineRoom } from "./api/open-routine-room";
 import { RoutineAgentAvatar } from "./routine-agent-avatar";
 import { RoutineRunMenu } from "./routine-run-menu";
-import { findSystemRoutine } from "./system-routines";
+import { useRoutineName } from "./use-routine-name";
 
 // scheduled runs start and finish without anything on this page asking; runs started here re-read at once
 const POLL_MS = 30_000;
@@ -40,6 +43,7 @@ interface RoutineRecentRunsProps {
  */
 export function RoutineRecentRuns({ onNavigate }: RoutineRecentRunsProps) {
 	const { actions } = useInsight();
+	const getName = useRoutineName();
 	const navigate = useNavigate();
 	const load = useCallback(() => listRecentRoutineRuns(actions), [actions]);
 	const recent = useVisibleResource(load, true, POLL_MS);
@@ -67,11 +71,13 @@ export function RoutineRecentRuns({ onNavigate }: RoutineRecentRunsProps) {
 			void navigate(roomPath(roomId));
 			onNavigate?.();
 		} catch (cause) {
-			toast.error(
-				cause instanceof Error
-					? cause.message
-					: "Could not open the chat. Try again.",
-			);
+			toast.add({
+				type: "error",
+				title:
+					cause instanceof Error
+						? cause.message
+						: "Could not open the chat. Try again.",
+			});
 		} finally {
 			setOpeningRunId(null);
 		}
@@ -119,9 +125,7 @@ export function RoutineRecentRuns({ onNavigate }: RoutineRecentRunsProps) {
 			className={cn(SIDEBAR_SPOT, "flex-col gap-0.5 ps-8")}
 		>
 			{recent.data.map((routine) => {
-				const system = findSystemRoutine(routine.routineId);
-				const name =
-					system?.name ?? (routine.name || "Untitled routine");
+				const name = getName(routine.routineId, routine.name);
 				const routinePath = `/routines?${new URLSearchParams({ routine: routine.routineId })}`;
 				return (
 					<li key={routine.routineId} className="flex flex-col">
@@ -142,12 +146,12 @@ export function RoutineRecentRuns({ onNavigate }: RoutineRecentRunsProps) {
 							title={name}
 							className="hover:bg-sidebar-accent focus-visible:outline-ring flex min-h-8 min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-xs focus-visible:outline-2 pointer-coarse:min-h-11"
 						>
-							{/* the same robot as the routine's own card: a system agent's, or the owner's routine's own color */}
 							<span
 								aria-hidden="true"
 								className="flex size-5 shrink-0"
 							>
 								<RoutineAgentAvatar
+									name={name}
 									routineId={routine.routineId}
 								/>
 							</span>

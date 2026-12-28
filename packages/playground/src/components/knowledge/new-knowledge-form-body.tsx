@@ -1,24 +1,21 @@
 import { observer } from "mobx-react-lite";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { getResourceNameError } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { type Engine, EngineSelect, NewEngineInput } from "@semoss/shared";
+import { CatalogNewInput, type Engine, EngineSelect } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@semoss/ui/field";
 import {
-	Alert,
-	AlertDescription,
-	Field,
-	FieldError,
-	FieldGroup,
-	FieldLabel,
 	Form,
 	FormField,
 	FormTextarea,
-	Input,
-	toast,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
+import { toast } from "@semoss/ui/toast";
 import { FilePreviewGrid } from "@/components/common/file-preview-grid";
 import { useRoot } from "@/hooks";
 import type { MCPConfig } from "@/types";
@@ -59,9 +56,9 @@ export const NewKnowledgeFormBody = observer(
 		]);
 
 		const showEmbeddingOptions =
-			root.theme.featureFlags?.allowEmbeddingOptions;
-		const defaultEmbedderId = root.theme.defaultEmbedderId ?? "";
-		const runMCP = root.theme.featureFlags?.enableKnowledgeMCP;
+			root.theme.featureFlags.allowEmbeddingOptions;
+		const defaultEmbedderId = root.theme.knowledge.defaultEmbedderId ?? "";
+		const runMCP = root.theme.featureFlags.enableKnowledgeMCP;
 
 		const id = useId();
 		const form = useForm({
@@ -70,7 +67,15 @@ export const NewKnowledgeFormBody = observer(
 					name: z
 						.string()
 						.trim()
-						.min(1, t("validation:nameRequired")),
+						.min(1, t("validation:nameRequired"))
+						// a new engine's name follows the backend's name rule
+						.superRefine((name, ctx) => {
+							const message = name
+								? getResourceNameError(name)
+								: null;
+							if (message)
+								ctx.addIssue({ code: "custom", message });
+						}),
 					description: z
 						.string()
 						.trim()
@@ -161,7 +166,10 @@ export const NewKnowledgeFormBody = observer(
 				});
 				return;
 			}
-			toast.success(t("notifications:knowledge.createSuccess", { name }));
+			toast.add({
+				type: "success",
+				title: t("notifications:knowledge.createSuccess", { name }),
+			});
 			onSuccess({ type: "VECTOR", id: engineId, name });
 		};
 
@@ -189,8 +197,10 @@ export const NewKnowledgeFormBody = observer(
 								<FieldLabel htmlFor={`${id}-name`}>
 									{t("knowledge:form.nameLabel")}
 								</FieldLabel>
-								<NewEngineInput
+								<CatalogNewInput
+									kind="engine"
 									value={field.value}
+									checkValue={field.value.trim()}
 									onChange={field.onChange}
 									inputProps={{
 										id: `${id}-name`,

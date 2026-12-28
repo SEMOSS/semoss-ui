@@ -1,6 +1,7 @@
 import { AlertCircle, Loader2 } from "lucide-react";
 import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
-import { Alert, AlertDescription, AlertTitle, Button } from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import { getErrorMessage } from "@semoss/utility/error";
 import { fetchAutomationNodeDefinitions } from "../../api";
 import {
@@ -92,7 +93,7 @@ export const AutomationCanvas = forwardRef<
 	if (!ready) {
 		return (
 			<output
-				className="flex h-full items-center justify-center gap-2 text-muted-foreground text-sm"
+				className="text-muted-foreground flex h-full items-center justify-center gap-2 text-sm"
 				aria-live="polite"
 			>
 				<Loader2 className="size-5 animate-spin" aria-hidden />

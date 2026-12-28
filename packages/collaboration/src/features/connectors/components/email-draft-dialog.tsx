@@ -6,7 +6,7 @@ import {
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
 import { EmailDraftEditor } from "../api/email-draft-editor";
 import type { SavedEmailDraft } from "../types";
 import { EmailDraftEditorForm } from "./email-draft-editor-form";
@@ -79,24 +79,18 @@ export function EmailDraftDialog({
 			<DialogContent
 				className="flex max-h-dvh flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"
 				showCloseButton={!isPending}
-				onOpenAutoFocus={() => {
+				initialFocus={() => {
 					returnFocus.current =
 						document.activeElement instanceof HTMLElement
 							? document.activeElement
 							: null;
+					return true;
 				}}
-				onEscapeKeyDown={(event) => {
-					if (isPending) event.preventDefault();
-				}}
-				onInteractOutside={(event) => {
-					if (isPending) event.preventDefault();
-				}}
-				onCloseAutoFocus={(event) => {
-					if (returnFocus.current?.isConnected) {
-						event.preventDefault();
-						returnFocus.current.focus();
-					}
-				}}
+				finalFocus={() =>
+					returnFocus.current?.isConnected
+						? returnFocus.current
+						: true
+				}
 			>
 				<DialogHeader className="sr-only">
 					<DialogTitle>

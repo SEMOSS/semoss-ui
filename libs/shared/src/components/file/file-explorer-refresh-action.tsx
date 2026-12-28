@@ -1,12 +1,8 @@
 import { RefreshCwIcon } from "lucide-react";
 import type React from "react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Button,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import type { FileExplorerActionProps } from "./file-explorer.types";
 
 /**
@@ -31,18 +27,20 @@ export const FileExplorerRefreshAction: React.FC<FileExplorerActionProps> = ({
 	});
 
 	return (
-		<Tooltip disableHoverableContent={false}>
-			<TooltipTrigger asChild>
-				<Button
-					data-testid="file-explorer-refresh-button"
-					variant="ghost"
-					size="icon-sm"
-					className={className}
-					aria-label={label}
-					onClick={() => explorer.commands.refresh()}
-				>
-					<RefreshCwIcon aria-hidden className={iconClassName} />
-				</Button>
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<Button
+						data-testid="file-explorer-refresh-button"
+						variant="ghost"
+						size="icon-sm"
+						className={className}
+						aria-label={label}
+						onClick={() => explorer.commands.refresh()}
+					/>
+				}
+			>
+				<RefreshCwIcon aria-hidden className={iconClassName} />
 			</TooltipTrigger>
 			<TooltipContent>{label}</TooltipContent>
 		</Tooltip>

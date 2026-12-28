@@ -29,7 +29,7 @@ afterEach(() => {
 	dashboard.microsoftSignedIn = true;
 });
 
-it("reads top 6 Focused Inbox threads via BrainSearchThreads and runs What needs me? on demand with Track and Dismiss", async () => {
+it("reads top 6 Focused Inbox threads via BrainSearchThreads and runs What needs me? on demand with Add task and Dismiss", async () => {
 	insight.actions.run.mockImplementation(async (statement: string) => {
 		if (statement.startsWith("BrainSearchThreads")) {
 			return {
@@ -74,8 +74,16 @@ it("reads top 6 Focused Inbox threads via BrainSearchThreads and runs What needs
 									subject: "Q4 Budget Sign-off",
 									quote: "Please approve by 4pm",
 								},
+								{
+									who: "Priya Shah",
+									what: "Send the forecast",
+									conversationId: "chat-1",
+									source: "teams",
+								},
 							],
-							scannedCount: 12,
+							scannedCount: 15,
+							mailCount: 12,
+							chatCount: 3,
 							days: 2,
 						},
 						operationType: ["OPERATION"],
@@ -86,7 +94,9 @@ it("reads top 6 Focused Inbox threads via BrainSearchThreads and runs What needs
 		return {
 			pixelReturn: [
 				{
-					output: { threadId: "th-1" },
+					output: {
+						task: { id: "task-9", title: "Approve Q4 Budget" },
+					},
 					operationType: ["OPERATION"],
 				},
 			],
@@ -118,10 +128,16 @@ it("reads top 6 Focused Inbox threads via BrainSearchThreads and runs What needs
 	});
 
 	await user.click(screen.getByRole("button", { name: "What needs me?" }));
-	await user.click(screen.getByRole("button", { name: "Scan inbox" }));
+	await user.click(screen.getByRole("button", { name: "Check inbox" }));
 	expect(await screen.findByText("Approve Q4 Budget")).toBeVisible();
+	expect(screen.getByText(/read 12 emails and 3 chats$/)).toBeVisible();
 
-	await user.click(screen.getByRole("button", { name: "Track" }));
+	await user.click(
+		screen.getByRole("button", { name: "Dismiss Send the forecast" }),
+	);
+	expect(screen.queryByText("Send the forecast")).not.toBeInTheDocument();
+
+	await user.click(screen.getByRole("button", { name: "Add task" }));
 	await waitFor(() =>
 		expect(insight.actions.run).toHaveBeenCalledWith(
 			expect.stringContaining(
@@ -129,7 +145,16 @@ it("reads top 6 Focused Inbox threads via BrainSearchThreads and runs What needs
 			),
 		),
 	);
-	expect(await screen.findByText("Tracked")).toBeVisible();
+	// an ask with a task of its own moves under the ones already in Tasks
+	await user.click(
+		await screen.findByRole("button", { name: /^1 already in Tasks/ }),
+	);
+	expect(
+		screen.getByRole("link", { name: "Approve Q4 Budget" }),
+	).toHaveAttribute("href", "/work/item/task-9");
+	expect(
+		screen.queryByRole("button", { name: "Add task" }),
+	).not.toBeInTheDocument();
 });
 
 it("shows loading skeleton while connection state is unresolved and avoids duplicate Connect buttons when signed out", () => {

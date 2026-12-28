@@ -1,5 +1,8 @@
 import { ExternalLink } from "lucide-react";
-import { Alert, AlertDescription, Button, H4, P, Small } from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import { H4, P, Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { ThreadMessage } from "@/features/collaboration/components/thread-message";
 import type { WorkspaceMessage } from "@/features/collaboration/state/collaboration.types";
 import { safeSourceUrl } from "@/features/connectors/api/microsoft";
@@ -50,28 +53,29 @@ export function RoomTeamsReader({
 		<section
 			aria-label="Teams chat"
 			aria-busy={isLoading}
-			className="flex size-full min-h-0 min-w-0 flex-col gap-4 overflow-y-auto bg-background p-4"
+			className="bg-background flex size-full min-h-0 min-w-0 flex-col gap-4 overflow-y-auto p-4"
 		>
 			<header className="flex min-w-0 items-start gap-2">
 				<div className="min-w-0 flex-1 space-y-1">
 					<H4 className="truncate">{title || "Teams chat"}</H4>
 					{people.length > 0 && (
-						<Small className="block truncate text-muted-foreground text-xs">
+						<Small className="text-muted-foreground block truncate text-xs">
 							{people.join(", ")}
 						</Small>
 					)}
 				</div>
 				{link && (
-					<Button variant="ghost" size="sm" asChild>
-						<a
-							href={link}
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							<ExternalLink aria-hidden="true" />
-							Open in Teams
-						</a>
-					</Button>
+					<a
+						href={link}
+						target="_blank"
+						rel="noopener noreferrer"
+						className={cn(
+							buttonVariants({ variant: "ghost", size: "sm" }),
+						)}
+					>
+						<ExternalLink aria-hidden="true" />
+						Open in Teams
+					</a>
 				)}
 			</header>
 			{notice && (

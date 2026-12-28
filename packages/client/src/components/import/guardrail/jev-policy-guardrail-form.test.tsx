@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@semoss/sdk/react", () => ({
 	usePixel: mocks.usePixel,
 	useSessionInsight: () => ({ insightId: "insight-1" }),
+	useSessionPixel: () => ({ status: "INITIAL" }),
 	// the judge picker lists the models it is given, so it reads no pages
 	useIteratorPixel: () => ({
 		data: [],
@@ -163,9 +164,7 @@ describe("Jev policy guardrail form", () => {
 
 		await fillPolicy("Is this request within the approved scope?");
 		await selectOption("Block When the Answer Is", "No");
-		fireEvent.click(
-			screen.getByRole("button", { name: "Create Guardrail" }),
-		);
+		fireEvent.click(screen.getByRole("button", { name: "Connect" }));
 
 		await waitFor(() =>
 			expect(onSubmit).toHaveBeenCalledWith("new-guardrail"),
@@ -197,9 +196,7 @@ describe("Jev policy guardrail form", () => {
 			}),
 			{ target: { value: "20" } },
 		);
-		fireEvent.click(
-			screen.getByRole("button", { name: "Create Guardrail" }),
-		);
+		fireEvent.click(screen.getByRole("button", { name: "Connect" }));
 
 		await waitFor(() =>
 			expect(mocks.createGuardrailEngine).toHaveBeenCalled(),
@@ -240,9 +237,7 @@ describe("Jev policy guardrail form", () => {
 		typeInto("Choice 1 meaning", "shares approved figures");
 		typeInto("Choice 2 name", "OFF_PLAN");
 		typeInto("Choice 2 meaning", "mentions figures not on the list");
-		fireEvent.click(
-			screen.getByRole("button", { name: "Create Guardrail" }),
-		);
+		fireEvent.click(screen.getByRole("button", { name: "Connect" }));
 
 		await waitFor(() =>
 			expect(mocks.createGuardrailEngine).toHaveBeenCalled(),
@@ -269,9 +264,7 @@ describe("Jev policy guardrail form", () => {
 		fireEvent.click(
 			screen.getByRole("checkbox", { name: "Choice 2 blocks the call" }),
 		);
-		fireEvent.click(
-			screen.getByRole("button", { name: "Create Guardrail" }),
-		);
+		fireEvent.click(screen.getByRole("button", { name: "Connect" }));
 
 		expect(
 			await screen.findByText(
@@ -337,9 +330,7 @@ describe("Jev policy guardrail form", () => {
 		render(<JevPolicyGuardrailForm onSubmit={onSubmit} />);
 
 		await fillPolicy("Is this request within the approved scope?");
-		fireEvent.click(
-			screen.getByRole("button", { name: "Create Guardrail" }),
-		);
+		fireEvent.click(screen.getByRole("button", { name: "Connect" }));
 
 		expect(
 			await screen.findByText("This catalog name is already used"),

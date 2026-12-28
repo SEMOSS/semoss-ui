@@ -43,9 +43,8 @@ vi.mock("@semoss/i18n", () => ({
 	getI18n: () => null,
 	useTranslation: () => ({ i18n: null }),
 }));
-vi.mock("@semoss/ui/next", () => ({
-	toast: { error: vi.fn() },
-	useTheme: () => ({ resolvedTheme: "light" }),
+vi.mock("@semoss/ui/toast", () => ({
+	toast: { add: vi.fn() },
 }));
 vi.mock("@semoss/shared", () => ({
 	decodeBase64Asset: () => new Uint8Array([1]),

@@ -5,7 +5,7 @@ import { CheckIcon } from "lucide-react";
  * box has. It is decoration; what shows it says what it means.
  */
 export const ConnectorSavedMark = () => (
-	<span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-		<CheckIcon aria-hidden className="size-3.5" strokeWidth={3} />
+	<span className="bg-primary text-primary-foreground flex size-5 shrink-0 items-center justify-center rounded-full">
+		<CheckIcon aria-hidden className="size-3.5" />
 	</span>
 );

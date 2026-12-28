@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { download, runPixel, useSessionInsight } from "@semoss/sdk/react";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 
 /** What {@link useEngineExport} gives its caller. */
@@ -38,9 +38,13 @@ export const useEngineExport = (engineId: string): UseEngineExportResult => {
 			}
 			await download(insightId, response.pixelReturn[0].output as string);
 		} catch (error) {
-			toast.error(
-				getErrorMessage(error, "Failed to export. Please try again."),
-			);
+			toast.add({
+				type: "error",
+				title: getErrorMessage(
+					error,
+					"Failed to export. Please try again.",
+				),
+			});
 		} finally {
 			setIsExporting(false);
 		}

@@ -15,6 +15,8 @@ import type {
 	Project,
 	ProjectSelect,
 } from "@semoss/shared";
+import { getEndDayField, pickEndDay } from "@semoss/shared/testing-end-day";
+import type { PickedResource } from "@/features/grants/picked-resource";
 import { AddGrantedAccessDialog } from "./add-granted-access-dialog";
 
 vi.mock("@semoss/sdk", async (importOriginal) => ({
@@ -133,12 +135,16 @@ const getAuthorize = () =>
 /** The change that adds a grantee, with no end date and no limit */
 const added = (id: string, type: string) => ({
 	action: "ADD",
-	subject: { category: "ENGINE", id, type },
+	subject: { category: "GRANTEE", id, type },
 	to: { level: "READ_ONLY", endDate: null },
 });
 
 describe("AddGrantedAccessDialog", () => {
 	beforeEach(() => {
+		// only the clock is faked, so promises and timers still run; the calendar
+		// opens on the month of today
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date(2099, 11, 20, 12));
 		nextProject = AGENT;
 		nextEngine = MODEL;
 		adminOnlyAccess = [];
@@ -172,6 +178,7 @@ describe("AddGrantedAccessDialog", () => {
 	afterEach(() => {
 		cleanup();
 		vi.unstubAllGlobals();
+		vi.useRealTimers();
 	});
 
 	it("asks for the one to start from and something to add only once Authorize Access is pressed", async () => {
@@ -219,6 +226,57 @@ describe("AddGrantedAccessDialog", () => {
 			batches,
 			true,
 		);
+	});
+
+	it("gives everything on the list the end date picked", async () => {
+		const onClose = renderDialog();
+		fireEvent.click(screen.getByLabelText("App or Agent"));
+		nextProject = SKILL;
+		fireEvent.click(screen.getByLabelText("Project It Can Use"));
+		await pickEndDay(getEndDayField(), "2099-12-31");
+		fireEvent.click(getAuthorize());
+
+		await waitFor(() => expect(onClose).toHaveBeenCalled());
+		const [batch] = vi.mocked(savePermissionBatches).mock.calls[0][0];
+		expect(batch.changes).toEqual(
+			batch.changes.map(() =>
+				expect.objectContaining({
+					to: {
+						level: "READ_ONLY",
+						endDate: new Date(
+							2099,
+							11,
+							31,
+							23,
+							59,
+							59,
+						).toISOString(),
+					},
+				}),
+			),
+		);
+	});
+
+	it("says an end date is past only once Authorize Access is pressed, and saves nothing", async () => {
+		const onClose = renderDialog();
+		fireEvent.click(screen.getByLabelText("App or Agent"));
+		nextProject = SKILL;
+		fireEvent.click(screen.getByLabelText("Project It Can Use"));
+		const endDayButton = getEndDayField();
+		await pickEndDay(endDayButton, "2099-12-31");
+		// the day ends while the dialog is open
+		vi.setSystemTime(new Date(2100, 0, 1, 12));
+		expect(endDayButton).not.toHaveAttribute("aria-invalid");
+
+		fireEvent.click(getAuthorize());
+
+		expect(
+			await screen.findByText("endDate.errors.past"),
+		).toBeInTheDocument();
+		expect(endDayButton).toHaveAttribute("aria-invalid", "true");
+		expect(endDayButton).toHaveFocus();
+		expect(savePermissionBatches).not.toHaveBeenCalled();
+		expect(onClose).not.toHaveBeenCalled();
 	});
 
 	it("starts from what is shared: gives an agent and an app a model, one batch on the model", async () => {
@@ -269,6 +327,105 @@ describe("AddGrantedAccessDialog", () => {
 		fireEvent.click(screen.getByLabelText("Engine It Can Use"));
 		expect(screen.getByRole("status")).toHaveTextContent(
 			"Orders Model is the one you started from.",
+		);
+	});
+
+	it("opened for one engine, goes straight to the engines it can use and gives it each one", async () => {
+		const onClose = vi.fn();
+		const grantee: PickedResource = {
+			resourceType: "ENGINE",
+			id: "vectors1",
+			type: "VECTOR",
+			subtype: null,
+			name: "Claims Vectors",
+		};
+		render(
+			<AddGrantedAccessDialog
+				open
+				grantee={grantee}
+				granted={[{ resourceType: "ENGINE", id: "db1" }]}
+				admin
+				onClose={onClose}
+			/>,
+		);
+		expect(
+			screen.getByRole("dialog", {
+				name: "Add Access for Claims Vectors",
+			}),
+		).toBeInTheDocument();
+		expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+
+		nextEngine = {
+			engine_id: "db1",
+			engine_name: "orders_database",
+			engine_display_name: "Orders Database",
+			engine_type: "DATABASE",
+		};
+		fireEvent.click(screen.getByLabelText("Engine It Can Use"));
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"Orders Database already gives it access.",
+		);
+
+		nextEngine = {
+			engine_id: "vectors1",
+			engine_name: "claims_vectors",
+			engine_display_name: "Claims Vectors",
+			engine_type: "VECTOR",
+		};
+		fireEvent.click(screen.getByLabelText("Engine It Can Use"));
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"Claims Vectors cannot be given a permission on itself.",
+		);
+
+		nextEngine = MODEL;
+		fireEvent.click(screen.getByLabelText("Engine It Can Use"));
+		fireEvent.click(getAuthorize());
+
+		await waitFor(() => expect(onClose).toHaveBeenCalledWith(true));
+		expect(savePermissionBatches).toHaveBeenCalledExactlyOnceWith(
+			[
+				{
+					target: { resourceType: "ENGINE", id: "model1" },
+					changes: [added("vectors1", "VECTOR")],
+				},
+			],
+			true,
+		);
+	});
+
+	it("opened for one agent, asks whether it can use projects or engines and keeps the agent when that changes", async () => {
+		const onClose = vi.fn();
+		const grantee: PickedResource = {
+			resourceType: "PROJECT",
+			id: "agent1",
+			type: "PROJECT",
+			subtype: "WORKSPACE",
+			name: "Orders Agent",
+		};
+		render(
+			<AddGrantedAccessDialog
+				open
+				grantee={grantee}
+				admin
+				onClose={onClose}
+			/>,
+		);
+		expect(screen.getAllByRole("radio")).toHaveLength(2);
+		expect(screen.getByLabelText("Project It Can Use")).toBeInTheDocument();
+
+		choose(/^Engines/);
+		fireEvent.click(screen.getByLabelText("Engine It Can Use"));
+		fireEvent.click(getAuthorize());
+
+		await waitFor(() => expect(onClose).toHaveBeenCalledWith(true));
+		expect(savePermissionBatches).toHaveBeenCalledExactlyOnceWith(
+			[
+				{
+					target: { resourceType: "ENGINE", id: "model1" },
+					changes: [added("agent1", "PROJECT")],
+				},
+			],
+			true,
 		);
 	});
 

@@ -21,8 +21,20 @@ export interface MailFolder {
 	 * lower case, whatever the folder is called in the user's language.
 	 */
 	wellKnownName?: string;
+	/** The number of direct subfolders when Outlook reports it. */
+	childFolderCount?: number;
 	totalCount?: number;
 	unreadCount?: number;
+}
+
+/** One batch of a mailbox's folders: a mailbox with many is read a batch at a time. */
+export interface MailFolderPage {
+	/** Server result count before malformed entries are removed, which the next batch skips past. */
+	rawCount: number;
+	/** The folders, in the listing's order, continuing where the batch before stopped. */
+	folders: MailFolder[];
+	/** Whether the mailbox holds more folders after them. */
+	hasMore: boolean;
 }
 
 /** Something attached to an email. */

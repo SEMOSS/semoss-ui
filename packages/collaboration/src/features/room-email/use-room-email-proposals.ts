@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Thread } from "@/features/collaboration/state/collaboration.types";
 import type { AgentEmailAttachment } from "@/features/connectors/api/agent-email-attachments";
-import { plainTextEmail } from "@/features/email/email-html";
+import { plainTextEmail, sanitizeDraftHtml } from "@/features/email/email-html";
 import type { ConversationMessage } from "@/features/messages/types/message";
-import { toolsFromMessages } from "@/features/messages/utils/thread-items";
 import type { EmailEditorStore } from "@/features/room-email/room-email-store";
 import type { AgentTurnSnapshot } from "@/features/rooms/api/agent-turn-controller";
 import {
@@ -15,9 +14,8 @@ import {
 	isSourcedProposal,
 	readDraftProposal,
 } from "@/features/thread-assistant/thread-draft-proposal";
-import { getEditorSendId } from "./room-email-tools";
 
-/** A paused send may review only completed compose calls for the editor it names. */
+/** While a run is unfinished, only the messages before the latest request are restored. */
 function readyEmailMessages(turn: AgentTurnSnapshot): ConversationMessage[] {
 	const unfinished =
 		turn.isRunning ||
@@ -29,44 +27,7 @@ function readyEmailMessages(turn: AgentTurnSnapshot): ConversationMessage[] {
 		(last, message, index) => (message.role === "user" ? index : last),
 		-1,
 	);
-	const history = turn.messages.slice(0, Math.max(0, lastUser));
-	if (turn.phase !== "awaiting_approval") return history;
-	const tools = toolsFromMessages(
-		turn.messages,
-		turn.pendingApprovals,
-		turn.toolStates,
-	);
-	const pendingDrafts = new Set(
-		turn.pendingApprovals.flatMap((approval) => {
-			const id = getEditorSendId(tools[approval.toolId], approval);
-			return id ? [id] : [];
-		}),
-	);
-	if (!pendingDrafts.size) return history;
-	return [
-		...history,
-		...turn.messages.slice(Math.max(0, lastUser)).flatMap((message) => {
-			if (message.role === "user") return [message];
-			const parts = message.parts.filter((part) => {
-				// The tool itself must be complete; the owning run is paused for this send.
-				const proposal = readDraftProposal({
-					...message,
-					runStatus: undefined,
-					live: undefined,
-					parts: [part],
-				});
-				return (
-					proposal &&
-					pendingDrafts.has(
-						proposal.openEmailId || composeDraftId(proposal.toolId),
-					)
-				);
-			});
-			return parts.length
-				? [{ ...message, parts, runStatus: undefined, live: undefined }]
-				: [];
-		}),
-	];
+	return turn.messages.slice(0, Math.max(0, lastUser));
 }
 
 /** Restore completed email tools into retained editors; a draft from the run that just finished opens. */
@@ -199,7 +160,11 @@ export function useRoomEmailProposals({
 								: (proposal.subject ?? state.values.subject),
 						});
 						if (proposal.body)
-							target.replaceBody(plainTextEmail(proposal.body));
+							target.replaceBody(
+								proposal.bodyHtml
+									? sanitizeDraftHtml(proposal.body)
+									: plainTextEmail(proposal.body),
+							);
 					}
 				}
 				continue;
@@ -227,6 +192,7 @@ export function useRoomEmailProposals({
 							bcc: proposal.bcc ?? "",
 							subject: proposal.subject,
 							body: proposal.body,
+							bodyFormat: proposal.bodyHtml ? "html" : "text",
 						},
 						false,
 					);
@@ -255,6 +221,7 @@ export function useRoomEmailProposals({
 					sourceUid: proposal.sourceMessageId,
 					subject: proposal.sourceMessage?.subject ?? thread.subject,
 					body: proposal.body ?? "",
+					bodyFormat: proposal.bodyHtml ? "html" : "text",
 					to: proposal.to,
 					cc: proposal.cc,
 				},

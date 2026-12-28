@@ -8,8 +8,13 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { I18nBuilder, playgroundResources } from "@semoss/i18n";
 import { formatDuration, RoutineHistory } from "./routine-history";
+
+beforeAll(async () => {
+	await new I18nBuilder(playgroundResources, { lockToEnglish: true }).ready;
+});
 
 const service = vi.hoisted(() => ({
 	actions: { run: vi.fn() },
@@ -63,11 +68,14 @@ describe("RoutineHistory", () => {
 		service.open.mockResolvedValue("room-2");
 		render(
 			<MemoryRouter>
-				<RoutineHistory routineId="event-planning" timezone="UTC" />
+				<RoutineHistory
+					routineId="executive-email-assistant"
+					timezone="UTC"
+				/>
 			</MemoryRouter>,
 		);
 		expect(service.usePixel).toHaveBeenCalledWith(
-			'WorkListRoutineRuns(routineId=["event-planning"]);',
+			'WorkListRoutineRuns(routineId=["executive-email-assistant"]);',
 		);
 		expect(screen.getAllByRole("row")).toHaveLength(3);
 		expect(screen.getByText("Run now")).toBeVisible();
@@ -79,7 +87,7 @@ describe("RoutineHistory", () => {
 		await waitFor(() =>
 			expect(service.open).toHaveBeenCalledExactlyOnceWith(
 				service.actions,
-				"event-planning",
+				"executive-email-assistant",
 				undefined,
 				"run-2",
 			),
@@ -129,13 +137,16 @@ describe("RoutineHistory", () => {
 		}));
 		render(
 			<MemoryRouter>
-				<RoutineHistory routineId="event-planning" timezone="UTC" />
+				<RoutineHistory
+					routineId="executive-email-assistant"
+					timezone="UTC"
+				/>
 			</MemoryRouter>,
 		);
 		const user = userEvent.setup();
 		// a run still going has nothing to delete yet
 		const menus = screen.getAllByRole("button", {
-			name: /^More actions for the Event planning agent run from /,
+			name: /^More actions for the Executive Email Assistant run from /,
 		});
 		expect(menus).toHaveLength(1);
 		act(() => menus[0]?.focus());
@@ -153,10 +164,10 @@ describe("RoutineHistory", () => {
 			expect(update).toHaveBeenCalledExactlyOnceWith({ runs: [running] }),
 		);
 		expect(service.actions.run).toHaveBeenCalledWith(
-			'WorkDeleteRoutineRun(routineId=["event-planning"], runId=["run-2"]);',
+			'WorkDeleteRoutineRun(routineId=["executive-email-assistant"], runId=["run-2"]);',
 		);
 		expect(service.actions.run).toHaveBeenLastCalledWith(
-			'WorkListRoutineRuns(routineId=["event-planning"]);',
+			'WorkListRoutineRuns(routineId=["executive-email-assistant"]);',
 		);
 		expect(screen.getByRole("button", { name: "Refresh" })).toHaveFocus();
 	});

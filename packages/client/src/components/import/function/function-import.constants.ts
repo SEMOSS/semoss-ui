@@ -16,16 +16,18 @@ import PYTHON from "@/assets/img/PYTHON.svg";
 import RESTAPI from "@/assets/img/REST-API.svg";
 import SERVICE_NOW from "@/assets/img/SERVICE_NOW.svg";
 import SMTP from "@/assets/img/SMTP.svg";
-import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
+import {
+	CATALOG_NAME_KEY,
+	CATALOG_NAME_PATTERN_RULE,
+} from "@/components/import/shared/import-form.constants";
 
 export const FUNCTION_CONNECTIONS = {
 	description: {
-		General:
-			"Choose between hosted OpenAI services for managed reliability, or custom-deployed environments for greater control over API usage and performance.",
+		General: "Name the function as it will appear in the catalog.",
 		Settings:
-			"Configure your model type, deployment parameters, and response behavior to align with your specific OpenAI integration.",
+			"Configure how this function runs, such as its region, endpoint, and request behavior.",
 		Credentials:
-			"Enter your OpenAI API key to securely authenticate and enable access to the OpenAI endpoints.",
+			"Enter the keys or tokens this function uses to authenticate with its provider.",
 		"Function Metadata":
 			"What a model sees when it picks this function out of a tool list: the name it calls, what the function says it does, and the parameters it takes. Every function type fills these in for itself, so set them only to override that wording.",
 	},
@@ -55,16 +57,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -132,16 +125,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -204,16 +188,7 @@ export const FUNCTION_CONNECTIONS = {
 					key: CATALOG_NAME_KEY,
 					label: "Catalog Name",
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					value: "",
 					type: "text",
@@ -275,16 +250,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -352,16 +318,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -410,16 +367,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -427,7 +375,7 @@ export const FUNCTION_CONNECTIONS = {
 					key: "SPEECH_KEY",
 					label: "Speech Key",
 					value: "",
-					type: "text",
+					type: "password",
 					disabled: false,
 					required: true,
 					category: "Credentials",
@@ -470,16 +418,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -721,16 +660,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -940,16 +870,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -1329,16 +1250,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -1611,16 +1523,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -2023,16 +1926,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -2110,16 +2004,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -2170,16 +2055,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -2528,16 +2404,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -2607,6 +2474,263 @@ export const FUNCTION_CONNECTIONS = {
 			],
 		},
 		{
+			name: "OAuth REST",
+			disable: false,
+			icon: RESTAPI,
+			description:
+				"Connect to a REST API endpoint that is protected with OAuth 2.0. The engine signs in for an access token and sends it with every call.",
+			link: "https://oauth.net/2/",
+			notice: "The engine signs in with the credentials below, so everyone who can run this function calls the API with the same access. Request only the scopes the function needs.",
+			fields: [
+				{
+					key: "FUNCTION_TYPE",
+					label: "Function Type",
+					value: "OAUTH_REST",
+					type: "text",
+					disabled: true,
+					hidden: true,
+					required: true,
+					category: "General",
+				},
+				{
+					key: CATALOG_NAME_KEY,
+					label: "Catalog Name",
+					value: "",
+					type: "text",
+					disabled: false,
+					required: true,
+					rules: {
+						pattern: CATALOG_NAME_PATTERN_RULE,
+					},
+					category: "General",
+				},
+				{
+					key: "URL",
+					label: "URL",
+					value: "",
+					type: "text",
+					disabled: false,
+					required: true,
+					helperText:
+						"The full URL of the endpoint to call, ie https://api.example.com/v1/orders.",
+					category: "Settings",
+				},
+				{
+					key: "HTTP_METHOD",
+					label: "HTTP Method",
+					value: "POST",
+					type: "select",
+					options: [
+						{
+							display: "GET",
+							value: "GET",
+						},
+						{
+							display: "HEAD",
+							value: "HEAD",
+						},
+						{
+							display: "POST",
+							value: "POST",
+						},
+						{
+							display: "PUT",
+							value: "PUT",
+						},
+					],
+					disabled: false,
+					required: true,
+					helperText:
+						"GET and HEAD send the function parameters in the query string. POST and PUT send them in the body.",
+					category: "Settings",
+				},
+				{
+					key: "CONTENT_TYPE",
+					label: "Message Body Type",
+					value: "json",
+					type: "select",
+					options: [
+						{
+							display: "JSON",
+							value: "json",
+						},
+						{
+							display: "Form URL Encoded",
+							value: "x-www-form-urlencoded",
+						},
+					],
+					disabled: false,
+					required: true,
+					showWhen: { field: "HTTP_METHOD", oneOf: ["POST", "PUT"] },
+					category: "Settings",
+				},
+				{
+					key: "HEADERS",
+					label: "HTTP Headers",
+					value: "",
+					type: "text",
+					disabled: false,
+					required: false,
+					helperText:
+						'Optional. Extra headers as a JSON object, ie {"X-Tenant": "sales"}. Leave out Authorization, which carries the access token.',
+					category: "Settings",
+				},
+				{
+					key: "OAUTH_ENDPOINT",
+					label: "Token Endpoint",
+					value: "",
+					type: "text",
+					disabled: false,
+					required: true,
+					helperText:
+						"The full URL the engine requests access tokens from, ie https://login.example.com/oauth2/token.",
+					category: "Credentials",
+				},
+				{
+					key: "OAUTH_GRANT_TYPE",
+					label: "Grant Type",
+					value: "client_credentials",
+					type: "select",
+					options: [
+						{
+							display: "Client Credentials",
+							value: "client_credentials",
+						},
+						{
+							display: "Password",
+							value: "password",
+						},
+					],
+					disabled: false,
+					required: true,
+					helperText:
+						"Client Credentials signs in as the application. Password signs in as an account of the API, with its username and password.",
+					category: "Credentials",
+				},
+				{
+					key: "OAUTH_CLIENT",
+					label: "Client ID",
+					value: "",
+					type: "text",
+					disabled: false,
+					required: true,
+					category: "Credentials",
+				},
+				{
+					key: "OAUTH_SECRET",
+					label: "Client Secret",
+					value: "",
+					type: "password",
+					disabled: false,
+					required: true,
+					category: "Credentials",
+				},
+				{
+					key: "OAUTH_USERNAME",
+					label: "Username",
+					value: "",
+					type: "text",
+					disabled: false,
+					required: true,
+					showWhen: { field: "OAUTH_GRANT_TYPE", eq: "password" },
+					category: "Credentials",
+				},
+				{
+					key: "OAUTH_PASSWORD",
+					label: "Password",
+					value: "",
+					type: "password",
+					disabled: false,
+					required: true,
+					showWhen: { field: "OAUTH_GRANT_TYPE", eq: "password" },
+					category: "Credentials",
+				},
+				{
+					key: "OAUTH_CLIENT_AUTH",
+					label: "Client Authentication",
+					value: "client_secret_post",
+					type: "select",
+					options: [
+						{
+							display: "Request Body",
+							value: "client_secret_post",
+						},
+						{
+							display: "HTTP Basic",
+							value: "client_secret_basic",
+						},
+					],
+					disabled: false,
+					required: true,
+					helperText:
+						"How the client ID and secret are sent to the token endpoint. The API's documentation says which one it expects.",
+					category: "Credentials",
+				},
+				{
+					key: "OAUTH_SCOPE",
+					label: "Scopes",
+					value: "",
+					type: "text",
+					disabled: false,
+					required: false,
+					helperText:
+						"Optional. The scopes to request, separated by spaces, ie orders.read orders.write.",
+					category: "Credentials",
+				},
+				{
+					key: "OAUTH_PARAMETERS",
+					label: "Token Request Parameters",
+					value: "",
+					type: "text",
+					disabled: false,
+					required: false,
+					helperText:
+						'Optional. Extra fields some token endpoints ask for, as a JSON object, ie {"audience": "https://api.example.com"}.',
+					category: "Credentials",
+				},
+				{
+					key: "FUNCTION_NAME",
+					label: "Function Name",
+					value: "",
+					type: "text",
+					disabled: false,
+					required: true,
+					category: "Function Metadata",
+				},
+				{
+					key: "FUNCTION_DESCRIPTION",
+					label: "Function Description",
+					value: "",
+					type: "text",
+					disabled: false,
+					required: true,
+					category: "Function Metadata",
+				},
+				{
+					key: "FUNCTION_PARAMETERS",
+					label: "Function Parameters",
+					value: [],
+					type: "parameter-list",
+					disabled: false,
+					required: false,
+					helperText:
+						"Define each parameter with a name, type, and description.",
+					category: "Function Metadata",
+				},
+				{
+					key: "FUNCTION_REQUIRED_PARAMETERS",
+					label: "Function Required Parameters",
+					value: [],
+					type: "string-list",
+					disabled: false,
+					required: false,
+					helperText:
+						"List the names of parameters above that must be provided when calling this function.",
+					category: "Function Metadata",
+				},
+			],
+		},
+		{
 			name: "POP3 Mailbox",
 			disable: false,
 			icon: POP3,
@@ -2632,16 +2756,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -2882,16 +2997,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -3027,16 +3133,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -3353,16 +3450,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},

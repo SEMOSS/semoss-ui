@@ -63,7 +63,6 @@ function setup(tool = composeTool, store = new RoomEmailStore()) {
 		replyToSource: vi.fn(),
 		openDraft: vi.fn(),
 		openItem: vi.fn(),
-		requestSend: vi.fn(),
 	};
 	workbench.tools = { [tool.id]: tool };
 	const content = () => (

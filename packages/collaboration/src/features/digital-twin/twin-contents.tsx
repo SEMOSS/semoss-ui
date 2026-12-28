@@ -12,23 +12,23 @@ import type { ConnectorSavedFile } from "@semoss/connectors";
 import { FILE_PANEL_COMPONENTS } from "@semoss/panels";
 import { getProjectUsers } from "@semoss/sdk";
 import { useInsight } from "@semoss/sdk/react";
-import type { FileExplorerApi, FileItem } from "@semoss/shared";
 import {
 	Alert,
+	AlertAction,
 	AlertDescription,
 	AlertTitle,
-	Button,
-	cn,
-	H1,
-	H2,
-	P,
-	Skeleton,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { H2, H3, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
+import { formatByteSize } from "@semoss/utility";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { useTwinUpdates } from "@/features/dashboard/dashboard.context";
 import { uploadRoomFiles } from "@/features/rooms/api/upload-room-files";
+import type { RenderDocumentOverview } from "@/features/routines/document-library-panel";
 import { RoutineDocumentsDock } from "@/features/routines/routine-documents-dock";
 import {
 	TopicContentsNav,
@@ -39,6 +39,7 @@ import { twinSettingsPath } from "@/lib/workspace-paths";
 import {
 	copyToTwin,
 	createTwinFolder,
+	deleteTwinFile,
 	getMyTwin,
 	hasTwinFolder,
 	type MeetingTranscript,
@@ -46,6 +47,8 @@ import {
 	readTwinHoldings,
 	TWIN_FILES_PATH,
 	type TwinCopy,
+	type TwinFile,
+	type TwinStorage,
 } from "./api/digital-twin";
 import { TwinDocumentLibrary } from "./twin-document-library";
 import { TwinFilesIcon } from "./twin-files-icon";
@@ -53,6 +56,7 @@ import { TwinFolderAddDialog } from "./twin-folder-add-dialog";
 import { TwinKnowledgeFinder } from "./twin-knowledge-finder";
 import { TwinSourceViewer } from "./twin-source-viewer";
 import { TWIN_FINDER, TWIN_SOURCES } from "./twin-sources";
+import { TwinStorageMeter } from "./twin-storage-meter";
 import { TwinUpdates } from "./twin-updates";
 import { TwinWikiPicker } from "./twin-wiki-picker";
 import { useTwinFolderAdd } from "./use-twin-folder-add";
@@ -102,9 +106,10 @@ const GROUPS: TopicPlaceGroup[] = [
 		places: [
 			TWIN_FINDER,
 			{ id: "wiki", ...PLACES.wiki },
-			...Object.entries(TWIN_SOURCES).map(([id, source]) => ({
+			...Object.entries(TWIN_SOURCES).map(([id, { label, icon }]) => ({
 				id,
-				...source,
+				label,
+				icon,
 			})),
 		],
 	},
@@ -118,11 +123,12 @@ const GROUPS: TopicPlaceGroup[] = [
  * and the page then copies it into the twin. After an email, its attachments
  * can be added in one go. Where the server can read transcripts, the calendar
  * marks the meetings that have one, and an opened meeting offers its
- * transcript on its own. The Outlook list can be taken whole with Select All,
- * after a go-ahead. A list marks what the twin already holds a copy of,
+ * transcript on its own. Select All previews Outlook conversations or Teams
+ * files before copying. A list marks what the twin already holds a copy of,
  * whenever it was added. The copy is a snapshot: its Updates place lists the
  * copies whose original has changed since, and nothing is written over one
- * until the owner chooses.
+ * until the owner chooses. The header says how full the twin is against the
+ * most its files may hold, and each add says how much it took.
  */
 export function TwinContents() {
 	const { actions, insightId } = useInsight();
@@ -144,7 +150,7 @@ export function TwinContents() {
 	const contents = useTwinRead(readContents);
 	// what each copy holds is described for the twin's chats a moment after the page opens and after each change here
 	const requestIndex = useTwinIndex(contents.data?.id);
-	// a whole Outlook folder taken at once: it waits for a go-ahead, reports once, and has the index asked for once
+	// A batch reports once and requests indexing once, even if stopped partway through.
 	const folderAdd = useTwinFolderAdd({ onAdded: requestIndex });
 	// what a check found in the owner's twins, the read the sidebar and Today share
 	const twinUpdates = useTwinUpdates();
@@ -155,6 +161,8 @@ export function TwinContents() {
 	// what a viewer's list marks as in the twin, by what the viewer knows each item by: what the page
 	// read, until the page adds to it or reads it again
 	const [heldKeys, setHeldKeys] = useState<ReadonlySet<string>>();
+	// Keep confirmed changes to usage until the server measures the files again.
+	const [storageNow, setStorageNow] = useState<TwinStorage>();
 	// the emails added here, whose attachments can be added too
 	const attachments = useTwinMailAttachments();
 	// the calendar says which meetings have a transcript: only where the server's Microsoft sign in asks for the
@@ -165,7 +173,8 @@ export function TwinContents() {
 	const twin = contents.data;
 	const twinId = twin?.id;
 	const hasFolder = folderExists ?? twin?.hasFolder;
-	const [listedFiles, setListedFiles] = useState<FileItem[]>();
+	const storage = storageNow ?? twin?.storage;
+	const [listedFiles, setListedFiles] = useState<TwinFile[]>();
 	const [libraryError, setLibraryError] = useState("");
 	const [sharedCount, setSharedCount] = useState<number | undefined>(
 		undefined,
@@ -198,6 +207,8 @@ export function TwinContents() {
 				setHeldKeys(holdings.itemKeys);
 				setListedFiles(holdings.files);
 				setFolderExists(holdings.hasFolder);
+				// a read that could not say keeps what was known
+				if (holdings.storage) setStorageNow(holdings.storage);
 				setLibraryError("");
 			},
 			(cause: unknown) => {
@@ -244,9 +255,16 @@ export function TwinContents() {
 			return keys;
 		});
 	};
+	const adjustStorage = (bytes: number): void => {
+		setStorageNow((current) => {
+			const known = current ?? twin?.storage;
+			return known && { ...known, used: Math.max(0, known.used + bytes) };
+		});
+	};
 	/**
 	 * Copy a file in the page's files into the twin. Resolves to whether it is in. It says how it went,
-	 * unless it is one of a run that reports once at its end (`isQuiet`).
+	 * unless it is one of a run that reports once at its end (`isQuiet`): of those it says only why one
+	 * was refused.
 	 */
 	const addToTwin = async (
 		twinId: string,
@@ -261,10 +279,21 @@ export function TwinContents() {
 			copy = await copyToTwin(actions, twinId, file);
 		} catch (cause) {
 			markHeld(file.itemKey, false);
-			if (isQuiet) return false;
-			setStatus(`"${file.name}" was not added to this persona.`);
-			toast.error(`Could not add "${file.name}" to this persona.`, {
-				description: cause instanceof Error ? cause.message : undefined,
+			const why = cause instanceof Error ? cause.message : undefined;
+			// A run's report only counts, and a persona whose files are at their cap refuses every copy after
+			// the first. So a run says why as it goes, in the one toast it keeps replacing, and the line under
+			// the list keeps the reason once the report has covered that toast.
+			// shortcut: the run goes on to the folder's end, one refusal a conversation, until its owner
+			// stops it; end it on the first refusal once the server tells a full persona apart from others
+			setStatus(
+				(isQuiet && why) ||
+					`"${file.name}" was not added to this persona.`,
+			);
+			toast.add({
+				type: "error",
+				title: `Could not add "${file.name}" to this persona.`,
+				description: why,
+				...(isQuiet && { id: "twin-add-error" }),
 			});
 			return false;
 		}
@@ -272,15 +301,17 @@ export function TwinContents() {
 		markHeld(file.itemKey, true);
 		// the copy makes the folders it lands in
 		setFolderExists(true);
+		const { size } = copy;
+		// what the copy took, without reading the persona again: a folder's run would read it once a conversation
+		if (size) adjustStorage(size);
 		if (copy.recordError) {
-			toast.warning(
-				`"${file.name}" will not show as added once this page is reloaded.`,
-				{
-					description: copy.recordError,
-					// a run of them warns once, in the one toast it keeps replacing
-					...(isQuiet && { id: "twin-record-error" }),
-				},
-			);
+			toast.add({
+				type: "warning",
+				title: `"${file.name}" will not show as added once this page is reloaded.`,
+				description: copy.recordError,
+				// a run of them warns once, in the one toast it keeps replacing
+				...(isQuiet && { id: "twin-record-error" }),
+			});
 		}
 		if (isQuiet) return true;
 		const audienceNote =
@@ -289,17 +320,21 @@ export function TwinContents() {
 				: sharedCount === 0
 					? " (not shared yet)"
 					: ` (snapshot visible to ${sharedCount} ${sharedCount === 1 ? "person" : "people"})`;
-		setStatus(`Added "${file.name}" to this persona${audienceNote}.`);
+		// how much it took, beside how full the persona is in the page's header
+		const added = `Added "${file.name}"${size ? ` (${formatByteSize(size)})` : ""} to this persona`;
+		setStatus(`${added}${audienceNote}.`);
 		const toastDescription =
 			sharedCount !== undefined
 				? `Copied from ${file.service ?? "upload"} \u00b7 ${sharedCount === 0 ? "Not shared with anyone yet" : `Shared with ${sharedCount} ${sharedCount === 1 ? "person" : "people"}`}`
 				: undefined;
 		if (toastDescription) {
-			toast.success(`Added "${file.name}" to this persona.`, {
+			toast.add({
+				type: "success",
+				title: `${added}.`,
 				description: toastDescription,
 			});
 		} else {
-			toast.success(`Added "${file.name}" to this persona.`);
+			toast.add({ type: "success", title: `${added}.` });
 		}
 		requestIndex();
 		return true;
@@ -329,7 +364,9 @@ export function TwinContents() {
 			});
 		} catch (cause) {
 			setStatus("The transcript was not added to this persona.");
-			toast.error("Could not add the transcript.", {
+			toast.add({
+				type: "error",
+				title: "Could not add the transcript.",
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 			return false;
@@ -342,7 +379,9 @@ export function TwinContents() {
 			found = await attachments.save();
 		} catch (cause) {
 			setStatus("The attachments were not added to this persona.");
-			toast.error("Could not add the attachments.", {
+			toast.add({
+				type: "error",
+				title: "Could not add the attachments.",
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 			return;
@@ -375,7 +414,9 @@ export function TwinContents() {
 				await createTwinFolder(actions, twinId);
 			setFolderExists(true);
 		} catch (cause) {
-			toast.error("The files folder could not be added.", {
+			toast.add({
+				type: "error",
+				title: "The files folder could not be added.",
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 		} finally {
@@ -389,8 +430,22 @@ export function TwinContents() {
 			(heldKeys ?? twin?.itemKeys)?.has(itemKey) ?? false,
 		label: "In This Persona",
 	};
-	const renderLibrary = (explorer?: FileExplorerApi): ReactNode =>
-		twin && (
+	const renderLibrary: RenderDocumentOverview = (explorer, onDeleted) => {
+		if (!twin) return null;
+		const handleDelete = async (file: TwinFile): Promise<void> => {
+			await deleteTwinFile(actions, twin.id, file);
+			// Keep the confirmed removal visible even if the fresh listing fails.
+			setListedFiles((current) =>
+				(current ?? twin.files).filter(
+					(item) => item.path !== file.path,
+				),
+			);
+			if (file.size) adjustStorage(-file.size);
+			setStatus("");
+			onDeleted?.(file);
+			twinUpdates.refresh();
+		};
+		return (
 			<TwinDocumentLibrary
 				twin={twin}
 				files={listedFiles ?? twin.files}
@@ -399,6 +454,7 @@ export function TwinContents() {
 						? (item) => explorer.tree.selectItem(item)
 						: undefined
 				}
+				onDelete={onDeleted ? handleDelete : undefined}
 				onPlaceChange={handlePlaceChange}
 				onAddFolder={
 					!hasFolder ? () => void handleAddFolder(twin.id) : undefined
@@ -408,21 +464,23 @@ export function TwinContents() {
 				onRefresh={refreshHoldings}
 			/>
 		);
+	};
 	let body: ReactNode;
 	if (!twin) {
 		body = contents.error ? (
 			<Alert variant="destructive" className="m-4 w-auto">
 				<AlertTitle>Could not load this persona</AlertTitle>
-				<AlertDescription>
-					{contents.error}
+				<AlertDescription>{contents.error}</AlertDescription>
+				<AlertAction>
 					<Button
 						type="button"
 						variant="outline"
+						size="sm"
 						onClick={contents.reload}
 					>
 						Try again
 					</Button>
-				</AlertDescription>
+				</AlertAction>
 			</Alert>
 		) : (
 			<div className="flex flex-col gap-3 p-4">
@@ -451,9 +509,11 @@ export function TwinContents() {
 				savedItems={savedItems}
 				// the viewer saved into this page's files; the copy reads them from the same insight
 				onSaved={(file) => void handleSaved(twin.id, file)}
-				onSelectAll={(found) =>
-					folderAdd.offer(found, savedItems.isSaved)
-				}
+				onSelectAll={(found) => {
+					// a run's refusal stays on the line under the list: not the one of the run before
+					setStatus("");
+					folderAdd.offer(found, savedItems.isSaved);
+				}}
 				onAddTranscript={
 					canReadTranscripts
 						? (transcript) => addTranscript(twin.id, transcript)
@@ -476,7 +536,7 @@ export function TwinContents() {
 			</div>
 		);
 	} else {
-		body = renderLibrary();
+		body = renderLibrary(undefined);
 	}
 
 	const currentFiles = listedFiles ?? twin?.files ?? [];
@@ -517,31 +577,42 @@ export function TwinContents() {
 		<div className="bg-background flex min-h-0 min-w-0 flex-1 flex-col">
 			<header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-3 md:gap-3 md:px-4">
 				<Button
-					asChild
 					variant="ghost"
 					size="icon-sm"
+					nativeButton={false}
+					role="link"
+					render={
+						<Link
+							to={twin ? twinSettingsPath(twin.id) : "/twins"}
+						/>
+					}
+					aria-label={
+						twin ? "Back to This Persona" : "Back to Personas"
+					}
 					className="shrink-0 pointer-coarse:size-11"
 				>
-					<Link
-						to={twin ? twinSettingsPath(twin.id) : "/twins"}
-						aria-label={
-							twin ? "Back to This Persona" : "Back to Personas"
-						}
-					>
-						<ArrowLeft aria-hidden="true" />
-					</Link>
+					<ArrowLeft aria-hidden="true" />
 				</Button>
-				<div className="min-w-0 flex-1">
-					<H1 className="text-base leading-snug font-medium tracking-normal wrap-anywhere sm:text-lg">
+				{/* on a phone the column beside the button is too narrow for how full the persona is: the title and
+				    it sit in the header itself there, and it takes a row of its own under them */}
+				<div className="min-w-0 flex-1 max-sm:contents">
+					<H2 className="text-base leading-snug font-medium tracking-normal wrap-anywhere max-sm:min-w-0 max-sm:flex-1 sm:text-lg">
 						{twin
 							? `What ${twin.name} Knows`
 							: "What This Persona Knows"}
-					</H1>
+					</H2>
 					{/* a phone keeps the room for the list; each place says what it holds */}
 					<P className="text-muted-foreground hidden text-sm sm:block">
 						{boundarySummary ||
 							"Copies of the emails, Teams chats and files you choose. The people you share this persona with can open them."}
 					</P>
+					{/* on a phone too: how much room is left decides what can still be added */}
+					{storage && (
+						<TwinStorageMeter
+							storage={storage}
+							className="mt-1 max-sm:order-last max-sm:mt-0 max-sm:basis-full"
+						/>
+					)}
 				</div>
 				{twin && !isFinding && (
 					<Button
@@ -554,7 +625,7 @@ export function TwinContents() {
 							setFindNewSignal((count) => count + 1);
 						}}
 					>
-						<Sparkles aria-hidden="true" className="size-3.5" />
+						<Sparkles aria-hidden="true" />
 						Find new material
 					</Button>
 				)}
@@ -569,6 +640,8 @@ export function TwinContents() {
 					aria-labelledby={labelId}
 					className={cn(
 						"flex min-h-0 min-w-0 flex-1 flex-col",
+						// At high zoom, let the heading scroll away to keep folder actions reachable.
+						place === "teams-files" && "overflow-y-auto",
 						// rows with nothing to read beside them stay a readable width on a wide screen
 						place !== "files" && "xl:max-w-4xl xl:border-r",
 					)}
@@ -580,7 +653,7 @@ export function TwinContents() {
 								: "shrink-0 border-b px-4 py-3"
 						}
 					>
-						<H2
+						<H3
 							id={labelId}
 							className="flex items-center gap-2 text-base leading-snug font-medium tracking-normal"
 						>
@@ -589,7 +662,7 @@ export function TwinContents() {
 								className="size-4 shrink-0"
 							/>
 							{PLACES[place].label}
-						</H2>
+						</H3>
 						<P className="text-muted-foreground text-sm">
 							{PLACES[place].description}
 						</P>
@@ -619,6 +692,7 @@ export function TwinContents() {
 						key={place}
 						className={cn(
 							"min-h-0 flex-1",
+							place === "teams-files" && "min-h-64",
 							twin && isFinding && "hidden",
 						)}
 					>
@@ -665,6 +739,7 @@ export function TwinContents() {
 					folderAdd={folderAdd}
 					// quietly: the run reports once, where a single add says how it went
 					onAdd={(file) => addToTwin(twin.id, file, true)}
+					storage={storage}
 					audience={
 						sharedCount === undefined
 							? undefined

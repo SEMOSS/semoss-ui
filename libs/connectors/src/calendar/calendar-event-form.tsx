@@ -6,10 +6,10 @@ import {
 	FormCheckbox,
 	FormInput,
 	FormTextarea,
-	Muted,
 	useForm,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { Muted } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { ToolApprovalActions } from "../components/tool-approval-actions";
 import { ToolViewCard } from "../components/tool-view-card";

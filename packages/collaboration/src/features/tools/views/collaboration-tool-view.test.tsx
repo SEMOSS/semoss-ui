@@ -81,8 +81,8 @@ it("filters returned results, retains envelope details, and restores keyboard fo
 	render(<ToolContent toolId="tool" />);
 	await screen.findByRole("button", { name: "Open Team 3" });
 	expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute(
-		"data-state",
-		"active",
+		"aria-selected",
+		"true",
 	);
 	expect(
 		screen.getByText(/More are available from the source/),
@@ -366,11 +366,7 @@ it("reviews a routine's new preferences on its own card, as text that takes more
 				preferences: { type: "string" },
 				routine: {
 					type: "string",
-					enum: [
-						"inbox-daily-brief",
-						"weekly-meeting-agendas",
-						"event-planning",
-					],
+					enum: ["inbox-daily-brief"],
 				},
 			},
 		},
@@ -426,7 +422,7 @@ it("names the skill and twin file tools, and their fields, in the app's words", 
 		assistantAvailable: true,
 	});
 	const routine = render(<ToolContent toolId="tool" />);
-	expect(await screen.findByText("Teamwork model ready")).toBeInTheDocument();
+	expect(await screen.findByText("Model ready")).toBeInTheDocument();
 	routine.unmount();
 
 	// in the chat a twin's owner has with it

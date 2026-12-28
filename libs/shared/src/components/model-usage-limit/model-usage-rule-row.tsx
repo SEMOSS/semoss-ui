@@ -1,21 +1,21 @@
 import { Trash2 } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
 import type { ModelUsageCounts, ModelUsageMetric } from "@semoss/sdk";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
 import {
-	Button,
-	Input,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
+} from "@semoss/ui/input-group";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { findWindowLengthProblem } from "./model-usage-limit-checks";
 import {
 	formatComputeTime,
@@ -172,15 +172,22 @@ export const ModelUsageRuleRow = ({
 						<InputGroupAddon align="inline-end">ms</InputGroupAddon>
 					) : null}
 				</InputGroup>
-				<Select value={draft.metric} onValueChange={handleMetricChange}>
+				<Select
+					items={MODEL_USAGE_METRICS.map((metric) => ({
+						value: metric,
+						label: getMetricLabel(metric),
+					}))}
+					value={draft.metric}
+					onValueChange={(value) => {
+						if (value !== null) handleMetricChange(value);
+					}}
+				>
 					<SelectTrigger
 						size="sm"
 						className="w-44"
 						aria-label={t("usageLimit.rule.metric", { number })}
 					>
-						<SelectValue>
-							{getMetricLabel(draft.metric)}
-						</SelectValue>
+						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
 						{MODEL_USAGE_METRICS.map((metric) =>
@@ -247,28 +254,26 @@ export const ModelUsageRuleRow = ({
 						</>
 					) : null}
 					<Select
+						// after "Every" and a length, the window reads as its units
+						items={MODEL_USAGE_WINDOWS.map((window) => ({
+							value: window,
+							label: isLengthShown
+								? t(`usageLimit.rule.windowUnits.${window}`, {
+										count: lengthCount,
+									})
+								: t(`usageLimit.windows.${window}`),
+						}))}
 						value={draft.window}
-						onValueChange={handleWindowChange}
+						onValueChange={(value) => {
+							if (value !== null) handleWindowChange(value);
+						}}
 					>
 						<SelectTrigger
 							size="sm"
 							className="w-32"
 							aria-label={t("usageLimit.rule.window", { number })}
 						>
-							{/* after "Every" and a length, the window reads as its units. The
-							label is always given, so the select never copies the chosen
-							item's text into the same node, which can leave it blank when
-							the window changes between the two */}
-							<SelectValue>
-								{isLengthShown
-									? t(
-											`usageLimit.rule.windowUnits.${draft.window}`,
-											{
-												count: lengthCount,
-											},
-										)
-									: t(`usageLimit.windows.${draft.window}`)}
-							</SelectValue>
+							<SelectValue />
 						</SelectTrigger>
 						<SelectContent>
 							{MODEL_USAGE_WINDOWS.map((window) => (
@@ -281,17 +286,21 @@ export const ModelUsageRuleRow = ({
 				</div>
 				{countsOffered.length > 1 ? (
 					<Select
+						items={countsOffered.map((counts) => ({
+							value: counts,
+							label: getCountsLabel(counts),
+						}))}
 						value={draft.counts}
-						onValueChange={handleCountsChange}
+						onValueChange={(value) => {
+							if (value !== null) handleCountsChange(value);
+						}}
 					>
 						<SelectTrigger
 							size="sm"
 							className="w-52"
 							aria-label={t("usageLimit.rule.counts", { number })}
 						>
-							<SelectValue>
-								{getCountsLabel(draft.counts)}
-							</SelectValue>
+							<SelectValue />
 						</SelectTrigger>
 						<SelectContent>
 							{countsOffered.map((counts) => (
@@ -303,17 +312,21 @@ export const ModelUsageRuleRow = ({
 					</Select>
 				) : null}
 				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							className="ms-auto"
-							aria-label={t("usageLimit.rule.remove", { number })}
-							onClick={onRemove}
-						>
-							<Trash2 className="size-4" aria-hidden />
-						</Button>
+					<TooltipTrigger
+						render={
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								className="ms-auto"
+								aria-label={t("usageLimit.rule.remove", {
+									number,
+								})}
+								onClick={onRemove}
+							/>
+						}
+					>
+						<Trash2 className="size-4" aria-hidden />
 					</TooltipTrigger>
 					<TooltipContent>
 						{t("usageLimit.rule.remove", { number })}

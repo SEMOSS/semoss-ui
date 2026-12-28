@@ -1,7 +1,16 @@
 import { type ReactNode, useId } from "react";
-import { Card, cn, H2 } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import {
+	Card,
+	CardAction,
+	CardContent,
+	CardHeader,
+	CardTitle,
+} from "@semoss/ui/card";
+import { H3 } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 
-/** One card of a hero page: its title, a count and a detail on the first line, the content below. */
+/** One card of a hero page: a `card` with its `text-base` title, the board's `secondary` count badge and a 12px detail on the first line, the content below. */
 export function BriefPanel({
 	title,
 	count,
@@ -24,48 +33,63 @@ export function BriefPanel({
 	children: ReactNode;
 }) {
 	const titleId = useId();
-	const body = (
+	const heading = (
 		<>
-			<header
-				className={cn(
-					"flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-2",
-					hideHeader && "sr-only",
-				)}
-			>
-				<div className="flex items-center gap-3">
-					<H2 id={titleId} className="text-xl leading-tight">
-						{title}
-					</H2>
-					{count !== undefined && (
-						<span className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-sm font-medium tabular-nums">
-							{count}
-						</span>
-					)}
-				</div>
-				{detail !== undefined && detail !== null && (
-					<span className="text-muted-foreground flex shrink-0 items-center gap-2 text-sm">
-						{detail}
-					</span>
-				)}
-			</header>
-			{children}
+			<H3 id={titleId} className="text-base font-medium">
+				{title}
+			</H3>
+			{count !== undefined && (
+				<Badge variant="secondary" className="tabular-nums">
+					{count}
+				</Badge>
+			)}
 		</>
 	);
+	const detailNode =
+		detail !== undefined && detail !== null ? (
+			<span className="text-muted-foreground flex shrink-0 items-center gap-2 text-xs">
+				{detail}
+			</span>
+		) : null;
 	return (
-		// as tall as its row, so the cards beside it end on one line
-		<section aria-labelledby={titleId} className="h-full min-w-0">
+		// sized to its content, as the board draws it: cards beside each other may end on different lines
+		<section aria-labelledby={titleId} className="min-w-0">
 			{plain ? (
-				<div className="flex h-full min-w-0 flex-col gap-3 overflow-hidden px-2 py-1">
-					{body}
+				<div className="flex min-w-0 flex-col gap-3 overflow-hidden px-2 py-1">
+					<header
+						className={cn(
+							"flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-2",
+							hideHeader && "sr-only",
+						)}
+					>
+						<div className="flex items-center gap-2">{heading}</div>
+						{detailNode}
+					</header>
+					{children}
 				</div>
 			) : (
 				<Card
-					className={cn(
-						"h-full min-w-0 overflow-hidden shadow-xs",
-						dense ? "gap-3 p-5" : "gap-4 p-6",
-					)}
+					size={dense ? "sm" : "default"}
+					// the board pads a Today card 16px on every side
+					className="[--card-spacing:--spacing(4)] min-w-0"
 				>
-					{body}
+					<CardHeader className={cn(hideHeader && "sr-only")}>
+						<CardTitle id={titleId}>{title}</CardTitle>
+						{(count !== undefined || detailNode) && (
+							<CardAction className="flex items-center gap-2">
+								{detailNode}
+								{count !== undefined && (
+									<Badge
+										variant="secondary"
+										className="tabular-nums"
+									>
+										{count}
+									</Badge>
+								)}
+							</CardAction>
+						)}
+					</CardHeader>
+					<CardContent>{children}</CardContent>
 				</Card>
 			)}
 		</section>

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { get, post } from "../utility";
 import type { ModelUsageLimit } from "./access";
 import {
+	getManagedTeamTotalLimit,
 	getPlatformDefaultLimit,
 	getTeamTotalLimit,
 	setPlatformDefaultLimit,
@@ -118,6 +119,26 @@ describe("a team's total", () => {
 		);
 		expect(url.searchParams.get("groupId")).toBe("Data & AI");
 		expect(url.searchParams.get("type")).toBe("CUSTOM");
+	});
+
+	it("reads it for the team's managers outside the admin endpoints, by team name", async () => {
+		answerGet({ usageLimit: LIMIT });
+
+		await expect(getManagedTeamTotalLimit("Data & AI")).resolves.toEqual(
+			LIMIT,
+		);
+		const url = requestedUrl();
+		expect(url.pathname).toContain("/api/auth/group/getTeamTotal");
+		expect(url.pathname).not.toContain("/admin/");
+		expect(url.searchParams.get("groupId")).toBe("Data & AI");
+	});
+
+	it("rejects with the reason for someone who does not manage the team", async () => {
+		mockGet.mockRejectedValue(new Error("Only this group's managers"));
+
+		await expect(getManagedTeamTotalLimit("Data")).rejects.toThrow(
+			"Only this group's managers",
+		);
 	});
 
 	it("sends the team and its limit, and returns the limit saved", async () => {

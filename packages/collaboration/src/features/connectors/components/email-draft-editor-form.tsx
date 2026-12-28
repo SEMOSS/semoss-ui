@@ -1,15 +1,11 @@
 import { FilePenLine } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useSyncExternalStore } from "react";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	H3,
-	P,
-	toast,
-	useForm,
-	zodResolver,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import { useForm, zodResolver } from "@semoss/ui/form";
+import { toast } from "@semoss/ui/toast";
+import { H3, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type {
 	EmailDraftEditor,
 	EmailDraftFieldErrors,
@@ -36,6 +32,7 @@ export function EmailDraftEditorForm({
 	draft,
 	replyContext,
 	assistantContent,
+	threadContent,
 	actions,
 	insightId,
 	retain,
@@ -46,6 +43,8 @@ export function EmailDraftEditorForm({
 	draft: EmailDraftEditor;
 	replyContext?: EmailReplyContext;
 	assistantContent?: ReactNode;
+	/** The thread being answered, shown under the body. */
+	threadContent?: ReactNode;
 	saveLabel?: string;
 	actions: InsightActions;
 	insightId: string;
@@ -132,7 +131,7 @@ export function EmailDraftEditorForm({
 		try {
 			if (await draft.send(actions, values)) {
 				form.reset(values);
-				toast.success("Email sent");
+				toast.add({ type: "success", title: "Email sent" });
 				onEmailSent?.();
 			} else if (draft.getSnapshot().error)
 				form.setError("root.server", {
@@ -142,27 +141,14 @@ export function EmailDraftEditorForm({
 			release();
 		}
 	};
-	// Send pressed on the chat card runs here, once a reply knows its recipients
-	const isRecipientsReady =
-		draft.seed.mode !== "reply" || replyRecipients.isReady;
-	const handleSendRef = useRef(handleSend);
-	handleSendRef.current = handleSend;
-	useEffect(() => {
-		if (
-			snapshot.isSubmitRequested &&
-			isRecipientsReady &&
-			draft.takeSubmitRequest()
-		)
-			void form.handleSubmit((values) => handleSendRef.current(values))();
-	}, [draft, form, isRecipientsReady, snapshot.isSubmitRequested]);
 	return (
 		<section
-			className="flex h-full min-h-0 min-w-0 flex-col bg-background"
+			className="bg-background flex h-full min-h-0 min-w-0 flex-col"
 			aria-label="Email draft editor"
 		>
-			<header className="flex shrink-0 items-center gap-2 border-border border-b px-4 py-2">
+			<header className="border-border flex shrink-0 items-center gap-2 border-b px-4 py-2">
 				<FilePenLine
-					className="size-4 text-muted-foreground"
+					className="text-muted-foreground size-4"
 					aria-hidden="true"
 				/>
 				<H3 className="text-base">
@@ -174,8 +160,14 @@ export function EmailDraftEditorForm({
 				</H3>
 			</header>
 			<EmailDraftForm
+				peopleActions={actions}
 				bodyStyle={look.style}
-				afterBody={<DraftSignaturePreview />}
+				afterBody={
+					<>
+						<DraftSignaturePreview />
+						{threadContent}
+					</>
+				}
 				form={form}
 				mode={draft.seed.mode}
 				requiresAcceptance={snapshot.requiresAcceptance}
@@ -234,31 +226,23 @@ export function EmailDraftEditorForm({
 								</AlertDescription>
 							</Alert>
 						)}
-						{snapshot.sendApprovalToolId && !snapshot.isSent && (
-							<P className="text-sm text-warning">
-								Sending this needs your approval. Press Send to
-								send it as it is.
-							</P>
-						)}
 						{snapshot.isSent ? (
 							<output>Email sent.</output>
 						) : snapshot.saved ? (
-							<Button
-								asChild
-								variant="link"
-								className="min-h-9 pointer-coarse:min-h-11"
+							<a
+								href={
+									safeSourceUrl(snapshot.saved.webLink) ??
+									"https://outlook.office.com/mail/drafts"
+								}
+								target="_blank"
+								rel="noopener noreferrer"
+								className={cn(
+									buttonVariants({ variant: "link" }),
+									"min-h-9 pointer-coarse:min-h-11",
+								)}
 							>
-								<a
-									href={
-										safeSourceUrl(snapshot.saved.webLink) ??
-										"https://outlook.office.com/mail/drafts"
-									}
-									target="_blank"
-									rel="noopener noreferrer"
-								>
-									Open in Outlook
-								</a>
-							</Button>
+								Open in Outlook
+							</a>
 						) : (
 							<P className="text-muted-foreground text-sm">
 								Not saved to Outlook

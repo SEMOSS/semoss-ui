@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import type { StyleDraft } from "../components/style-form-values";
 import type { ProfileStyle } from "../state/collaboration.types";
 import { useCollaborationSession } from "../state/collaboration-session.context";
@@ -36,7 +36,7 @@ export function useStyleSave(): (
 				...(request.clearProposal ? { pending: null } : {}),
 			});
 			dispatch({ type: "profile.style.server", style });
-			toast.success(successMessage);
+			toast.add({ type: "success", title: successMessage });
 		},
 		[actions, dispatch],
 	);

@@ -44,7 +44,7 @@ export const useRoomActionItems = (): RoomActionItem[] => {
 	if (!context) return [];
 	const { room, actions } = context;
 	const items: RoomActionItem[] = [];
-	if (!room.theme.featureFlags?.hideChatHistory) {
+	if (!room.theme.featureFlags.hideChatHistory) {
 		items.push({
 			id: "favorite",
 			icon: StarIcon,

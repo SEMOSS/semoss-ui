@@ -7,7 +7,7 @@ import {
 	Zap,
 } from "lucide-react";
 import { useNavigate } from "react-router";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 
@@ -60,13 +60,13 @@ export function TodaySuggestions() {
 	);
 	const items = brainEnabled ? SUGGESTIONS : LIVE_SUGGESTIONS;
 	return (
-		<div className="mt-4 flex flex-wrap justify-center gap-3">
+		<div className="flex flex-wrap justify-center gap-2">
 			{items.map(({ label, icon: Icon, prompt }) => (
 				<Button
 					key={label}
 					type="button"
-					variant="outline"
-					className="bg-card h-11 rounded-full px-5 has-[>svg]:px-5"
+					variant="secondary"
+					className="rounded-full"
 					onClick={() =>
 						void navigate("/", { replace: true, state: { prompt } })
 					}

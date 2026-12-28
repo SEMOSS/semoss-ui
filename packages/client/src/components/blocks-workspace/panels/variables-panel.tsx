@@ -9,18 +9,18 @@ import {
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
-	Button,
-	Checkbox,
+} from "@semoss/ui/accordion";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
+import {
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { AddVariablePopover, NotebookVariable } from "@/components/notebook";
 import {
 	type EnginesByType,
@@ -305,32 +305,29 @@ export const VariablesPanel = observer((): JSX.Element => {
 						onChange={setFilterWord}
 						data-testid="variable-panel-search-txt"
 					/>
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							{/* A disabled button emits no pointer events, so
-							    the tooltip -- which is the only thing that says
-							    why it is off -- hangs off a wrapper. */}
-							<span className="inline-flex">
-								<Button
-									variant="ghost"
-									size="icon-sm"
-									aria-label="Suggest variable names"
-									disabled={
-										!workspace.agentModelEngine ||
-										isProcessing
-									}
-									onClick={handleOpenRenameModal}
-									data-testid={
-										"variable-panel-rename-suggest-btn"
-									}
-								>
-									{llmLoad ? (
-										<Spinner className="size-4" />
-									) : (
-										<Wand2 className="size-4" />
-									)}
-								</Button>
-							</span>
+					<Tooltip>
+						{/* A disabled button emits no pointer events, so the tooltip -- which is the only thing that says why it is off -- hangs off a wrapper. */}
+						<TooltipTrigger
+							render={<span className="inline-flex" />}
+						>
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								aria-label="Suggest variable names"
+								disabled={
+									!workspace.agentModelEngine || isProcessing
+								}
+								onClick={handleOpenRenameModal}
+								data-testid={
+									"variable-panel-rename-suggest-btn"
+								}
+							>
+								{llmLoad ? (
+									<Spinner className="size-4" />
+								) : (
+									<Wand2 className="size-4" />
+								)}
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent>
 							{workspace.agentModelEngine
@@ -338,47 +335,57 @@ export const VariablesPanel = observer((): JSX.Element => {
 								: "Select a model to suggest variable names"}
 						</TooltipContent>
 					</Tooltip>
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								variant="ghost"
-								size="icon-sm"
-								className="notebook-variable-menu__add-variable-button"
-								aria-label="Create new variable"
-								onClick={(e) =>
-									setPopoverAnchorEl(e.currentTarget)
-								}
-								data-testid={"variable-panel-add-variable-btn"}
-							>
-								<Plus className="size-4" />
-							</Button>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									className="notebook-variable-menu__add-variable-button"
+									aria-label="Create new variable"
+									onClick={(e) =>
+										setPopoverAnchorEl(e.currentTarget)
+									}
+									data-testid={
+										"variable-panel-add-variable-btn"
+									}
+								/>
+							}
+						>
+							<Plus className="size-4" />
 						</TooltipTrigger>
 						<TooltipContent>Create New Variable</TooltipContent>
 					</Tooltip>
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								variant="ghost"
-								size="icon-sm"
-								onClick={() => {
-									const types = Object.keys(groupedVariables);
-									const hasAnyExpanded = types.some(
-										(type) => expandedItems[type] === true,
-									);
-									const newState: Record<string, boolean> =
-										{};
-									types.forEach((type) => {
-										newState[type] = !hasAnyExpanded;
-									});
-									setExpandedItems(newState);
-								}}
-								data-testid={
-									"variable-panel-expand-collapse-btn"
-								}
-								aria-label={tooltipText}
-							>
-								<ChevronsUpDown className="size-4" />
-							</Button>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									onClick={() => {
+										const types =
+											Object.keys(groupedVariables);
+										const hasAnyExpanded = types.some(
+											(type) =>
+												expandedItems[type] === true,
+										);
+										const newState: Record<
+											string,
+											boolean
+										> = {};
+										types.forEach((type) => {
+											newState[type] = !hasAnyExpanded;
+										});
+										setExpandedItems(newState);
+									}}
+									data-testid={
+										"variable-panel-expand-collapse-btn"
+									}
+									aria-label={tooltipText}
+								/>
+							}
+						>
+							<ChevronsUpDown className="size-4" />
 						</TooltipTrigger>
 						<TooltipContent side="bottom">
 							{tooltipText}
@@ -387,7 +394,7 @@ export const VariablesPanel = observer((): JSX.Element => {
 				</div>
 			}
 		>
-			<div className="flex h-full flex-col overflow-auto bg-background">
+			<div className="bg-background flex h-full flex-col overflow-auto">
 				{Object.keys(groupedVariables).length === 0 ? (
 					<PanelEmptyState
 						icon={Braces}
@@ -399,7 +406,7 @@ export const VariablesPanel = observer((): JSX.Element => {
 					/>
 				) : null}
 				<Accordion
-					type="multiple"
+					multiple
 					value={Object.keys(expandedItems).filter(
 						(k) => expandedItems[k],
 					)}
@@ -414,7 +421,7 @@ export const VariablesPanel = observer((): JSX.Element => {
 								data-testid={`variable-panel-type-${type}-accordion`}
 							>
 								<AccordionTrigger
-									className="min-h-8 border-border border-t bg-muted/30 px-2 py-1 text-foreground hover:bg-accent hover:no-underline"
+									className="border-border bg-muted/30 text-foreground hover:bg-accent min-h-8 border-t px-2 py-1 hover:no-underline"
 									onClick={() => {
 										setExpandedItems((prev) => ({
 											...prev,
@@ -423,7 +430,7 @@ export const VariablesPanel = observer((): JSX.Element => {
 									}}
 								>
 									<div className="flex items-center gap-2">
-										<span className="font-medium text-foreground text-sm leading-5">
+										<span className="text-foreground text-sm leading-5 font-medium">
 											{getVariableTypeLabel(type)}
 										</span>
 									</div>
@@ -464,7 +471,7 @@ export const VariablesPanel = observer((): JSX.Element => {
 					className="max-h-[80vh] w-[calc(100vw-2rem)] max-w-2xl overflow-auto"
 				>
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Suggested Variable Name Changes
 						</DialogTitle>
 					</DialogHeader>
@@ -477,7 +484,7 @@ export const VariablesPanel = observer((): JSX.Element => {
 							([oldName, newName]) => (
 								<div
 									key={oldName}
-									className="flex items-center gap-3 rounded-md border border-border bg-background p-3"
+									className="border-border bg-background flex items-center gap-3 rounded-md border p-3"
 								>
 									<Checkbox
 										checked={
@@ -488,10 +495,10 @@ export const VariablesPanel = observer((): JSX.Element => {
 										}
 									/>
 									<div className="min-w-0 flex-1">
-										<p className="truncate text-muted-foreground text-xs">
+										<p className="text-muted-foreground truncate text-xs">
 											{oldName}
 										</p>
-										<p className="font-medium text-sm">
+										<p className="text-sm font-medium">
 											→ {newName}
 										</p>
 									</div>

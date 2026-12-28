@@ -1,69 +1,62 @@
-import type { CSSProperties } from "react";
-import { hashString as hashTag } from "@semoss/utility/text";
+import type { ComponentProps } from "react";
+import type { Badge } from "@semoss/ui/badge";
+import { hashString } from "@semoss/utility/text";
 
-interface TagColorPalette {
-	backgroundColor: string;
-	color: string;
-	borderColor: string;
-}
+/** The chart slot a tag badge is tinted with. */
+export type TagTone = NonNullable<ComponentProps<typeof Badge>["tone"]>;
 
-const FALLBACK_TAG_PALETTE: TagColorPalette = {
-	backgroundColor: "var(--color-background-secondary)",
-	color: "var(--color-text-secondary)",
-	borderColor: "var(--color-border-tertiary)",
-};
+/** How many series slots the board fixes first (`chart-1` to `chart-8`); a tag hashes onto one. */
+const TAG_TONE_COUNT = 8;
 
-const tagPaletteCache = new Map<string, TagColorPalette>();
-
+/**
+ * Tags as a string array, from a single tag, a list, or nothing; empty strings drop out.
+ */
 export const normalizeTagArray = (tag?: string[] | string): string[] => {
 	if (tag === undefined) return [];
 	if (Array.isArray(tag)) return tag.filter(Boolean);
 	return tag !== "" ? [tag] : [];
 };
 
-const normalizeTagKey = (tag: string): string => {
-	return tag.trim().toLowerCase().replace(/\s+/g, " ");
-};
+/**
+ * Tags the platform adds to say where an item lives, not what it is about. They show as neutral
+ * `secondary` badges: a scope is a status-like fact, and a hashed hue would suggest a topic.
+ */
+const SCOPE_TAGS = new Set(["system", "workspace_project"]);
 
-const createTagPalette = (tag: string): TagColorPalette => {
-	const hash = hashTag(tag);
-	const hue = hash % 360;
-	const saturation = 44 + (hash % 24);
-	const textSaturation = Math.max(32, saturation - 12);
-	const backgroundLightness = 90 + ((hash >> 8) % 6);
-	const borderLightness = 74 + ((hash >> 14) % 10);
-	const textLightness = 22 + ((hash >> 20) % 10);
+const tagKey = (tag: string): string =>
+	tag.trim().toLowerCase().replace(/\s+/g, " ");
 
-	return {
-		backgroundColor: `hsl(${hue} ${saturation}% ${backgroundLightness}%)`,
-		color: `hsl(${hue} ${textSaturation}% ${textLightness}%)`,
-		borderColor: `hsl(${hue} ${textSaturation}% ${borderLightness}%)`,
-	};
-};
+/**
+ * The Badge variant for a tag: `secondary` for a platform scope such as SYSTEM, `tag` for a topic.
+ *
+ * @param tag - The tag's text.
+ */
+export const getTagVariant = (tag: string): "secondary" | "tag" =>
+	SCOPE_TAGS.has(tagKey(tag)) ? "secondary" : "tag";
 
-export const getTagColorPalette = (tag: string): TagColorPalette => {
-	const normalizedTag = normalizeTagKey(tag);
-	if (!normalizedTag) {
-		return FALLBACK_TAG_PALETTE;
-	}
+/**
+ * The text a tag is shown with: a platform scope is written in Title Case with spaces
+ * (`Workspace_Project` reads "Workspace Project"); a topic is shown as typed.
+ *
+ * @param tag - The tag's text.
+ */
+export const getTagLabel = (tag: string): string =>
+	SCOPE_TAGS.has(tagKey(tag))
+		? tagKey(tag)
+				.replace(/_/g, " ")
+				.replace(/\b\w/g, (c) => c.toUpperCase())
+		: tag;
 
-	const cachedPalette = tagPaletteCache.get(normalizedTag);
-	if (cachedPalette) {
-		return cachedPalette;
-	}
-
-	const palette = createTagPalette(normalizedTag);
-	tagPaletteCache.set(normalizedTag, palette);
-
-	return palette;
-};
-
-export const getTagBadgeStyle = (tag: string): CSSProperties => {
-	const palette = getTagColorPalette(tag);
-
-	return {
-		backgroundColor: palette.backgroundColor,
-		color: palette.color,
-		border: `1px solid ${palette.borderColor}`,
-	};
+/**
+ * The chart slot for a tag, hashed from its text so the same tag has the same colour in every list,
+ * in light and dark. Case and spacing do not change it. Pass it as `tone` on `Badge variant="tag"`;
+ * the badge keeps its label in `foreground`.
+ *
+ * @param tag - The tag's text.
+ * @return A series slot from `chart-1` to `chart-8`, or none for a platform scope tag.
+ */
+export const getTagTone = (tag: string): TagTone | undefined => {
+	if (SCOPE_TAGS.has(tagKey(tag))) return undefined;
+	const key = tagKey(tag);
+	return `chart-${(Math.abs(hashString(key)) % TAG_TONE_COUNT) + 1}` as TagTone;
 };

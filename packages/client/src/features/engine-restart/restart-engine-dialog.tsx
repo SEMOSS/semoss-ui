@@ -1,19 +1,18 @@
 import { useState } from "react";
 import { restartEngine } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 
 interface RestartEngineDialogProps {
@@ -63,11 +62,12 @@ export const RestartEngineDialog = ({
 			return;
 		}
 		setIsRestarting(false);
-		toast.success(
-			`Restarted ${engineName}. Its next use starts it with its current files.`,
-		);
+		toast.add({
+			type: "success",
+			title: `Restarted ${engineName}. Its next use starts it with its current files.`,
+		});
 		for (const warning of warnings) {
-			toast.warning(warning);
+			toast.add({ type: "warning", title: warning });
 		}
 		handleClose(true);
 	};
@@ -81,26 +81,14 @@ export const RestartEngineDialog = ({
 				}
 			}}
 		>
-			<DialogContent
-				showCloseButton={!isRestarting}
-				onEscapeKeyDown={(event) => {
-					if (isRestarting) {
-						event.preventDefault();
-					}
-				}}
-				onInteractOutside={(event) => {
-					if (isRestarting) {
-						event.preventDefault();
-					}
-				}}
-			>
+			<DialogContent showCloseButton={!isRestarting}>
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Restart {engineLabel}
 					</DialogTitle>
 					<DialogDescription>
 						Restarting closes{" "}
-						<span className="font-medium text-foreground">
+						<span className="text-foreground font-medium">
 							{engineName}
 						</span>{" "}
 						on every server and stops its Python process, along with

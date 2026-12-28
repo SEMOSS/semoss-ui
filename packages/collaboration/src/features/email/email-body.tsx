@@ -1,6 +1,7 @@
 import { ImageOff } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Button, P } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { P } from "@semoss/ui/typography";
 import { emailDocument } from "./email-html";
 
 /** Isolates source HTML and observes layout without permitting scripts in the email. */
@@ -54,12 +55,12 @@ export function EmailBody({
 	return (
 		<div className="min-w-0 space-y-2">
 			{source.hasImages && !loadImages && (
-				<div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
+				<div className="border-border bg-muted/30 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border px-3 py-2">
 					<ImageOff
-						className="size-4 shrink-0 text-muted-foreground"
+						className="text-muted-foreground size-4 shrink-0"
 						aria-hidden="true"
 					/>
-					<P className="min-w-0 flex-1 basis-40 text-muted-foreground text-sm">
+					<P className="text-muted-foreground min-w-0 flex-1 basis-40 text-sm">
 						Remote images are hidden.
 					</P>
 					<Button
@@ -83,7 +84,7 @@ export function EmailBody({
 				className={
 					presentation === "reader"
 						? "block w-full border-0"
-						: "block w-full rounded-lg border border-border"
+						: "border-border block w-full rounded-lg border"
 				}
 				style={{
 					height:

@@ -1,24 +1,24 @@
 import { Check, ChevronsUpDown } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
-import { debounced } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
+} from "@semoss/ui/command";
+import { useDebouncedCallback } from "@semoss/ui/hooks/use-debounced-callback";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
 import { useBlock } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 
@@ -117,7 +117,7 @@ export const SelectBlock: BlockComponent = observer(({ id }) => {
 		return null;
 	};
 
-	const debouncedCallback = debounced(() => {
+	const debouncedCallback = useDebouncedCallback(() => {
 		listeners.onChange();
 	}, 500);
 
@@ -151,10 +151,10 @@ export const SelectBlock: BlockComponent = observer(({ id }) => {
 			>
 				{data.label && (
 					// biome-ignore lint/a11y/noLabelWithoutControl: label is associated via context
-					<label className="font-medium text-sm">
+					<label className="text-sm font-medium">
 						{data.label}
 						{data.required && (
-							<span className="ml-0.5 text-destructive">*</span>
+							<span className="text-destructive ml-0.5">*</span>
 						)}
 					</label>
 				)}
@@ -165,27 +165,29 @@ export const SelectBlock: BlockComponent = observer(({ id }) => {
 						if (o) handleOpen();
 					}}
 				>
-					<PopoverTrigger asChild>
-						<Button
-							variant="outline"
-							role="combobox"
-							aria-expanded={open}
-							disabled={data.disabled || data.loading}
-							className="w-full justify-between"
-						>
-							<span className="truncate">
-								{selectedValues.length > 0
-									? selectedValues.join(", ")
-									: "Select..."}
-							</span>
-							{data.loading || dropdownLoading ? (
-								<Spinner className="ml-2 size-4 shrink-0" />
-							) : (
-								<ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
-							)}
-						</Button>
+					<PopoverTrigger
+						render={
+							<Button
+								variant="outline"
+								role="combobox"
+								aria-expanded={open}
+								disabled={data.disabled || data.loading}
+								className="w-full justify-between"
+							/>
+						}
+					>
+						<span className="truncate">
+							{selectedValues.length > 0
+								? selectedValues.join(", ")
+								: "Select..."}
+						</span>
+						{data.loading || dropdownLoading ? (
+							<Spinner className="ml-2 size-4 shrink-0" />
+						) : (
+							<ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+						)}
 					</PopoverTrigger>
-					<PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+					<PopoverContent className="w-(--anchor-width) p-0">
 						<Command>
 							<CommandInput placeholder="Search..." />
 							<CommandEmpty>No options found.</CommandEmpty>
@@ -236,16 +238,16 @@ export const SelectBlock: BlockComponent = observer(({ id }) => {
 		<div {...attrs} style={data.style} className="flex flex-col gap-1.5">
 			{data.label && (
 				// biome-ignore lint/a11y/noLabelWithoutControl: label is associated via context
-				<label className="font-medium text-sm">
+				<label className="text-sm font-medium">
 					{data.label}
 					{data.required && (
-						<span className="ml-0.5 text-destructive">*</span>
+						<span className="text-destructive ml-0.5">*</span>
 					)}
 				</label>
 			)}
 			<div className="relative">
 				{(data.loading || dropdownLoading) && (
-					<Spinner className="-translate-y-1/2 absolute top-1/2 left-3 z-10 size-4" />
+					<Spinner className="absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2" />
 				)}
 				<Select
 					value={singleValue}

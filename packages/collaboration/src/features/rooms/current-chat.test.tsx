@@ -2,7 +2,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { TooltipProvider, toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
+import { TooltipProvider } from "@semoss/ui/tooltip";
 import { ThreadMenu } from "@/features/collaboration/components/thread-menu";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
 import type { Thread } from "@/features/collaboration/state/collaboration.types";
@@ -132,23 +133,32 @@ it("adds one email under its own subject and refuses one the rules hide", async 
 	expect(chat.addContextFile).toHaveBeenCalledOnce();
 });
 
+/** Shows `chat` as the current chat while mounted, as the room page does. */
+function Shown({ chat }: { chat: RoomSession }) {
+	useShowCurrentChat(chat);
+	return null;
+}
+
+function Page({
+	chat,
+	isChatShown,
+}: {
+	chat: RoomSession;
+	isChatShown: boolean;
+}) {
+	const thread = getState().threads.find((item) => item.id === threadId);
+	if (!thread) throw new Error("Missing fixture thread");
+	return (
+		<>
+			{isChatShown && <Shown chat={chat} />}
+			<ThreadMenu thread={thread} />
+		</>
+	);
+}
+
 it("offers Add to chat only once a chat was shown, and offers Open after leaving it", async () => {
-	const success = vi.spyOn(toast, "success");
+	const success = vi.spyOn(toast, "update");
 	const chat = fakeChat("Q3 plan", "room-q3");
-	function Shown() {
-		useShowCurrentChat(chat as unknown as RoomSession);
-		return null;
-	}
-	function Page({ isChatShown }: { isChatShown: boolean }) {
-		const thread = getState().threads.find((item) => item.id === threadId);
-		if (!thread) throw new Error("Missing fixture thread");
-		return (
-			<>
-				{isChatShown && <Shown />}
-				<ThreadMenu thread={thread} />
-			</>
-		);
-	}
 	const page = (isChatShown: boolean) =>
 		createMemoryRouter(
 			[
@@ -156,7 +166,10 @@ it("offers Add to chat only once a chat was shown, and offers Open after leaving
 					path: "*",
 					element: (
 						<CollaborationSessionProvider initialState={getState()}>
-							<Page isChatShown={isChatShown} />
+							<Page
+								chat={chat as unknown as RoomSession}
+								isChatShown={isChatShown}
+							/>
 						</CollaborationSessionProvider>
 					),
 				},
@@ -186,8 +199,11 @@ it("offers Add to chat only once a chat was shown, and offers Open after leaving
 	await waitFor(() => expect(chat.addContextFile).toHaveBeenCalledOnce());
 	await waitFor(() =>
 		expect(success).toHaveBeenLastCalledWith(
-			"Added to “Q3 plan”",
-			expect.objectContaining({ action: undefined }),
+			expect.anything(),
+			expect.objectContaining({
+				title: "Added to “Q3 plan”",
+				actionProps: undefined,
+			}),
 		),
 	);
 	shown.unmount();
@@ -201,9 +217,10 @@ it("offers Add to chat only once a chat was shown, and offers Open after leaving
 	await user.click(screen.getByRole("button", { name: "Add to “Q3 plan”" }));
 	await waitFor(() =>
 		expect(success).toHaveBeenLastCalledWith(
-			"Added to “Q3 plan”",
+			expect.anything(),
 			expect.objectContaining({
-				action: expect.objectContaining({ label: "Open" }),
+				title: "Added to “Q3 plan”",
+				actionProps: expect.objectContaining({ children: "Open" }),
 			}),
 		),
 	);

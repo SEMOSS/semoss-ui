@@ -1,17 +1,14 @@
 import { useId } from "react";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
 import {
-	Field,
-	FieldDescription,
-	FieldLabel,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Switch,
-	ToggleGroup,
-	ToggleGroupItem,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Switch } from "@semoss/ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
 import {
 	formatEffortLabel,
 	getDefaultEffortWarning,
@@ -159,7 +156,7 @@ export const ModelReasoningConfigField = ({
 							<Field>
 								<FieldLabel>Supported efforts</FieldLabel>
 								<ToggleGroup
-									type="multiple"
+									multiple
 									variant="outline"
 									size="sm"
 									spacing={2}
@@ -196,6 +193,12 @@ export const ModelReasoningConfigField = ({
 								 * never named one.
 								 */}
 								<Select
+									items={defaultEffortOptions.map(
+										(effort) => ({
+											value: effort,
+											label: formatEffortLabel(effort),
+										}),
+									)}
 									value={defaultEffort}
 									onValueChange={(effort) =>
 										onChange({

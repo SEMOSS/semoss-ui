@@ -28,6 +28,7 @@ const backendConfig = (
 	anonymousUsers: false,
 	notificationEnabled: false,
 	adminOnlyViewMenuBarFlag: false,
+	adminOnlyProjectExternalMcp: false,
 	auditLogEnabled: false,
 	timeout: 120,
 	...overrides,
@@ -173,6 +174,21 @@ describe("ConfigStore", () => {
 
 		expect(store.isAdminOnly("GUARDRAIL", "access")).toBe(false);
 		expect(store.isAdminOnly("GUARDRAIL", "add")).toBe(true);
+	});
+
+	it("keeps a project's external MCP for admins unless the config opens it", async () => {
+		const store = new ConfigStore();
+		expect(store.isExternalMcpAdminOnly()).toBe(true);
+
+		mockGetSystemConfig.mockResolvedValue(backendConfig());
+		await store.load();
+		expect(store.isExternalMcpAdminOnly()).toBe(false);
+
+		mockGetSystemConfig.mockResolvedValue(
+			backendConfig({ adminOnlyProjectExternalMcp: true }),
+		);
+		await store.load({ force: true });
+		expect(store.isExternalMcpAdminOnly()).toBe(true);
 	});
 
 	it("reads a theme that was encoded twice", async () => {

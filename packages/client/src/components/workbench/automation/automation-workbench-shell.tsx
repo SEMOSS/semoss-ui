@@ -9,14 +9,7 @@ import {
 	Share2,
 } from "lucide-react";
 import { observer } from "mobx-react-lite";
-import {
-	Suspense,
-	useCallback,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useStore } from "zustand";
 import {
@@ -47,7 +40,7 @@ import {
 } from "@semoss/panels";
 import { type Role, runPixel } from "@semoss/sdk";
 import { Session, useInsight } from "@semoss/sdk/react";
-import { type MCPConfig, MonacoEditor } from "@semoss/shared";
+import type { MCPConfig } from "@semoss/shared";
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -55,17 +48,18 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-	Button,
+} from "@semoss/ui/breadcrumb";
+import { Button } from "@semoss/ui/button";
+import { CodeEditor } from "@semoss/ui/code-editor";
+import {
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	useCacheData,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { useCacheData } from "@semoss/ui/hooks/use-cache-data";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { isRecord } from "@semoss/utility/object";
 import {
 	useWorkbench,
@@ -936,15 +930,15 @@ export const AutomationWorkbench = observer(
 							{catalogPath && (
 								<>
 									<BreadcrumbItem>
-										<BreadcrumbLink asChild>
-											<Link to={catalogPath}>
-												<span className="inline-flex items-center gap-1.5">
-													Automation Catalog
-													<span className="rounded border px-1 py-0.5 text-xs leading-none font-semibold">
-														BETA
-													</span>
+										<BreadcrumbLink
+											render={<Link to={catalogPath} />}
+										>
+											<span className="inline-flex items-center gap-1.5">
+												Automation Catalog
+												<span className="rounded border px-1 py-0.5 text-xs leading-none font-semibold">
+													BETA
 												</span>
-											</Link>
+											</span>
 										</BreadcrumbLink>
 									</BreadcrumbItem>
 									<BreadcrumbSeparator>
@@ -967,16 +961,18 @@ export const AutomationWorkbench = observer(
 					</Breadcrumb>
 				</NavbarLeft>
 				<NavbarRight>
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								variant="ghost"
-								size="icon"
-								onClick={onShare}
-								aria-label="Share automation"
-							>
-								<Share2 className="size-4" />
-							</Button>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									variant="ghost"
+									size="icon"
+									onClick={onShare}
+									aria-label="Share automation"
+								/>
+							}
+						>
+							<Share2 className="size-4" />
 						</TooltipTrigger>
 						<TooltipContent>Share automation</TooltipContent>
 					</Tooltip>
@@ -1010,39 +1006,27 @@ export const AutomationWorkbench = observer(
 							</DialogTitle>
 						</DialogHeader>
 						<div className="min-h-0 flex-1 p-4">
-							<div className="bg-muted/30 h-full overflow-hidden rounded-lg border">
+							<div className="h-full">
 								{pythonEditor && (
-									<Suspense
-										fallback={
-											<pre className="h-full overflow-auto p-3 font-mono text-xs">
-												{pythonEditor.source}
-											</pre>
+									<CodeEditor
+										code={pythonEditor.source}
+										language="python"
+										onChange={(source) =>
+											setPythonEditor((current) =>
+												current
+													? {
+															...current,
+															source:
+																source ?? "",
+														}
+													: current,
+											)
 										}
-									>
-										<MonacoEditor
-											height="100%"
-											width="100%"
-											language="python"
-											value={pythonEditor.source}
-											onChange={(source) =>
-												setPythonEditor((current) =>
-													current
-														? {
-																...current,
-																source:
-																	source ??
-																	"",
-															}
-														: current,
-												)
-											}
-											options={{
-												automaticLayout: true,
-												minimap: { enabled: false },
-												wordWrap: "on",
-											}}
-										/>
-									</Suspense>
+										options={{
+											minimap: { enabled: false },
+											wordWrap: "on",
+										}}
+									/>
 								)}
 							</div>
 						</div>

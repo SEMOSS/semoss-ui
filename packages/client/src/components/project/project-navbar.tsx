@@ -9,11 +9,9 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-	Button,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/breadcrumb";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { useProject } from "@/hooks/use-project";
 import { NavbarHeader } from "../shared/navbar-header";
 import { NavbarLeft } from "../shared/navbar-left";
@@ -24,6 +22,10 @@ interface ProjectNavbarProps {
 	actions?: React.ReactNode;
 }
 
+/**
+ * The project editor's top bar: breadcrumbs back to the catalog and the project, the editor's
+ * actions, and for apps an `outline` Open link to view mode in a new tab, per the board.
+ */
 export const ProjectNavbar: React.FC<ProjectNavbarProps> = observer(
 	({ actions }) => {
 		const { catalog, project, type } = useProject();
@@ -36,23 +38,25 @@ export const ProjectNavbar: React.FC<ProjectNavbarProps> = observer(
 					<Breadcrumb>
 						<BreadcrumbList>
 							<BreadcrumbItem>
-								<BreadcrumbLink asChild>
-									<Link to={catalog.path}>
-										{catalog.name} Catalog
-									</Link>
+								<BreadcrumbLink
+									render={<Link to={catalog.path} />}
+								>
+									{catalog.name} Catalog
 								</BreadcrumbLink>
 							</BreadcrumbItem>
 							<BreadcrumbSeparator>
 								<ChevronRightIcon />
 							</BreadcrumbSeparator>
 							<BreadcrumbItem>
-								<BreadcrumbLink asChild>
-									<Link
-										to={`${catalog.path}/${project.project_id}`}
-									>
-										{project.project_display_name ||
-											project.project_name}
-									</Link>
+								<BreadcrumbLink
+									render={
+										<Link
+											to={`${catalog.path}/${project.project_id}`}
+										/>
+									}
+								>
+									{project.project_display_name ||
+										project.project_name}
 								</BreadcrumbLink>
 							</BreadcrumbItem>
 							<BreadcrumbSeparator>
@@ -67,29 +71,29 @@ export const ProjectNavbar: React.FC<ProjectNavbarProps> = observer(
 				<NavbarRight>
 					{actions}
 					{isApp && (
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<Button
-									aria-label={
-										"Open app in view mode (new tab)"
-									}
-									variant="outline"
-									size="sm"
-									asChild
-								>
-									<Link
-										to={`${catalog.path}/${encodeURIComponent(project.project_id)}/view`}
-										target="_blank"
-										rel="noopener noreferrer"
-										aria-label="Open app in view mode (opens in a new tab)"
-									>
-										<ExternalLink
-											className="size-4"
-											aria-hidden="true"
-										/>
-										Open
-									</Link>
-								</Button>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										aria-label={
+											"Open app in view mode (new tab)"
+										}
+										variant="outline"
+										render={
+											<Link
+												to={`${catalog.path}/${encodeURIComponent(project.project_id)}/view`}
+												target="_blank"
+												rel="noopener noreferrer"
+												aria-label="Open app in view mode (opens in a new tab)"
+											/>
+										}
+										nativeButton={false}
+										role="link"
+									/>
+								}
+							>
+								<ExternalLink aria-hidden="true" />
+								Open
 							</TooltipTrigger>
 							<TooltipContent>
 								Open app in view mode (new tab)

@@ -1,0 +1,153 @@
+{
+	"version": 3,
+	"client": {
+		"brand": {
+			"name": "Acme",
+			"navName": "Acme Portal",
+			"logo": "https://acme.example/logo.svg"
+		},
+		"featureFlags": { "showNameWithLogo": false, "enableDarkMode": false },
+		"html": {
+			"cookieBanner": "<p>Cookies</p>",
+			"cookieModalHeader": "<h2>Preferences</h2>",
+			"cookieModalBody": "<p>Choose</p>",
+			"cookieNoticePage": "<p>Notice</p>",
+			"privacyNoticePage": "<p>Privacy</p>",
+			"termsHeader": "Terms",
+			"terms": "<p>Accept</p>"
+		},
+		"cookies": {
+			"policies": [
+				{ "name": "Strictly Necessary", "html": "<p>Needed</p>" },
+				{ "name": "Analytics", "html": "<p>Analytics</p>" }
+			]
+		},
+		"help": {
+			"links": [
+				{
+					"label": "User Guide",
+					"url": "https://acme.example/guide",
+					"disabled": false
+				},
+				{ "label": "Support", "url": "/support", "disabled": true }
+			]
+		}
+	},
+	"playground": {
+		"brand": {
+			"name": "Acme Chat",
+			"logo": "https://acme.example/app.svg",
+			"logoDark": "https://acme.example/mark-dark.svg",
+			"favicon": "https://acme.example/favicon.ico"
+		},
+		"background": {
+			"image": "https://acme.example/login.png",
+			"imageDark": "https://acme.example/login-dark.png",
+			"illustrations": {
+				"landing": "https://acme.example/landing.png",
+				"landingDark": "https://acme.example/landing-dark.png",
+				"workspace": "https://acme.example/workspace.png",
+				"error": "https://acme.example/error.png",
+				"errorDark": "https://acme.example/error-dark.png"
+			}
+		},
+		"tokens": {
+			"light": { "background": "#F0F0F0", "primary": "#0055AA" },
+			"dark": { "background": "#F0F0F0", "primary": "#0055AA" }
+		},
+		"html": {
+			"banner": "<p>Banner</p>",
+			"description": "<p>Description</p>",
+			"fileDragDisclaimer": "No secrets",
+			"footer": "<p>Footer</p>",
+			"landing": "<p>Landing</p>",
+			"altLanding": "<p>Appointments</p>"
+		},
+		"home": { "altLandingKey": "appt" },
+		"navigation": {
+			"expandedByDefault": false,
+			"chatHistoryDate": true,
+			"headerItems": [
+				{
+					"name": "Docs",
+					"icon": "https://acme.example/docs.svg",
+					"path": "docs",
+					"url": "https://acme.example/docs",
+					"embed": true
+				}
+			],
+			"footerItems": [],
+			"tour": { "show": true, "excludedSteps": ["tour-agents"] }
+		},
+		"announcement": {
+			"key": "2026-12",
+			"title": "Welcome",
+			"content": "<p>Hi</p>"
+		},
+		"chat": {
+			"defaults": { "temperature": 0.2, "mode": "agent", "agentId": "agent-1" },
+			"toolAutoExecutionLimit": 4,
+			"allowedFileTypes": [".pdf"],
+			"allowedUrlPrefixes": ["docubridge://"],
+			"defaultTools": [{ "type": "PROJECT", "id": "ecu", "name": "ECU" }],
+			"gracefulErrors": [{ "pattern": "quota", "text": "Try later" }],
+			"compactionStrategy": "SUMMARY",
+			"globalSystemPrompt": "Be brief.",
+			"systemPromptVars": { "DATE": "Date();" },
+			"hideSystemMessages": true,
+			"preChatTool": { "tool": "GetRoomResources", "maxChars": 500 },
+			"agentMode": "followsAgent"
+		},
+		"knowledge": { "defaultEmbedderId": "embedder-1" },
+		"connectors": { "providerGroups": { "MICROSOFT": ["staff"] } },
+		"featureFlags": {
+			"hideToolsInIframe": false,
+			"enableKnowledgeMCP": false,
+			"allowEmbeddingOptions": false,
+			"showPlatformLinks": false,
+			"enableModelSelect": false,
+			"enableAgent": true,
+			"enableSuggestions": true,
+			"enableRewrite": true,
+			"enableDarkMode": true,
+			"enablePromptOptimizer": false,
+			"hideChatHistory": false,
+			"showActivityLog": true,
+			"enableFeedbackText": true,
+			"enableTableExport": true,
+			"enableTemperature": true,
+			"showSystemSkills": false,
+			"showSystemTools": true
+		}
+	},
+	"collaboration": {
+		"brand": {
+			"name": "Acme.Work",
+			"nameAccent": ".",
+			"logo": "https://acme.example/work.svg",
+			"logoDark": "https://acme.example/work-mark-dark.svg",
+			"favicon": "https://acme.example/work.ico"
+		},
+		"tokens": {
+			"light": { "primary": "#FF6600" },
+			"dark": { "primary": "#FF8833" }
+		},
+		"email": {
+			"draftFolderName": "Acme drafts",
+			"header": "Acme",
+			"headerAccent": "A",
+			"preparedBy": "Prepared by Acme",
+			"font": "Georgia, serif",
+			"headerBackground": "#111111",
+			"headerText": "#FFFFFF",
+			"headerMuted": "#AAAAAA",
+			"accent": "#FF6600",
+			"text": "#222222",
+			"muted": "#666666",
+			"line": "#DDDDDD",
+			"fill": "#F7F7F7",
+			"link": "#0055AA"
+		},
+		"digitalTwinMcpAppIds": ["travel", "billing"]
+	}
+}

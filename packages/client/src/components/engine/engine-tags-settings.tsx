@@ -1,7 +1,7 @@
 import type { Role } from "@semoss/sdk";
 import { useConfig, useSessionInsight } from "@semoss/sdk/react";
 import type { Engine } from "@semoss/shared";
-import { CatalogTagsSettings } from "@/components/catalog/catalog-tags-settings";
+import { CatalogTagsSettings } from "@/features/catalog/catalog-tags-settings";
 
 interface EngineTagsSettingsProps {
 	/** Current engine */

@@ -11,6 +11,16 @@ export function eventStart(event: CalendarEvent): Date | null {
 	}
 }
 
+/** When a timed event ends; `null` when the provider sent no usable end. */
+export function eventEnd(event: CalendarEvent): Date | null {
+	try {
+		const value = calendarUtc(event.end);
+		return value ? new Date(value) : null;
+	} catch {
+		return null;
+	}
+}
+
 /** A whole day event starts with its date alone: that day in every zone, with no time of its own. */
 export function isAllDay(event: CalendarEvent): boolean {
 	return /^\d{4}-\d{2}-\d{2}$/.test(event.start ?? "");

@@ -2,14 +2,14 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { computed } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { getValueByPath } from "@/utility";
 import { useBlock } from "../../../../../hooks";
 import type { BlockDef } from "../../../../../store";
@@ -111,7 +111,7 @@ export const DendrogramChartField = observer(
 		}
 		console.log(facetList, "facetList");
 		return (
-			<div className="flex w-full flex-row items-center bg-background">
+			<div className="bg-background flex w-full flex-row items-center">
 				<div className="flex w-full justify-start">
 					<Button
 						variant="ghost"

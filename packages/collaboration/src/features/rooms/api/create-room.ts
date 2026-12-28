@@ -114,3 +114,17 @@ export async function saveRoomName(
 	);
 	if (!renamed) throw new Error("SEMOSS did not save the room name.");
 }
+
+/** Pin or unpin a room for the signed-in user; pinned chats lead the chat list. */
+export async function savePinnedRoom(
+	actions: InsightActions,
+	roomId: string,
+	pinned: boolean,
+): Promise<void> {
+	const saved = await callPixel(
+		actions,
+		pixel("PinRoom", { roomId, pinned }),
+		roomWriteSchema,
+	);
+	if (!saved) throw new Error("SEMOSS did not save the pin.");
+}

@@ -1,24 +1,17 @@
 import { PanelRightOpen } from "lucide-react";
 import { useRef, useState } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	Card,
-	CardContent,
-	H3,
-	Muted,
-	P,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H3, Muted } from "@semoss/ui/typography";
 import { formatAuditTime } from "@/api/audit-trail";
 import {
 	logQuery,
@@ -32,6 +25,7 @@ import { AuditStatusBadge } from "@/features/audit-trail/audit-status-badge";
 import { AuditTarget } from "@/features/audit-trail/audit-target";
 import type { UsageFilters, UsageSelection } from "./usage.types";
 import { UsageDetail } from "./usage-detail";
+import { UsageKpiCard } from "./usage-kpi-card";
 import { formatMetric, numeric } from "./usage-metrics";
 import { UsageNotes } from "./usage-notes";
 import { UsageState } from "./usage-state";
@@ -110,7 +104,7 @@ export function UsageChanges({ filters }: UsageChangesProps) {
 	const handleExport = (): Promise<void> =>
 		exportReport({ view: "logs", format: "csv", source: "audit", filters });
 	return (
-		<div className="min-w-0 space-y-2">
+		<div className="flex min-w-0 flex-col gap-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex items-center gap-1">
 					<H3>Access, Settings And Usage Limits</H3>
@@ -134,7 +128,11 @@ export function UsageChanges({ filters }: UsageChangesProps) {
 						: "Export CSV (Up To 5,000 Rows)"}
 				</Button>
 			</div>
-			<output className="text-muted-foreground text-sm">
+			<output
+				className={
+					exportStatus ? "text-muted-foreground text-sm" : "sr-only"
+				}
+			>
 				{exportStatus}
 			</output>
 			{exportError && (
@@ -146,19 +144,14 @@ export function UsageChanges({ filters }: UsageChangesProps) {
 				result={summary}
 				label="Access, Setting And Limit Summary"
 			>
-				<div className="grid grid-cols-2 gap-2 lg:grid-cols-4 xl:grid-cols-7">
+				<div className="grid grid-cols-2 gap-4 lg:grid-cols-4 2xl:grid-cols-7">
 					{SUMMARY_KPIS.map((kpi) => (
-						<Card key={kpi.key} className="gap-0 py-0 shadow-none">
-							<CardContent className="space-y-1 p-3">
-								<Muted className="text-xs">{kpi.label}</Muted>
-								<P className="font-bold text-xl tabular-nums">
-									{formatMetric(numeric(summaryRow, kpi.key))}
-								</P>
-								<Muted className="text-xs">
-									{kpi.description}
-								</Muted>
-							</CardContent>
-						</Card>
+						<UsageKpiCard
+							key={kpi.key}
+							label={kpi.label}
+							value={formatMetric(numeric(summaryRow, kpi.key))}
+							description={kpi.description}
+						/>
 					))}
 				</div>
 			</UsageState>
@@ -176,12 +169,9 @@ export function UsageChanges({ filters }: UsageChangesProps) {
 						aria-label="Access, Setting And Usage Limit Events"
 						// biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard scrolling of the bounded table requires a focus target.
 						tabIndex={0}
-						className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
+						className="focus-visible:outline-ring overflow-x-auto focus-visible:outline-2"
 					>
-						<Table
-							wrapperClassName="overflow-visible"
-							className="text-xs [&_td]:py-1 [&_th]:h-8"
-						>
+						<Table>
 							<TableHeader>
 								<TableRow>
 									{[
@@ -212,7 +202,7 @@ export function UsageChanges({ filters }: UsageChangesProps) {
 									const eventId = auditText(row.EVENT_ID);
 									return (
 										<TableRow key={eventId}>
-											<TableCell className="whitespace-nowrap">
+											<TableCell>
 												{formatAuditTime(
 													row.EVENT_TIME ?? null,
 												)}
@@ -267,30 +257,34 @@ export function UsageChanges({ filters }: UsageChangesProps) {
 											</TableCell>
 											<TableCell className="text-center">
 												<Tooltip
-													disableHoverableContent={
+													disableHoverablePopup={
 														false
 													}
 												>
-													<TooltipTrigger asChild>
-														<Button
-															variant="ghost"
-															size="icon-sm"
-															className="text-muted-foreground hover:text-foreground"
-															aria-label={`View Event Details: ${eventId}`}
-															aria-haspopup="dialog"
-															onClick={(
-																event,
-															) => {
-																trigger.current =
-																	event.currentTarget;
-																setSelection({
-																	source: "audit",
-																	row,
-																});
-															}}
-														>
-															<PanelRightOpen aria-hidden="true" />
-														</Button>
+													<TooltipTrigger
+														render={
+															<Button
+																variant="ghost"
+																size="icon-sm"
+																className="text-muted-foreground hover:text-foreground"
+																aria-label={`View Event Details: ${eventId}`}
+																aria-haspopup="dialog"
+																onClick={(
+																	event,
+																) => {
+																	trigger.current =
+																		event.currentTarget;
+																	setSelection(
+																		{
+																			source: "audit",
+																			row,
+																		},
+																	);
+																}}
+															/>
+														}
+													>
+														<PanelRightOpen aria-hidden="true" />
 													</TooltipTrigger>
 													<TooltipContent
 														side="left"

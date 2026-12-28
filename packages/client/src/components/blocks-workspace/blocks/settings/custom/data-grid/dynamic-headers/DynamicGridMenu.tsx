@@ -9,7 +9,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 export const DynamicGridMenu: BlockComponent = ({ id }) => {
@@ -25,6 +25,10 @@ export const DynamicGridMenu: BlockComponent = ({ id }) => {
 	return (
 		<div>
 			<Select
+				items={options.map((option) => ({
+					value: option,
+					label: option,
+				}))}
 				disabled={getFrames.status !== "SUCCESS"}
 				value={data.frame.name}
 				onValueChange={(value) => {

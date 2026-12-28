@@ -3,7 +3,8 @@
 		"success": "Geslaagd",
 		"failed": "Mislukt",
 		"event": "Gebeurtenis",
-		"noLogs": "Geen logboeken beschikbaar."
+		"noLogs": "Geen logboeken beschikbaar.",
+		"noLogsHint": "Vergroot het datumbereik of wis een filter om meer te zien."
 	},
 	"filter": {
 		"searchPlaceholder": "Logboeken zoeken...",
@@ -78,9 +79,10 @@
 		"event_one": "{{count}} gebeurtenis",
 		"event_other": "{{count}} gebeurtenissen",
 		"groupMeta": "{{latency}}ms · {{tokens}} tokens",
-		"rowsPerPage": "Rijen per pagina:",
+		"rowsPerPage": "Rijen per pagina",
 		"pageRange": "{{first}} - {{last}} van {{total}}",
-		"showingResults": "{{shown}} van {{total}} resultaten weergegeven"
+		"previousPage": "Vorige pagina",
+		"nextPage": "Volgende pagina"
 	},
 	"timeline": {
 		"title": "Gebeurtenisgeschiedenis",

@@ -6,19 +6,19 @@ import {
 	type ModelUsageLimitEditorHandle,
 	type ModelUsageLimitSource,
 } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
 import { getErrorMessage } from "@semoss/utility/error";
 
+/** Props for {@link UsageLimitDialog}. */
 export interface UsageLimitDialogProps {
 	/** Whether the dialog is open */
 	open: boolean;
@@ -50,9 +50,8 @@ export interface UsageLimitDialogProps {
 
 /**
  * Edits one usage limit: in Bulk Access Management, a person's, a team's, the
- * model total or the public use limit, or the limit people are added with,
- * which join the staged changes; in the Teams table on a model, a team's
- * limit, which is saved at once. Give it a new key each time it opens so it
+ * model total or the public use limit, which join the staged changes; in the
+ * Teams table on a model, a team's limit, which is saved at once. Give it a new key each time it opens so it
  * starts from the limit it is given, with no problems shown. Save stays
  * enabled: a limit that cannot be saved shows its problems when Save is
  * pressed, and is not used.
@@ -115,7 +114,7 @@ export const UsageLimitDialog = ({
 		>
 			<DialogContent className="sm:max-w-2xl">
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						{title}
 					</DialogTitle>
 					{description ? (
@@ -140,7 +139,7 @@ export const UsageLimitDialog = ({
 				) : null}
 				<DialogFooter className="items-center">
 					{shouldShowProblems && problem && !readOnlyReason ? (
-						<span className="me-auto text-destructive text-xs">
+						<span className="text-destructive me-auto text-xs">
 							{problem}
 						</span>
 					) : null}

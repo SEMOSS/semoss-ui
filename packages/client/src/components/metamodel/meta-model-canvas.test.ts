@@ -52,9 +52,9 @@ describe("getTableCardSize", () => {
 			ALL_CONTROLS,
 			measureLabel,
 		);
-		// the row around the name is 88 wide, each button 36, the border 2
+		// the row around the name is 88 wide, each button 24, the border 2
 		expect(plain.width).toBe(88 + longest.length * 7 + 2 + 2);
-		expect(withButtons.width).toBe(plain.width + 2 * 36);
+		expect(withButtons.width).toBe(plain.width + 2 * 24);
 	});
 
 	it("widens the card for a long table name and its edit button", () => {
@@ -65,8 +65,8 @@ describe("getTableCardSize", () => {
 			{ editable: true, columnDetails: false },
 			measureLabel,
 		);
-		// the header around the name is 64 wide and the edit button 36
-		expect(size.width).toBe(64 + name.length * 7 + 36 + 2 + 2);
+		// the header around the name is 62 wide and the edit button 38
+		expect(size.width).toBe(62 + name.length * 7 + 38 + 2 + 2);
 	});
 
 	it("never draws a card wider than 520", () => {
@@ -93,7 +93,7 @@ describe("getTableCardSize", () => {
 			NO_CONTROLS,
 			measureLabel,
 		);
-		expect(size.height).toBe(2 + 48 + 52 + 36);
+		expect(size.height).toBe(2 + 48 + 48 + 36);
 	});
 
 	it("draws a table without columns as its header", () => {

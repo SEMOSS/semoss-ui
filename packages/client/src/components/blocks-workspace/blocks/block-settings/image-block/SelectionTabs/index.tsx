@@ -1,17 +1,11 @@
 import { Info as InfoOutlinedIcon } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { useMemo, useState } from "react";
-import {
-	Tabs,
-	TabsList,
-	TabsTrigger,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { AppTab } from "./App";
-import ExternalTab from "./External";
-import InsightTab from "./Insight";
+import { ExternalTab } from "./External";
+import { InsightTab } from "./Insight";
 
 type TabRenderProps = {
 	id: string;
@@ -94,10 +88,12 @@ export const TabsComponent = observer(
 							className="flex-1"
 						>
 							{tab.label}
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<InfoOutlinedIcon className="ml-1 size-3" />
-								</TooltipTrigger>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<InfoOutlinedIcon className="ml-1 size-3" />
+									}
+								/>
 								<TooltipContent>{tab.tooltip}</TooltipContent>
 							</Tooltip>
 						</TabsTrigger>

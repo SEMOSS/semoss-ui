@@ -40,6 +40,16 @@ export const GRANTEE_ENGINE_TYPES: Engine["engine_type"][] = [
 ];
 
 /**
+ * @param kind - whether the type is a project's or an engine's
+ * @param type - the type, such as WORKSPACE or MODEL
+ * @returns whether an app, agent or engine of the type is offered as a grantee
+ */
+export const isGranteeType = (kind: GrantTargetType, type: string): boolean =>
+	kind === "PROJECT"
+		? GRANTEE_PROJECT_TYPES.some((option) => option === type)
+		: GRANTEE_ENGINE_TYPES.some((option) => option === type);
+
+/**
  * @param types - project types
  * @returns each as a type select's option, with its name
  */

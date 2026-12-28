@@ -1,7 +1,9 @@
 import { Plus } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import type { AccessPerson } from "@semoss/sdk";
-import { Button, cn, H4, Muted } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { H4, Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { AccessPersonPicker } from "./access-person-picker";
 import { AccessPersonPicks } from "./access-person-picks";
 import {
@@ -9,6 +11,7 @@ import {
 	BringInAccessMenu,
 } from "./bring-in-access-menu";
 
+/** Props for {@link AddPeopleBar}. */
 export interface AddPeopleBarProps {
 	/** What adding people does here, under the title */
 	description: string;
@@ -27,8 +30,6 @@ export interface AddPeopleBarProps {
 	 * with, so the row reads as one sentence
 	 */
 	children?: ReactNode;
-	/** A line under the row, such as why a control is off */
-	note?: ReactNode;
 	/** Classes for the bar */
 	className?: string;
 }
@@ -49,7 +50,6 @@ export const AddPeopleBar = ({
 	onAdd,
 	disabled = false,
 	children,
-	note,
 	className,
 }: AddPeopleBarProps) => {
 	const titleId = useId();
@@ -77,7 +77,7 @@ export const AddPeopleBar = ({
 		<section
 			aria-labelledby={titleId}
 			className={cn(
-				"bg-background @container flex flex-col gap-3 rounded-xl border p-4",
+				"bg-card border-edge @container flex flex-col gap-3 rounded-3xl border p-4 shadow-xs",
 				className,
 			)}
 		>
@@ -91,8 +91,9 @@ export const AddPeopleBar = ({
 				</div>
 			</div>
 			<div className="flex flex-col gap-2">
-				<div className="flex flex-col gap-2 @2xl:flex-row @2xl:items-start">
-					<div className="min-w-0 flex-1">
+				{/* the controls go under the picker when it would be too narrow beside them */}
+				<div className="flex flex-wrap items-start gap-2">
+					<div className="min-w-0 flex-1 basis-64">
 						<AccessPersonPicker
 							selected={selected}
 							onSelectedChange={updateSelected}
@@ -103,7 +104,7 @@ export const AddPeopleBar = ({
 							describedBy={error ? errorId : undefined}
 						/>
 					</div>
-					<div className="flex flex-wrap items-center gap-2">
+					<div className="flex min-w-0 flex-wrap items-center gap-2">
 						{children}
 						<Button
 							type="button"
@@ -141,7 +142,6 @@ export const AddPeopleBar = ({
 					{error}
 				</p>
 			) : null}
-			{note}
 		</section>
 	);
 };

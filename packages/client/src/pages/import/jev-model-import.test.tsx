@@ -71,7 +71,7 @@ const openCard = async (display: string) => {
 		</MemoryRouter>,
 	);
 	fireEvent.click(
-		await screen.findByRole("button", { name: new RegExp(`^${display} `) }),
+		await screen.findByRole("button", { name: new RegExp(`^${display}$`) }),
 	);
 	return screen.findByLabelText("Model ID", { exact: false });
 };

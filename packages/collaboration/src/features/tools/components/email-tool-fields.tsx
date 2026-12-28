@@ -1,5 +1,8 @@
 import { useId } from "react";
-import { Field, FieldLabel, Input, Muted, Textarea } from "@semoss/ui/next";
+import { Field, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { Textarea } from "@semoss/ui/textarea";
+import { Muted } from "@semoss/ui/typography";
 
 type EmailArgument = "to" | "cc" | "bcc" | "subject" | "message";
 
@@ -42,8 +45,17 @@ export function EmailToolFields({
 	return (
 		<div className="space-y-4">
 			{ADDRESS_FIELDS.map(({ name, label }) => (
-				<Field key={name}>
-					<FieldLabel htmlFor={`${id}-${name}`}>{label}</FieldLabel>
+				<Field
+					key={name}
+					orientation="horizontal"
+					className="gap-2.5 py-2"
+				>
+					<FieldLabel
+						htmlFor={`${id}-${name}`}
+						className="text-muted-foreground w-16 shrink-0"
+					>
+						{label}
+					</FieldLabel>
 					<Input
 						id={`${id}-${name}`}
 						type="text"
@@ -56,8 +68,13 @@ export function EmailToolFields({
 					/>
 				</Field>
 			))}
-			<Field>
-				<FieldLabel htmlFor={`${id}-subject`}>Subject</FieldLabel>
+			<Field orientation="horizontal" className="gap-2.5 py-2">
+				<FieldLabel
+					htmlFor={`${id}-subject`}
+					className="text-muted-foreground w-16 shrink-0"
+				>
+					Subject
+				</FieldLabel>
 				<Input
 					id={`${id}-subject`}
 					type="text"

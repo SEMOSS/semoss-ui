@@ -12,102 +12,102 @@ import {
 	Repeat2,
 	Sigma,
 } from "lucide-react";
+import { CATALOG_TYPE_CHART, type CatalogChartType } from "@semoss/shared";
+import type { FlowTone } from "@semoss/ui/flow";
 import { formatDurationMs } from "@semoss/utility/date";
 import type { AutomationNode, AutomationNodeType } from "./automation.types";
+
+/**
+ * The chart tone for a catalog type, from the shared chart-type map, so a step reads in the same
+ * colour as the catalog entry it calls (a database step is the Database colour).
+ */
+function catalogTone(type: CatalogChartType): FlowTone {
+	return `chart-${CATALOG_TYPE_CHART[type]}` as FlowTone;
+}
 
 const STEP_TYPES: {
 	type: AutomationNodeType;
 	label: string;
 	description: string;
 	icon: LucideIcon;
+	/** Text class colouring the step's icon. */
 	color: string;
+	/** Chart slot for the step's icon tile. */
+	tone: FlowTone;
 }[] = [
 	{
 		type: "database-engine",
 		label: "Query Database",
 		description: "Run a query or write against a connected database",
 		icon: Database,
-		color: "text-blue-600",
+		color: "text-chart-2",
+		tone: catalogTone("DATABASE"),
 	},
 	{
 		type: "model-engine",
 		label: "Ask AI",
 		description: "Send a prompt to an AI model and get a response",
 		icon: Cpu,
-		color: "text-purple-600",
+		color: "text-chart-10",
+		tone: catalogTone("MODEL"),
 	},
 	{
 		type: "vector-engine",
 		label: "Search Documents",
 		description: "Find relevant documents using semantic search",
 		icon: Bolt,
-		color: "text-amber-600",
+		color: "text-chart-3",
+		tone: catalogTone("VECTOR"),
 	},
 	{
 		type: "storage-engine",
 		label: "File Storage",
 		description: "Upload, download, or list files in cloud storage",
 		icon: Archive,
-		color: "text-emerald-600",
+		color: "text-chart-9",
+		tone: catalogTone("STORAGE"),
 	},
 	{
 		type: "function-engine",
 		label: "Run Function",
 		description: "Call a custom function or external API",
 		icon: Sigma,
-		color: "text-cyan-600",
+		color: "text-chart-4",
+		tone: catalogTone("FUNCTION"),
 	},
 	{
 		type: "data",
 		label: "Extract Value",
 		description: "Read one value from JSON, XML, or a downloaded file",
 		icon: ListTree,
-		color: "text-teal-600",
+		color: "text-chart-1",
+		tone: catalogTone("INSIGHT"),
 	},
 	{
 		type: "app",
 		label: "Run App",
 		description: "Run a custom function from this app",
 		icon: LayoutGrid,
-		color: "text-slate-600",
+		color: "text-chart-6",
+		tone: catalogTone("CODE_APP"),
 	},
 	{
 		type: "wait",
 		label: "Delay",
 		description: "Pause execution for a fixed number of seconds",
 		icon: Clock,
-		color: "text-sky-600",
+		color: "text-chart-13",
+		tone: catalogTone("AUTOMATION"),
 	},
 	{
 		type: "export.template_pptx",
 		label: "Template PPTX",
 		description: "Generate a PPTX file from a template",
 		icon: LayoutGrid,
-		color: "text-indigo-600",
+		color: "text-chart-11",
+		tone: catalogTone("BLOCK"),
 	},
 ];
-
-// Two namespaces in one map: UPPERCASE keys match RunStatus/NodeStatus from the
-// backend (PENDING, RUNNING, SUCCESS, FAILED, SKIPPED, INTERRUPTED, CANCELLED);
-// lowercase keys match the FE-only StepRunStatus used during live poll (idle,
-// running, waiting, success, error). getStatusClasses() handles both.
-const STATUS_STYLES: Record<string, string> = {
-	PENDING: "bg-muted text-muted-foreground",
-	RUNNING: "bg-primary/10 text-primary",
-	WAITING_FOR_INPUT: "bg-warning/10 text-warning",
-	SUCCESS: "bg-emerald-500/10 text-emerald-700",
-	FAILED: "bg-destructive/10 text-destructive",
-	SKIPPED:
-		"bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
-	INTERRUPTED: "bg-amber-500/10 text-amber-700",
-	CANCELLED:
-		"bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
-	error: "bg-destructive/10 text-destructive",
-	success: "bg-emerald-500/10 text-emerald-700",
-	running: "bg-primary/10 text-primary",
-	waiting: "bg-warning/10 text-warning",
-	idle: "bg-muted text-muted-foreground",
-};
 
 const TYPE_DISPLAY_META: Record<
 	string,
@@ -116,13 +116,15 @@ const TYPE_DISPLAY_META: Record<
 		description: string;
 		icon: LucideIcon;
 		color: string;
+		tone?: FlowTone;
 	}
 > = {
 	trigger: {
 		label: "Trigger",
 		description: "Start the automation manually",
 		icon: Play,
-		color: "text-emerald-600",
+		color: "text-success",
+		tone: catalogTone("AUTOMATION"),
 	},
 	"database-engine": STEP_TYPES[0],
 	"model-engine": STEP_TYPES[1],
@@ -137,13 +139,15 @@ const TYPE_DISPLAY_META: Record<
 		label: "Loop over items",
 		description: "Repeat a nested sequence for every item or batch",
 		icon: Repeat2,
-		color: "text-primary",
+		color: "text-chart-13",
+		tone: catalogTone("AUTOMATION"),
 	},
 	branch: {
 		label: "Decision",
 		description: "Evaluate a condition and route to the matching path",
 		icon: GitBranch,
-		color: "text-orange-600",
+		color: "text-chart-5",
+		tone: catalogTone("GUARDRAIL"),
 	},
 };
 
@@ -178,10 +182,6 @@ export function formatRelativeTime(iso: string): string {
 	} catch {
 		return iso;
 	}
-}
-
-export function getStatusClasses(status: string) {
-	return STATUS_STYLES[status] ?? STATUS_STYLES.PENDING;
 }
 
 export function getDisplayMeta(type: AutomationNodeType | string) {

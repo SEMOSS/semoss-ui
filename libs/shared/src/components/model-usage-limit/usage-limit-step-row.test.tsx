@@ -18,7 +18,7 @@ const rule = (
 
 /** A step of the path, billed here unless told otherwise */
 const step = (overrides: Partial<UsageLimitPathStep>): UsageLimitPathStep => ({
-	layer: "BILLED",
+	layer: "SOURCE",
 	limitType: "DIRECT",
 	id: null,
 	type: null,

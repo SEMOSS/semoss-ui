@@ -1,0 +1,79 @@
+{
+	"header": {
+		"title": "साइन इन",
+		"description": "अपनी पहुँच अनलॉक करने के लिए लॉग इन करें"
+	},
+	"providers": {
+		"native": "नेटिव",
+		"ldap": "Active Directory",
+		"linotp": "LinOTP"
+	},
+	"fields": {
+		"username": "उपयोगकर्ता नाम",
+		"password": "पासवर्ड",
+		"pin": "पिन",
+		"otp": "OTP पुष्टिकरण कोड",
+		"firstName": "पहला नाम",
+		"lastName": "उपनाम",
+		"email": "ईमेल",
+		"phone": "फ़ोन नंबर",
+		"extension": "फ़ोन एक्सटेंशन",
+		"countryCode": "देश कोड",
+		"passwordConfirmation": "पासवर्ड पुष्टि"
+	},
+	"actions": {
+		"login": "लॉग इन",
+		"showPassword": "पासवर्ड दिखाएँ",
+		"hidePassword": "पासवर्ड छिपाएँ",
+		"forgotPassword": "पासवर्ड भूल गए?",
+		"registerNow": "अभी रजिस्टर करें",
+		"register": "रजिस्टर करें",
+		"logIn": "लॉग इन करें",
+		"sendResetLink": "रीसेट लिंक भेजें",
+		"sending": "भेजा जा रहा है..."
+	},
+	"separator": "या",
+	"prompts": {
+		"noAccount": "क्या आपका खाता नहीं है?",
+		"haveAccount": "क्या आपका पहले से खाता है?"
+	},
+	"messages": {
+		"errorTitle": "त्रुटि",
+		"otpRequired": "OTP आवश्यक है",
+		"credentialsRequired": "उपयोगकर्ता नाम और पासवर्ड आवश्यक हैं",
+		"unableToLogin": "लॉग इन नहीं हो सका। अपने क्रेडेंशियल जाँचें और फिर से प्रयास करें।",
+		"passwordMustChange": "साइन इन करने से पहले आपको अपना पासवर्ड बदलना होगा।",
+		"loggedIn": "सफलतापूर्वक लॉग इन किया गया",
+		"registered": "खाता सफलतापूर्वक पंजीकृत हुआ। नीचे लॉग इन करें।",
+		"registerFailed": "खाता पंजीकृत नहीं किया जा सका।",
+		"resetFailed": "पासवर्ड रीसेट अनुरोध सबमिट नहीं किया जा सका।",
+		"resetSent": "यदि उस ईमेल से कोई खाता मौजूद है, तो उस पर पासवर्ड रीसेट लिंक भेज दिया गया है।"
+	},
+	"register": {
+		"title": "अपना खाता बनाएँ",
+		"description": "अपने वर्कस्पेस तक पहुँचने के लिए रजिस्टर करें।",
+		"passwordRules": "कम से कम 8 अक्षर, जिनमें एक बड़ा अक्षर, एक छोटा अक्षर और !@#$%^&* में से एक हो।"
+	},
+	"reset": {
+		"title": "अपना पासवर्ड भूल गए?",
+		"description": "अपने {{loginType}} लॉगिन से जुड़ा ईमेल दर्ज करें।",
+		"emailPlaceholder": "name@company.com"
+	},
+	"validation": {
+		"firstNameRequired": "पहला नाम आवश्यक है",
+		"lastNameRequired": "उपनाम आवश्यक है",
+		"usernameRequired": "उपयोगकर्ता नाम आवश्यक है",
+		"emailRequired": "ईमेल आवश्यक है",
+		"emailInvalid": "कृपया एक मान्य ईमेल पता दर्ज करें",
+		"phoneInvalid": "कृपया एक मान्य फ़ोन नंबर दर्ज करें",
+		"passwordRequired": "पासवर्ड आवश्यक है",
+		"passwordMinLength": "कम से कम 8 अक्षर",
+		"passwordUppercase": "कम से कम एक बड़ा अक्षर",
+		"passwordLowercase": "कम से कम एक छोटा अक्षर",
+		"passwordSpecial": "कम से कम एक विशेष वर्ण",
+		"passwordConfirmationRequired": "कृपया अपने पासवर्ड की पुष्टि करें",
+		"passwordsMismatch": "पासवर्ड मेल नहीं खाते",
+		"resetEmailRequired": "ईमेल आवश्यक है।",
+		"resetEmailInvalid": "कृपया एक मान्य ईमेल पता दर्ज करें।"
+	}
+}

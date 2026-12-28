@@ -1,15 +1,14 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
 
 /** Props for {@link RemoveGrantDialog}. */
 export interface RemoveGrantDialogProps {
@@ -23,8 +22,8 @@ export interface RemoveGrantDialogProps {
 	onConfirm: () => void;
 	/** Closes the dialog without a change */
 	onCancel: () => void;
-	/** Called as the dialog closes, to move focus somewhere other than the button that opened it */
-	onCloseAutoFocus?: (event: Event) => void;
+	/** Where focus goes as the dialog closes; return an element to move it, `false` to leave it, `true` for the opener */
+	finalFocus?: ComponentProps<typeof DialogContent>["finalFocus"];
 }
 
 /**
@@ -38,7 +37,7 @@ export const RemoveGrantDialog = ({
 	isRemoving,
 	onConfirm,
 	onCancel,
-	onCloseAutoFocus,
+	finalFocus,
 }: RemoveGrantDialogProps) => (
 	<Dialog
 		open
@@ -48,7 +47,7 @@ export const RemoveGrantDialog = ({
 			}
 		}}
 	>
-		<DialogContent onCloseAutoFocus={onCloseAutoFocus}>
+		<DialogContent finalFocus={finalFocus}>
 			<DialogHeader>
 				<DialogTitle className="text-base leading-6 font-medium">
 					Remove Access

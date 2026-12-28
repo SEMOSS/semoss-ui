@@ -111,9 +111,10 @@ describe("ConnectorsSettings", () => {
 		mocks.connections = createConnections(vi.fn(async () => true));
 		render(<ConnectorsSettings />);
 
+		// Base UI's switch is a span: it is disabled through aria-disabled
 		expect(
 			screen.getByRole("switch", { name: "services.gmail.name" }),
-		).toBeDisabled();
+		).toHaveAttribute("aria-disabled", "true");
 		const [microsoft, google] = screen.getAllByRole("button", {
 			name: "providers.signIn",
 		});

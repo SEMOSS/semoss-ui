@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
 import {
 	type CollaborationChange,
@@ -196,8 +196,7 @@ beforeEach(() => {
 	signIn.mockReset();
 	refresh.mockReset();
 	onChanged.mockReset();
-	vi.spyOn(toast, "success").mockImplementation(() => "");
-	vi.spyOn(toast, "error").mockImplementation(() => "");
+	vi.spyOn(toast, "add").mockImplementation(() => "");
 });
 afterEach(() => {
 	cleanup();
@@ -295,9 +294,10 @@ it("updates a copy on the owner's press: the item is saved again and written ove
 		}),
 	);
 	await waitFor(() =>
-		expect(toast.success).toHaveBeenCalledWith(
-			'Included the latest of "Email thread - Budget.md" in this persona.',
-		),
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "success",
+			title: 'Included the latest of "Email thread - Budget.md" in this persona.',
+		}),
 	);
 	expect(saveItem).toHaveBeenCalledWith("insight-1", {
 		kind: "email",
@@ -326,10 +326,11 @@ it("says why a copy could not be updated, and keeps its suggestion", async () =>
 
 	await user.click(screen.getByRole("button", { name: /^Include: / }));
 	await waitFor(() =>
-		expect(toast.error).toHaveBeenCalledWith(
-			'Could not include "Email thread - Budget.md".',
-			{ description: "That email is no longer in the mailbox." },
-		),
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "error",
+			title: 'Could not include "Email thread - Budget.md".',
+			description: "That email is no longer in the mailbox.",
+		}),
 	);
 	expect(onChanged).not.toHaveBeenCalled();
 	expect(screen.getByText("Email thread - Budget.md")).toBeVisible();
@@ -346,13 +347,12 @@ it("writes nothing over a file that is no longer the copy the suggestion was abo
 
 	await user.click(screen.getByRole("button", { name: /^Include: / }));
 	await waitFor(() =>
-		expect(toast.error).toHaveBeenCalledWith(
-			'Could not include "Email thread - Budget.md".',
-			{
-				description:
-					"That copy has changed since the last check. Check again.",
-			},
-		),
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "error",
+			title: 'Could not include "Email thread - Budget.md".',
+			description:
+				"That copy has changed since the last check. Check again.",
+		}),
 	);
 	expect(saveItem).not.toHaveBeenCalled();
 	expect(ran().some((statement) => statement.startsWith("Copy"))).toBe(false);
@@ -412,9 +412,10 @@ it("keeps a copy as it is, and removes one, on the owner's press", async () => {
 		screen.getByRole("button", { name: "Remove copy: Old pricing.xlsx" }),
 	);
 	await waitFor(() =>
-		expect(toast.success).toHaveBeenCalledWith(
-			'Removed "Old pricing.xlsx" from this persona.',
-		),
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "success",
+			title: 'Removed "Old pricing.xlsx" from this persona.',
+		}),
 	);
 	expect(ran().slice(4)).toEqual([
 		'DeleteAppAssets(project=["twin-1"], filePath=["/public/files/Old pricing.xlsx"]);',

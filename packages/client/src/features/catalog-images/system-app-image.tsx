@@ -1,5 +1,6 @@
 import { AppCatalogAvatar } from "@semoss/shared";
-import { cn, useTheme } from "@semoss/ui/next";
+import { useTheme } from "@semoss/ui/theme-provider";
+import { cn } from "@semoss/ui/utils";
 import biDark from "@/assets/system-apps/bi-dark.svg?url";
 import biLight from "@/assets/system-apps/bi-light.svg?url";
 import browserDark from "@/assets/system-apps/browser-automation-dark.svg?url";

@@ -41,26 +41,26 @@ const pixelReturn = [
 	},
 ];
 
-describe("AskRoom attachment parameters", () => {
-	beforeEach(() => {
-		vi.resetAllMocks();
-		vi.mocked(runPixelAsync).mockResolvedValue({ jobId: "job-1" });
-		vi.mocked(getPixelJobStreaming).mockResolvedValue({
-			status: "Complete",
-			message: [],
-		});
-		vi.mocked(getPixelAsyncResult).mockResolvedValue({
-			errors: [],
-			insightId: "insight-1",
-			results: pixelReturn,
-		});
-		vi.mocked(runPixel).mockResolvedValue({
-			errors: [],
-			insightId: "insight-1",
-			pixelReturn,
-		});
+beforeEach(() => {
+	vi.resetAllMocks();
+	vi.mocked(runPixelAsync).mockResolvedValue({ jobId: "job-1" });
+	vi.mocked(getPixelJobStreaming).mockResolvedValue({
+		status: "Complete",
+		message: [],
 	});
+	vi.mocked(getPixelAsyncResult).mockResolvedValue({
+		errors: [],
+		insightId: "insight-1",
+		results: pixelReturn,
+	});
+	vi.mocked(runPixel).mockResolvedValue({
+		errors: [],
+		insightId: "insight-1",
+		pixelReturn,
+	});
+});
 
+describe("AskRoom attachment parameters", () => {
 	it.each([
 		{
 			name: "an uploaded image",
@@ -112,6 +112,26 @@ describe("AskRoom attachment parameters", () => {
 		);
 		expect(runPixel).toHaveBeenCalledWith(
 			expect.stringContaining('parentMessageId=["previous-response"]'),
+			"insight-1",
+		);
+	});
+});
+
+describe("AskRoom text parameters", () => {
+	it("sends the prompt's quotes and line breaks as JSON escapes", async () => {
+		await askRoom("insight-1", { ...request, command: 'Say "hi"\nbye' });
+
+		expect(runPixelAsync).toHaveBeenCalledExactlyOnceWith(
+			expect.stringContaining('command=["Say \\"hi\\"\\nbye"]'),
+			"insight-1",
+		);
+	});
+
+	it("sends the cancellation note as a JSON string", async () => {
+		await commitCancelledTurn("insight-1", request, [], 'Stopped "early"');
+
+		expect(runPixel).toHaveBeenCalledExactlyOnceWith(
+			expect.stringContaining('hiddenMessage=["Stopped \\"early\\""]'),
 			"insight-1",
 		);
 	});

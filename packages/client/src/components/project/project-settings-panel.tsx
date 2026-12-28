@@ -1,5 +1,5 @@
-import { CatalogSettingsPanel } from "@/components/catalog/catalog-settings-panel";
 import { SettingsContext } from "@/contexts/settings-context";
+import { CatalogSettingsPanel } from "@/features/catalog/catalog-settings-panel";
 import { useProject } from "@/hooks/use-project";
 import { getProjectSettingsSections } from "@/pages/project/project-settings-sections";
 

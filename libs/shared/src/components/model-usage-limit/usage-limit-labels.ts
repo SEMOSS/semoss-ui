@@ -31,7 +31,7 @@ const LIMIT_TYPE_LABELS: Readonly<Record<UsageLimitType, string>> = {
 	APP: "App Limit",
 	ENGINE: "Engine Limit",
 	PUBLIC: "Public Use Limit",
-	ALL_MODELS: "User's Total Model Limit",
+	ALL_MODELS: "User's General Limit",
 	PLATFORM: "General Platform Limit",
 };
 
@@ -40,11 +40,11 @@ const STATE_LABELS: Readonly<Record<UsageLimitStepState, string>> = {
 	DEFINED: "Defined",
 	NOT_DEFINED: "No Limit Defined",
 	SKIPPED: "Skipped",
-	NOT_REACHED: "Not Reached",
+	EARLIER_LIMIT_APPLIES: "Earlier Limit Applies",
 	CHECKED: "Within Limit",
 	BILLED: "Applied Here",
 	NEXT: "Next Team",
-	REACHED: "Reached",
+	USED_UP: "Used Up",
 };
 
 /** Why a step is skipped, in words */

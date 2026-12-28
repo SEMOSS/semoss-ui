@@ -8,13 +8,9 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useCallback, useMemo, useState } from "react";
-import {
-	Button,
-	Textarea,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Textarea } from "@semoss/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { locateJsonError } from "@semoss/utility/json";
 
 interface MCPJsonFieldProps {
@@ -91,63 +87,69 @@ export const MCPJsonField = ({
 			<div className="flex items-center justify-between gap-2">
 				<div className="flex min-w-0 items-center gap-2 text-xs">
 					{label && (
-						<span className="truncate font-medium text-muted-foreground text-xs">
+						<span className="text-muted-foreground truncate text-xs font-medium">
 							{label}
 						</span>
 					)}
-					<span className="flex items-center gap-1.5 text-muted-foreground">
+					<span className="text-muted-foreground flex items-center gap-1.5">
 						<Braces size={12} />
 						<span className="font-medium">JSON</span>
 					</span>
 				</div>
 				<div className="flex items-center gap-1">
 					<Tooltip>
-						<TooltipTrigger asChild>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								onClick={handleFormat}
-								disabled={disabled || isEmpty || hasError}
-								aria-label="Format JSON"
-								className="text-muted-foreground hover:text-foreground"
-							>
-								<Wand2 size={14} />
-							</Button>
+						<TooltipTrigger
+							render={
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									onClick={handleFormat}
+									disabled={disabled || isEmpty || hasError}
+									aria-label="Format JSON"
+									className="text-muted-foreground hover:text-foreground"
+								/>
+							}
+						>
+							<Wand2 size={14} />
 						</TooltipTrigger>
 						<TooltipContent>Format (pretty-print)</TooltipContent>
 					</Tooltip>
 					<Tooltip>
-						<TooltipTrigger asChild>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								onClick={handleCopy}
-								disabled={isEmpty}
-								aria-label="Copy JSON"
-								className="text-muted-foreground hover:text-foreground"
-							>
-								<Copy size={14} />
-							</Button>
+						<TooltipTrigger
+							render={
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									onClick={handleCopy}
+									disabled={isEmpty}
+									aria-label="Copy JSON"
+									className="text-muted-foreground hover:text-foreground"
+								/>
+							}
+						>
+							<Copy size={14} />
 						</TooltipTrigger>
 						<TooltipContent>
 							{copied ? "Copied" : "Copy"}
 						</TooltipContent>
 					</Tooltip>
 					<Tooltip>
-						<TooltipTrigger asChild>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								onClick={() => onChange(emptyValue)}
-								disabled={disabled}
-								aria-label="Reset JSON"
-								className="text-muted-foreground hover:text-foreground"
-							>
-								<RotateCcw size={14} />
-							</Button>
+						<TooltipTrigger
+							render={
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									onClick={() => onChange(emptyValue)}
+									disabled={disabled}
+									aria-label="Reset JSON"
+									className="text-muted-foreground hover:text-foreground"
+								/>
+							}
+						>
+							<RotateCcw size={14} />
 						</TooltipTrigger>
 						<TooltipContent>Reset to {emptyValue}</TooltipContent>
 					</Tooltip>
@@ -162,16 +164,16 @@ export const MCPJsonField = ({
 				spellCheck={false}
 				placeholder={placeholder}
 				style={{ minHeight: 0 }}
-				className={`w-full resize-y px-2 py-1.5 font-mono text-foreground text-xs leading-relaxed ${
+				className={`text-foreground w-full resize-y px-2 py-1.5 font-mono text-xs leading-relaxed ${
 					hasError
 						? "border-destructive ring-destructive/20 focus:border-destructive"
 						: ""
-				} ${disabled ? "cursor-not-allowed bg-muted opacity-60" : ""}`}
+				} ${disabled ? "bg-muted cursor-not-allowed opacity-60" : ""}`}
 			/>
 
 			<div className="min-h-[1rem] text-xs">
 				{hasError ? (
-					<div className="flex items-start gap-1 text-destructive">
+					<div className="text-destructive flex items-start gap-1">
 						<AlertCircle
 							size={12}
 							className="mt-0.5 flex-shrink-0"

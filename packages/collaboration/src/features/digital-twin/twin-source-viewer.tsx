@@ -5,9 +5,10 @@ import {
 	type MailSelectAll,
 	OneDriveViewer,
 	TeamsChatViewer,
+	type TeamsFilesSelectAll,
 	TeamsFilesViewer,
 } from "@semoss/connectors";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { connectorPersonPhotoUrl } from "@/features/collaboration/api/person-photo";
 import { connectMicrosoft } from "@/features/connectors/api/microsoft";
 import type { MeetingTranscript } from "./api/digital-twin";
@@ -21,8 +22,8 @@ interface TwinSourceViewerProps {
 	savedItems: ConnectorSavedItems;
 	/** Takes an item once its viewer has saved it into the page's files. */
 	onSaved: (file: ConnectorSavedFile) => void;
-	/** Takes a whole Outlook folder as it is narrowed; given, the mailbox offers Select All. */
-	onSelectAll?: (selection: MailSelectAll) => void;
+	/** Review a whole Outlook listing or the files under a Teams location. */
+	onSelectAll?: (selection: MailSelectAll | TeamsFilesSelectAll) => void;
 	/**
 	 * Takes what was said in a meeting of the calendar. Given only where the
 	 * server can read transcripts; the calendar then says which meetings have
@@ -52,7 +53,9 @@ export function TwinSourceViewer({
 			await connectMicrosoft();
 			return true;
 		} catch (cause) {
-			toast.error("Could not sign in to Microsoft 365.", {
+			toast.add({
+				type: "error",
+				title: "Could not sign in to Microsoft 365.",
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 			return false;
@@ -98,6 +101,6 @@ export function TwinSourceViewer({
 		case "onedrive":
 			return <OneDriveViewer {...host} />;
 		default:
-			return <TeamsFilesViewer {...host} />;
+			return <TeamsFilesViewer onSelectAll={onSelectAll} {...host} />;
 	}
 }

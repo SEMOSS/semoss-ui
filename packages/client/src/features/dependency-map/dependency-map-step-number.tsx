@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 
 /** Props for {@link DependencyMapStepNumber}. */
 export interface DependencyMapStepNumberProps extends ComponentProps<"span"> {

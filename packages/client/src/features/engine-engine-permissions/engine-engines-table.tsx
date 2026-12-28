@@ -1,30 +1,26 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 import {
+	getAccessTableColumns,
 	OWNERS_ONLY_LIMIT_REASON,
-	UsageLimitGuideButton,
 } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	H4,
-	Muted,
-	Spinner,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { UsageLimitDialog } from "@/features/bulk-access-management/usage-limit-dialog";
+import { GrantCardHeader } from "@/features/grants/grant-card-header";
 import { GrantEndDate } from "@/features/grants/grant-end-date";
 import { GrantLevelCell } from "@/features/grants/grant-level-cell";
-import { describeGrantLevels } from "@/features/grants/grant-levels";
+import { GRANT_LEVEL_SENTENCES } from "@/features/grants/grant-levels";
 import { GrantResource } from "@/features/grants/grant-resource";
 import { getTypePlural } from "@/features/grants/grant-types";
 import { GrantUsageLimitCell } from "@/features/grants/grant-usage-limit-cell";
@@ -34,6 +30,10 @@ import { useGrantChanges } from "@/features/grants/use-grant-changes";
 import { useResourceGrants } from "@/features/grants/use-resource-grants";
 import type { ENGINE_TYPES } from "@/types";
 import { AddEngineEngineDialog } from "./add-engine-engine-dialog";
+
+/** What a model's Engine Limits cap, after what its permissions are */
+const ENGINE_LIMIT_INFO =
+	"A usage limit caps the calls an engine's own code makes to this model for people whose only way to it is that engine.";
 
 /** Props for {@link EngineEnginesTable}. */
 export interface EngineEnginesTableProps {
@@ -58,11 +58,11 @@ export interface EngineEnginesTableProps {
  * a vector database that embeds with a model or a guardrail that asks a model
  * as its judge. The engine's editors and owners see the list, and so do admins
  * in admin mode. The engine's owners can add an engine, change its level
- * between Read-Only and Editor, and take its access away, and on a model set
- * its usage limit, shared by the engine or for each of its users. Where only
- * admins give access, an owner outside admin mode cannot add an engine. Every
- * change is one permission batch saved at once, and the engines are read again
- * after it. What the user may change, and whether a model has known prices,
+ * between Read-Only and Editor, set the day its access ends, and take its
+ * access away, and on a model set its usage limit, shared by the engine or for
+ * each of its users. Where only admins give access, an owner outside admin mode
+ * cannot add an engine. Every change is saved at once, and the engines are read
+ * again after it. What the user may change, and whether a model has known prices,
  * come from the engine's permissions, so the controls follow the backend.
  */
 export const EngineEnginesTable = ({
@@ -73,7 +73,7 @@ export const EngineEnginesTable = ({
 	const headingId = useId();
 	const target: GrantTarget = { resourceType: "ENGINE", id };
 	const grants = useResourceGrants(target, admin);
-	const { canChangeEngines } = grants;
+	const { canChangeGrantees } = grants;
 	const engines = useMemo(
 		() =>
 			grants.grantees?.filter(
@@ -94,18 +94,16 @@ export const EngineEnginesTable = ({
 		},
 	});
 
-	const canAddEngines = canChangeEngines && !grants.addsAreAdminOnly;
+	const canAddEngines = canChangeGrantees && !grants.addsAreAdminOnly;
 	const hasLimits = type === "MODEL";
+	const columns = getAccessTableColumns(hasLimits);
 	const isCostAvailable = grants.costLimitsAvailable;
-	const canChangeLimit = canChangeEngines && grants.canChangeModelLimits;
-	const hasEndDates =
-		engines?.some((grantee) => grantee.access.endDate) ?? false;
+	const canChangeLimit = canChangeGrantees && grants.canChangeModelLimits;
+	const shouldShowEndDates =
+		canChangeGrantees ||
+		(engines?.some((grantee) => grantee.access.endDate) ?? false);
 	const isBusy = changes.isChanging || grants.isLoading;
-	const columnCount =
-		2 +
-		(hasLimits ? 1 : 0) +
-		(hasEndDates ? 1 : 0) +
-		(canChangeEngines ? 1 : 0);
+	const hasEngines = engines !== null && engines.length > 0;
 	const removeRow = changes.removeRow;
 	const limitRow = changes.limitRow;
 
@@ -130,7 +128,7 @@ export const EngineEnginesTable = ({
 					</AlertDescription>
 				</Alert>
 			) : null}
-			{canChangeEngines && grants.addsAreAdminOnly ? (
+			{canChangeGrantees && grants.addsAreAdminOnly ? (
 				<Alert>
 					<AlertDescription>
 						Only admins can give access to{" "}
@@ -145,80 +143,105 @@ export const EngineEnginesTable = ({
 					<AlertDescription>{changes.levelError}</AlertDescription>
 				</Alert>
 			) : null}
-			<div className="border-border rounded-xl border">
-				<div className="border-border bg-background flex flex-wrap items-start justify-between gap-4 rounded-t-xl border-b px-6 py-3">
-					<div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
-						<div className="flex flex-wrap items-center gap-2">
-							<H4 id={headingId}>
-								Engines That Can Use This Engine
-							</H4>
-							{hasLimits ? (
-								<UsageLimitGuideButton
-									section="rules"
-									viewer={{
-										canSetModelLimits:
-											grants.canChangeModelLimits,
-										isAdminMode: admin,
-									}}
-								/>
-							) : null}
-						</div>
-						<Muted className="font-normal">
-							Other engines that can call this one, even for
-							people with no access to it, such as a vector
-							database calling its embedding model.{" "}
-							{describeGrantLevels("ENGINE")}
-						</Muted>
-					</div>
-					{canAddEngines ? (
-						<Button
-							ref={addButtonRef}
-							type="button"
-							size="sm"
-							className="shrink-0"
-							onClick={() => {
-								setAddDialogKey((key) => key + 1);
-								setIsAddOpen(true);
-							}}
-						>
-							<Plus className="size-4" aria-hidden />
-							Add Engine
-						</Button>
-					) : null}
-				</div>
-				<Table
-					className="bg-background rounded-b-xl"
-					aria-labelledby={headingId}
-				>
-					<TableHeader>
-						<TableRow>
-							<TableHead className="pr-4 pl-6">Engine</TableHead>
-							<TableHead className="px-4">Permission</TableHead>
-							{hasLimits ? (
-								<TableHead className="px-4">
-									Usage Limit
+			<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
+				<GrantCardHeader
+					titleId={headingId}
+					title="Engines That Can Use This Engine"
+					info={[
+						"Other engines that can call this one, even for people with no access to it, such as a vector database calling its embedding model.",
+						...GRANT_LEVEL_SENTENCES.ENGINE,
+						...(hasLimits ? [ENGINE_LIMIT_INFO] : []),
+					]}
+					status={
+						hasEngines ? null : grants.isLoading ? (
+							<>
+								<Spinner />
+								Loading engines...
+							</>
+						) : grants.error ? null : (
+							"No engines have access yet"
+						)
+					}
+					action={
+						canAddEngines ? (
+							<Button
+								ref={addButtonRef}
+								type="button"
+								size="sm"
+								className="shrink-0"
+								onClick={() => {
+									setAddDialogKey((key) => key + 1);
+									setIsAddOpen(true);
+								}}
+							>
+								<Plus className="size-4" aria-hidden />
+								Add Engine
+							</Button>
+						) : null
+					}
+				/>
+				{hasEngines ? (
+					// the shared widths line this table up with the others on the access control page; below min-w-5xl the grid scrolls instead of squashing
+					<Table
+						aria-labelledby={headingId}
+						className="min-w-5xl table-fixed [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6"
+					>
+						<TableHeader>
+							<TableRow>
+								<TableHead className={columns.item}>
+									Engine
 								</TableHead>
-							) : null}
-							{hasEndDates ? (
-								<TableHead className="px-4">Ends</TableHead>
-							) : null}
-							{canChangeEngines ? (
-								<TableHead className="w-px px-4 text-center whitespace-nowrap">
-									Actions
+								<TableHead
+									className={
+										hasLimits ||
+										shouldShowEndDates ||
+										canChangeGrantees
+											? columns.permission
+											: undefined
+									}
+								>
+									Permission
 								</TableHead>
-							) : null}
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{engines && engines.length > 0 ? (
-							engines.map((grantee) => {
+								{hasLimits ? (
+									<TableHead
+										className={
+											shouldShowEndDates ||
+											canChangeGrantees
+												? columns.usageLimit
+												: undefined
+										}
+									>
+										Usage Limit
+									</TableHead>
+								) : null}
+								{shouldShowEndDates ? (
+									<TableHead
+										className={
+											canChangeGrantees
+												? columns.date
+												: undefined
+										}
+									>
+										End Date
+									</TableHead>
+								) : null}
+								{canChangeGrantees ? (
+									<TableHead className="text-end">
+										{/* the column has no visible label; screen readers still name it */}
+										<span className="sr-only">Actions</span>
+									</TableHead>
+								) : null}
+							</TableRow>
+						</TableHeader>
+						<TableBody>
+							{engines.map((grantee) => {
 								const { name } = grantee.subject;
 								const row = { target, grantee };
 								return (
 									<TableRow
 										key={`${grantee.subject.type}:${grantee.subject.id}`}
 									>
-										<TableCell className="pr-4 pl-6">
+										<TableCell>
 											<GrantResource
 												type={grantee.subject.type}
 												id={grantee.subject.id}
@@ -228,12 +251,12 @@ export const EngineEnginesTable = ({
 												}
 											/>
 										</TableCell>
-										<TableCell className="px-4">
+										<TableCell>
 											<GrantLevelCell
 												resourceType="ENGINE"
 												level={changes.levelOf(row)}
 												disabled={
-													!canChangeEngines || isBusy
+													!canChangeGrantees || isBusy
 												}
 												label={`Permission for ${name}`}
 												onChange={(value) =>
@@ -245,7 +268,7 @@ export const EngineEnginesTable = ({
 											/>
 										</TableCell>
 										{hasLimits ? (
-											<TableCell className="px-4 text-sm">
+											<TableCell>
 												<GrantUsageLimitCell
 													limit={
 														grantee.access
@@ -269,36 +292,51 @@ export const EngineEnginesTable = ({
 												/>
 											</TableCell>
 										) : null}
-										{hasEndDates ? (
-											<TableCell className="px-4">
+										{shouldShowEndDates ? (
+											<TableCell>
 												<GrantEndDate
+													name={name}
 													endDate={
 														grantee.access.endDate
+													}
+													disabled={isBusy}
+													onSave={
+														canChangeGrantees
+															? (endDate) =>
+																	changes.saveEndDate(
+																		row,
+																		endDate,
+																	)
+															: undefined
 													}
 												/>
 											</TableCell>
 										) : null}
-										{canChangeEngines ? (
-											<TableCell className="px-4 text-center">
+										{canChangeGrantees ? (
+											<TableCell className="text-end">
 												<Tooltip>
-													<TooltipTrigger asChild>
-														<Button
-															type="button"
-															variant="ghost"
-															size="icon-sm"
-															disabled={isBusy}
-															aria-label={`Remove access for ${name}`}
-															onClick={() =>
-																changes.openRemove(
-																	row,
-																)
-															}
-														>
-															<Trash2
-																className="size-4"
-																aria-hidden
+													<TooltipTrigger
+														render={
+															<Button
+																type="button"
+																variant="ghost"
+																size="icon-sm"
+																disabled={
+																	isBusy
+																}
+																aria-label={`Remove access for ${name}`}
+																onClick={() =>
+																	changes.openRemove(
+																		row,
+																	)
+																}
 															/>
-														</Button>
+														}
+													>
+														<Trash2
+															className="size-4"
+															aria-hidden
+														/>
 													</TooltipTrigger>
 													<TooltipContent>
 														Remove Access
@@ -308,29 +346,13 @@ export const EngineEnginesTable = ({
 										) : null}
 									</TableRow>
 								);
-							})
-						) : (
-							<TableRow>
-								<TableCell
-									colSpan={columnCount}
-									className="text-center"
-								>
-									{grants.isLoading ? (
-										<span className="text-muted-foreground flex items-center justify-center gap-2">
-											<Spinner />
-											Loading engines...
-										</span>
-									) : grants.error ? null : (
-										"No engines have access yet"
-									)}
-								</TableCell>
-							</TableRow>
-						)}
-					</TableBody>
-				</Table>
+							})}
+						</TableBody>
+					</Table>
+				) : null}
 			</div>
 
-			{canChangeEngines ? (
+			{canChangeGrantees ? (
 				<AddEngineEngineDialog
 					key={addDialogKey}
 					open={isAddOpen}
@@ -388,12 +410,12 @@ export const EngineEnginesTable = ({
 					isRemoving={changes.isChanging}
 					onConfirm={changes.remove}
 					onCancel={changes.closeRemove}
-					onCloseAutoFocus={(event) => {
+					finalFocus={() => {
 						if (didRemoveRef.current) {
 							didRemoveRef.current = false;
-							event.preventDefault();
-							addButtonRef.current?.focus();
+							return addButtonRef.current;
 						}
+						return true;
 					}}
 				/>
 			) : null}

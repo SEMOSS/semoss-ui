@@ -3,13 +3,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	addLocalDays,
 	DATE_BUCKET_ORDER,
+	formatCompactRelativeTime,
 	formatDateTimeWithRelativeDay,
 	formatDurationMs,
+	formatFullLocalDateTime,
 	formatLocalDateKey,
 	formatLocalDateTime,
 	formatLocalWallClock,
 	formatRoundedDurationMs,
 	getDateBucket,
+	getLocalTimeZone,
 	isSameLocalDay,
 	parseLocalWallClock,
 	parseTimestamp,
@@ -171,5 +174,59 @@ describe("parseTimestamp", () => {
 		expect(parseTimestamp()).toBeNull();
 		expect(parseTimestamp("")).toBeNull();
 		expect(parseTimestamp("not-a-date")).toBeNull();
+	});
+});
+
+describe("getLocalTimeZone", () => {
+	afterEach(() => vi.restoreAllMocks());
+
+	it("gives the time zone the browser names", () => {
+		vi.spyOn(
+			Intl.DateTimeFormat.prototype,
+			"resolvedOptions",
+		).mockReturnValue({
+			timeZone: "America/New_York",
+		} as Intl.ResolvedDateTimeFormatOptions);
+		expect(getLocalTimeZone()).toBe("America/New_York");
+	});
+
+	it("gives UTC when the browser names none", () => {
+		vi.spyOn(
+			Intl.DateTimeFormat.prototype,
+			"resolvedOptions",
+		).mockReturnValue({
+			timeZone: "",
+		} as Intl.ResolvedDateTimeFormatOptions);
+		expect(getLocalTimeZone()).toBe("UTC");
+	});
+});
+
+describe("formatCompactRelativeTime", () => {
+	const now = new Date("2026-12-23T12:00:00Z");
+	const ago = (minutes: number) => new Date(now.getTime() - minutes * 60000);
+
+	it("reads minutes and hours within the last day", () => {
+		expect(formatCompactRelativeTime(ago(5), now)).toBe("5 min ago");
+		expect(formatCompactRelativeTime(ago(60), now)).toBe("1 hr ago");
+		expect(formatCompactRelativeTime(ago(125), now)).toBe("2 hr ago");
+	});
+
+	it("reads as just now for the last minute and for future times", () => {
+		expect(formatCompactRelativeTime(ago(0), now)).toBe("Just now");
+		expect(formatCompactRelativeTime(ago(-10), now)).toBe("Just now");
+	});
+
+	it("falls back to the date after a day", () => {
+		expect(formatCompactRelativeTime(ago(24 * 60 + 1), now)).toMatch(
+			/^Dec 2[12], 2026$/,
+		);
+	});
+});
+
+describe("formatFullLocalDateTime", () => {
+	it("formats the local date and time", () => {
+		expect(formatFullLocalDateTime(new Date(2026, 11, 23, 9, 41))).toBe(
+			"Dec 23, 2026 at 9:41 AM",
+		);
 	});
 });

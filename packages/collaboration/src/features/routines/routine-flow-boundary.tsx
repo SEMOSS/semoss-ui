@@ -1,8 +1,8 @@
 import { Component, type ReactNode } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
 
 /** Keeps a failed optional graph download or render inside the flow section. */
-// biome-ignore lint/nursery/useReactFunctionComponents: React error boundaries require a class.
+// biome-ignore lint/style/useReactFunctionComponents: React error boundaries require a class.
 export class RoutineFlowBoundary extends Component<
 	{ children: ReactNode },
 	{ hasError: boolean }

@@ -6,7 +6,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 
 interface QueryIdSelectorProps {
 	control: Control<ListenerActions>;
@@ -25,6 +25,10 @@ export const QueryIdSelector = ({
 			control={control}
 			render={({ field }) => (
 				<Select
+					items={notebooks.map((notebook) => ({
+						value: notebook.id,
+						label: notebook.id,
+					}))}
 					value={field.value || ""}
 					onValueChange={field.onChange}
 				>

@@ -1,6 +1,8 @@
 import { Env } from "../env";
 import type {
+	PermissionLogin,
 	PostUser,
+	PostUserChange,
 	Role,
 	User,
 	UserAccessRequest,
@@ -170,16 +172,20 @@ export const getEngineUsers = async (
 };
 
 /**
- * Edit user permissions for a project
+ * Edit user permissions for a project: the level, the end date, or both
  * @param projectId - The project ID
- * @param users - Array of users with their updated permissions
+ * @param users - Array of users with their updated permissions; a user without a
+ * level keeps the one they have
  * @param admin - Whether to use admin endpoint
+ * @param endDate - When the access of these users ends, as an ISO date and time
+ * with a zone; null for no end, or left out to keep the end date each has
  * @returns Whether the operation was successful
  */
 export const editProjectUserPermissions = async (
 	projectId: string,
-	users: PostUser[],
+	users: PostUserChange[],
 	admin = false,
+	endDate?: string | null,
 ): Promise<boolean> => {
 	let url = `${Env.MODULE}/api/auth/`;
 	if (admin) {
@@ -192,6 +198,8 @@ export const editProjectUserPermissions = async (
 		{
 			projectId,
 			userpermissions: users,
+			// a blank end date takes away the one they have
+			...(endDate !== undefined ? { endDate: endDate ?? "" } : {}),
 		},
 		{},
 	);
@@ -200,18 +208,21 @@ export const editProjectUserPermissions = async (
 };
 
 /**
- * Edit user permissions for an engine
+ * Edit user permissions for an engine: the level, the end date, or both
  * @param engineId - The engine ID
- * @param users - Array of users with their updated permissions; on a model,
- * each with its `usageLimit`, since a change without one keeps the limit the
- * person has
+ * @param users - Array of users with their updated permissions; a user without a
+ * level keeps the one they have, and on a model, one without a `usageLimit`
+ * keeps the limit they have
  * @param admin - Whether to use admin endpoint
+ * @param endDate - When the access of these users ends, as an ISO date and time
+ * with a zone; null for no end, or left out to keep the end date each has
  * @returns Whether the operation was successful
  */
 export const editEngineUserPermissions = async (
 	engineId: string,
-	users: PostUser[],
+	users: PostUserChange[],
 	admin = false,
+	endDate?: string | null,
 ): Promise<boolean> => {
 	let url = `${Env.MODULE}/api/auth/`;
 	if (admin) {
@@ -223,7 +234,12 @@ export const editEngineUserPermissions = async (
 		url,
 		{
 			engineId,
-			userpermissions: users,
+			// the engine endpoints read an end date from each row, where a
+			// blank one takes away the one the person has
+			userpermissions:
+				endDate !== undefined
+					? users.map((user) => ({ ...user, endDate: endDate ?? "" }))
+					: users,
 		},
 		{},
 	);
@@ -234,13 +250,13 @@ export const editEngineUserPermissions = async (
 /**
  * Remove user permissions from a project
  * @param projectId - The project ID
- * @param userIds - Array of user IDs to remove
+ * @param people - The people to remove, each by user id and login type
  * @param admin - Whether to use admin endpoint
  * @returns Whether the operation was successful
  */
 export const removeProjectUserPermissions = async (
 	projectId: string,
-	userIds: string[],
+	people: PermissionLogin[],
 	admin = false,
 ): Promise<boolean> => {
 	let url = `${Env.MODULE}/api/auth/`;
@@ -253,7 +269,7 @@ export const removeProjectUserPermissions = async (
 		url,
 		{
 			projectId,
-			ids: userIds,
+			ids: people.map(({ id, type }) => ({ id, type: type ?? null })),
 		},
 		{},
 	);
@@ -264,13 +280,13 @@ export const removeProjectUserPermissions = async (
 /**
  * Remove user permissions from an engine
  * @param engineId - The engine ID
- * @param userIds - Array of user IDs to remove
+ * @param people - The people to remove, each by user id and login type
  * @param admin - Whether to use admin endpoint
  * @returns Whether the operation was successful
  */
 export const removeEngineUserPermissions = async (
 	engineId: string,
-	userIds: string[],
+	people: PermissionLogin[],
 	admin = false,
 ): Promise<boolean> => {
 	let url = `${Env.MODULE}/api/auth/`;
@@ -283,7 +299,7 @@ export const removeEngineUserPermissions = async (
 		url,
 		{
 			engineId,
-			ids: userIds,
+			ids: people.map(({ id, type }) => ({ id, type: type ?? null })),
 		},
 		{},
 	);
@@ -502,12 +518,15 @@ export const addProjectUserPermissions = async (
  * @param users - Array of users with their permissions to add; on a model,
  * each can carry its `usageLimit`
  * @param admin - Whether to use admin endpoint
+ * @param endDate - When the access ends, as an ISO date and time with a zone;
+ * left out for access with no end
  * @returns Whether the operation was successful
  */
 export const addEngineUserPermissions = async (
 	engineId: string,
 	users: PostUser[],
 	admin = false,
+	endDate?: string,
 ): Promise<boolean> => {
 	let url = `${Env.MODULE}/api/auth/`;
 	if (admin) {
@@ -519,7 +538,10 @@ export const addEngineUserPermissions = async (
 		url,
 		{
 			engineId,
-			userpermissions: users,
+			// the engine endpoints read an end date from each row
+			userpermissions: endDate
+				? users.map((user) => ({ ...user, endDate }))
+				: users,
 		},
 		{},
 	);

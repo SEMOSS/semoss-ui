@@ -105,7 +105,7 @@ it("adds people as read-only and nothing else, with what a directory person need
 	);
 });
 
-it("takes access away by id, and says when the server did not do either", async () => {
+it("takes access away by login, and says when the server did not do either", async () => {
 	sdk.removeProjectUserPermissions.mockResolvedValue(true);
 	const { result } = renderHook(() => useTwinPeopleSource("twin-1"));
 	const member = {
@@ -118,7 +118,7 @@ it("takes access away by id, and says when the server did not do either", async 
 	await result.current.remove([member]);
 	expect(sdk.removeProjectUserPermissions).toHaveBeenCalledExactlyOnceWith(
 		"twin-1",
-		["ann"],
+		[{ id: "ann", type: "MICROSOFT" }],
 		false,
 	);
 

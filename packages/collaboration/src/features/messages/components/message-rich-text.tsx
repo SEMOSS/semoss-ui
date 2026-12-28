@@ -25,7 +25,7 @@ export function MessageRichText({ html }: { html: string }) {
 				}
 				if (tag === "th") {
 					props.scope = node.getAttribute("scope") ?? undefined;
-					props.className += " bg-muted font-bold";
+					props.className += " bg-muted font-semibold";
 				}
 			}
 			if (tag === "p")
@@ -36,7 +36,7 @@ export function MessageRichText({ html }: { html: string }) {
 				return (
 					<section
 						key={key}
-						className="my-2 max-h-96 max-w-full overflow-auto rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+						className="focus-visible:outline-ring my-2 max-h-96 max-w-full overflow-auto rounded-sm focus-visible:outline-2"
 						// biome-ignore lint/a11y/noNoninteractiveTabindex: wide tables must be keyboard reachable for horizontal scrolling
 						tabIndex={0}
 						aria-label="Pasted table"

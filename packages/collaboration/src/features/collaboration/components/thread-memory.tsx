@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
-import { P, Small } from "@semoss/ui/next";
+import { P, Small } from "@semoss/ui/typography";
 import { readThreadRecall, type ThreadRecall } from "../live/live-state";
 import type { Thread } from "../state/collaboration.types";
 import { useCollaborationSession } from "../state/collaboration-session.context";
@@ -58,9 +58,9 @@ function ThreadRecallDetails({ threadId }: { threadId: string }) {
 				if (event.currentTarget.open) load();
 			}}
 		>
-			<summary className="min-h-9 cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-ring">
+			<summary className="focus-visible:outline-ring min-h-9 cursor-pointer font-medium focus-visible:outline-2">
 				What Your Digital Twin Remembers Here
-				<Small className="block font-normal text-muted-foreground">
+				<Small className="text-muted-foreground block font-normal">
 					Read each time it answers in this thread
 				</Small>
 			</summary>
@@ -90,7 +90,7 @@ function ThreadRecallDetails({ threadId }: { threadId: string }) {
 						{recall.items.map((memory) => (
 							<li key={memory.id} className="text-sm leading-6">
 								{memory.text}
-								<Small className="block font-normal text-muted-foreground text-xs">
+								<Small className="text-muted-foreground block text-xs font-normal">
 									{memory.confirmed
 										? "Confirmed"
 										: "Learned, not confirmed"}
@@ -99,7 +99,7 @@ function ThreadRecallDetails({ threadId }: { threadId: string }) {
 						))}
 					</ul>
 					{recall.hidden > 0 && (
-						<Small className="font-normal text-muted-foreground text-xs">
+						<Small className="text-muted-foreground text-xs font-normal">
 							{recall.hidden} more did not fit; your Digital Twin
 							can search for them.
 						</Small>

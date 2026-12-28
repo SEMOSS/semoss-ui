@@ -20,9 +20,13 @@ vi.mock("@semoss/i18n", async (importOriginal) => ({
 	useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock("@semoss/ui/next", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/ui/next")>()),
+vi.mock("@semoss/ui/theme-provider", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/ui/theme-provider")>()),
 	ThemeProvider: ({ children }: { children: ReactNode }) => children,
+}));
+
+vi.mock("@semoss/ui/toast", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/ui/toast")>()),
 	Toaster: () => null,
 }));
 
@@ -30,10 +34,9 @@ vi.mock("./components/embed-terminal/embed-terminal", () => ({
 	EmbedTerminal: () => <p>Terminal</p>,
 }));
 
-// the shared gate's contract, tested in @semoss/shared: the app only once
-// the session is signed in
-vi.mock("@semoss/shared", () => ({
-	LoginPage: ({ children }: { children: ReactNode }) =>
+// the gate's contract, tested beside it: the app only once the session is signed in
+vi.mock("./components/login-gate/login-gate", () => ({
+	LoginGate: ({ children }: { children: ReactNode }) =>
 		mocks.status === "AUTHENTICATED" ? children : <p>Login form</p>,
 }));
 

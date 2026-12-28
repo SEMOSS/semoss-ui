@@ -25,6 +25,7 @@ export function readLastModel(): LastModel | null {
 	}
 }
 
+/** Remembers the model a person picked last, so new chats start with it. */
 export function rememberLastModel(modelId: string, modelName: string): void {
 	if (!modelId) return;
 	try {

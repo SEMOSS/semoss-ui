@@ -1,6 +1,9 @@
 import { LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Badge, Button, P, Progress } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Progress } from "@semoss/ui/progress";
+import { P } from "@semoss/ui/typography";
 import type { OnboardingStepProps } from "./onboarding-step-props";
 import {
 	Failure,

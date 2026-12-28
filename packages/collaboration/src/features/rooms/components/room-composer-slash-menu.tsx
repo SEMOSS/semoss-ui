@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useId } from "react";
-import { Popover, PopoverAnchor, PopoverContent } from "@semoss/ui/next";
+import { Popover, PopoverContent } from "@semoss/ui/popover";
 
-/** Radix handles viewport collisions; Lexical retains caret focus and option navigation. */
+/** Base UI handles viewport collisions; Lexical retains caret focus and option navigation. */
 export function RoomComposerSlashMenu({
 	anchor,
 	children,
@@ -17,16 +17,15 @@ export function RoomComposerSlashMenu({
 	}, [anchor, id]);
 	return (
 		<Popover open modal={false}>
-			<PopoverAnchor virtualRef={{ current: anchor }} />
 			<PopoverContent
 				id={id}
 				role="presentation"
 				side="top"
 				align="start"
 				className="max-h-64 w-72 overflow-y-auto p-1"
-				onOpenAutoFocus={(event) => event.preventDefault()}
-				onCloseAutoFocus={(event) => event.preventDefault()}
-				onInteractOutside={(event) => event.preventDefault()}
+				anchor={anchor}
+				initialFocus={false}
+				finalFocus={false}
 			>
 				{children}
 			</PopoverContent>

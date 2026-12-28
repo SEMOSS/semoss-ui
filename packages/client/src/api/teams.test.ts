@@ -2,11 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { get, post } from "@semoss/sdk/react";
 import {
 	addGroupManager,
+	addGroupResourceAccess,
 	addTeam,
+	addTeamResourceAccess,
 	addTeamUser,
 	deleteTeam,
 	deleteTeamUser,
+	editGroupResourceAccess,
 	editTeam,
+	editTeamResourceAccess,
+	editTeamUserEndDate,
 	getAvailableGroupsForResource,
 	getAvailableTeamResources,
 	getGroupDetails,
@@ -97,6 +102,7 @@ describe("toTeamMembers", () => {
 					email: "ada@example.com",
 					username: "ada",
 					dateadded: "2024-01-01",
+					enddate: "2026-12-31 23:59:59",
 				},
 				{ id: "grace", type: "MICROSOFT", name: "  ", email: null },
 				{ userid: "alan" },
@@ -111,6 +117,7 @@ describe("toTeamMembers", () => {
 				email: "ada@example.com",
 				username: "ada",
 				dateAdded: "2024-01-01",
+				endDate: "2026-12-31 23:59:59",
 			},
 			{
 				userId: "grace",
@@ -119,6 +126,7 @@ describe("toTeamMembers", () => {
 				email: null,
 				username: null,
 				dateAdded: null,
+				endDate: null,
 			},
 		]);
 		expect(toTeamMembers("ada")).toEqual([]);
@@ -385,6 +393,21 @@ const WRITES: TeamWrite[] = [
 		failure: "The member was not added",
 	},
 	{
+		name: "editTeamUserEndDate as an admin",
+		send: () =>
+			editTeamUserEndDate("Sales", "NATIVE", "ada", "2030-01-01", true),
+		url: "/Monolith/api/auth/admin/group/editGroupMember",
+		body: { ...MEMBER, endDate: "2030-01-01" },
+		failure: "The end date was not saved",
+	},
+	{
+		name: "editTeamUserEndDate as a manager, for a membership that never ends",
+		send: () => editTeamUserEndDate("Sales", "NATIVE", "ada", null, false),
+		url: "/Monolith/api/auth/group/editGroupMember",
+		body: { ...MEMBER, endDate: "" },
+		failure: "The end date was not saved",
+	},
+	{
 		name: "deleteTeamUser as an admin",
 		send: () =>
 			deleteTeamUser({ groupid: "Sales", type: "NATIVE", userid: "ada" }),
@@ -439,6 +462,7 @@ describe("getTeamResources and getTeamResourceCount", () => {
 					project_name: "Pipeline",
 					project_type: "APP",
 					permission: 3,
+					enddate: "2026-12-31 23:59:59",
 				},
 			]),
 		);
@@ -460,6 +484,7 @@ describe("getTeamResources and getTeamResourceCount", () => {
 				resourceType: "APP",
 				subtype: null,
 				permission: 3,
+				endDate: "2026-12-31 23:59:59",
 				dateCreated: null,
 			},
 		]);
@@ -529,6 +554,100 @@ describe("getTeamResources and getTeamResourceCount", () => {
 			"/Monolith/api/auth/group/getNumProjectsForGroup?groupId=Sales&groupType=CUSTOM&projectTypes=CODE",
 		);
 	});
+});
+
+describe("when a team's access ends", () => {
+	const team = { id: "Sales", type: "CUSTOM" };
+
+	/** The form fields the only request sent */
+	const getSentFields = () => {
+		expect(post).toHaveBeenCalledTimes(1);
+		return vi.mocked(post).mock.calls[0]?.[1];
+	};
+
+	beforeEach(() => {
+		vi.mocked(post).mockResolvedValue(respond({ success: true }));
+	});
+
+	it.each(["PROJECT", "ENGINE"] as const)(
+		"is sent when a team is given access to a %s, only when there is one",
+		async (kind) => {
+			await addGroupResourceAccess(
+				kind,
+				"r1",
+				team,
+				"EDIT",
+				null,
+				"2030",
+			);
+			expect(getSentFields()).toMatchObject({ endDate: "2030" });
+
+			vi.mocked(post).mockClear();
+			await addGroupResourceAccess(kind, "r1", team, "EDIT", null, null);
+			expect(getSentFields()).not.toHaveProperty("endDate");
+
+			vi.mocked(post).mockClear();
+			await addTeamResourceAccess(kind, team, "r1", 2, "2030");
+			expect(getSentFields()).toMatchObject({ endDate: "2030" });
+
+			vi.mocked(post).mockClear();
+			await addTeamResourceAccess(kind, team, "r1", 2);
+			expect(getSentFields()).not.toHaveProperty("endDate");
+		},
+	);
+
+	it.each(["PROJECT", "ENGINE"] as const)(
+		"is set, removed or kept when a team's access to a %s changes",
+		async (kind) => {
+			for (const edit of [
+				(change: { endDate?: string | null }) =>
+					editGroupResourceAccess(kind, "r1", team, {
+						permission: "EDIT",
+						...change,
+					}),
+				(change: { endDate?: string | null }) =>
+					editTeamResourceAccess(kind, team, "r1", {
+						permission: 2,
+						...change,
+					}),
+			]) {
+				vi.mocked(post).mockClear();
+				await edit({ endDate: "2030" });
+				expect(getSentFields()).toMatchObject({ endDate: "2030" });
+
+				// a blank date removes it
+				vi.mocked(post).mockClear();
+				await edit({ endDate: null });
+				expect(getSentFields()).toMatchObject({ endDate: "" });
+
+				// leaving it out keeps the one the team has
+				vi.mocked(post).mockClear();
+				await edit({});
+				expect(getSentFields()).not.toHaveProperty("endDate");
+			}
+		},
+	);
+
+	it.each(["PROJECT", "ENGINE"] as const)(
+		"changes on a %s without a level, which the team then keeps",
+		async (kind) => {
+			for (const edit of [
+				() =>
+					editGroupResourceAccess(kind, "r1", team, {
+						endDate: "2030",
+					}),
+				() =>
+					editTeamResourceAccess(kind, team, "r1", {
+						endDate: "2030",
+					}),
+			]) {
+				vi.mocked(post).mockClear();
+				await edit();
+				expect(getSentFields()).toMatchObject({ endDate: "2030" });
+				expect(getSentFields()).not.toHaveProperty("permission");
+			}
+		},
+	);
 });
 
 describe("team writes", () => {
