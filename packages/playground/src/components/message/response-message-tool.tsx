@@ -281,8 +281,8 @@ export const ResponseMessageTool = observer(
 							</TraceTitle>
 							<TraceDescription className="truncate text-xs font-normal">
 								{(tool.json.activity_description ??
-									tool.json.activityDescription)
-									? `${tool.displayName} · ${status}`
+								tool.json.activityDescription)
+									? `${tool.displayName} Â· ${status}`
 									: status}
 							</TraceDescription>
 						</TraceLine>
