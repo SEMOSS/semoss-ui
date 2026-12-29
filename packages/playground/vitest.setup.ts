@@ -1,5 +1,9 @@
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
 import { vi } from "vitest";
+
+// every package's tests can run at once, so give a wait more than a second
+configure({ asyncUtilTimeout: 5_000 });
 
 // jsdom doesn't implement ResizeObserver — use a class so it works as a constructor
 global.ResizeObserver = class {

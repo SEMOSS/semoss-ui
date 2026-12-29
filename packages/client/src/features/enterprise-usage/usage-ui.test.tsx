@@ -5,6 +5,7 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -107,6 +108,20 @@ const logRow = {
 	METHOD: "ask",
 	TOKENS: 100,
 	LATENCY_MS: 1500,
+};
+const activityRow = {
+	ROW_NUM: 1,
+	TIME: "2024-03-01 10:00:00",
+	LOG_ID: "log-1",
+	USER_ID: "u-1",
+	USER_NAME: "Test user",
+	USER_TYPE: "NATIVE",
+	APP_ID: "app-1",
+	APP_NAME: "Finance",
+	ENGINE_ID: "model-1",
+	ENGINE_NAME: "Model One",
+	METHOD: "ask",
+	IS_SUCCESS: true,
 };
 
 const auditSummary = {
@@ -224,7 +239,8 @@ beforeEach(() => {
 				ENTITY_ID: "model-1",
 				ENTITY_NAME: "Model One",
 			};
-		else if (pixel.includes('view=["logs"]')) row = logRow;
+		else if (pixel.includes('view=["logs"]'))
+			row = pixel.includes('source=["activity"]') ? activityRow : logRow;
 		else if (pixel.includes("AdminGetEnterpriseUsageDetail"))
 			row = {
 				MESSAGE_ID: "input-1",
@@ -403,13 +419,15 @@ describe("enterprise usage interactions", () => {
 				: answer?.(pixel),
 		);
 		render(<EnterpriseUsage />);
-		for (const [tab, title] of [
-			["Messages", "Model Message Log"],
-			["Activity Log", "Enterprise Activity Log"],
+		for (const [tab, title, label] of [
+			["Messages", "Model Message Log", "Model Messages"],
+			["Activity Log", "Enterprise Activity Log", "Activity Events"],
 		]) {
 			fireEvent.click(screen.getByRole("tab", { name: tab }));
 			expect(await screen.findByText(title)).toBeInTheDocument();
-			const cell = screen.getByText("Test user").closest("td");
+			// the log just left can stay on the page for a moment
+			const log = await screen.findByRole("region", { name: label });
+			const cell = within(log).getByText("Test user").closest("td");
 			expect(cell).toHaveTextContent("Native login");
 			expect(cell).toHaveTextContent("id: u-1");
 		}
