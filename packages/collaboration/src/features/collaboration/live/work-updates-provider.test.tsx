@@ -10,6 +10,7 @@ import { StrictMode } from "react";
 import { MemoryRouter } from "react-router";
 import { MAIL_SENT_EVENT } from "@/features/connectors/api/microsoft";
 import { deferred } from "@/features/onboarding/topic-review.test-fixtures";
+import { MAIL_IMPORTED_EVENT } from "@/features/room-connectors/api/import-chat-mail";
 import type { InsightActions } from "@/lib/pixel";
 import { createInitialCollaborationState } from "../state/collaboration.fixtures";
 import type { Topic } from "../state/collaboration.types";
@@ -70,6 +71,53 @@ function Harness() {
 		</>
 	);
 }
+
+function Version() {
+	return <output aria-label="version">{useWorkChanged().workVersion}</output>;
+}
+
+it("reloads topic thread links after explicit mail import without starting mailbox sync", async () => {
+	const state = createInitialCollaborationState();
+	const thread = {
+		...state.threads[0],
+		topicLinks: [
+			{
+				topicId: state.topics[0].id,
+				source: "you" as const,
+				confidence: 100,
+				primary: true,
+			},
+		],
+	};
+	vi.mocked(readWorkUpdates)
+		.mockClear()
+		.mockResolvedValue({
+			threads: [thread],
+			items: [],
+			memories: [],
+			workspaces: {},
+			lastMailCheck: null,
+		});
+	vi.mocked(syncMail).mockClear();
+	const { result, unmount } = renderHook(useCollaborationSession, {
+		wrapper: ({ children }) => (
+			<CollaborationSessionProvider
+				initialState={{ ...state, threads: [], sources: [] }}
+			>
+				<WorkUpdatesProvider actions={{} as InsightActions}>
+					{children}
+				</WorkUpdatesProvider>
+			</CollaborationSessionProvider>
+		),
+	});
+	act(() => window.dispatchEvent(new Event(MAIL_IMPORTED_EVENT)));
+	await waitFor(() => expect(result.current.state.threads).toEqual([thread]));
+	expect(readWorkUpdates).toHaveBeenCalledOnce();
+	expect(syncMail).not.toHaveBeenCalled();
+	unmount();
+	window.dispatchEvent(new Event(MAIL_IMPORTED_EVENT));
+	expect(readWorkUpdates).toHaveBeenCalledOnce();
+});
 
 it("deduplicates server echoes, ignores removed actions during a refresh, and releases its listener", async () => {
 	const state = createInitialCollaborationState();

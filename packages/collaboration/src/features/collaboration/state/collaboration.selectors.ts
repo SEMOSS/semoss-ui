@@ -162,7 +162,7 @@ function threadMatchesRule(thread: Thread, rule: Rule): boolean {
 }
 
 /** Strip recognizable quoted reply blocks to avoid reintroducing excluded senders. */
-function removeQuotedReplies(text: string): string {
+export function removeQuotedReplies(text: string): string {
 	const boundary = text.search(
 		/(?:^|\n)(?:On .{1,240}wrote:|From:\s|[-_]{3,}\s*(?:Original Message|Forwarded message))/im,
 	);

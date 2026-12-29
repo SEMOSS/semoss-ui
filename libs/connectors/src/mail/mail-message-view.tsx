@@ -137,8 +137,14 @@ export const MailMessageView = ({
 		[app, insightId, noInsightMessage, saveKey, title],
 	);
 	const handleAddToContext = useCallback(() => {
-		if (message) addToContext?.(messageRequest(message));
-	}, [addToContext, message, messageRequest]);
+		if (message)
+			addToContext?.({
+				...messageRequest(message),
+				...(app.account === "microsoft" && {
+					mailMessageId: message.id,
+				}),
+			});
+	}, [addToContext, app.account, message, messageRequest]);
 
 	const isMessageBusy = saver.isBusy(saveKey);
 	useConnectorControls(
