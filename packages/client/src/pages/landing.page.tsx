@@ -1,18 +1,20 @@
-import { ArrowRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import type { Variable } from "@semoss/renderer";
 import { STATE_VERSION } from "@semoss/renderer/version";
 import { useSession } from "@semoss/sdk/react";
-import { Button, H4, Muted } from "@semoss/ui/next";
-import BI from "@/assets/img/BI.png";
-import BIDark from "@/assets/img/BI-dark.png";
-import DevBanner from "@/assets/img/DevBanner.png";
-import DevBannerDark from "@/assets/img/DevBanner-dark.png";
-import Playwright from "@/assets/img/Playwright.svg";
-import PlaywrightDark from "@/assets/img/Playwright-dark.svg";
-import Terminal from "@/assets/img/Terminal.png";
-import TerminalDark from "@/assets/img/Terminal-dark.png";
+import { PlatformThemeBanner, usePlatformTheme } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { H3, P } from "@semoss/ui/typography";
+import BI from "@/assets/img/bi.svg";
+import BIDark from "@/assets/img/bi-dark.svg";
+import Playground from "@/assets/img/playground.svg";
+import PlaygroundDark from "@/assets/img/playground-dark.svg";
+import Playwright from "@/assets/img/playwright.svg";
+import PlaywrightDark from "@/assets/img/playwright-dark.svg";
+import Terminal from "@/assets/img/terminal.svg";
+import TerminalDark from "@/assets/img/terminal-dark.svg";
 import { NewAppModal } from "@/components/app/new-app-modal";
 import { BannerSection } from "@/components/landing/banner-section";
 import { LandingHeader } from "@/components/landing/landing-header";
@@ -29,7 +31,7 @@ import { NavbarHeader } from "../components/shared/navbar-header";
 import { NavbarLeft } from "../components/shared/navbar-left";
 
 /**
- * The home page: the Playground banner, the ways to start building an app for
+ * The home page: the theme's banner when it sets one, the Playground banner, the ways to start building an app for
  * users who can add projects, and the system apps.
  */
 export const LandingPage: React.FC = () => {
@@ -42,6 +44,7 @@ export const LandingPage: React.FC = () => {
 	const canPerform = useSession((state) => state.canPerform);
 	const navigate = useNavigate();
 	const adminMode = useAdminMode();
+	const { banner } = usePlatformTheme<"client">().html;
 
 	const [newAppOptions, setNewAppOptions] = useState<
 		React.ComponentProps<typeof NewAppModal>["options"] | null
@@ -56,13 +59,12 @@ export const LandingPage: React.FC = () => {
 			<NavbarLeft>
 				<NavbarHeader />
 			</NavbarLeft>
-			<div className="flex w-full flex-col gap-6 pb-8">
+			<div className="flex w-full flex-col gap-5 pb-8">
+				<PlatformThemeBanner banner={banner} className="rounded-lg" />
 				<BannerSection
-					imageUrl={DevBanner}
-					darkImageUrl={DevBannerDark}
 					tagline={"Experiment with AI in the Playground"}
 					description={
-						"Experience AI that goes beyond chat. Deploy multiple LLMs with powerful tool-calling abilities through MCP integration. Watch AI agents manipulate files, call APIs, and execute real workflows while tackling complex tasks. Turn conversations into actions and ideas into results."
+						"Use many LLMs with tool calling through MCP. Watch agents work with files, call APIs and run real workflows, and turn conversations into results."
 					}
 					link={{
 						label: "Launch Playground",
@@ -70,30 +72,29 @@ export const LandingPage: React.FC = () => {
 					}}
 				/>
 				{!isRestricted && (
-					<div className="flex w-full flex-col gap-6">
-						<div className="flex grow flex-row gap-6">
-							<div className="flex w-full flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
-								<div className="flex flex-col gap-1">
-									<H4 className="font-bold text-foreground">
-										Get started with our tool
-									</H4>
-									<Muted>
-										Start building your app in the way that
-										works best for you.
-									</Muted>
-								</div>
-								<Button
-									asChild
-									variant="ghost"
-									size="default"
-									className="shrink-0 text-primary hover:bg-transparent hover:text-primary"
-								>
-									<Link to="/templates">
-										Browse Templates
-										<ArrowRight className="size-4" />
-									</Link>
-								</Button>
+					<section
+						aria-labelledby="landing-get-started"
+						className="flex w-full flex-col gap-3.5"
+					>
+						<div className="flex w-full flex-col items-start gap-3 sm:flex-row sm:items-end sm:justify-between">
+							<div className="flex flex-col gap-1">
+								<H3 id="landing-get-started">
+									Get started with our tool
+								</H3>
+								<P className="text-muted-foreground">
+									Start building your app in the way that
+									works best for you.
+								</P>
 							</div>
+							<Button
+								variant="link"
+								size="lg"
+								render={<Link to="/templates" />}
+								nativeButton={false}
+							>
+								Browse Templates
+								<ChevronRight data-icon="inline-end" />
+							</Button>
 						</div>
 						{isNameOpen ? (
 							<NewAppModal
@@ -140,25 +141,23 @@ export const LandingPage: React.FC = () => {
 								}
 							}}
 						/>
-					</div>
+					</section>
 				)}
 
 				<div className="flex w-full flex-col gap-3">
-					<div className="flex-col gap-1">
-						<H4 className="font-bold text-foreground">
-							Try these fan favorites
-						</H4>
-						<Muted>
+					<div className="flex flex-col gap-1">
+						<H3>Try these fan favorites</H3>
+						<P className="text-muted-foreground">
 							Explore popular apps built by the community.
-						</Muted>
+						</P>
 					</div>
 					<div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2">
 						<SystemAppCard
 							name="Playground"
 							description="Test your apps and skills"
 							href="../../playground/dist/"
-							img={DevBanner}
-							darkImg={DevBannerDark}
+							img={Playground}
+							darkImg={PlaygroundDark}
 						/>
 
 						<SystemAppCard

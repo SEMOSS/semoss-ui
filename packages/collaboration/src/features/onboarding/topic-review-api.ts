@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import type { InsightActions } from "@/lib/pixel";
 import { callPixel, pixel } from "@/lib/pixel";
 import { type Job, mapJob } from "./onboarding-api";

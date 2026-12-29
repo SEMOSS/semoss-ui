@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import type { Variable, VariableType } from "@semoss/renderer";
 import { EngineSubtypeIcon } from "@semoss/shared";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import VariableArray from "@/assets/img/VariableArray.svg";
 import VariableDate from "@/assets/img/VariableDate.svg";
 import VariableJSON from "@/assets/img/VariableJSON.svg";
@@ -155,7 +155,7 @@ export const TypeIcon = ({ type, className }: TypeIconProps) => {
 	if (LucideIconForType) {
 		return (
 			<LucideIconForType
-				className={cn("size-4 shrink-0 text-foreground/70", className)}
+				className={cn("text-foreground/70 size-4 shrink-0", className)}
 			/>
 		);
 	}
@@ -163,7 +163,7 @@ export const TypeIcon = ({ type, className }: TypeIconProps) => {
 		return (
 			<span
 				className={cn(
-					"flex size-4 shrink-0 items-center justify-center font-bold text-foreground/70 text-xs",
+					"text-foreground/70 flex size-4 shrink-0 items-center justify-center text-xs font-medium",
 					className,
 				)}
 			>

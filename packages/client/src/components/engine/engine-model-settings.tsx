@@ -2,39 +2,43 @@ import { RotateCcw } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ModelIdChange, Role } from "@semoss/sdk";
 import { usePixel, useSessionInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
 	Card,
 	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
+} from "@semoss/ui/card";
+import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	Field,
 	FieldDescription,
 	FieldGroup,
 	FieldLabel,
-	Input,
+} from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
-	Switch,
-	ToggleGroup,
-	ToggleGroupItem,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import { Switch } from "@semoss/ui/switch";
+import { toast } from "@semoss/ui/toast";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
 import { getErrorMessage } from "@semoss/utility/error";
 import type {
 	CatalogMatchState,
@@ -523,7 +527,10 @@ export const EngineModelSettings = ({
 			}
 
 			setInitialForm(form);
-			toast.success("Successfully updated model settings");
+			toast.add({
+				type: "success",
+				title: "Successfully updated model settings",
+			});
 
 			getModelMetadata.refresh();
 			// The provider pair is what the built-in tools catalog is keyed on,
@@ -531,9 +538,10 @@ export const EngineModelSettings = ({
 			getModelBuiltinTools.refresh();
 			onUpdated?.();
 		} catch (error) {
-			toast.error(
-				getErrorMessage(error, "Error updating model settings"),
-			);
+			toast.add({
+				type: "error",
+				title: getErrorMessage(error, "Error updating model settings"),
+			});
 		} finally {
 			setIsSaving(false);
 		}
@@ -641,13 +649,14 @@ export const EngineModelSettings = ({
 			}
 			setCatalogApply(null);
 			setIsPageUpdatePending(false);
-			toast.success(
-				isClear
+			toast.add({
+				type: "success",
+				title: isClear
 					? "Catalog entry match removed"
 					: catalogApply.kind === "reset"
 						? "Model settings reset to the catalog defaults"
 						: "Catalog entry applied to the model settings",
-			);
+			});
 
 			getModelMetadata.refresh();
 			if (!isClear) {
@@ -657,9 +666,13 @@ export const EngineModelSettings = ({
 			}
 			onUpdated?.();
 		} catch (error) {
-			toast.error(
-				getErrorMessage(error, "Error updating the catalog entry"),
-			);
+			toast.add({
+				type: "error",
+				title: getErrorMessage(
+					error,
+					"Error updating the catalog entry",
+				),
+			});
 		} finally {
 			setIsApplyingCatalog(false);
 		}
@@ -926,6 +939,13 @@ export const EngineModelSettings = ({
 							<Field>
 								<FieldLabel>Capability</FieldLabel>
 								<Select
+									items={[
+										{ value: VALUE_NONE, label: "Not set" },
+										...CAPABILITIES.map((capability) => ({
+											value: capability,
+											label: formatEnumLabel(capability),
+										})),
+									]}
 									value={
 										form.capability !== ""
 											? form.capability
@@ -966,7 +986,7 @@ export const EngineModelSettings = ({
 							<Field>
 								<FieldLabel>Input modalities</FieldLabel>
 								<ToggleGroup
-									type="multiple"
+									multiple
 									variant="outline"
 									size="sm"
 									spacing={2}
@@ -999,7 +1019,7 @@ export const EngineModelSettings = ({
 							<Field>
 								<FieldLabel>Output modalities</FieldLabel>
 								<ToggleGroup
-									type="multiple"
+									multiple
 									variant="outline"
 									size="sm"
 									spacing={2}
@@ -1078,7 +1098,7 @@ export const EngineModelSettings = ({
 														Supported efforts
 													</FieldLabel>
 													<ToggleGroup
-														type="multiple"
+														multiple
 														variant="outline"
 														size="sm"
 														spacing={2}
@@ -1133,6 +1153,14 @@ export const EngineModelSettings = ({
 													 * config that never named one.
 													 */}
 													<Select
+														items={defaultEffortOptions.map(
+															(effort) => ({
+																value: effort,
+																label: formatEffortLabel(
+																	effort,
+																),
+															}),
+														)}
 														value={
 															form.reasoningDefaultEffort
 														}

@@ -68,7 +68,7 @@ const efforts = () =>
 	);
 
 const stateOf = (label: string) =>
-	efforts().getByText(label).getAttribute("data-state");
+	efforts().getByText(label).hasAttribute("data-pressed") ? "on" : "off";
 
 test("renders stored efforts weakest to strongest, all selected", () => {
 	render(<EngineModelSettings engineId="e1" permission="OWNER" />);

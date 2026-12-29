@@ -3,6 +3,7 @@ import {
 	resourceKey,
 	toPickedEngine,
 	toPickedProject,
+	toPickedResource,
 } from "./picked-resource";
 
 describe("toPickedEngine and toPickedProject", () => {
@@ -35,5 +36,34 @@ describe("toPickedEngine and toPickedProject", () => {
 			name: "orders_agent",
 		});
 		expect(model && resourceKey(model)).not.toBe(resourceKey(agent));
+	});
+});
+
+describe("toPickedResource", () => {
+	it("reads a page's own engine or project as a side of a permission", () => {
+		expect(
+			toPickedResource("PROJECT", "agent1", "WORKSPACE", "Orders Agent"),
+		).toEqual({
+			resourceType: "PROJECT",
+			id: "agent1",
+			type: "PROJECT",
+			subtype: "WORKSPACE",
+			name: "Orders Agent",
+		});
+		expect(
+			toPickedResource("ENGINE", "model1", "MODEL", "Orders Model"),
+		).toEqual({
+			resourceType: "ENGINE",
+			id: "model1",
+			type: "MODEL",
+			subtype: null,
+			name: "Orders Model",
+		});
+	});
+
+	it("reads nothing for a catalog type a permission does not name", () => {
+		expect(
+			toPickedResource("ENGINE", "x1", "NOT_A_TYPE", "Orders"),
+		).toBeNull();
 	});
 });

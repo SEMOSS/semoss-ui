@@ -13,8 +13,8 @@ export const PromptBuilderPreviewStep = (props: {
 	return (
 		<StyledStepPaper>
 			<div>
-				<h2 className="font-semibold text-lg">Preview Prompt</h2>
-				<p className="mt-1 text-muted-foreground text-sm">
+				<h2 className="text-lg font-semibold">Preview Prompt</h2>
+				<p className="text-muted-foreground mt-1 text-sm">
 					Preview your prompt before exporting to an app.
 				</p>
 			</div>

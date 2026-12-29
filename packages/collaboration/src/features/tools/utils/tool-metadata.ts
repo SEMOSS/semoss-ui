@@ -45,14 +45,47 @@ export function shouldAutoOpenTool(tool: ConversationTool): boolean {
 	return uiMetadata(tool)?.autoOpen === true;
 }
 
+const TOOL_VERBS: Record<string, string> = {
+	list: "Listing",
+	search: "Searching",
+	read: "Reading",
+	get: "Getting",
+	find: "Finding",
+	fetch: "Fetching",
+	check: "Checking",
+	load: "Loading",
+	create: "Creating",
+	update: "Updating",
+	write: "Writing",
+	edit: "Editing",
+	delete: "Deleting",
+	send: "Sending",
+	run: "Running",
+};
+
+/** "ListChatMessages" -> { verb: "Listing", noun: "chat messages" } when the leading word is a known verb. */
+function splitToolName(name: string): { verb: string; noun: string } | null {
+	const [first, ...rest] = name
+		.replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+		.split(/[\s_.-]+/)
+		.filter(Boolean)
+		.map((word) => word.toLowerCase());
+	const verb = first ? TOOL_VERBS[first] : undefined;
+	return verb && rest.length ? { verb, noun: rest.join(" ") } : null;
+}
+
+function originalToolName(tool: ConversationTool): string {
+	const originalName = tool.metadata?.SMSS_ORIGINAL_TOOL_NAME;
+	return typeof originalName === "string" ? originalName : tool.name;
+}
+
 export function getToolLoadingMessage(tool: ConversationTool): string {
 	const message = uiMetadata(tool)?.loadingMessage;
 	if (tool.title === "Loading tool…") return tool.title;
 	if (tool.status === "QUEUED")
 		return `Waiting to run ${tool.title || tool.name}…`;
 	if (typeof message === "string" && message.trim()) return message.trim();
-	const originalName = tool.metadata?.SMSS_ORIGINAL_TOOL_NAME;
-	const name = typeof originalName === "string" ? originalName : tool.name;
+	const name = originalToolName(tool);
 	const activities: Record<string, string> = {
 		SearchMail: "Searching relevant emails…",
 		ReadThread: "Reading matching conversations…",
@@ -63,7 +96,25 @@ export function getToolLoadingMessage(tool: ConversationTool): string {
 		MultiEdit: "Updating files…",
 		WaitForSubAgent: "Waiting for another agent…",
 	};
-	return activities[name] ?? `Running ${tool.title || tool.name}…`;
+	const split = splitToolName(name);
+	return (
+		activities[name] ??
+		(split
+			? `${split.verb} ${split.noun}\u2026`
+			: `Running ${tool.title || tool.name}…`)
+	);
+}
+
+/** What a finished tool produced, for stage text like "Reviewing mail results". */
+export function getToolResultLabel(tool: ConversationTool): string {
+	const name = originalToolName(tool);
+	const results: Record<string, string> = {
+		SearchMail: "mail results",
+		ReadThread: "the conversation",
+		ListTopics: "the topics",
+		LoadSkill: "the task instructions",
+	};
+	return results[name] ?? splitToolName(name)?.noun ?? "the results";
 }
 
 /** Resolve a declared MCP UI resource, falling back to the JSON tool view. */

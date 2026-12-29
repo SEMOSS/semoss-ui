@@ -13,6 +13,9 @@ vi.mock("./room-view", () => ({
 	RoomView: ({ agent, roomInstructions }: RoomViewProps) => (
 		<>
 			<output aria-label="Agent in the room">{agent.name}</output>
+			<output aria-label="Inherited tools">
+				{agent.mcp.map((tool) => tool.id).join(",")}
+			</output>
 			<output aria-label="Room instructions">{roomInstructions}</output>
 		</>
 	),
@@ -40,10 +43,12 @@ afterEach(cleanup);
 function renderRoom(changes: Partial<RoomSessionSnapshot>) {
 	const session = new RoomSession("session-view-test", "room-1");
 	const snapshot = { ...session.getSnapshot(), ...changes };
+	const state = createInitialCollaborationState();
+	state.settings.webSearchEnabled = true;
 	render(
 		<CollaborationSessionProvider
 			initialState={{
-				...createInitialCollaborationState(),
+				...state,
 				mainTwin: {
 					name: "Robin's Digital Twin",
 					avatar: "",
@@ -74,7 +79,12 @@ it("names the seeded agent as the person's own twin in every part of the room, a
 		settings: settings("collaboration-agent"),
 	});
 	expect(named()).toBe("Robin's Digital Twin");
-	// only the name changes: the agent's own instructions still stand behind the room's
+	expect(screen.getByLabelText("Inherited tools")).toHaveTextContent(
+		/^web-search$/,
+	);
+	expect(snapshot.agent?.mcp).toEqual([]);
+	expect(snapshot.settings.mcp).toEqual([]);
+	// the agent's own instructions still stand behind the room's
 	expect(screen.getByLabelText("Room instructions")).toHaveTextContent(
 		"Help the owner with their work.",
 	);
@@ -88,6 +98,7 @@ it("names a room with no agent as the person's own twin, and one whose agent has
 	cleanup();
 	renderRoom({ agent: null, settings: settings("research") });
 	expect(named()).toBe("Agent");
+	expect(screen.getByLabelText("Inherited tools")).toBeEmptyDOMElement();
 });
 
 it("leaves any other agent under its own name, and never shows the seeded agent's in a delegated task's room", () => {
@@ -98,6 +109,7 @@ it("leaves any other agent under its own name, and never shows the seeded agent'
 	};
 	renderRoom({ agent: research, settings: settings("research") });
 	expect(named()).toBe("Research assistant");
+	expect(screen.getByLabelText("Inherited tools")).toBeEmptyDOMElement();
 	cleanup();
 
 	const session = new RoomSession("session-view-options", "room-1");
@@ -112,4 +124,5 @@ it("leaves any other agent under its own name, and never shows the seeded agent'
 	session.dispose();
 	// not the person's own twin there, and not "Collaboration Agent", which no screen shows
 	expect(named()).toBe("Agent");
+	expect(screen.getByLabelText("Inherited tools")).toBeEmptyDOMElement();
 });

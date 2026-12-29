@@ -1,5 +1,4 @@
-import { toast } from "@semoss/ui/next";
-import type { WorkStepChange } from "./api/work-steps";
+import { toast } from "@semoss/ui/toast";
 import type {
 	CollaborationCommand,
 	Thread,
@@ -22,9 +21,10 @@ export function noResponseNeeded(dispatch: Dispatch, item: WorkItem) {
 // no more Work from this conversation; it stays in Brain
 export function ignoreThread(dispatch: Dispatch, thread: Thread) {
 	dispatch({ type: "thread.mute", threadId: thread.id, muted: true });
-	toast("Thread ignored. It stays filed; no new tasks come from it.", {
-		action: {
-			label: "Undo",
+	toast.add({
+		title: "Thread ignored. It stays filed; no new tasks come from it.",
+		actionProps: {
+			children: "Undo",
 			onClick: () => resumeThread(dispatch, thread),
 		},
 	});
@@ -37,9 +37,10 @@ export function markNotAutomated(dispatch: Dispatch, thread: Thread) {
 		threadId: thread.id,
 		notAutomated: true,
 	});
-	toast("Marked as not automated. It is being sorted again.", {
-		action: {
-			label: "Undo",
+	toast.add({
+		title: "Marked as not automated. It is being sorted again.",
+		actionProps: {
+			children: "Undo",
 			onClick: () =>
 				dispatch({
 					type: "thread.notAutomated",
@@ -52,18 +53,4 @@ export function markNotAutomated(dispatch: Dispatch, thread: Thread) {
 
 export function resumeThread(dispatch: Dispatch, thread: Thread) {
 	dispatch({ type: "thread.mute", threadId: thread.id, muted: false });
-}
-
-/**
- * After a step was taken off the owner's list ("Not mine" or "Remove"), says so and offers to put it back.
- * Any other change says nothing.
- */
-export function offerStepUndo(change: WorkStepChange, undo: () => void) {
-	if (change.status !== "dropped") return;
-	toast(
-		change.note === "not mine"
-			? "Step taken off your list."
-			: "Step removed.",
-		{ action: { label: "Undo", onClick: undo } },
-	);
 }

@@ -23,24 +23,26 @@ import {
 	type Role,
 } from "@semoss/sdk";
 import { useIteratorApi } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
-	cn,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuTrigger,
-	Input,
-	ScrollArea,
-	toast,
-	useDebouncedValue,
-	useInfiniteScroll,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
+import { Input } from "@semoss/ui/input";
+import { ScrollArea } from "@semoss/ui/scroll-area";
+import { toast } from "@semoss/ui/toast";
+import { cn } from "@semoss/ui/utils";
 import { useIsCurrentLogin } from "../../hooks/use-is-current-login";
 import { findModelUsageLimitProblem } from "../model-usage-limit/model-usage-limit-checks";
 import {
@@ -49,7 +51,10 @@ import {
 } from "../model-usage-limit/model-usage-limit-editor";
 import { UsageLimitGuideButton } from "../model-usage-limit/usage-limit-guide-button";
 import { OWNERS_ONLY_LIMIT_REASON } from "../model-usage-limit/usage-limit-labels";
+import { useScrollAreaViewport } from "../use-scroll-area-viewport";
+import { AccessEndDayField } from "./access-end-day-field";
 import { PersonIdentity } from "./person-identity";
+import { useAccessEndDay } from "./use-access-end-day";
 import { type UserSource, UserSourceToggle } from "./user-source-toggle";
 
 /** A person the dialog lists and can add */
@@ -82,9 +87,12 @@ export interface AddMembersPeopleSource {
 	/**
 	 * Adds the people picked, rejecting with a message when any fail. The dialog
 	 * then stays open with the people still picked, and the host's list reloads
-	 * when it closes.
+	 * when it closes. With `asksForEndDate`, `endDate` is when their access ends, as an
+	 * ISO date and time in UTC, or undefined for no end.
 	 */
-	add: (people: AddMembersCandidate[]) => Promise<void>;
+	add: (people: AddMembersCandidate[], endDate?: string) => Promise<void>;
+	/** Whether the dialog asks for an optional day the access of everyone added ends */
+	asksForEndDate?: boolean;
 	/** Why a listed person cannot be picked, or null when they can be */
 	getUnavailableReason?: (person: AddMembersCandidate) => string | null;
 	/** The dialog's title, in place of "Add Members" */
@@ -105,6 +113,13 @@ const ACCESS_LEVELS: Readonly<Record<string, Role>> = {
 	Editor: "EDIT",
 	Owner: "OWNER",
 };
+
+/**
+ * @param choice - a choice in the dialog, such as Viewer
+ * @returns the access level it gives, or READ_ONLY for an unknown one
+ */
+const getAccessLevel = (choice: string): Role =>
+	ACCESS_LEVELS[choice] ?? "READ_ONLY";
 
 /** Props for {@link AddMembersOverlay}. */
 export interface AddMembersOverlayProps {
@@ -157,7 +172,8 @@ const MEMBER_ROW_CLASS =
 
 /**
  * The dialog for adding people: to a project or engine with an access level
- * each, or, with `people`, to whatever the host's source adds them to.
+ * each and an optional day the access ends, or, with `people`, to whatever the
+ * host's source adds them to, with that day when the source takes one.
  */
 export const AddMembersOverlay = ({
 	id,
@@ -186,6 +202,12 @@ export const AddMembersOverlay = ({
 	const [shouldShowLimitProblems, setShouldShowLimitProblems] =
 		useState(false);
 	const limitEditorRef = useRef<ModelUsageLimitEditorHandle>(null);
+	// the day the access of everyone added ends; a host's people have no levels
+	const endDayField = useAccessEndDay(
+		people
+			? []
+			: selectedUsers.map((user) => getAccessLevel(user.permission)),
+	);
 	const [userPermission, setUserPermission] = useState<string>("");
 	// with both available, people already in the app are searched first
 	const [source, setSource] = useState<UserSource>("existing");
@@ -197,6 +219,7 @@ export const AddMembersOverlay = ({
 	const isOwner = adminMode || userPermission === "OWNER";
 	// a host's people are added without project or engine access levels
 	const hasAccessLevels = !people;
+	const asksForEndDate = hasAccessLevels || people?.asksForEndDate === true;
 	// Debounce hasn't caught up to the latest keystroke yet
 	const isDebouncePending = searchKey !== debouncedSearchKey;
 	const isModel = hasAccessLevels && type === "MODEL";
@@ -242,11 +265,13 @@ export const AddMembersOverlay = ({
 						);
 				return users as unknown as AddMembersCandidate[];
 			} catch (error) {
-				toast.error(
-					error instanceof Error
-						? error.message
-						: t("errors.loadUsersFailed"),
-				);
+				toast.add({
+					type: "error",
+					title:
+						error instanceof Error
+							? error.message
+							: t("errors.loadUsersFailed"),
+				});
 				throw error;
 			}
 		},
@@ -278,6 +303,7 @@ export const AddMembersOverlay = ({
 		disabled: usersIterator.isLoading || !usersIterator.hasMore,
 		onNext: handleUsersNext,
 	});
+	const resultsScrollRef = useScrollAreaViewport(setResultsScroll);
 
 	// Fetch the current user's permission for this resource when the dialog opens
 	useEffect(() => {
@@ -297,6 +323,9 @@ export const AddMembersOverlay = ({
 
 	const addNewMembers = async () => {
 		if (selectedUsers.length === 0 || isSubmitting) return;
+		if (!endDayField.checkDay()) {
+			return;
+		}
 		if (limitProblem) {
 			setShouldShowLimitProblems(true);
 			limitEditorRef.current?.focusFirstProblem();
@@ -311,20 +340,26 @@ export const AddMembersOverlay = ({
 	};
 
 	const submitMembers = async () => {
+		const endDate = endDayField.endDate ?? undefined;
 		if (people) {
 			// some may have been added even when the call fails
 			setHasAttemptedAdd(true);
 			try {
-				await people.add(selectedUsers);
+				await people.add(selectedUsers, endDate);
 			} catch (error) {
-				toast.error(
-					error instanceof Error
-						? error.message
-						: t("errors.addMembersFailed"),
-				);
+				toast.add({
+					type: "error",
+					title:
+						error instanceof Error
+							? error.message
+							: t("errors.addMembersFailed"),
+				});
 				return;
 			}
-			toast.success(people.successMessage ?? t("success.membersAdded"));
+			toast.add({
+				type: "success",
+				title: people.successMessage ?? t("success.membersAdded"),
+			});
 			resetState();
 			onClose(true);
 			return;
@@ -332,10 +367,9 @@ export const AddMembersOverlay = ({
 		if (!id) return;
 
 		const userpermissions = selectedUsers.map((m): PostUser => {
-			const permission = ACCESS_LEVELS[m.permission] ?? "READ_ONLY";
 			return {
 				userid: m.id,
-				permission,
+				permission: getAccessLevel(m.permission),
 				email: m.email,
 				name: m.name,
 				type: m.type,
@@ -351,23 +385,30 @@ export const AddMembersOverlay = ({
 						id,
 						userpermissions,
 						adminMode,
+						endDate,
 					)
 				: await addEngineUserPermissions(
 						id,
 						userpermissions,
 						adminMode,
+						endDate,
 					);
 			if (success) {
-				toast.success(t("success.membersAdded"));
+				toast.add({
+					type: "success",
+					title: t("success.membersAdded"),
+				});
 				resetState();
 				onClose(true);
 			}
 		} catch (error) {
-			toast.error(
-				error instanceof Error
-					? error.message
-					: t("errors.addMembersFailed"),
-			);
+			toast.add({
+				type: "error",
+				title:
+					error instanceof Error
+						? error.message
+						: t("errors.addMembersFailed"),
+			});
 			resetState();
 			onClose(true);
 		}
@@ -381,6 +422,7 @@ export const AddMembersOverlay = ({
 		setUsageLimit(null);
 		setLimitKey((key) => key + 1);
 		setShouldShowLimitProblems(false);
+		endDayField.reset();
 		setUserPermission("");
 		setSource("existing");
 	};
@@ -453,7 +495,7 @@ export const AddMembersOverlay = ({
 				)}
 			>
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						{people?.title ?? t("dialog.title")}
 					</DialogTitle>
 					<DialogDescription>
@@ -493,9 +535,9 @@ export const AddMembersOverlay = ({
 					<div className="flex h-[28rem] shrink-0 flex-col gap-4">
 						{/* Search results */}
 						<ScrollArea
-							viewportRef={setResultsScroll}
+							ref={resultsScrollRef}
 							className={cn(
-								"min-h-0 w-full flex-1 rounded-md border bg-background transition-opacity",
+								"bg-background min-h-0 w-full flex-1 rounded-md border transition-opacity",
 								isLoadingResults && "opacity-60",
 							)}
 						>
@@ -518,7 +560,7 @@ export const AddMembersOverlay = ({
 												}
 												className={cn(
 													MEMBER_ROW_CLASS,
-													"w-full text-start hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-muted/40",
+													"hover:bg-accent disabled:hover:bg-muted/40 w-full text-start disabled:cursor-not-allowed disabled:opacity-60",
 												)}
 												onClick={() =>
 													toggleUserSelected(item)
@@ -535,12 +577,12 @@ export const AddMembersOverlay = ({
 													)}
 												/>
 												{unavailableReason ? (
-													<span className="shrink-0 text-muted-foreground text-xs">
+													<span className="text-muted-foreground shrink-0 text-xs">
 														{unavailableReason}
 													</span>
 												) : null}
 												{isAdded && (
-													<span className="flex shrink-0 items-center gap-1 font-medium text-primary text-xs">
+													<span className="text-info flex shrink-0 items-center gap-1 text-xs font-medium">
 														{t("search.added")}
 														<Check
 															className="size-3"
@@ -552,7 +594,7 @@ export const AddMembersOverlay = ({
 										);
 									})
 								) : (
-									<div className="px-3 py-4 text-center text-muted-foreground text-sm">
+									<div className="text-muted-foreground px-3 py-4 text-center text-sm">
 										{!hasLoadedOnce && isLoadingResults
 											? t("search.searching")
 											: msGraphLookup
@@ -566,12 +608,12 @@ export const AddMembersOverlay = ({
 						{/* Selected users: always shown at a fixed height so adding
 					    the first person never resizes the dialog either */}
 						<div className="flex h-48 shrink-0 flex-col gap-2">
-							<span className="font-medium text-muted-foreground text-sm">
+							<span className="text-muted-foreground text-sm font-medium">
 								{t("selected.count", {
 									count: selectedUsers.length,
 								})}
 							</span>
-							<ScrollArea className="min-h-0 w-full flex-1 rounded-md border bg-background">
+							<ScrollArea className="bg-background min-h-0 w-full flex-1 rounded-md border">
 								{selectedUsers.length > 0 ? (
 									<div className="flex flex-col gap-1.5 p-2">
 										{selectedUsers.map((u, i) => (
@@ -615,17 +657,17 @@ export const AddMembersOverlay = ({
 													{hasAccessLevels ? (
 														<DropdownMenu>
 															<DropdownMenuTrigger
-																asChild
+																render={
+																	<Button
+																		variant="outline"
+																		className="shrink-0"
+																	/>
+																}
 															>
-																<Button
-																	variant="outline"
-																	className="shrink-0"
-																>
-																	{permissionLabel(
-																		u.permission,
-																	)}
-																	<ChevronDown className="ms-1 h-4 w-4" />
-																</Button>
+																{permissionLabel(
+																	u.permission,
+																)}
+																<ChevronDown className="ms-1 h-4 w-4" />
 															</DropdownMenuTrigger>
 															<DropdownMenuContent>
 																<DropdownMenuCheckboxItem
@@ -731,7 +773,7 @@ export const AddMembersOverlay = ({
 										))}
 									</div>
 								) : (
-									<div className="px-3 py-4 text-center text-muted-foreground text-sm">
+									<div className="text-muted-foreground px-3 py-4 text-center text-sm">
 										{t("selected.empty")}
 									</div>
 								)}
@@ -739,9 +781,20 @@ export const AddMembersOverlay = ({
 						</div>
 					</div>
 
+					{/* when the access ends, for everyone added */}
+					{asksForEndDate ? (
+						<div className="border-border rounded-md border p-3">
+							<AccessEndDayField
+								{...endDayField.fieldProps}
+								label={t("endDate.labelForSelected")}
+								disabled={isSubmitting}
+							/>
+						</div>
+					) : null}
+
 					{/* a model's usage limit, for everyone added */}
 					{isModel ? (
-						<div className="flex flex-col gap-2 rounded-md border border-border p-3">
+						<div className="border-border flex flex-col gap-2 rounded-md border p-3">
 							<ModelUsageLimitEditor
 								key={limitKey}
 								ref={limitEditorRef}
@@ -776,7 +829,7 @@ export const AddMembersOverlay = ({
 					{shouldShowLimitProblems &&
 					limitProblem &&
 					selectedUsers.length > 0 ? (
-						<span className="me-3 text-destructive text-xs">
+						<span className="text-destructive me-3 text-xs">
 							{limitProblem}
 						</span>
 					) : null}

@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
+import { DEFAULT_PLATFORM_THEME } from "@semoss/shared";
 import { RoomStore } from "@/stores/room/room.store";
 import { ROOM_PANEL_TYPES } from "@/stores/room/room-sidebar";
 import { RootStore } from "@/stores/root/root.store";
@@ -14,7 +15,7 @@ let draft: RoomStore;
 let prepared: RoomStore;
 beforeEach(() => {
 	vi.clearAllMocks();
-	const theme = new RootStore().theme;
+	const theme = new RootStore(DEFAULT_PLATFORM_THEME.playground).theme;
 	draft = new RoomStore({ theme, roomId: "temp", panelComponents: {} });
 	draft.setOptions({ instructions: "Draft", mcp: [], predefinedPrompts: [] });
 	prepared = new RoomStore({

@@ -1,7 +1,8 @@
 import { TriangleAlertIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
 import type { ToolViewCall } from "@semoss/shared";
-import { Alert, AlertDescription, AlertTitle, Spinner } from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Spinner } from "@semoss/ui/spinner";
 
 /** Props for {@link ToolCallNotice}. */
 interface ToolCallNoticeProps {
@@ -24,7 +25,7 @@ export const ToolCallNotice = ({ call, appName }: ToolCallNoticeProps) => {
 	}
 	if (call.status === "running") {
 		return (
-			<output className="flex items-center gap-2 px-3 py-2 text-muted-foreground text-sm">
+			<output className="text-muted-foreground flex items-center gap-2 px-3 py-2 text-sm">
 				<Spinner aria-hidden className="size-4" />
 				{t("toolViews.running", { app: appName })}
 			</output>
@@ -32,14 +33,14 @@ export const ToolCallNotice = ({ call, appName }: ToolCallNoticeProps) => {
 	}
 	if (call.status === "pending") {
 		return (
-			<output className="block px-3 py-2 text-muted-foreground text-sm">
+			<output className="text-muted-foreground block px-3 py-2 text-sm">
 				{t("toolViews.waiting")}
 			</output>
 		);
 	}
 	if (call.status === "declined") {
 		return (
-			<output className="block px-3 py-2 text-muted-foreground text-sm">
+			<output className="text-muted-foreground block px-3 py-2 text-sm">
 				{t("toolViews.denied")}
 			</output>
 		);

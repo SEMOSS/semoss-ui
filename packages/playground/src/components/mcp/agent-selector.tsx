@@ -8,23 +8,20 @@ import { useId, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useSessionIteratorPixel } from "@semoss/sdk/react";
 import { AppCatalogAvatar } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	cn,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Label,
-	Muted,
-	RadioGroup,
-	RadioGroupItem,
-	ScrollArea,
-	Spinner,
-	useDebouncedValue,
-	useInfiniteScroll,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Label } from "@semoss/ui/label";
+import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
+import { Spinner } from "@semoss/ui/spinner";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { App, Workspace } from "@/types";
 
 type WorkspaceRef = Pick<Workspace, "workspace_id"> &
@@ -99,22 +96,26 @@ export function AgentSelector({
 					</InputGroupAddon>
 				</InputGroup>
 				<Button
-					asChild
 					variant="outline"
 					size="sm"
 					data-testid="agent-selector--create-btn"
+					render={
+						<a
+							href="#/agent/new"
+							target="_blank"
+							rel="noopener noreferrer"
+						/>
+					}
+					nativeButton={false}
 				>
-					<a
-						href="#/agent/new"
-						target="_blank"
-						rel="noopener noreferrer"
-					>
-						<PlusIcon aria-hidden="true" />
-						{t("workspace:actions.createAgent")}
-					</a>
+					<PlusIcon aria-hidden="true" />
+					{t("workspace:actions.createAgent")}
 				</Button>
 			</div>
-			<ScrollArea className="min-h-0 flex-1" viewportRef={setScroll}>
+			<div
+				ref={setScroll}
+				className="min-h-0 flex-1 scrollbar-thin overflow-y-auto"
+			>
 				<RadioGroup
 					aria-label={t("room:form.agentLabel")}
 					value={selectedValue}
@@ -201,7 +202,7 @@ export function AgentSelector({
 						return (
 							<div
 								key={agent.project_id}
-								className="flex items-center gap-3 rounded-lg border p-3 hover:bg-accent"
+								className="hover:bg-accent flex items-center gap-3 rounded-lg border p-3"
 							>
 								<RadioGroupItem
 									id={`${id}-${agent.project_id}`}
@@ -221,20 +222,25 @@ export function AgentSelector({
 										{t(`workspace:members.${permission}`)}
 									</Muted>
 									{agent.description && (
-										<Muted className="break-words text-sm">
+										<Muted className="text-sm break-words">
 											{agent.description}
 										</Muted>
 									)}
 								</Label>
-								<Button asChild variant="ghost" size="icon-sm">
-									<a
-										href={`#/agent/${agent.project_id}`}
-										target="_blank"
-										rel="noopener noreferrer"
-										aria-label={`${t("agent.openAgentPage")} — ${name}`}
-									>
-										<SquareArrowOutUpRightIcon aria-hidden="true" />
-									</a>
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									render={
+										<a
+											href={`#/agent/${agent.project_id}`}
+											target="_blank"
+											rel="noopener noreferrer"
+											aria-label={`${t("agent.openAgentPage")} — ${name}`}
+										/>
+									}
+									nativeButton={false}
+								>
+									<SquareArrowOutUpRightIcon aria-hidden="true" />
 								</Button>
 							</div>
 						);
@@ -267,7 +273,7 @@ export function AgentSelector({
 						<Spinner />
 					</div>
 				)}
-			</ScrollArea>
+			</div>
 		</div>
 	);
 }

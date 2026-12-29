@@ -1,15 +1,15 @@
 import { observer } from "mobx-react-lite";
 import type React from "react";
 import { useEffect, useState } from "react";
+import { usePlatformTheme } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/next";
-import { usePlatformTheme } from "@/hooks/use-platform-theme";
+} from "@semoss/ui/dialog";
 import { PrivacyPreferenceCenterModal } from "./privacy-preference-center-modal";
 
 interface CookieWrapperProps {
@@ -26,7 +26,8 @@ const cookieName = `smss-optional-cookie`;
  */
 export const CookieWrapper = observer((props: CookieWrapperProps) => {
 	const { children } = props;
-	const cookiePolicyBannerReact = usePlatformTheme().cookiePolicyBannerReact;
+	const cookiePolicyBannerReact =
+		usePlatformTheme<"client">().html.cookieBanner;
 
 	const [visible, setVisible] = useState(false);
 	const [viewCookiePolicy, setViewCookiePolicy] = useState(false);
@@ -62,21 +63,22 @@ export const CookieWrapper = observer((props: CookieWrapperProps) => {
 	return (
 		<>
 			{children}
-			<Dialog open={visible && !viewCookiePolicy}>
+			<Dialog
+				open={visible && !viewCookiePolicy}
+				// the banner only closes once the visitor accepts
+				onOpenChange={(_open, details) => details.cancel()}
+			>
 				<DialogContent
 					showCloseButton={false}
 					aria-describedby="cookie-policy-banner"
-					onEscapeKeyDown={(event) => event.preventDefault()}
-					onPointerDownOutside={(event) => event.preventDefault()}
 				>
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Here&apos;s how we use cookies
 						</DialogTitle>
 					</DialogHeader>
-					{/* biome-ignore lint/correctness/useUniqueElementIds: single application cookie banner */}
 					<div
-						className="text-sm [&_a:hover]:opacity-80 [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4"
+						className="[&_a]:text-primary text-sm [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:opacity-80"
 						id="cookie-policy-banner"
 						// biome-ignore lint/security/noDangerouslySetInnerHtml: third-party cookie script content
 						dangerouslySetInnerHTML={{ __html: cookieBanner }}

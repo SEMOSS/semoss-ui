@@ -51,7 +51,10 @@
 		"minimize": "छोटा करें",
 		"maximize": "बड़ा करें",
 		"close": "बंद करें",
-		"roomActions": "चैट कार्रवाइयाँ"
+		"roomActions": "चैट कार्रवाइयाँ",
+		"pinSidebar": "साइडबार पिन करें",
+		"unpinSidebar": "साइडबार अनपिन करें",
+		"help": "सहायता"
 	},
 	"toasts": {
 		"failedToPin": "रूम पिन करने में विफल",
@@ -145,5 +148,6 @@
 		"allAgents": "सभी एजेंट",
 		"results": "परिणाम",
 		"matchedMessage": "संदेशों में मिला"
-	}
+	},
+	"navigationTitle": "नेविगेशन"
 }

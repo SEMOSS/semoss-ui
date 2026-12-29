@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useSession } from "@semoss/sdk/react";
 import type { Engine } from "@semoss/shared";
-import { Alert, AlertDescription, toast } from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { isRecord } from "@semoss/utility/object";
 import { useAPI } from "@/hooks/use-api";
@@ -111,17 +112,23 @@ export const DefaultModelsCard = () => {
 		try {
 			// shown at once and put back when refused; no default removes the key
 			await setMetadata({ [option.key]: engineId });
-			toast.success(engineId ? `${name} saved` : `${name} removed`);
+			toast.add({
+				type: "success",
+				title: engineId ? `${name} saved` : `${name} removed`,
+			});
 		} catch (error) {
-			toast.error(getErrorMessage(error, `${name} could not be saved`));
+			toast.add({
+				type: "error",
+				title: getErrorMessage(error, `${name} could not be saved`),
+			});
 		} finally {
 			setSavingKey(null);
 		}
 	};
 
 	return (
-		<div className="rounded-lg border bg-card px-6 py-5">
-			<h2 className="mb-4 font-semibold text-base">
+		<div className="bg-card rounded-lg border px-6 py-5">
+			<h2 className="mb-4 text-base font-semibold">
 				Default AI models for your requests
 			</h2>
 			{isError ? (

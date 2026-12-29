@@ -4,7 +4,8 @@ import {
 	type LucideIcon,
 	TriangleAlert,
 } from "lucide-react";
-import { cn, Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/next";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import type {
 	DatabaseTransactionOutcome,
 	DatabaseTransactionSummary,
@@ -62,16 +63,21 @@ export const DatabaseTransactionOutcomeIcon = ({
 	const Icon = display.icon;
 
 	return (
-		<Tooltip disableHoverableContent={false}>
-			<TooltipTrigger asChild>
-				<span
-					role="img"
-					aria-label={`${display.title}: ${transaction.message}`}
-					className={cn("inline-flex flex-none", display.className)}
-					data-testid="query-transaction-outcome"
-				>
-					<Icon aria-hidden size={13} />
-				</span>
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<span
+						role="img"
+						aria-label={`${display.title}: ${transaction.message}`}
+						className={cn(
+							"inline-flex flex-none",
+							display.className,
+						)}
+						data-testid="query-transaction-outcome"
+					/>
+				}
+			>
+				<Icon aria-hidden size={13} />
 			</TooltipTrigger>
 			<TooltipContent className="max-w-xs">
 				<p className="font-medium">{display.title}</p>

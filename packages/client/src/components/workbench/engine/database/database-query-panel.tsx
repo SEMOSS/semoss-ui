@@ -1,21 +1,22 @@
 import { DatabaseIcon } from "lucide-react";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
-	MonacoEditor,
-	type monaco,
-	type OnMount,
-	registerSparqlLanguage,
-	SPARQL_THEME_DARK,
-	SPARQL_THEME_LIGHT,
-} from "@semoss/shared";
+	type FormEvent,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
+import { useTranslation } from "@semoss/i18n";
+import { type monaco, registerSparqlLanguage } from "@semoss/shared";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
-	Form,
-	Spinner,
-	useForm,
-	useTheme,
-	zodResolver,
-} from "@semoss/ui/next";
+	CodeEditor,
+	type CodeEditorMenuItem,
+	type CodeEditorMonaco,
+	DEFAULT_CODE_EDITOR_MENU_ITEMS,
+} from "@semoss/ui/code-editor";
+import { Spinner } from "@semoss/ui/spinner";
 import type {
 	WorkbenchComponent,
 	WorkbenchPanelConfig,
@@ -25,12 +26,11 @@ import { useDatabaseWorkbench } from "@/hooks/use-database-workbench";
 import { useEngine } from "@/hooks/useEngine";
 import { DatabaseNewQueryControl } from "./database-new-query-control";
 import {
-	DATABASE_RUN_OPTIONS_DEFAULTS,
-	DATABASE_RUN_OPTIONS_SCHEMA,
 	type DatabaseRunOptions,
-	type DatabaseRunOptionsInput,
+	type DatabaseRunOptionsOffered,
+	DEFAULT_DATABASE_RUN_OPTIONS,
 } from "./database-run-options";
-import { DatabaseTransactionOptions } from "./database-transaction-options";
+import { DatabaseRunOptionsControl } from "./database-run-options-control";
 
 const SQL_KEYWORDS = [
 	"SELECT",
@@ -74,11 +74,14 @@ interface DatabaseQueryConfig {
 
 /**
  * A self-contained query editor bound to a single workbench panel. Each panel
- * owns its own query text, seeded from its config, and its run options: the
- * SPARQL raw toggle, or, on a relational database, whether the script runs in
- * one transaction. So multiple panels can coexist without sharing editor state.
+ * owns its own query text, seeded from its config, and its run options, set
+ * under the gear beside Run: the most rows each statement returns, and on a
+ * relational database whether the script runs in one transaction, or for
+ * SPARQL whether values come back raw. So multiple panels can coexist without
+ * sharing editor state.
  */
 const DatabaseQueryPanel: WorkbenchComponent = ({ id }) => {
+	const { t } = useTranslation("databaseWorkbench");
 	const { config } = useWorkbenchPanel<DatabaseQueryConfig>(id);
 	const { permission } = useEngine();
 
@@ -91,57 +94,50 @@ const DatabaseQueryPanel: WorkbenchComponent = ({ id }) => {
 	);
 
 	// only a relational database runs a script in one transaction, offered to
-	// anyone who can query it; each statement still needs the access it needs
+	// anyone who can query it; each statement still needs the access it needs.
+	// Admin mode runs on system databases, which are all relational.
 	const offersTransaction =
-		mode === "SQL" &&
-		category === "SQL" &&
-		(permission === "OWNER" ||
-			permission === "EDIT" ||
-			permission === "READ_ONLY");
+		mode === "ADMIN_SQL" ||
+		(mode === "SQL" &&
+			category === "SQL" &&
+			(permission === "OWNER" ||
+				permission === "EDIT" ||
+				permission === "READ_ONLY"));
 
-	const form = useForm<DatabaseRunOptionsInput, unknown, DatabaseRunOptions>({
-		resolver: zodResolver(DATABASE_RUN_OPTIONS_SCHEMA),
-		defaultValues: DATABASE_RUN_OPTIONS_DEFAULTS,
-		// a hidden option takes its default, so it never blocks a run
-		shouldUnregister: true,
-	});
+	const offeredOptions: DatabaseRunOptionsOffered = {
+		transaction: offersTransaction,
+		raw: mode === "SPARQL",
+	};
+	// the options the gear's popover last applied, already checked
+	const [runOptions, setRunOptions] = useState<DatabaseRunOptions>(
+		DEFAULT_DATABASE_RUN_OPTIONS,
+	);
+	const isOneTransaction = offersTransaction && runOptions.isOneTransaction;
 	const formRef = useRef<HTMLFormElement | null>(null);
 
 	useWorkbenchControl(id, DatabaseNewQueryControl);
 
-	const { resolvedTheme } = useTheme();
 	const panelId = id;
 	const initialQuery = config.initialQuery ?? "";
-	const editorTheme =
-		mode === "SPARQL"
-			? resolvedTheme === "dark"
-				? SPARQL_THEME_DARK
-				: SPARQL_THEME_LIGHT
-			: resolvedTheme === "dark"
-				? "vs-dark"
-				: "vs-light";
 
 	const [query, setQuery] = useState(initialQuery);
-	const [sparqlRaw, setSparqlRaw] = useState(true);
 	const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
-	const monacoRef = useRef<typeof monaco | null>(null);
+	const monacoRef = useRef<CodeEditorMonaco | null>(null);
 	const completionProviderRef = useRef<monaco.IDisposable | null>(null);
 
-	/** Runs the editor's query with the checked run options. */
-	const handleSubmit = ({
-		isOneTransaction,
-		timeoutSeconds,
-	}: DatabaseRunOptions) => {
+	/** Runs the editor's query with the panel's run options. */
+	const handleRun = (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
 		if (isRunning) {
 			return;
 		}
-		const isTransaction = offersTransaction && isOneTransaction;
 		onQuery({
 			panelId,
 			query: editorRef.current?.getValue() ?? query,
-			raw: mode === "SPARQL" ? sparqlRaw : undefined,
-			transaction: isTransaction,
-			timeout: isTransaction ? timeoutSeconds : undefined,
+			raw: offeredOptions.raw ? runOptions.raw : undefined,
+			transaction: isOneTransaction,
+			timeout: isOneTransaction ? runOptions.timeoutSeconds : undefined,
+			limit: runOptions.rowLimit,
 		});
 	};
 
@@ -230,56 +226,47 @@ const DatabaseQueryPanel: WorkbenchComponent = ({ id }) => {
 		};
 	}, [registerCompletionProvider]);
 
-	useEffect(() => {
-		if (!monacoRef.current) {
-			return;
-		}
-
-		const monaco = monacoRef.current;
-
+	/** Registers the SPARQL tokenizer before the editor is created; the SEMOSS theme is the kit's. */
+	const handleBeforeMount = (monaco: CodeEditorMonaco) => {
 		if (mode === "SPARQL") {
 			registerSparqlLanguage(monaco);
 		}
+	};
 
-		monaco.editor.setTheme(editorTheme);
-	}, [editorTheme, mode]);
+	/** Right-click and keyboard commands that run or clear the query. */
+	const menuItems: CodeEditorMenuItem[] = [
+		{
+			id: "run-query",
+			label: "Run Query",
+			shortcut: "Ctrl+Enter",
+			keybindings: (monaco) => [
+				monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter,
+			],
+			// submits the run form, whose handler reads the query and options
+			// when the shortcut is pressed
+			onSelect: () => formRef.current?.requestSubmit(),
+		},
+		{
+			id: "reset-query",
+			label: "Reset Query",
+			separator: true,
+			onSelect: (editor) => {
+				setQuery("");
+				editor.setValue("");
+			},
+		},
+		...DEFAULT_CODE_EDITOR_MENU_ITEMS,
+	];
 
-	const handleEditorMount: OnMount = (editor, monaco) => {
+	const handleEditorMount = (
+		editor: monaco.editor.IStandaloneCodeEditor,
+		monaco: CodeEditorMonaco,
+	) => {
 		editorRef.current = editor;
 		monacoRef.current = monaco;
 
 		try {
-			if (mode === "SPARQL") {
-				registerSparqlLanguage(monaco);
-			}
-
-			monaco.editor.setTheme(editorTheme);
-
 			registerCompletionProvider();
-
-			editor.addAction({
-				contextMenuGroupId: "1_modification",
-				contextMenuOrder: 0,
-				id: `run-query-${panelId}`,
-				label: "Run Query",
-				keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter],
-				// submits the run options form, which reads the options when the
-				// shortcut is pressed
-				run: () => {
-					formRef.current?.requestSubmit();
-				},
-			});
-
-			editor.addAction({
-				contextMenuGroupId: "1_modification",
-				contextMenuOrder: 1,
-				id: `reset-query-${panelId}`,
-				label: "Reset Query",
-				run: () => {
-					setQuery("");
-					editorRef.current?.setValue("");
-				},
-			});
 
 			if (initialQuery) {
 				editor.setValue(initialQuery);
@@ -299,88 +286,70 @@ const DatabaseQueryPanel: WorkbenchComponent = ({ id }) => {
 			}
 		>
 			<div className="flex flex-1 flex-col overflow-hidden">
-				<Suspense
-					fallback={
-						<div className="flex h-full w-full items-center justify-center">
-							<Spinner />
-						</div>
-					}
-				>
-					<MonacoEditor
-						width={"100%"}
-						height={"100%"}
-						value={query}
-						language={mode === "SPARQL" ? "sparql" : "sql"}
-						theme={editorTheme}
-						options={{
-							fixedOverflowWidgets: mode !== "SPARQL",
-							scrollbar: {
-								horizontal: "hidden",
-								horizontalScrollbarSize: 0,
-								alwaysConsumeMouseWheel: false,
-							},
-							readOnly: false,
-							minimap: { enabled: false },
-							automaticLayout: true,
-							scrollBeyondLastLine: false,
-							lineHeight: 20,
-							fontSize: 14,
-							overviewRulerBorder: false,
-							lineNumbers: "on",
-							glyphMargin: false,
-							folding: false,
-							lineNumbersMinChars: 3,
-							wordWrap: "on",
-							wrappingStrategy: "advanced",
-							tabSize: 4,
-							quickSuggestions: true,
-							suggestOnTriggerCharacters: true,
-							wordBasedSuggestions: "off",
-							colorDecorators: true,
-							padding: { top: 12, bottom: 12 },
-							renderLineHighlight: "all",
-							cursorBlinking: "smooth",
-							smoothScrolling: true,
-						}}
-						onChange={(value) => {
-							setQuery(value || "");
-						}}
-						onMount={handleEditorMount}
-					/>
-				</Suspense>
+				<CodeEditor
+					code={query}
+					language={mode === "SPARQL" ? "sparql" : "sql"}
+					menuItems={menuItems}
+					options={{
+						fixedOverflowWidgets: mode !== "SPARQL",
+						scrollbar: {
+							horizontal: "hidden",
+							horizontalScrollbarSize: 0,
+							alwaysConsumeMouseWheel: false,
+						},
+						minimap: { enabled: false },
+						overviewRulerBorder: false,
+						lineNumbers: "on",
+						glyphMargin: false,
+						folding: false,
+						lineNumbersMinChars: 3,
+						wordWrap: "on",
+						wrappingStrategy: "advanced",
+						tabSize: 4,
+						quickSuggestions: true,
+						suggestOnTriggerCharacters: true,
+						wordBasedSuggestions: "off",
+						colorDecorators: true,
+						renderLineHighlight: "all",
+						cursorBlinking: "smooth",
+						smoothScrolling: true,
+					}}
+					onChange={(value) => {
+						setQuery(value || "");
+					}}
+					beforeMount={handleBeforeMount}
+					onMount={handleEditorMount}
+				/>
 			</div>
 
-			<Form
-				ref={formRef}
-				form={form}
-				onSubmit={handleSubmit}
-				className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-border border-t p-2"
-			>
-				{mode === "SPARQL" ? (
-					<Button
-						type="button"
-						variant={sparqlRaw ? "default" : "outline"}
-						size="sm"
-						onClick={() => setSparqlRaw((current) => !current)}
-						data-testid="sparql-raw-toggle-btn"
+			<div className="border-border flex shrink-0 items-center justify-end gap-2 border-t p-2">
+				{isOneTransaction && (
+					<Badge
+						variant="secondary"
+						data-testid="query-one-transaction-badge"
 					>
-						{sparqlRaw ? "Raw: On" : "Raw: Off"}
-					</Button>
-				) : offersTransaction ? (
-					<DatabaseTransactionOptions disabled={isRunning} />
-				) : (
-					<div />
+						{t("query.options.oneTransactionBadge")}
+					</Badge>
 				)}
-				<Button
-					type="submit"
-					variant="default"
-					size="sm"
-					disabled={isRunning || !query.trim()}
-					data-testid="query-run-btn"
-				>
-					{isRunning ? <Spinner /> : "Run"}
-				</Button>
-			</Form>
+				{/* outside the run form, so applying its options never submits a run */}
+				<DatabaseRunOptionsControl
+					options={runOptions}
+					offered={offeredOptions}
+					onApply={setRunOptions}
+					disabled={isRunning}
+				/>
+				<form ref={formRef} onSubmit={handleRun}>
+					<Button
+						type="submit"
+						variant="default"
+						size="sm"
+						disabled={isRunning || !query.trim()}
+						data-testid="query-run-btn"
+					>
+						{isRunning ? <Spinner /> : "Run"}
+					</Button>
+				</form>
+			</div>
 		</div>
 	);
 };

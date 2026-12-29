@@ -1,62 +1,52 @@
-import type { ThemeMap } from "@semoss/shared";
+import type { PlaygroundTheme } from "@semoss/shared";
 import type { NewChatMode } from "@/features/new-chat-preferences/new-chat-preferences";
 
 /**
- * Whether every new chat runs in agent mode (`agentModeOnly`): chat mode is
- * never offered, and a chat with no saved agent runs Default Agent.
+ * Whether every new chat runs in agent mode (`agentOnly`): chat mode is never
+ * offered, and a chat with no saved agent runs Default Agent.
  *
- * @param featureFlags - The playground theme's feature flags.
+ * @param agentMode - The playground theme's `chat.agentMode`.
  * @returns True when chat mode is never offered.
  */
 export const isAgentModeOnly = (
-	featureFlags: ThemeMap["playground"]["featureFlags"],
-): boolean => Boolean(featureFlags?.agentModeOnly);
+	agentMode: PlaygroundTheme["chat"]["agentMode"],
+): boolean => agentMode === "agentOnly";
 
 /**
- * Whether users pick a new chat's mode with the Chat and Agent choice. False
- * when the theme lets the agent picker decide the mode instead
- * (`modeFollowsAgent`), where No Agent and Default Agent are separate choices,
- * and when every chat runs in agent mode (`agentModeOnly`).
+ * Whether users pick a new chat's mode with the Chat and Agent choice
+ * (`choice`). Not when the agent picker decides the mode (`followsAgent`),
+ * where No Agent and Default Agent are separate choices, nor when every chat
+ * runs in agent mode.
  *
- * @param featureFlags - The playground theme's feature flags.
+ * @param agentMode - The playground theme's `chat.agentMode`.
  * @returns True when the Chat and Agent choice is offered.
  */
 export const canChooseAgentMode = (
-	featureFlags: ThemeMap["playground"]["featureFlags"],
-): boolean =>
-	Boolean(featureFlags?.enableAgentHarness) &&
-	!featureFlags?.modeFollowsAgent &&
-	!isAgentModeOnly(featureFlags);
+	agentMode: PlaygroundTheme["chat"]["agentMode"],
+): boolean => agentMode === "choice";
 
 /**
- * Whether a new chat can run in agent mode: users pick it with the Chat and
- * Agent choice (`enableAgentHarness`), the agent picker decides it
- * (`modeFollowsAgent`), or every chat runs in it (`agentModeOnly`).
+ * Whether a new chat can run in agent mode at all: every mode but `off`.
  *
- * @param featureFlags - The playground theme's feature flags.
+ * @param agentMode - The playground theme's `chat.agentMode`.
  * @returns True when agent mode is offered.
  */
 export const offersAgentMode = (
-	featureFlags: ThemeMap["playground"]["featureFlags"],
-): boolean =>
-	Boolean(
-		featureFlags?.enableAgentHarness ||
-			featureFlags?.modeFollowsAgent ||
-			isAgentModeOnly(featureFlags),
-	);
+	agentMode: PlaygroundTheme["chat"]["agentMode"],
+): boolean => agentMode !== "off";
 
 /**
  * The modes a new chat can start in, chat first: agent alone where every chat
- * runs in agent mode, chat alone where agent mode is not offered, else both.
+ * runs in agent mode, chat alone where agent mode is off, else both.
  *
- * @param featureFlags - The playground theme's feature flags.
+ * @param agentMode - The playground theme's `chat.agentMode`.
  * @returns The modes offered.
  */
 export const newChatModes = (
-	featureFlags: ThemeMap["playground"]["featureFlags"],
+	agentMode: PlaygroundTheme["chat"]["agentMode"],
 ): readonly NewChatMode[] => {
-	if (isAgentModeOnly(featureFlags)) return ["agent"];
-	return offersAgentMode(featureFlags) ? ["chat", "agent"] : ["chat"];
+	if (isAgentModeOnly(agentMode)) return ["agent"];
+	return offersAgentMode(agentMode) ? ["chat", "agent"] : ["chat"];
 };
 
 /**
@@ -64,9 +54,9 @@ export const newChatModes = (
  * rather than No Agent: users pick the mode with the Chat and Agent choice, or
  * every chat runs in agent mode.
  *
- * @param featureFlags - The playground theme's feature flags.
+ * @param agentMode - The playground theme's `chat.agentMode`.
  * @returns True when the no-agent choice is Default Agent.
  */
 export const offersDefaultAgent = (
-	featureFlags: ThemeMap["playground"]["featureFlags"],
-): boolean => canChooseAgentMode(featureFlags) || isAgentModeOnly(featureFlags);
+	agentMode: PlaygroundTheme["chat"]["agentMode"],
+): boolean => canChooseAgentMode(agentMode) || isAgentModeOnly(agentMode);

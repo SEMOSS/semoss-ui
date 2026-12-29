@@ -1,8 +1,13 @@
-import { getCatalogImageValidationError } from "@semoss/sdk";
+import {
+	getCatalogImageValidationError,
+	RESOURCE_NAME_PATTERN,
+	RESOURCE_NAME_PATTERN_MESSAGE,
+} from "@semoss/sdk";
 import { AGENT_MAX_GREETING_LENGTH } from "@semoss/shared";
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { mcpConfigSchema } from "@/features/agents/api/agent-schemas";
 import { TWIN_NOTE_MAX_LENGTH, type TwinProfile } from "./api/digital-twin";
+import { ARCHETYPE_NONE, TWIN_ARCHETYPE_IDS } from "./api/twin-archetype";
 
 // How a new twin is asked to sound, with NAME standing for its owner. Who it is, what it answers from and
 // naming its sources are not here: the server adds those rules to every twin, whatever its instructions say.
@@ -16,10 +21,7 @@ export const twinProfileSchema = z.object({
 		.trim()
 		.min(1, "Name is required")
 		// the server's rule for an agent's name
-		.regex(
-			/^[a-zA-Z][a-zA-Z0-9 _-]*$/,
-			"Start with a letter, then use only letters, numbers, spaces, hyphens and underscores.",
-		),
+		.regex(RESOURCE_NAME_PATTERN, RESOURCE_NAME_PATTERN_MESSAGE),
 	instructions: z.string(),
 	greeting: z
 		.string()
@@ -45,6 +47,7 @@ export const twinProfileSchema = z.object({
 			if (message) context.addIssue({ code: "custom", message });
 		}),
 	usePersona: z.boolean(),
+	archetype: z.enum([ARCHETYPE_NONE, ...TWIN_ARCHETYPE_IDS]),
 });
 
 /**
@@ -70,6 +73,7 @@ export function newTwinProfile(
 		toolboxes: [],
 		image: null,
 		usePersona: true,
+		archetype: ARCHETYPE_NONE,
 	};
 }
 

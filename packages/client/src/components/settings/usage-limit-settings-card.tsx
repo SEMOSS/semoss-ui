@@ -8,10 +8,9 @@ import {
 	type ModelUsageLimitSource,
 	UsageLimitGuideButton,
 } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Card,
 	CardAction,
 	CardContent,
@@ -19,9 +18,9 @@ import {
 	CardFooter,
 	CardHeader,
 	CardTitle,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/card";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import type { UseStoredUsageLimitResult } from "./use-stored-usage-limit";
 
@@ -40,8 +39,8 @@ interface UsageLimitSettingsCardProps {
 
 /**
  * A settings card that edits one usage limit that belongs to no grant, such as
- * the platform default or a team's total: the editor, with Reset and Save,
- * the loading and error states of its read, and How Usage Limits Work. Save stays enabled except
+ * the platform default: the editor, with Reset and Save, the loading and error
+ * states of its read, and How Usage Limits Work. Save stays enabled except
  * while saving, and a limit that cannot be saved shows its problems when it is
  * pressed; Reset is enabled once something changed. After a save, the editor
  * starts again from the limit the backend saved.
@@ -94,7 +93,7 @@ export const UsageLimitSettingsCard = ({
 			setShouldShowProblems(false);
 			// the editor starts again from the limit the backend saved
 			setEditorKey((key) => key + 1);
-			toast.success(savedMessage);
+			toast.add({ type: "success", title: savedMessage });
 		} catch (e) {
 			setSaveError(getErrorMessage(e, "The limit was not saved"));
 		} finally {
@@ -127,7 +126,7 @@ export const UsageLimitSettingsCard = ({
 						</AlertDescription>
 					</Alert>
 				) : isLoading ? (
-					<output className="flex items-center gap-2 text-muted-foreground text-sm">
+					<output className="text-muted-foreground flex items-center gap-2 text-sm">
 						<Spinner className="size-4" aria-hidden />
 						Loading the limit...
 					</output>
@@ -154,7 +153,7 @@ export const UsageLimitSettingsCard = ({
 			{!error && !isLoading ? (
 				<CardFooter className="flex flex-wrap items-center justify-end gap-2">
 					{shouldShowProblems && problem ? (
-						<span className="me-auto text-destructive text-xs">
+						<span className="text-destructive me-auto text-xs">
 							{problem}
 						</span>
 					) : null}

@@ -12,17 +12,13 @@ import {
 import { useCallback, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	H2,
-	P,
-	Progress,
-	Skeleton,
-	toast,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import { Progress } from "@semoss/ui/progress";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { toast } from "@semoss/ui/toast";
+import { H2, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { personPhotoUrl } from "@/features/collaboration/api/person-photo";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
 import { CollaborationPageHeader } from "@/features/collaboration/components/collaboration-page-header";
@@ -177,7 +173,7 @@ export function PersonaInterview({
 					.length,
 			() => null,
 		);
-		toast.success("Style saved");
+		toast.add({ type: "success", title: "Style saved" });
 		setSaved({ using, isAssistantOn: persona.assistant !== false });
 		return persona.sections;
 	};
@@ -188,17 +184,16 @@ export function PersonaInterview({
 	return (
 		<CollaborationPage>
 			<div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col">
-				<Button
-					asChild
-					variant="ghost"
-					size="sm"
-					className="mb-2 -ml-2 self-start pointer-coarse:min-h-11"
+				<Link
+					to={personaTo}
+					className={cn(
+						buttonVariants({ variant: "ghost", size: "sm" }),
+						"mb-2 -ml-2 self-start pointer-coarse:min-h-11",
+					)}
 				>
-					<Link to={personaTo}>
-						<ArrowLeft aria-hidden="true" />
-						Your Style
-					</Link>
-				</Button>
+					<ArrowLeft aria-hidden="true" />
+					Your Style
+				</Link>
 				{saved ? (
 					<TwinBirthScene
 						name={ownerName}
@@ -229,24 +224,29 @@ export function PersonaInterview({
 								)}
 							</div>
 							<div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
-								<Button
-									asChild
-									variant={
-										isFromTwins ? "outline" : "default"
-									}
-									className="pointer-coarse:min-h-11"
+								<Link
+									to={personaTo}
+									className={cn(
+										buttonVariants({
+											variant: isFromTwins
+												? "outline"
+												: "default",
+										}),
+										"pointer-coarse:min-h-11",
+									)}
 								>
-									<Link to={personaTo}>Open Your Style</Link>
-								</Button>
+									Open Your Style
+								</Link>
 								{isFromTwins && (
-									<Button
-										asChild
-										className="pointer-coarse:min-h-11"
+									<Link
+										to="/twins"
+										className={cn(
+											buttonVariants(),
+											"pointer-coarse:min-h-11",
+										)}
 									>
-										<Link to="/twins">
-											Back to Personas
-										</Link>
-									</Button>
+										Back to Personas
+									</Link>
 								)}
 							</div>
 						</div>
@@ -324,11 +324,14 @@ export function PersonaInterview({
 										>
 											Try again
 										</Button>
-										<Button asChild variant="outline">
-											<Link to={personaTo}>
-												Write it by hand
-											</Link>
-										</Button>
+										<Link
+											to={personaTo}
+											className={buttonVariants({
+												variant: "outline",
+											})}
+										>
+											Write it by hand
+										</Link>
 									</div>
 								</AlertDescription>
 							</Alert>
@@ -642,15 +645,17 @@ export function PersonaInterview({
 									submitLabel="Save My Style"
 									onSave={handleSave}
 								>
-									<Button
-										asChild
-										variant="outline"
-										className="pointer-coarse:min-h-11"
+									<Link
+										to={moreTo}
+										className={cn(
+											buttonVariants({
+												variant: "outline",
+											}),
+											"pointer-coarse:min-h-11",
+										)}
 									>
-										<Link to={moreTo}>
-											Keep grilling me
-										</Link>
-									</Button>
+										Keep grilling me
+									</Link>
 								</PersonaSectionsForm>
 							</div>
 						)}

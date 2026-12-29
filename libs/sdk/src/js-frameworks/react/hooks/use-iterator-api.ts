@@ -47,7 +47,7 @@ interface UseIteratorApiReturn<T> {
  * paginated results from a GET-backed `fetchPage(limit, offset)` and stops
  * paging once a page returns fewer than `limit` rows — so infinite scroll does
  * not keep polling after the data is exhausted. Pair with `useInfiniteScroll`
- * from `@semoss/ui/next`, gating its `disabled` on `isLoading || !hasMore`.
+ * from `@semoss/ui/hooks/use-infinite-scroll`, gating its `disabled` on `isLoading || !hasMore`.
  *
  * Changing any value in `deps` resets the iterator (offset 0, cleared data).
  */

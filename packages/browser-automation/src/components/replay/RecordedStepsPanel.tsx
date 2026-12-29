@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { Badge, Button } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import { SCROLL_SCREEN_PERCENT } from "../../domain/scroll";
 import type { RemoteBrowserRecordedStep } from "../../types/browserEvents";
 
@@ -46,7 +47,7 @@ export function RecordedStepsPanel({
 	onSave,
 }: RecordedStepsPanelProps) {
 	return (
-		<section className="border-line border-b bg-surface-raised/20">
+		<section className="border-border bg-muted/20 border-b">
 			<div className="flex items-center gap-2 px-2 py-1.5">
 				<Button
 					size="icon-sm"
@@ -57,7 +58,7 @@ export function RecordedStepsPanel({
 					{open ? <ChevronDown /> : <ChevronRight />}
 				</Button>
 				<div className="min-w-0 flex-1">
-					<div className="font-semibold text-sm">Recorded steps</div>
+					<div className="text-sm font-semibold">Recorded steps</div>
 					<div className="text-muted-foreground text-xs">
 						Current unsaved recording window
 					</div>
@@ -73,9 +74,9 @@ export function RecordedStepsPanel({
 				</Button>
 			</div>
 			{open && (
-				<div className="space-y-1.5 border-line border-t bg-canvas/40 p-2">
+				<div className="border-border bg-muted/40 space-y-1.5 border-t p-2">
 					{steps.length === 0 ? (
-						<p className="p-4 text-muted-foreground text-sm">
+						<p className="text-muted-foreground p-4 text-sm">
 							{isRecording
 								? "Interact with the browser to see recorded steps."
 								: "Start recording to preview captured steps."}
@@ -85,18 +86,19 @@ export function RecordedStepsPanel({
 							const value = recordedStepValue(step);
 							return (
 								<div
+									// biome-ignore lint/suspicious/noArrayIndexKey: recorded steps carry no id and the list is append-only
 									key={`${step.timestamp ?? index}-${index}`}
-									className="flex items-start gap-2 rounded-md border border-line bg-surface px-2.5 py-2 shadow-sm"
+									className="border-border bg-card flex items-start gap-2 rounded-md border px-2.5 py-2 shadow-sm"
 								>
-									<span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent/10 font-semibold text-accent text-xs">
+									<span className="bg-muted text-muted-foreground grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold">
 										{index + 1}
 									</span>
 									<div className="min-w-0 flex-1">
-										<div className="font-semibold text-sm">
+										<div className="text-sm font-semibold">
 											{recordedStepType(step)}
 										</div>
 										{value && (
-											<div className="mt-0.5 break-words text-muted-foreground text-xs">
+											<div className="text-muted-foreground mt-0.5 text-xs break-words">
 												{value}
 											</div>
 										)}

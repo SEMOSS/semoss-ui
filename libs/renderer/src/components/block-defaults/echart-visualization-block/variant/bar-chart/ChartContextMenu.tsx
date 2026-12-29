@@ -5,7 +5,7 @@ import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
 import { useBlock, type useFrame } from "../../../../../hooks";
 import type { EchartVisualizationBlockDef } from "../../VisualizationBlock";
 

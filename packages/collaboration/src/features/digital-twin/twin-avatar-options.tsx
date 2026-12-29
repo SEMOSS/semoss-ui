@@ -1,19 +1,15 @@
 import { Sparkles } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	FieldDescription,
-	Label,
-	P,
-	RadioGroup,
-	RadioGroupItem,
-	Skeleton,
-	Spinner,
-	Textarea,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { FieldDescription } from "@semoss/ui/field";
+import { Label } from "@semoss/ui/label";
+import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Spinner } from "@semoss/ui/spinner";
+import { Textarea } from "@semoss/ui/textarea";
+import { P } from "@semoss/ui/typography";
 import { generateTwinAvatar, type TwinAvatarOption } from "./api/digital-twin";
 
 /** One of a run's three tiles. */
@@ -166,7 +162,7 @@ export function TwinAvatarOptions({
 						(hasOptions ? "Regenerate" : "Generate options")}
 				</Button>
 				{/* always there, so a screen reader hears each change */}
-				<output className="min-w-0 text-muted-foreground text-sm">
+				<output className="text-muted-foreground min-w-0 text-sm">
 					{progress}
 				</output>
 			</div>
@@ -183,7 +179,7 @@ export function TwinAvatarOptions({
 			)}
 			{tiles.length > 0 && (
 				<>
-					<P id={`${id}-options`} className="font-medium text-sm">
+					<P id={`${id}-options`} className="text-sm font-medium">
 						Avatar options
 					</P>
 					<RadioGroup
@@ -205,16 +201,16 @@ export function TwinAvatarOptions({
 								return (
 									<div
 										key={name}
-										className="flex min-w-0 flex-col gap-2 rounded-lg border border-border p-2"
+										className="border-border flex min-w-0 flex-col gap-2 rounded-lg border p-2"
 									>
 										{tile.status === "failed" ? (
-											<div className="flex aspect-square w-full items-center justify-center rounded-md bg-muted p-1 text-center text-muted-foreground text-xs">
+											<div className="bg-muted text-muted-foreground flex aspect-square w-full items-center justify-center rounded-md p-1 text-center text-xs">
 												Could not make this one
 											</div>
 										) : (
 											<Skeleton className="aspect-square w-full" />
 										)}
-										<span className="flex min-h-5 items-center @xs:text-sm text-muted-foreground text-xs">
+										<span className="text-muted-foreground flex min-h-5 items-center text-xs @xs:text-sm">
 											{name}
 										</span>
 									</div>
@@ -224,14 +220,14 @@ export function TwinAvatarOptions({
 								<Label
 									key={name}
 									htmlFor={`${id}-${index}`}
-									className="flex min-w-0 cursor-pointer flex-col items-stretch gap-2 rounded-lg border border-border p-2 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5"
+									className="border-border has-data-checked:border-ring has-data-checked:bg-ring/5 flex min-w-0 cursor-pointer flex-col items-stretch gap-2 rounded-lg border p-2"
 								>
 									<img
 										src={tile.option.url}
 										alt=""
 										className="aspect-square w-full rounded-md object-cover"
 									/>
-									<span className="flex min-h-5 min-w-0 items-center gap-2 font-normal @xs:text-sm text-xs">
+									<span className="flex min-h-5 min-w-0 items-center gap-2 text-xs font-normal @xs:text-sm">
 										<RadioGroupItem
 											id={`${id}-${index}`}
 											value={String(index)}

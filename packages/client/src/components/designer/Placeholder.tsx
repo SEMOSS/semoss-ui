@@ -54,7 +54,7 @@ export const Placeholder = observer(() => {
 
 	return (
 		<div
-			className="pointer-events-none absolute z-20 select-none bg-primary"
+			className="bg-ring pointer-events-none absolute z-20 select-none"
 			style={{
 				...getPlaceholderStyle(
 					designer.drag.placeholderAction,

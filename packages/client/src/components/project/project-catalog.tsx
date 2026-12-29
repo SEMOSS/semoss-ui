@@ -9,22 +9,21 @@ import {
 	useSessionInsight,
 } from "@semoss/sdk/react";
 import type { Project } from "@semoss/shared";
-import {
-	Button,
-	Muted,
-	Spinner,
-	toast,
-	useDebouncedValue,
-	useInfiniteScroll,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { setProjectFavorite, setProjectGlobal } from "@/api/projects";
 import { SystemAppGridItem } from "@/components/app/system-app-grid-item";
-import { CatalogFilterBox } from "@/components/catalog/catalog-filter-box";
-import { CatalogGrid } from "@/components/catalog/catalog-grid";
-import { CatalogLayout } from "@/components/catalog/catalog-layout";
-import { CatalogSearchBar } from "@/components/catalog/catalog-search-bar";
-import { CatalogTabs } from "@/components/catalog/catalog-tabs";
 import { DeleteEntityDialog } from "@/components/shared/delete-entity-dialog";
+import { CatalogEmpty } from "@/features/catalog/catalog-empty";
+import { CatalogFilterBox } from "@/features/catalog/catalog-filter-box";
+import { CatalogGrid } from "@/features/catalog/catalog-grid";
+import { CatalogLayout } from "@/features/catalog/catalog-layout";
+import { CatalogSearchBar } from "@/features/catalog/catalog-search-bar";
+import { CatalogTabs } from "@/features/catalog/catalog-tabs";
 import {
 	buildAccessFilterParams,
 	type CatalogAccessFilter,
@@ -155,7 +154,7 @@ interface ProjectCatalogProps {
 /**
  * A project catalog: the user's projects, bookmarked first, the ones they can
  * discover, and for apps the system apps, with search, sort, filters and a
- * page at a time as the page scrolls.
+ * page at a time as the page scrolls. App cloning is only shown to owners.
  */
 export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 	const config = CATALOG_CONFIG[type as keyof typeof CATALOG_CONFIG];
@@ -329,7 +328,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 			getFavoriteProjects.refresh();
 		} catch (error) {
 			console.error(error);
-			toast.error("Error updating global status");
+			toast.add({ type: "error", title: "Error updating global status" });
 		}
 	};
 
@@ -350,7 +349,10 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 			getProjects.reset();
 		} catch (error) {
 			console.error(error);
-			toast.error("Error updating favorite status");
+			toast.add({
+				type: "error",
+				title: "Error updating favorite status",
+			});
 		}
 	};
 
@@ -383,18 +385,22 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 			const output = response.pixelReturn?.[0]?.output;
 
 			if (operationType.indexOf("ERROR") === -1) {
-				toast.success(
-					`Successfully deleted ${projectToDelete.project_display_name || projectToDelete.project_name}`,
-				);
+				toast.add({
+					type: "success",
+					title: `Successfully deleted ${projectToDelete.project_display_name || projectToDelete.project_name}`,
+				});
 				resetScroll();
 				getFavoriteProjects.refresh();
 				getProjects.reset();
 				setFilterKey((prev) => prev + 1);
 			} else {
-				toast.error(String(output || "Failed to delete"));
+				toast.add({
+					type: "error",
+					title: String(output || "Failed to delete"),
+				});
 			}
 		} catch (error) {
-			toast.error(String(error));
+			toast.add({ type: "error", title: String(error) });
 		} finally {
 			setIsDeletingProject(false);
 			setProjectToDelete(null);
@@ -406,6 +412,20 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 	 */
 	const handleDeleteRequest = (project: Project) => {
 		setProjectToDelete(project);
+	};
+
+	// whether a search or filter is narrowing the list, so an empty list offers the way back
+	const isNarrowed =
+		search !== "" ||
+		Object.keys(metaFilters).length > 0 ||
+		(tab === "Mine" && access.length > 0);
+
+	const clearNarrowing = () => {
+		setSearch("");
+		setMetaFilters({});
+		setAccess([]);
+		setFilterKey((prev) => prev + 1);
+		resetScroll();
 	};
 
 	// filter out the bookmarked
@@ -428,9 +448,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 					type === "AUTOMATION" ? (
 						<span className="flex items-center gap-2">
 							{config.name} Catalog
-							<span className="ms-1 self-center rounded border px-1 py-0.5 font-semibold text-[9px] leading-none">
-								BETA
-							</span>
+							<Badge variant="outline">BETA</Badge>
 						</span>
 					) : (
 						`${config.name} Catalog`
@@ -448,12 +466,12 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 							variant="default"
 							aria-label={`Add ${config.name}`}
 							data-testid="ProjectPage-create-new-app-btn"
-							asChild
+							render={<Link to={config.createPath} />}
+							nativeButton={false}
+							role="link"
 						>
-							<Link to={config.createPath}>
-								<Plus className="size-4" />
-								Add {config.name}
-							</Link>
+							<Plus className="size-4" />
+							Add {config.name}
 						</Button>
 					) : null
 				}
@@ -494,7 +512,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 						tabs={[
 							{
 								value: "Mine",
-								label: `My ${config.name}`,
+								label: `My ${config.name}s`,
 								dataTestId: "ProjectPage-myApps-tab",
 							},
 							{
@@ -550,7 +568,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 						{/* Bookmarked Section */}
 						{getFavoriteProjects.data.length > 0 && (
 							<>
-								<p className="font-medium text-sm">
+								<p className="text-sm font-medium">
 									Bookmarked
 								</p>
 								<CatalogGrid variant={gridStyle}>
@@ -567,7 +585,9 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 											showFavorite={true}
 											showGlobal={true}
 											showInfo={true}
-											showClone={true}
+											showClone={isOwnerPermission(
+												project.user_permission,
+											)}
 											showDelete={isOwnerPermission(
 												project.user_permission,
 											)}
@@ -585,7 +605,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 						{/* All Section Label */}
 						{Object.entries(metaFilters).length === 0 &&
 							nonBookmarked.length > 0 && (
-								<p className="font-medium text-sm">
+								<p className="text-sm font-medium">
 									All {config.name}s
 								</p>
 							)}
@@ -612,7 +632,9 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 										showFavorite={true}
 										showGlobal={true}
 										showInfo={true}
-										showClone={true}
+										showClone={isOwnerPermission(
+											project.user_permission,
+										)}
 										showDelete={isOwnerPermission(
 											project.user_permission,
 										)}
@@ -631,9 +653,11 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 							getFavoriteProjects.status !== "LOADING" &&
 							nonBookmarked.length === 0 &&
 							getFavoriteProjects.data.length === 0 && (
-								<div className="w-full px-2 py-4 text-center">
-									<Muted>No results found</Muted>
-								</div>
+								<CatalogEmpty
+									items={`${config.name}s`}
+									filtered={isNarrowed}
+									onClearFilters={clearNarrowing}
+								/>
 							)}
 					</>
 				) : null}
@@ -686,9 +710,11 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 						{/* Empty State */}
 						{!getProjects.isLoading &&
 							getProjects.data.length === 0 && (
-								<div className="w-full px-2 py-4 text-center">
-									<Muted>No results found</Muted>
-								</div>
+								<CatalogEmpty
+									items={`${config.name}s`}
+									filtered={isNarrowed}
+									onClearFilters={clearNarrowing}
+								/>
 							)}
 					</>
 				) : null}
@@ -706,9 +732,11 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 								/>
 							))
 						) : (
-							<div className="w-full px-2 py-4 text-center">
-								<Muted>No results found</Muted>
-							</div>
+							<CatalogEmpty
+								items={`System ${config.name}s`}
+								filtered={search !== ""}
+								onClearFilters={() => setSearch("")}
+							/>
 						)}
 					</CatalogGrid>
 				)}

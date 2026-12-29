@@ -168,5 +168,74 @@
 			"newest": "Nieuwste",
 			"edited": "Onlangs bewerkt"
 		}
+	},
+	"routineSchedule": {
+		"saveWhileOff": "Je kunt het schema ook opslaan als deze routine uitstaat.",
+		"pauseToEdit": "Pauzeer deze routine om wijzigingen in het schema op te slaan zolang de configuratie nog niet is voltooid."
+	},
+	"executiveEmail": {
+		"title": "E-mailassistent voor directieleden",
+		"description": "Bekijkt de Outlook-berichten van de afgelopen 24 uur en controleert Verzonden items. Stelt in je eigen stijl alleen antwoorden op voor berichten die nog een reactie van je vragen.",
+		"enable": "E-mailassistent voor directieleden inschakelen",
+		"hint": "Wijzigingen worden automatisch opgeslagen. Antwoorden blijven met de oorspronkelijke conversatie in Concepten in Outlook. Er wordt niets verzonden.",
+		"unavailable": "Verbind je postvak en controleer of de service beschikbaar is voordat je deze routine inschakelt.",
+		"report": "Laatste rapport",
+		"empty": "Je eerste rapport verschijnt hier",
+		"scheduled": "Na elke controle zie je welke berichten een antwoord vroegen, welke concepten zijn opgeslagen en welke berichten zijn overgeslagen.",
+		"disabled": "Kies een planning en schakel de assistent in om je postvak te laten controleren.",
+		"running": "Je postvak wordt gecontroleerd en conceptantwoorden worden opgesteld.",
+		"failed": "De controle van het postvak kon niet worden voltooid"
+	},
+	"personaStatus": {
+		"activeOnly": "{{active}} actief",
+		"limit_one": "Je kunt maar één actieve persona hebben. Deactiveer deze via de instellingen voordat je een andere maakt of opnieuw activeert.",
+		"storageUsed": "{{used}} gebruikt",
+		"storageOf": "{{used}} van {{max}} gebruikt",
+		"storageFull": "{{used}} van {{max}} gebruikt. Verwijder bestanden om meer toe te voegen.",
+		"create": "Een persona maken",
+		"finish": "Instellen voltooien",
+		"active": "{{active}} van {{max}} actief",
+		"limit": "Je kunt maximaal {{max}} actieve persona’s hebben. Deactiveer een persona via de instellingen voordat je een andere maakt of opnieuw activeert.",
+		"inactive": "Inactieve persona’s",
+		"reactivate": "Opnieuw activeren",
+		"reactivating": "Bezig met opnieuw activeren...",
+		"reactivated": "{{name}} is weer actief.",
+		"reactivateError": "Deze persona kon niet opnieuw worden geactiveerd.",
+		"deactivatePersona": "Persona deactiveren",
+		"confirm": "{{name}} deactiveren?",
+		"description": "Niemand kan met deze persona chatten zolang deze inactief is. De bestanden, het profiel en de instellingen voor delen blijven bewaard. Je kunt de persona opnieuw activeren op de pagina Persona’s.",
+		"deactivate": "Deactiveren",
+		"deactivating": "Bezig met deactiveren...",
+		"deactivated": "Persona gedeactiveerd.",
+		"deactivateError": "Deze persona kon niet worden gedeactiveerd."
+	},
+	"personaFiles": {
+		"confirm": "Bestand uit {{persona}} verwijderen?",
+		"description": "Je verwijdert de kopie voor iedereen die deze persona gebruikt. Het oorspronkelijke bestand blijft op dezelfde plek staan.",
+		"deleting": "Bezig met verwijderen…",
+		"deleted": "Je hebt ‘{{name}}’ uit deze persona verwijderd.",
+		"failed": "Dit bestand kon niet worden verwijderd. Probeer het opnieuw."
+	},
+	"personaTeams": {
+		"addTitle": "{{files}} aan deze persona toevoegen?",
+		"chooseTitle": "{{files}} voor de nieuwe persona kiezen?",
+		"adding": "Bestanden toevoegen",
+		"choosing": "Bestanden kiezen",
+		"added": "Je hebt {{files}} aan deze persona toegevoegd.",
+		"chose": "Je hebt {{files}} gekozen voor de nieuwe persona. Je selectie wordt toegevoegd zodra je de persona aanmaakt.",
+		"failed": "Het opslaan van {{files}} is mislukt.",
+		"skipped": "{{files}} overgeslagen om dubbele bestanden in deze persona te voorkomen.",
+		"skippedChosen": "{{files}} overgeslagen om dubbele bestanden in je selectie te voorkomen.",
+		"add": "Toevoegen",
+		"choose": "Kiezen",
+		"keepOpen": "Houd deze pagina open tot het kopiëren van de bestanden is voltooid.",
+		"copyingFrom": "Bestanden uit ‘{{location}}’ worden gekopieerd. Houd deze pagina open."
+	},
+	"personaSearch": {
+		"description": "Beschrijf wat deze persona moet weten. Zoek in Outlook, Teams-chats, OneDrive en Teams-bestanden en kies welke resultaten je wilt toevoegen.",
+		"signIn": "Meld je aan bij Microsoft 365 om de geselecteerde bronnen te doorzoeken.",
+		"searching": "Zoeken in {{source}}",
+		"messageFrom": "Bericht van",
+		"lastChangedBy": "Laatst gewijzigd door"
 	}
 }

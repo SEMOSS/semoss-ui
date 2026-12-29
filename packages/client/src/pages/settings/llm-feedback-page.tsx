@@ -10,30 +10,32 @@ import {
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { runPixel, usePixel } from "@semoss/sdk/react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Calendar } from "@semoss/ui/calendar";
 import {
-	Badge,
-	Button,
-	Calendar,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupButton,
 	InputGroupInput,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
+} from "@semoss/ui/input-group";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
+} from "@semoss/ui/select";
+import {
 	Sheet,
 	SheetContent,
 	SheetDescription,
 	SheetHeader,
 	SheetTitle,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/sheet";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { downloadBlob } from "@semoss/utility/browser";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import { escapeCsvValue } from "@semoss/utility/csv";
@@ -44,6 +46,8 @@ interface LLMFeedback {
 	PROJECT_ID: string;
 	WORKSPACE_ID: string;
 	USER_ID: string;
+	/** The login type of USER_ID, such as NATIVE */
+	USER_TYPE: string;
 	USER_NAME: string;
 	ENGINE_ID: string;
 	DATE_CREATED: string;
@@ -76,6 +80,7 @@ export const LLMFeedbackPage = () => {
 	const [engineId, setEngineId] = useState<string>("");
 	const [projectId, setProjectId] = useState<string>("");
 	const [userId, setUserId] = useState<string>("");
+	const [userType, setUserType] = useState<string>("");
 	const [startDate, setStartDate] = useState<Date | undefined>(
 		thirtyDaysFilter,
 	);
@@ -91,6 +96,7 @@ export const LLMFeedbackPage = () => {
 			"PROJECT_ID",
 			"WORKSPACE_ID",
 			"USER_NAME",
+			"USER_TYPE",
 			"DATE_CREATED",
 			"RATING",
 			"MESSAGE_ID",
@@ -117,6 +123,7 @@ export const LLMFeedbackPage = () => {
 		PROJECT_ID: 140,
 		WORKSPACE_ID: 140,
 		USER_NAME: 140,
+		USER_TYPE: 110,
 		DATE_CREATED: 170,
 		RATING: 110,
 		MESSAGE_ID: 140,
@@ -180,14 +187,14 @@ export const LLMFeedbackPage = () => {
 		shouldFetchData
 			? `AdminGetLlmFeedback(
             limit=[${limit}], 
-            offset=[${offset}]${engineId ? `, engine=["${engineId}"]` : ""}${projectId ? `, project=["${projectId}"]` : ""}${debouncedUserId ? `, userId=["${debouncedUserId}"]` : ""}, startDate=["${startDate.toISOString().split("T")[0]}"], endDate=["${endDate.toISOString().split("T")[0]}"]);`
+            offset=[${offset}]${engineId ? `, engine=["${engineId}"]` : ""}${projectId ? `, project=["${projectId}"]` : ""}${debouncedUserId ? `, userId=["${debouncedUserId}"]` : ""}${debouncedUserId && userType ? `, userType=["${userType}"]` : ""}, startDate=["${startDate.toISOString().split("T")[0]}"], endDate=["${endDate.toISOString().split("T")[0]}"]);`
 			: "",
 		{ data: [] },
 	);
 
 	const getCount = usePixel<{ TOTAL_FEEDBACK: string }[]>(
 		shouldFetchData
-			? `AdminGetLlmFeedbackCount(${engineId ? `engine=["${engineId}"]` : ""}${projectId ? `, project=["${projectId}"]` : ""}${debouncedUserId ? `, userId=["${debouncedUserId}"]` : ""}, startDate=["${startDate.toISOString().split("T")[0]}"], endDate=["${endDate.toISOString().split("T")[0]}"]);`
+			? `AdminGetLlmFeedbackCount(${engineId ? `engine=["${engineId}"]` : ""}${projectId ? `, project=["${projectId}"]` : ""}${debouncedUserId ? `, userId=["${debouncedUserId}"]` : ""}${debouncedUserId && userType ? `, userType=["${userType}"]` : ""}, startDate=["${startDate.toISOString().split("T")[0]}"], endDate=["${endDate.toISOString().split("T")[0]}"]);`
 			: "",
 		{ data: [{ TOTAL_FEEDBACK: "0" }] },
 	);
@@ -201,7 +208,7 @@ export const LLMFeedbackPage = () => {
 
 			setFeedback(dataGridRows);
 		} else if (getFeedback.status === "ERROR") {
-			toast.error(String(getFeedback.error));
+			toast.add({ title: String(getFeedback.error), type: "error" });
 		}
 	}, [getFeedback.status, getFeedback.data, getFeedback.error]);
 
@@ -209,7 +216,7 @@ export const LLMFeedbackPage = () => {
 		if (getCount.status === "SUCCESS") {
 			setCount(parseInt(getCount.data[0].TOTAL_FEEDBACK || "0", 10));
 		} else if (getCount.status === "ERROR") {
-			toast.error(String(getCount.error));
+			toast.add({ title: String(getCount.error), type: "error" });
 		}
 	}, [getCount.status, getCount.data, getCount.error]);
 
@@ -220,14 +227,14 @@ export const LLMFeedbackPage = () => {
 		try {
 			const exportPixel = `AdminGetLlmFeedback(
                 limit=[${count}],
-                offset=[0]${engineId ? `, engine=["${engineId}"]` : ""}${projectId ? `, project=["${projectId}"]` : ""}${debouncedUserId ? `, userId=["${debouncedUserId}"]` : ""}, startDate=["${startDate.toISOString().split("T")[0]}"], endDate=["${endDate.toISOString().split("T")[0]}"]);`;
+                offset=[0]${engineId ? `, engine=["${engineId}"]` : ""}${projectId ? `, project=["${projectId}"]` : ""}${debouncedUserId ? `, userId=["${debouncedUserId}"]` : ""}${debouncedUserId && userType ? `, userType=["${userType}"]` : ""}, startDate=["${startDate.toISOString().split("T")[0]}"], endDate=["${endDate.toISOString().split("T")[0]}"]);`;
 
 			const response = await runPixel(exportPixel);
 			const firstResult = response?.pixelReturn?.[0];
 			const rows = (firstResult?.output as LLMFeedback[]) || [];
 
 			if (rows.length === 0) {
-				toast.error("No data to export");
+				toast.add({ title: "No data to export", type: "error" });
 				return;
 			}
 
@@ -265,9 +272,9 @@ export const LLMFeedbackPage = () => {
 				`llm-feedback-${new Date().toISOString().split("T")[0]}.csv`,
 			);
 
-			toast.success("Exported to CSV");
+			toast.add({ title: "Exported to CSV", type: "success" });
 		} catch (error) {
-			toast.error(`Failed to export: ${error}`);
+			toast.add({ title: `Failed to export: ${error}`, type: "error" });
 		} finally {
 			setIsExporting(false);
 		}
@@ -276,6 +283,14 @@ export const LLMFeedbackPage = () => {
 	const uniqueEngineIds = useMemo(
 		() =>
 			Array.from(new Set(feedback.map((item) => item.AGENT_ID)))
+				.filter(Boolean)
+				.sort(),
+		[feedback],
+	);
+
+	const uniqueUserTypes = useMemo(
+		() =>
+			Array.from(new Set(feedback.map((item) => item.USER_TYPE)))
 				.filter(Boolean)
 				.sort(),
 		[feedback],
@@ -366,20 +381,34 @@ export const LLMFeedbackPage = () => {
 							</InputGroupAddon>
 						) : null}
 					</InputGroup>
+					<Select value={userType} onValueChange={setUserType}>
+						<SelectTrigger className="w-[140px]">
+							<SelectValue placeholder="User Type" />
+						</SelectTrigger>
+						<SelectContent>
+							{uniqueUserTypes.map((type) => (
+								<SelectItem key={type} value={type}>
+									{type}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
 					<Popover>
-						<PopoverTrigger asChild>
-							<Button
-								variant="outline"
-								role="combobox"
-								className="w-[150px] justify-between bg-transparent font-normal"
-							>
-								<span className="text-muted-foreground">
-									{startDate
-										? `${new Date(startDate).toLocaleDateString()}`
-										: "Start Date"}
-								</span>
-								<CalendarIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-							</Button>
+						<PopoverTrigger
+							render={
+								<Button
+									variant="outline"
+									role="combobox"
+									className="w-[150px] justify-between bg-transparent font-normal"
+								/>
+							}
+						>
+							<span className="text-muted-foreground">
+								{startDate
+									? `${new Date(startDate).toLocaleDateString()}`
+									: "Start Date"}
+							</span>
+							<CalendarIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
 						</PopoverTrigger>
 						<PopoverContent className="w-auto p-0" align="start">
 							<Calendar
@@ -391,19 +420,21 @@ export const LLMFeedbackPage = () => {
 						</PopoverContent>
 					</Popover>
 					<Popover>
-						<PopoverTrigger asChild>
-							<Button
-								variant="outline"
-								role="combobox"
-								className="w-[150px] justify-between bg-transparent font-normal"
-							>
-								<span className="text-muted-foreground">
-									{endDate
-										? `${new Date(endDate).toLocaleDateString()}`
-										: "End Date"}
-								</span>
-								<CalendarIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-							</Button>
+						<PopoverTrigger
+							render={
+								<Button
+									variant="outline"
+									role="combobox"
+									className="w-[150px] justify-between bg-transparent font-normal"
+								/>
+							}
+						>
+							<span className="text-muted-foreground">
+								{endDate
+									? `${new Date(endDate).toLocaleDateString()}`
+									: "End Date"}
+							</span>
+							<CalendarIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
 						</PopoverTrigger>
 						<PopoverContent className="w-auto p-0" align="start">
 							<Calendar
@@ -446,7 +477,7 @@ export const LLMFeedbackPage = () => {
 					if (!open) setSelectedRow(null);
 				}}
 			>
-				<SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+				<SheetContent className="overflow-y-auto sm:max-w-xl">
 					<SheetHeader>
 						<SheetTitle className="text-base leading-6 font-medium">
 							Feedback Details
@@ -504,22 +535,25 @@ export const LLMFeedbackPage = () => {
 													className="size-5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
 													onClick={() => {
 														if (!display) {
-															toast.error(
-																`${label} is empty`,
-															);
+															toast.add({
+																title: `${label} is empty`,
+																type: "error",
+															});
 															return;
 														}
 														void copyTextToClipboard(
 															display,
 															{
 																onSuccess: () =>
-																	toast.success(
-																		`Copied ${label}`,
-																	),
+																	toast.add({
+																		title: `Copied ${label}`,
+																		type: "success",
+																	}),
 																onError: () =>
-																	toast.error(
-																		`Failed to copy ${label}`,
-																	),
+																	toast.add({
+																		title: `Failed to copy ${label}`,
+																		type: "error",
+																	}),
 															},
 														);
 													}}
@@ -529,7 +563,7 @@ export const LLMFeedbackPage = () => {
 												</Button>
 											</div>
 											{isLong ? (
-												<pre className="bg-muted/40 max-h-72 overflow-auto rounded-md border p-2 font-mono text-xs break-words whitespace-pre-wrap">
+												<pre className="bg-secondary border-edge max-h-72 overflow-auto rounded-xl border p-2 font-mono text-xs break-words whitespace-pre-wrap">
 													{display ||
 														(field ===
 														"FEEDBACK_TEXT"
@@ -548,9 +582,9 @@ export const LLMFeedbackPage = () => {
 					)}
 				</SheetContent>
 			</Sheet>
-			<div className="mt-4 overflow-auto rounded-md border">
+			<div className="bg-card border-edge mt-4 overflow-auto rounded-3xl border shadow-xs">
 				<table className="w-full text-sm">
-					<thead className="bg-muted/50">
+					<thead className="border-edge border-b">
 						<tr>
 							{columnDefinitions.map((field) => (
 								<th
@@ -579,7 +613,7 @@ export const LLMFeedbackPage = () => {
 							feedback.map((row) => (
 								<tr
 									key={row.id}
-									className="hover:bg-muted/30 cursor-pointer border-t"
+									className="hover:bg-secondary cursor-pointer border-t"
 									onClick={() => setSelectedRow(row)}
 								>
 									{columnDefinitions.map((field) => (

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
@@ -93,7 +93,7 @@ it("shows who the twin is and whose, its greeting as written, and the ask box", 
 			'GetWorkspace(workspaceId=["twin-2"], includeDigitalTwinFileAccess=[true]);',
 		],
 		[
-			'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[true], project=["twin-2"], limit=[1]);',
+			'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[false], metaKeys=["persona_archetype"], project=["twin-2"], limit=[1]);',
 		],
 	]);
 	// a twin's name is its owner's to choose, so the page says whose it is
@@ -108,7 +108,9 @@ it("shows who the twin is and whose, its greeting as written, and the ask box", 
 	expect(screen.getByText("Find a source")).toBeVisible();
 	expect(screen.queryByText("Add a document")).toBeNull();
 	expect(screen.queryByText("Choose What This Persona Shares")).toBeNull();
-	expect([...readOpenedTwins(PERSON)]).toEqual(["twin-2"]);
+	await waitFor(() =>
+		expect([...readOpenedTwins(PERSON)]).toEqual(["twin-2"]),
+	);
 });
 
 it("explains approval and original files to the owner and links to this persona’s copies", async () => {

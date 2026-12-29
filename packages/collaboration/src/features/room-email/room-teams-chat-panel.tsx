@@ -11,6 +11,7 @@ import { liveTeamsMessages } from "./load-room-source-emails";
 import { useRoomEmail } from "./room-email.context";
 import { LIVE_TEAMS_NOTICE, RoomTeamsReader } from "./room-teams-reader";
 
+/** Panel type of a Teams chat read beside the chat. */
 export const ROOM_TEAMS_CHAT_PANEL_TYPE = "collaboration-teams-chat";
 
 interface RoomTeamsChatPanelConfig {

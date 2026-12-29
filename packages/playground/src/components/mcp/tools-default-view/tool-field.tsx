@@ -2,20 +2,20 @@ import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
 import {
-	Badge,
-	Button,
-	Checkbox,
-	cn,
-	Input,
-	Label,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Textarea,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Textarea } from "@semoss/ui/textarea";
+import { cn } from "@semoss/ui/utils";
 import { JSONEditor } from "./json-editor";
 
 /**
@@ -44,7 +44,7 @@ const CollapsibleField = ({
 					type="button"
 					variant="ghost"
 					size="icon"
-					className="h-6 w-6 shrink-0 text-muted-foreground"
+					className="text-muted-foreground h-6 w-6 shrink-0"
 					onClick={() => setCollapsed((prev) => !prev)}
 					aria-label={t(
 						collapsed ? "tools.expandField" : "tools.collapseField",
@@ -145,8 +145,12 @@ export const ToolField = ({
 							</Badge>
 						</div>
 						<Select
+							items={fieldSchema.enum.map((option: string) => ({
+								value: option,
+								label: option,
+							}))}
 							value={value as string}
-							onValueChange={onChange}
+							onValueChange={(next) => onChange(next ?? "")}
 							disabled={disabled}
 						>
 							<SelectTrigger className="w-full">

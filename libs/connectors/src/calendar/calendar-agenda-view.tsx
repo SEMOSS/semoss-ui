@@ -9,13 +9,9 @@ import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
 import type { ConnectorBrand } from "@semoss/shared";
-import {
-	Button,
-	cn,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { formatLocalDateKey } from "@semoss/utility/date";
 import { ConnectorCalendar } from "../components/connector-calendar";
 import { ConnectorIconButton } from "../components/connector-icon-button";
@@ -219,18 +215,25 @@ export const CalendarAgendaView = (props: CalendarAgendaViewProps) => {
 	) : null;
 	const externalLink =
 		externalHref && !onControlsChange && presentation !== "default" ? (
-			<Tooltip disableHoverableContent={false}>
-				<TooltipTrigger asChild>
-					<Button variant="ghost" size="icon-sm" asChild>
-						<a
-							href={externalHref}
-							target="_blank"
-							rel="noopener noreferrer"
-							aria-label={externalLabel}
-						>
-							<ExternalLinkIcon aria-hidden className="size-4" />
-						</a>
-					</Button>
+			<Tooltip>
+				<TooltipTrigger
+					render={
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							nativeButton={false}
+							render={
+								<a
+									href={externalHref}
+									target="_blank"
+									rel="noopener noreferrer"
+									aria-label={externalLabel}
+								/>
+							}
+						/>
+					}
+				>
+					<ExternalLinkIcon aria-hidden className="size-4" />
 				</TooltipTrigger>
 				<TooltipContent>{externalLabel}</TooltipContent>
 			</Tooltip>
@@ -323,7 +326,7 @@ export const CalendarAgendaView = (props: CalendarAgendaViewProps) => {
 										aria-hidden
 										className={cn(
 											"size-4",
-											mark && "text-primary",
+											mark && "text-info",
 										)}
 									/>
 								}

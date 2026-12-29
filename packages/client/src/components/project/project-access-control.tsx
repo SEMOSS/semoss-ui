@@ -1,21 +1,20 @@
-import { ListChecks } from "lucide-react";
-import { Link, useLocation } from "react-router";
+import { useLocation } from "react-router";
 import { useConfig } from "@semoss/sdk/react";
-import { MembersTable } from "@semoss/shared";
-import { Button, H2 } from "@semoss/ui/next";
+import { MembersTable, PermissionsGuideButton } from "@semoss/shared";
+import { H2 } from "@semoss/ui/typography";
 import { PendingMembersTable } from "@/components/settings/pending-members-table";
 import { SettingsTiles } from "@/components/settings/settings-tiles";
 import { TeamsTable } from "@/components/settings/teams-table";
 import { SettingsContext } from "@/contexts/settings-context";
-import { AccessToEnginesTable } from "@/features/access-to-engines/access-to-engines-table";
 import {
 	type AccessControlView,
 	getAccessControlPath,
 } from "@/features/bulk-access-management/access-control-path";
+import { AccessViewLinks } from "@/features/bulk-access-management/access-view-links";
 import { BulkAccessManagement } from "@/features/bulk-access-management/bulk-access-management";
-import { BulkAccessManagementCard } from "@/features/bulk-access-management/bulk-access-management-card";
 import { EffectivePermissions } from "@/features/effective-permissions/effective-permissions";
 import { GrantedAppsTable } from "@/features/granted-apps/granted-apps-table";
+import { ReceivedPermissionsTable } from "@/features/received-permissions/received-permissions-table";
 import { useProject } from "@/hooks/use-project";
 
 interface ProjectAccessControlProps {
@@ -83,18 +82,19 @@ export const ProjectAccessControl = ({
 						<H2 className="text-xl font-medium">
 							Member Permissions
 						</H2>
-						{view === "MEMBERS" && canOpenViews ? (
-							<Button asChild variant="outline" size="sm">
-								<Link
-									to={`${accessControlPath}/effective-permissions`}
-								>
-									<ListChecks
-										className="size-4"
-										aria-hidden
+						{view === "MEMBERS" ? (
+							<div className="flex flex-wrap items-center gap-2">
+								<PermissionsGuideButton
+									// on a line of its own under the title, its icon starts where the title does
+									className="max-sm:-ms-2.5"
+								/>
+								{canOpenViews ? (
+									<AccessViewLinks
+										accessControlPath={accessControlPath}
+										noun="app"
 									/>
-									Effective Permissions
-								</Link>
-							</Button>
+								) : null}
+							</div>
 						) : null}
 					</div>
 					{view !== "MEMBERS" && !canEditAccess ? (
@@ -125,13 +125,7 @@ export const ProjectAccessControl = ({
 							headingLevel={3}
 						/>
 					) : (
-						<div className="flex flex-col gap-4">
-							{canOpenViews ? (
-								<BulkAccessManagementCard
-									to={`${accessControlPath}/bulk-access-management`}
-									noun="app"
-								/>
-							) : null}
+						<div className="flex flex-col gap-6">
 							<PendingMembersTable
 								type="PROJECT"
 								id={project.project_id}
@@ -142,28 +136,26 @@ export const ProjectAccessControl = ({
 								onChange={() => refresh()}
 								isDirectoryAvailable={isDirectoryAvailable}
 							/>
-							<div className="mt-6">
-								<TeamsTable
-									type="PROJECT"
-									id={project.project_id}
-									canManage={permission === "OWNER"}
-									canViewPeople={canEditAccess}
-								/>
-							</div>
+							<TeamsTable
+								type="PROJECT"
+								id={project.project_id}
+								canManage={permission === "OWNER"}
+								canViewPeople={canEditAccess}
+							/>
 							{canEditAccess ? (
-								<div className="mt-6 flex flex-col gap-6">
+								<>
 									<GrantedAppsTable
 										key={project.project_id}
 										target={target}
 										type={type}
 									/>
-									<AccessToEnginesTable
-										key={`access-to-engines-${project.project_id}`}
+									<ReceivedPermissionsTable
+										key={`received-permissions-${project.project_id}`}
 										resourceType="PROJECT"
 										id={project.project_id}
 										type={type}
 									/>
-								</div>
+								</>
 							) : null}
 						</div>
 					)}

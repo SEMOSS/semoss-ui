@@ -7,15 +7,15 @@ import {
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
-	Muted,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/collapsible";
+import { Spinner } from "@semoss/ui/spinner";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { ToolStore } from "@/stores/tool/tool.store";
 import { isAskExecutionMode } from "@/utility/mcp-utils";
 import { ResponseMessageTool } from "./response-message-tool";
@@ -94,71 +94,66 @@ export const ResponseMessageToolGroup = observer(
 		}
 		return (
 			<div className="flex min-w-0 flex-col gap-2">
-				<Collapsible
-					open={isOpen}
-					onOpenChange={setManualOpen}
-					className="overflow-hidden rounded-lg border bg-accent/40 dark:bg-accent/20"
-				>
-					<CollapsibleTrigger asChild>
-						<Button
-							variant="ghost"
-							size="sm"
-							className="h-auto min-h-8 w-full justify-start gap-2 rounded-none px-2 py-1 text-start"
-						>
-							{hasError || pending.length ? (
-								<CircleAlertIcon
-									aria-hidden="true"
-									className={
-										hasError
-											? "text-destructive"
-											: "text-warning"
-									}
-								/>
-							) : isRunning ? (
-								<Spinner />
-							) : hasCancelled ? (
-								<WrenchIcon aria-hidden="true" />
-							) : (
-								<CheckIcon
-									aria-hidden="true"
-									className="text-success"
-								/>
-							)}
-							<span className="min-w-0 flex-1 whitespace-normal break-words">
-								{isOpen
-									? t("activity.steps", {
-											count: visibleTools.length,
-										})
-									: t("group.labelClosed", {
-											toolName: firstTool.displayName,
-											count: visibleTools.length - 1,
-										})}
-							</span>
-							<Muted className="whitespace-normal text-xs">
-								{hasPartialError && status === "completed"
-									? [
-											t("group.summaryCompleted", {
-												count: completedCount,
-											}),
-											t("group.summaryError", {
-												count: failedCount,
-											}),
-										].join(", ")
-									: t(`status.${status}`)}
-							</Muted>
-							<ChevronDownIcon
-								aria-hidden="true"
-								className={cn(
-									"transition-transform motion-reduce:transition-none",
-									isOpen && "rotate-180",
-								)}
+				<Collapsible open={isOpen} onOpenChange={setManualOpen}>
+					<CollapsibleTrigger
+						render={
+							<Button
+								variant="ghost"
+								size="sm"
+								className="h-auto min-h-8 w-full justify-start gap-2 px-2 py-1 text-start"
 							/>
-						</Button>
-					</CollapsibleTrigger>
-					<CollapsibleContent
-						forceMount
-						className="border-t p-1 data-[state=closed]:hidden"
+						}
 					>
+						{hasError || pending.length ? (
+							<CircleAlertIcon
+								aria-hidden="true"
+								className={
+									hasError
+										? "text-destructive"
+										: "text-warning"
+								}
+							/>
+						) : isRunning ? (
+							<Spinner />
+						) : hasCancelled ? (
+							<WrenchIcon aria-hidden="true" />
+						) : (
+							<CheckIcon
+								aria-hidden="true"
+								className="text-success"
+							/>
+						)}
+						<span className="min-w-0 flex-1 break-words whitespace-normal">
+							{isOpen
+								? t("activity.steps", {
+										count: visibleTools.length,
+									})
+								: t("group.labelClosed", {
+										toolName: firstTool.displayName,
+										count: visibleTools.length - 1,
+									})}
+						</span>
+						<Muted className="text-xs whitespace-normal">
+							{hasPartialError && status === "completed"
+								? [
+										t("group.summaryCompleted", {
+											count: completedCount,
+										}),
+										t("group.summaryError", {
+											count: failedCount,
+										}),
+									].join(", ")
+								: t(`status.${status}`)}
+						</Muted>
+						<ChevronDownIcon
+							aria-hidden="true"
+							className={cn(
+								"transition-transform motion-reduce:transition-none",
+								isOpen && "rotate-180",
+							)}
+						/>
+					</CollapsibleTrigger>
+					<CollapsibleContent keepMounted>
 						<div className="flex flex-col gap-0.5">
 							{activity.map((tool) => (
 								<ResponseMessageTool

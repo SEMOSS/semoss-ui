@@ -1,3 +1,4 @@
+export { useAgentQueue } from "./use-agent-queue";
 export { useConfig } from "./use-config";
 export { useInsight } from "./use-insight";
 export { useInsightPixel } from "./use-insight-pixel";
@@ -10,15 +11,5 @@ export { useSessionIteratorPixel } from "./use-session-iterator-pixel";
 export { useSessionPermissions } from "./use-session-permissions";
 export { useSessionPixel } from "./use-session-pixel";
 export { useSessionRetry } from "./use-session-retry";
-export {
-	/**@deprecated use useDebouncedCallback from @semoss/ui/next */
-	useDebouncedCallback,
-	/**@deprecated use useDebouncedCallback from @semoss/ui/next */
-	useDebouncedCallback as debounced,
-} from "./useDebouncedCallback";
-export {
-	/**@deprecated use useDebouncedCallback from @semoss/ui/next */
-	useDebouncedValue,
-} from "./useDebouncedValue";
 export { useLogins } from "./useLogins";
 export { useWebSocket } from "./useWebSocket";

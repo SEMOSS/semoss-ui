@@ -14,15 +14,15 @@ import {
 	useBlocksPixel,
 	useFrameHeaders,
 } from "@semoss/renderer";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { toast } from "@semoss/ui/toast";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { BaseSettingSection } from "../../../settings/BaseSettingSection";
 import { GridBlockColumnSettingsItem } from "./GridBlockColumnSettingsItem";
@@ -80,9 +80,12 @@ export const GridBlockColumnSettings = observer(
 
 				console.log(columns, "columns");
 
-				toast.success("Successfully synchronized headers");
+				toast.add({
+					title: "Successfully synchronized headers",
+					type: "success",
+				});
 			} catch (e) {
-				toast.error((e as Error).message);
+				toast.add({ title: (e as Error).message, type: "error" });
 			}
 		};
 
@@ -131,6 +134,10 @@ export const GridBlockColumnSettings = observer(
 			<>
 				<BaseSettingSection label="Frame">
 					<Select
+						items={options.map((option) => ({
+							value: option,
+							label: option,
+						}))}
 						disabled={getFrames.status !== "SUCCESS"}
 						value={data.frame.name}
 						onValueChange={(value) => {

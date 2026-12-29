@@ -1,18 +1,19 @@
 import { useMemo } from "react";
 import { useParams } from "react-router";
 import { useConfig } from "@semoss/sdk/react";
-import { BulkAccessManagementCard } from "@/features/bulk-access-management/bulk-access-management-card";
 import { useGroupManagersSource } from "@/features/group-managers/use-group-managers-source";
 import { TeamPeopleCard } from "@/features/team-details/team-people-card";
+import { TeamTotalBar } from "@/features/team-details/team-total-bar";
 import { useTeamMembersSource } from "@/features/team-members/use-team-members-source";
 import { TeamResourceAccessPanel } from "@/features/team-resource-access/team-resource-access-panel";
 import { CUSTOM_TEAM_TYPE } from "@/features/team-type/team-type";
 
 /**
  * One custom team, for its managers, on one page: add and remove its members
- * and its other managers, and see the projects and engines the team can use, so
- * they know what the people they add get. The page header shows the team's
- * name and description.
+ * and its other managers, and see the team's total usage limit and the projects
+ * and engines it can use, so they know what the people they add get. The page
+ * header shows the team's name and description, and opens its Bulk Access
+ * Management.
  */
 export const ManagedTeamDetailPage = () => {
 	// the router decodes the params
@@ -30,11 +31,7 @@ export const ManagedTeamDetailPage = () => {
 
 	return (
 		<div className="flex flex-col gap-6">
-			<BulkAccessManagementCard
-				to="bulk-access-management"
-				noun="team"
-				description="see its members and managers beside a search of the app and your organization, add many at once, and copy them from another team or an app or engine"
-			/>
+			<TeamTotalBar id={id} type={CUSTOM_TEAM_TYPE} admin={false} />
 			<TeamPeopleCard
 				title="Managers"
 				description="Managers change who is in this team and who manages it."

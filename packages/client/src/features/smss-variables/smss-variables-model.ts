@@ -71,13 +71,13 @@ export const getSmssVariableRows = (
 		return {
 			key: entry.key,
 			entry,
-			value: entry.secret ? null : change.value,
+			value: entry.secret || !("value" in change) ? null : change.value,
 			hasNewValue: true,
 			status: "CHANGED",
 		};
 	});
 	for (const change of changes) {
-		if (keys.has(change.key) || change.remove) {
+		if (keys.has(change.key) || !("value" in change)) {
 			continue;
 		}
 		rows.push({
@@ -109,7 +109,7 @@ export const stageSmssChange = (
 ): SmssChange[] => {
 	const entry = entries.find((item) => item.key === change.key);
 	const isSavedValue =
-		!change.remove &&
+		"value" in change &&
 		entry !== undefined &&
 		!entry.secret &&
 		entry.value === change.value;

@@ -1,21 +1,23 @@
 import { Plus, Search, ShieldCheck, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PersonIdentity } from "@semoss/shared";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
 import {
-	Badge,
-	Button,
-	Card,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Spinner } from "@semoss/ui/spinner";
 import type { SETTINGS_MEMBER } from "./settings.types";
 import { useMembers } from "./use-members";
 import { UserAddOverlay } from "./user-add-overlay";
@@ -94,11 +96,11 @@ export const MemberList = ({
 	};
 
 	return (
-		<Card className="flex h-full min-h-0 flex-col gap-0 overflow-hidden border border-border/60 py-0">
-			<div className="flex flex-col gap-2 border-border/60 border-b p-3">
+		<Card className="border-edge flex h-full min-h-0 flex-col gap-0 overflow-hidden border py-0">
+			<div className="border-edge flex flex-col gap-2 border-b p-3">
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					<div className="flex items-center gap-2">
-						<span className="font-semibold text-sm">Members</span>
+						<span className="text-sm font-semibold">Members</span>
 						<Badge variant="secondary" className="rounded-full">
 							{hasSearch
 								? `${filteredUsers} of ${totalUsers}`
@@ -134,7 +136,7 @@ export const MemberList = ({
 						<Spinner className="size-5" />
 					</div>
 				) : users.length === 0 ? (
-					<div className="flex h-40 items-center justify-center text-muted-foreground text-sm">
+					<div className="text-muted-foreground flex h-40 items-center justify-center text-sm">
 						No members found
 					</div>
 				) : (
@@ -147,7 +149,7 @@ export const MemberList = ({
 								key={`${user.type}:${user.id}`}
 								type="button"
 								data-state={isSelected ? "selected" : undefined}
-								className={`flex w-full items-center gap-2.5 border-border/40 border-b px-3 py-2 text-start hover:bg-accent ${
+								className={`border-edge hover:bg-accent flex w-full items-center gap-2.5 border-b px-3 py-2 text-start ${
 									isSelected ? "bg-accent" : ""
 								}`}
 								onClick={() => onSelectUser(user)}
@@ -159,17 +161,27 @@ export const MemberList = ({
 									email={user.email}
 									className="flex-1"
 									nameAddon={
-										user.admin ? (
-											<span
-												title="Admin"
-												className="inline-flex shrink-0 text-primary"
-											>
-												<ShieldCheck
-													className="size-4"
-													aria-label="Admin"
-												/>
-											</span>
-										) : null
+										<>
+											{user.admin ? (
+												<span
+													title="Admin"
+													className="text-primary inline-flex shrink-0"
+												>
+													<ShieldCheck
+														className="size-4"
+														aria-label="Admin"
+													/>
+												</span>
+											) : null}
+											{user.awaiting_first_login ? (
+												<Badge
+													variant="secondary"
+													className="shrink-0 rounded-full"
+												>
+													Not Signed In Yet
+												</Badge>
+											) : null}
+										</>
 									}
 								/>
 								<Button
@@ -190,7 +202,7 @@ export const MemberList = ({
 			</div>
 
 			{totalPages > 1 ? (
-				<div className="flex items-center justify-between gap-2 border-border/60 border-t p-3">
+				<div className="border-edge flex items-center justify-between gap-2 border-t p-3">
 					<Button
 						variant="outline"
 						size="sm"
@@ -233,12 +245,12 @@ export const MemberList = ({
 			>
 				<DialogContent>
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Delete member
 						</DialogTitle>
 						<DialogDescription>
 							Are you sure you want to delete{" "}
-							<span className="font-medium text-foreground">
+							<span className="text-foreground font-medium">
 								{deleteTarget?.name || deleteTarget?.id}
 							</span>
 							? This action cannot be undone.

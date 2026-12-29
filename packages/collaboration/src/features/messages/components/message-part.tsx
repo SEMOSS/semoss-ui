@@ -1,5 +1,6 @@
 import { memo } from "react";
-import { cn, P } from "@semoss/ui/next";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { AgentRunCard } from "@/features/runs/components/agent-run-card";
 import { ToolCallCard } from "@/features/tools/components/tool-call-card";
 import type {
@@ -19,12 +20,18 @@ export const MessagePart = memo(function MessagePart({
 	phase,
 	createdAt,
 	agentName,
+	stage,
+	keepOpen,
 }: {
 	part: ConversationMessagePart;
 	role: ConversationMessage["role"];
 	phase?: PlaygroundTurnPhase;
 	createdAt?: string;
 	agentName: string;
+	/** Stage name for a thinking part with no heading of its own. */
+	stage?: string;
+	/** Hold a thinking part open while it is the newest of a working turn. */
+	keepOpen?: boolean;
 }) {
 	const shouldFlush =
 		phase === "cancelled" ||
@@ -43,7 +50,7 @@ export const MessagePart = memo(function MessagePart({
 					) : role === "user" ? (
 						<P
 							dir="auto"
-							className="wrap-anywhere whitespace-pre-wrap text-sm leading-6 group-data-[layout=bubbles]/message:text-base"
+							className="text-sm leading-6 wrap-anywhere whitespace-pre-wrap group-data-[layout=bubbles]/message:text-base"
 						>
 							{part.text}
 						</P>
@@ -62,6 +69,8 @@ export const MessagePart = memo(function MessagePart({
 					text={part.text}
 					shouldFlush={shouldFlush}
 					isStreaming={isLive && part.state === "active"}
+					stage={stage}
+					keepOpen={keepOpen}
 				/>
 			);
 		case "tool":
@@ -84,6 +93,7 @@ export const MessagePart = memo(function MessagePart({
 					fileName={part.fileName}
 					fileLocation={part.fileLocation}
 					mimeType={part.mimeType}
+					image={part.image}
 				/>
 			);
 	}

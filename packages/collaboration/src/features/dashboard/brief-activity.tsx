@@ -1,13 +1,20 @@
+import {
+	Calendar,
+	FileText,
+	type LucideIcon,
+	Mail,
+	MessageSquare,
+} from "lucide-react";
 import { type ReactNode, useCallback } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
-import { getFileIconComponent } from "@semoss/shared";
-import { cn, P, Spinner } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import {
 	formatDateToRelative,
 	parseTimestampWithUtcDefault,
 } from "@semoss/utility/date";
-import { channelMeta } from "@/features/collaboration/channel-meta";
 import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { listRecentFiles } from "@/features/connectors/api/microsoft";
@@ -25,9 +32,19 @@ const FILES_SHOWN = 3;
 /** Files are read again when the window regains focus and on Today's refresh; otherwise this often. */
 const FILES_INTERVAL = 5 * 60_000;
 
+/** Each channel's plain icon and kind; the board draws these rows with outline icons, not app logos. */
+const CHANNEL_KIND: Record<
+	"email" | "teams" | "calendar",
+	{ label: string; icon: LucideIcon }
+> = {
+	email: { label: "Email", icon: Mail },
+	teams: { label: "Teams", icon: MessageSquare },
+	calendar: { label: "Meeting", icon: Calendar },
+};
+
 /** Stretched over its row, so the whole row opens it. */
 const ROW_LINK =
-	"min-w-0 flex-1 truncate font-medium after:absolute after:inset-0 after:rounded-lg hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring";
+	"block max-w-full truncate font-medium after:absolute after:inset-0 after:rounded-xl hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring";
 
 interface ActivityRow {
 	id: string;
@@ -77,18 +94,17 @@ export function BriefActivity() {
 	);
 	const { open, openingId } = useOpenFileRoom();
 
-	const fileRows = (files.data ?? []).map((file): ActivityRow => {
-		const FileIcon = getFileIconComponent(file.name);
-		return {
+	const fileRows = (files.data ?? []).map(
+		(file): ActivityRow => ({
 			id: `file:${file.id}`,
 			kind: "File",
 			title: file.name,
 			at: file.lastModifiedDateTime,
-			icon: <FileIcon className="size-5 shrink-0" />,
+			icon: <FileText aria-hidden="true" className="size-4" />,
 			onOpen: () => open(file),
 			isOpening: openingId === file.id,
-		};
-	});
+		}),
+	);
 	const threadRows = brainEnabled
 		? state.threads
 				.filter(
@@ -102,13 +118,16 @@ export function BriefActivity() {
 				.sort((a, b) => time(b.lastAt) - time(a.lastAt))
 				.slice(0, SHOWN - fileRows.length)
 				.map((thread): ActivityRow => {
-					const { label, icon: Icon } = channelMeta(thread.channel);
+					const { label, icon: Icon } =
+						CHANNEL_KIND[
+							thread.channel as "email" | "teams" | "calendar"
+						];
 					return {
 						id: thread.id,
 						kind: label,
 						title: thread.subject || "No subject",
 						at: thread.lastAt,
-						icon: <Icon aria-hidden="true" className="size-5" />,
+						icon: <Icon aria-hidden="true" className="size-4" />,
 						to: threadPath(thread.id),
 					};
 				})
@@ -139,37 +158,49 @@ export function BriefActivity() {
 						return (
 							<li
 								key={row.id}
-								className="group relative flex items-center gap-3"
+								className="group relative flex gap-2.5"
 							>
-								{row.icon}
-								{/* the rule starts at the text, not under the logo */}
-								<div className="flex min-w-0 flex-1 items-baseline gap-3 border-b py-3 group-last:border-b-0">
-									{row.to ? (
-										<Link
-											to={row.to}
-											data-testid={`brief-activity-row-${row.id}`}
-											title={row.title}
-											className={ROW_LINK}
+								{/* the kind's plain muted icon, level with the name */}
+								<span className="text-muted-foreground mt-2.5 flex shrink-0">
+									{row.icon}
+								</span>
+								{/* the rule starts at the text, not under the icon */}
+								<div className="flex min-w-0 flex-1 items-baseline gap-3 border-b py-2 group-last:border-b-0">
+									<div className="min-w-0 flex-1">
+										{row.to ? (
+											<Link
+												to={row.to}
+												data-testid={`brief-activity-row-${row.id}`}
+												title={row.title}
+												className={ROW_LINK}
+											>
+												{name}
+											</Link>
+										) : (
+											<button
+												type="button"
+												data-testid={`brief-activity-row-${row.id}`}
+												title={row.title}
+												// one room at a time: a second file waits until the first has opened
+												disabled={Boolean(openingId)}
+												aria-busy={row.isOpening}
+												className={cn(
+													ROW_LINK,
+													"cursor-pointer text-left disabled:cursor-default",
+												)}
+												onClick={row.onOpen}
+											>
+												{name}
+											</button>
+										)}
+										{/* the context line; a screen reader has the kind ahead of the name already */}
+										<P
+											aria-hidden="true"
+											className="text-muted-foreground truncate text-xs"
 										>
-											{name}
-										</Link>
-									) : (
-										<button
-											type="button"
-											data-testid={`brief-activity-row-${row.id}`}
-											title={row.title}
-											// one room at a time: a second file waits until the first has opened
-											disabled={Boolean(openingId)}
-											aria-busy={row.isOpening}
-											className={cn(
-												ROW_LINK,
-												"cursor-pointer text-left disabled:cursor-default",
-											)}
-											onClick={row.onOpen}
-										>
-											{name}
-										</button>
-									)}
+											{row.kind}
+										</P>
+									</div>
 									{row.isOpening ? (
 										<Spinner
 											aria-label="Opening"

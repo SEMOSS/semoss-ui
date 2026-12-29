@@ -1,12 +1,12 @@
 import { useLocation } from "react-router";
-import { H1 } from "@semoss/ui/next";
+import { H2 } from "@semoss/ui/typography";
 import { AboutYou } from "@/features/collaboration/components/about-you";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
 import { AppearanceSettings } from "./appearance-settings";
 import { DataSettings } from "./data-settings";
 import { EmailSettings } from "./email-settings";
 import { RulesSettings } from "./rules-settings";
-import { SettingsTabBar } from "./settings-navigation";
+import { SettingsLayout } from "./settings-navigation";
 import { settingsSections } from "./settings-sections";
 import { SkillsSettings } from "./skills-settings";
 import { WikiSettings } from "./wiki-settings";
@@ -19,14 +19,13 @@ export function SettingsPanel() {
 			pathname.replace(/\/$/, "").endsWith(`/${id}`),
 		)?.id ?? "about-you";
 	return (
-		<>
-			<SettingsTabBar />
+		<SettingsLayout>
 			<CollaborationPage>
 				{/* each section titles itself */}
-				<H1 className="sr-only">Settings</H1>
+				<H2 className="sr-only">Settings</H2>
 				<div
 					className={
-						selected === "wiki" ? "min-w-0" : "max-w-4xl min-w-0"
+						selected === "wiki" ? "min-w-0" : "w-full min-w-0"
 					}
 				>
 					<div hidden={selected !== "about-you"}>
@@ -44,6 +43,6 @@ export function SettingsPanel() {
 					{selected === "data" && <DataSettings />}
 				</div>
 			</CollaborationPage>
-		</>
+		</SettingsLayout>
 	);
 }

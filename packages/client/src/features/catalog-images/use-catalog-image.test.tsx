@@ -1,7 +1,7 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ThemeProvider, useTheme } from "@semoss/ui/next";
+import { ThemeProvider, useTheme } from "@semoss/ui/theme-provider";
 import { refreshCatalogImage, useCatalogImageUrl } from "./use-catalog-image";
 
 const storageKey = "catalog-image-theme-test";

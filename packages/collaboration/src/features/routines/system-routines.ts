@@ -1,3 +1,5 @@
+import { EXECUTIVE_EMAIL_ROUTINE_PIXEL } from "./api/executive-email-routine";
+
 /** The prebuilt routines every owner can turn on, in list order. */
 export const SYSTEM_ROUTINES = [
 	{
@@ -6,30 +8,16 @@ export const SYSTEM_ROUTINES = [
 		pixel: "WorkGetInboxRoutine();",
 	},
 	{
-		id: "weekly-meeting-agendas",
-		name: "Weekly meeting agendas agent",
-		pixel: "WorkGetAgendaRoutine();",
-	},
-	{
-		id: "event-planning",
-		name: "Event planning agent",
-		pixel: "WorkGetEventPlanningRoutine();",
-	},
-	{
-		id: "expense-review",
-		name: "Expense review agent",
-		pixel: "WorkGetExpenseRoutine();",
-	},
-	{
-		id: "wiki-maintenance",
-		name: "Notes maintenance agent",
-		pixel: "WorkGetWikiRoutine();",
+		id: "executive-email-assistant",
+		name: "Executive Email Assistant",
+		pixel: EXECUTIVE_EMAIL_ROUTINE_PIXEL,
 	},
 ] as const;
 
+/** Stable identifiers for system routine bookmarks and runs. */
 export type SystemRoutineId = (typeof SYSTEM_ROUTINES)[number]["id"];
 
-/** The system routine with this id; undefined for one of the owner's own routines. */
+/** The system routine with this id, or undefined for an owner's own routine. */
 export function findSystemRoutine(id: string | null) {
 	return SYSTEM_ROUTINES.find((routine) => routine.id === id);
 }

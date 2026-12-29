@@ -4,6 +4,9 @@ packages:
 
 # pnpm 11+ reads every setting below only from this file, not from package.json's "pnpm" field
 
+overrides:
+    'fflate': '0.8.4'
+
 # Install scripts of dependencies; pnpm 11+ fails the install on any not listed
 allowBuilds:
     # checks its platform binary and speeds up its CLI
@@ -18,3 +21,6 @@ allowBuilds:
     'lefthook': false
     # only manages npm's global yarn shims
     'yarn': false
+
+minimumReleaseAgeExclude:
+    - fflate@0.8.4

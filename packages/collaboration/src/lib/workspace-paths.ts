@@ -78,7 +78,7 @@ export function twinPersonaInterviewPath(more?: "more"): string {
 
 /** Pages that open on the hero photo; the shell scrolls them together with its header so the photo runs behind it. */
 export function isHeroPath(pathname: string): boolean {
-	return ["/", "/work", "/work/review", "/work/topics"].includes(
+	return ["/", "/work", "/work/topics"].includes(
 		pathname.replace(/\/$/, "") || "/",
 	);
 }

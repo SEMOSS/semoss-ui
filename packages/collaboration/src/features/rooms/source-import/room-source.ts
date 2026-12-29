@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 
 /** Source identities retained with a room; message bodies live in its file. */
 export const roomSourceSchema = z.object({
@@ -29,6 +29,7 @@ export const roomSourceSchema = z.object({
 	),
 });
 
+/** The email or chat a room was started from. */
 export type RoomSource = z.infer<typeof roomSourceSchema>;
 
 /** Whether a room's source has messages its reader can load: an email or a Teams chat. */

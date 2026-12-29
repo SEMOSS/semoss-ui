@@ -91,6 +91,7 @@ describe("useGroupManagersSource", () => {
 		const { result } = renderSource("Sales");
 
 		expect(result.current.memberLabel).toBe("Manager");
+		expect(result.current.title).toBe("Managers");
 		expect(result.current.addLabel).toBe("Add Manager");
 		expect(result.current.people.title).toBe("Add Manager");
 		expect(result.current.people.successMessage).toBe("Managers added");

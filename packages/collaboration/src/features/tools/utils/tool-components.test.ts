@@ -17,11 +17,11 @@ it("reads the component the tool declares", () => {
 	expect(
 		getToolComponent(
 			tool({
-				name: "SendMail",
-				metadata: { SMSS_MCP_UI: { component: "email-send" } },
+				name: "WriteMail",
+				metadata: { SMSS_MCP_UI: { component: "email-compose" } },
 			}),
 		),
-	).toBe("email-send");
+	).toBe("email-compose");
 	expect(
 		getToolComponent(
 			tool({
@@ -72,15 +72,17 @@ it("lets a tool's own MCP UI win over its component", () => {
 	expect(
 		getToolComponent(
 			tool({
-				name: "SendEmail",
+				name: "ComposeEmail",
 				metadata: {
 					SMSS_MCP_UI: {
-						component: "email-send",
-						resourceURI: "https://example.com/send-ui",
+						component: "email-compose",
+						resourceURI: "https://example.com/compose-ui",
 					},
 				},
 			}),
 		),
 	).toBeUndefined();
-	expect(getToolComponent(tool({ name: "SendEmail" }))).toBe("email-send");
+	expect(getToolComponent(tool({ name: "ComposeEmail" }))).toBe(
+		"email-compose",
+	);
 });

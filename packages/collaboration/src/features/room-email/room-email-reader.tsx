@@ -1,16 +1,15 @@
 import { useId } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Label } from "@semoss/ui/label";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	Label,
-	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { P } from "@semoss/ui/typography";
 import { dateLabel } from "@/features/collaboration/date-label";
 import type {
 	Profile,
@@ -36,6 +35,7 @@ interface RoomEmailReaderProps {
 	emptyText: string;
 	/** Absent where the owner only reads the thread. */
 	onReply?: (messageId: string) => void;
+	onForward?: (messageId: string) => void;
 }
 
 /**
@@ -73,21 +73,29 @@ export function RoomEmailReader({
 	notice,
 	emptyText,
 	onReply,
+	onForward,
 }: RoomEmailReaderProps) {
 	const selectorId = useId();
 	return (
 		<section
 			aria-label={label}
 			aria-busy={isLoading}
-			className="flex size-full min-h-0 min-w-0 flex-col gap-4 overflow-y-auto bg-background p-4"
+			className="bg-background flex size-full min-h-0 min-w-0 flex-col gap-4 overflow-y-auto p-4"
 		>
 			{messages.length > 1 && (
 				<div className="flex min-w-0 flex-col gap-2">
 					<Label htmlFor={selectorId}>Email</Label>
-					<Select value={message?.id} onValueChange={onSelect}>
+					<Select
+						value={message?.id}
+						items={messages.map((item) => ({
+							value: item.id,
+							label: `${item.fromName || item.fromAddress || "Email"} · ${dateLabel(item.at)}`,
+						}))}
+						onValueChange={onSelect}
+					>
 						<SelectTrigger
 							id={selectorId}
-							className="pointer-coarse:min-h-11 w-full min-w-0"
+							className="w-full min-w-0 pointer-coarse:min-h-11"
 						>
 							<SelectValue />
 						</SelectTrigger>
@@ -133,6 +141,7 @@ export function RoomEmailReader({
 					message={message}
 					isLoading={isLoading}
 					onReply={onReply}
+					onForward={onForward}
 				/>
 			) : !isLoading && !error ? (
 				<P>{emptyText}</P>

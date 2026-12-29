@@ -1,4 +1,11 @@
 {
+	"resourceName": {
+		"placeholder": "أدخل الاسم",
+		"checking": "جارٍ التحقق من توفر الاسم…",
+		"available": "الاسم متاح",
+		"taken": "الاسم مستخدم بالفعل",
+		"error": "تعذر التحقق من توفر الاسم"
+	},
 	"buttons": {
 		"save": "حفظ",
 		"cancel": "إلغاء",
@@ -68,6 +75,7 @@
 	},
 	"fileExplorer": {
 		"search": "بحث",
+		"clearSearch": "مسح البحث",
 		"name": "الاسم",
 		"dateModified": "تاريخ التعديل",
 		"pathLabel": "المسار: {{path}}",
@@ -192,7 +200,9 @@
 				"directoryCreated": "تم إنشاء المجلد بنجاح",
 				"anError": "حدث خطأ"
 			}
-		}
+		},
+		"emptyFolder": "مجلد فارغ",
+		"noResults": "لم يتم العثور على نتائج"
 	},
 	"cellOutput": {
 		"panels": {
@@ -222,5 +232,21 @@
 		"lines_other": "{{count}} أسطر",
 		"images_one": "{{count}} صورة",
 		"images_other": "{{count}} صور"
+	},
+	"import": {
+		"advancedSettings": "الإعدادات المتقدمة",
+		"toggleAdvanced": "إظهار الإعدادات المتقدمة أو إخفاؤها",
+		"zipFile": "ملف Zip",
+		"dropFile": "أفلت ملفك هنا أو انقر للاستعراض",
+		"zipOnly": "ملفات ZIP فقط",
+		"uploadZip": "رفع ملف ZIP",
+		"newSkill": "مهارة جديدة",
+		"newSkillSubtitle": "اكتب تعليمات قابلة لإعادة الاستخدام يحمّلها الوكيل عندما تتطابق مهمة.",
+		"newNotebook": "دفتر جديد",
+		"newNotebookSubtitle": "أنشئ دفترًا قابلًا لإعادة الاستخدام لمعالجة البيانات وتحليلها.",
+		"newAutomation": "أتمتة جديدة",
+		"newAutomationSubtitle": "أنشئ سير عمل خاضعًا للحوكمة يربط بياناتك وأدواتك ونماذجك وتطبيقاتك.",
+		"removeTag": "إزالة {{tag}}",
+		"image": "صورة"
 	}
 }

@@ -1,19 +1,18 @@
 import { CloudUploadIcon } from "lucide-react";
 import { useState } from "react";
 import { usePixel, useSession, useSessionInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Card,
 	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/card";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { SettingsLinkField } from "@/components/settings/settings-link-field";
 import { getAppShareUrl } from "@/components/ui/share/app-share-url";
@@ -60,9 +59,12 @@ export const AppPortalSettingsPage = () => {
 			const [result] = response.pixelReturn;
 			const output = String(result?.output ?? "");
 			if (response.errors.length > 0 || !result) {
-				toast.error(
-					response.errors.join("") || "Could not publish the portal",
-				);
+				toast.add({
+					title:
+						response.errors.join("") ||
+						"Could not publish the portal",
+					type: "error",
+				});
 				return;
 			}
 			getPortalDetails.update({
@@ -70,9 +72,12 @@ export const AppPortalSettingsPage = () => {
 				project_is_published: true,
 				project_portal_url: output,
 			});
-			toast.success("Published the portal");
+			toast.add({ title: "Published the portal", type: "success" });
 		} catch (error) {
-			toast.error(getErrorMessage(error, "Could not publish the portal"));
+			toast.add({
+				title: getErrorMessage(error, "Could not publish the portal"),
+				type: "error",
+			});
 		} finally {
 			setIsPublishing(false);
 		}

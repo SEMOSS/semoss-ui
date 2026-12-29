@@ -11,7 +11,9 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { TooltipProvider, toast } from "@semoss/ui/next";
+import { SidebarProvider } from "@semoss/ui/sidebar";
+import { toast } from "@semoss/ui/toast";
+import { TooltipProvider } from "@semoss/ui/tooltip";
 import { createInitialCollaborationState } from "../state/collaboration.fixtures";
 import type { CollaborationState } from "../state/collaboration.types";
 import {
@@ -95,10 +97,19 @@ function setup(
 				path: "*",
 				element: (
 					<CollaborationSessionProvider initialState={state}>
-						<CollaborationSidebarProvider>
-							{options.navigation && <CollaborationNavigation />}
-							<MenuFixture {...options} />
-						</CollaborationSidebarProvider>
+						<SidebarProvider>
+							<CollaborationSidebarProvider>
+								{options.navigation && (
+									<CollaborationNavigation
+										pinned
+										open={false}
+										onOpenChange={() => undefined}
+										onPinnedChange={() => undefined}
+									/>
+								)}
+								<MenuFixture {...options} />
+							</CollaborationSidebarProvider>
+						</SidebarProvider>
 					</CollaborationSessionProvider>
 				),
 			},
@@ -242,19 +253,24 @@ describe("thread menus", () => {
 			const write = vi
 				.spyOn(navigator.clipboard, "writeText")
 				.mockResolvedValue();
-			const success = vi.spyOn(toast, "success").mockReturnValue(1);
-			const error = vi.spyOn(toast, "error").mockReturnValue(2);
+			const add = vi.spyOn(toast, "add").mockReturnValue("toast-1");
 			await open();
 			await user.click(getMenuAction({ name: "Copy link" }));
 			expect(write).toHaveBeenCalledWith(
 				threadUrl(threadId, window.location.href, area),
 			);
-			expect(success).toHaveBeenCalledWith("Thread link copied");
+			expect(add).toHaveBeenCalledWith({
+				type: "success",
+				title: "Thread link copied",
+			});
 			write.mockRejectedValue(new Error("Clipboard denied"));
 			await open();
 			await user.click(getMenuAction({ name: "Copy link" }));
-			expect(error).toHaveBeenCalledWith("Clipboard denied");
-			expect(success).toHaveBeenCalledTimes(1);
+			expect(add).toHaveBeenCalledWith({
+				type: "error",
+				title: "Clipboard denied",
+			});
+			expect(add).toHaveBeenCalledTimes(2);
 			expect(
 				threadUrl(
 					"a/b ?",

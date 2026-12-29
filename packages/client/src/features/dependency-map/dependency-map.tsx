@@ -8,17 +8,12 @@ import {
 	useRef,
 	useState,
 } from "react";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	cn,
-	Muted,
-	P,
-	Skeleton,
-	useIsMobile,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Muted, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { DependencyDirection } from "@/api/dependency-map";
 import type { DependencyFlowEdge } from "./dependency-edge";
 import {
@@ -51,6 +46,7 @@ import { DependencyMapLegend } from "./dependency-map-legend";
 import { DependencyMapMenuItems } from "./dependency-map-menu-items";
 import { DependencyMapToolbar } from "./dependency-map-toolbar";
 import { DependencyMapViewBar } from "./dependency-map-view-bar";
+import { DependencyMapViewToggle } from "./dependency-map-view-toggle";
 import type { DependencyFlowNode } from "./dependency-node";
 import { DependencySyncDialog } from "./dependency-sync-dialog";
 import { ExpandedCanvasDialog } from "./expanded-canvas-dialog";
@@ -65,8 +61,8 @@ import {
 import { useExpandableCanvas } from "./use-expandable-canvas";
 import { useUserCatalogAccess } from "./use-user-catalog-access";
 
-// design-lint-disable-next-line arbitrary-size -- the map fills the viewport below the Settings header
-const MAP_HEIGHT_CLASS = "h-[calc(100dvh-14rem)] min-h-96";
+/** The map takes whatever room its page leaves (the page column is at least the viewport tall). */
+const MAP_HEIGHT_CLASS = "min-h-96 flex-1";
 
 /** Above this many items the map opens with a hint to search or explore. */
 const LARGE_GRAPH = 1500;
@@ -570,8 +566,15 @@ export const DependencyMap = () => {
 					revealedBounds={revealedBounds}
 					anchorId={exploration?.anchorId ?? null}
 				/>
-				{view.lens === "none" ? null : (
-					<Panel position="top-left">
+				<Panel
+					position="top-left"
+					className="flex flex-col items-start gap-2"
+				>
+					<DependencyMapViewToggle
+						lens={view.lens}
+						onLensChange={(lens) => handleViewChange({ lens })}
+					/>
+					{view.lens === "none" ? null : (
 						<DependencyMapViewBar
 							index={index}
 							view={view}
@@ -596,9 +599,9 @@ export const DependencyMap = () => {
 								view.lens === "access" ? userAccess.error : null
 							}
 						/>
-					</Panel>
-				)}
-				<Panel position="top-right">
+					)}
+				</Panel>
+				<Panel position="bottom-right">
 					<DependencyMapLegend
 						familyCounts={drawnFamilyCounts}
 						families={view.families}
@@ -619,7 +622,7 @@ export const DependencyMap = () => {
 		// biome-ignore lint/a11y/noStaticElementInteractions: Escape here only closes the drawer; the drawer's Close button does the same
 		<div
 			className={cn(
-				"flex min-h-0 flex-col gap-2",
+				"flex min-h-0 flex-col gap-4",
 				isExpanded ? "size-full" : MAP_HEIGHT_CLASS,
 			)}
 			onKeyDown={handleKeyDown}
@@ -644,13 +647,17 @@ export const DependencyMap = () => {
 					<AlertDescription>{error}</AlertDescription>
 				</Alert>
 			) : null}
-			<div className="flex min-h-0 flex-1 overflow-hidden rounded-lg border">
+			{/* the canvas and the drawer are two cards side by side, as the board draws them */}
+			<div className="flex min-h-0 flex-1 gap-4">
 				{isCanvasShown ? (
 					<div className="relative min-w-0 flex-1">{canvasArea}</div>
 				) : null}
 				{isDrawerShown && index ? (
 					<div
-						className={cn("shrink-0", isMobile ? "w-full" : "w-80")}
+						className={cn(
+							"shrink-0",
+							isMobile ? "w-full" : "w-100",
+						)}
 					>
 						<DependencyMapDrawer
 							index={index}

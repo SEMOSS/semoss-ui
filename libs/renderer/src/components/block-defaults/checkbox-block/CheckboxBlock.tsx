@@ -1,7 +1,7 @@
 import { observer } from "mobx-react-lite";
 import { type CSSProperties, useEffect } from "react";
-import { debounced } from "@semoss/sdk/react";
-import { Checkbox } from "@semoss/ui/next";
+import { Checkbox } from "@semoss/ui/checkbox";
+import { useDebouncedCallback } from "@semoss/ui/hooks/use-debounced-callback";
 import { useBlock } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 
@@ -37,7 +37,7 @@ export const CheckboxBlock: BlockComponent = observer(({ id }) => {
 		}
 	}, []);
 
-	const debouncedCallback = debounced(() => {
+	const debouncedCallback = useDebouncedCallback(() => {
 		listeners.onChange();
 	}, 200);
 

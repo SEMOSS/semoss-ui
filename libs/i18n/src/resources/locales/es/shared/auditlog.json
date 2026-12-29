@@ -3,7 +3,8 @@
 		"success": "Correcto",
 		"failed": "Fallido",
 		"event": "Evento",
-		"noLogs": "No hay registros disponibles."
+		"noLogs": "No hay registros disponibles.",
+		"noLogsHint": "Amplía el intervalo de fechas o borra un filtro para ver más."
 	},
 	"filter": {
 		"searchPlaceholder": "Buscar registros...",
@@ -78,9 +79,10 @@
 		"event_one": "{{count}} evento",
 		"event_other": "{{count}} eventos",
 		"groupMeta": "{{latency}}ms · {{tokens}} tokens",
-		"rowsPerPage": "Filas por página:",
+		"rowsPerPage": "Filas por página",
 		"pageRange": "{{first}} - {{last}} de {{total}}",
-		"showingResults": "Mostrando {{shown}} de {{total}} resultados"
+		"previousPage": "Página anterior",
+		"nextPage": "Página siguiente"
 	},
 	"timeline": {
 		"title": "Historial de eventos",

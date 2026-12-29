@@ -1,11 +1,13 @@
 import { Play } from "lucide-react";
 import { useState } from "react";
-import { Alert, AlertDescription, Button } from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import type { RoutineStatus } from "./routine-schema";
 
 interface RoutineRunNowButtonProps {
 	/** Whether the routine is on, and its latest run. */
 	routine: Pick<RoutineStatus, "enabled" | "lastRun">;
+	isAvailable: boolean;
 	/** Starts a run on the scheduler; a rejection shows under the button. */
 	onRunNow: () => Promise<unknown>;
 }
@@ -13,6 +15,7 @@ interface RoutineRunNowButtonProps {
 /** Runs a system routine now, off its schedule; it needs the routine on and no run already going. */
 export function RoutineRunNowButton({
 	routine,
+	isAvailable,
 	onRunNow,
 }: RoutineRunNowButtonProps) {
 	const [isStarting, setIsStarting] = useState(false);
@@ -37,11 +40,12 @@ export function RoutineRunNowButton({
 			<div className="flex flex-wrap items-center gap-2.5">
 				<Button
 					type="button"
-					variant="outline"
+					variant="secondary"
 					size="sm"
 					className="w-fit"
 					disabled={
 						isStarting ||
+						!isAvailable ||
 						!routine.enabled ||
 						routine.lastRun?.status === "running"
 					}
@@ -50,7 +54,7 @@ export function RoutineRunNowButton({
 					<Play aria-hidden="true" data-icon="inline-start" />
 					Run now
 				</Button>
-				{!routine.enabled && (
+				{isAvailable && !routine.enabled && (
 					<span className="text-muted-foreground text-xs">
 						Enable this routine to run it now.
 					</span>

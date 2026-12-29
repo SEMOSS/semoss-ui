@@ -7,6 +7,7 @@ export * from "./file-explorer.decorate";
 export * from "./file-explorer.types";
 export * from "./file-explorer.utils";
 export * from "./file-explorer-context-menu";
+export * from "./file-explorer-empty";
 export * from "./file-explorer-header";
 export * from "./file-explorer-item";
 export * from "./file-explorer-new-action";

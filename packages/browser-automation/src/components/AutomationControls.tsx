@@ -1,22 +1,18 @@
 import { ChevronDown, RefreshCw, Square, Wand2 } from "lucide-react";
 import type React from "react";
 import { useEffect, useId, useState } from "react";
+import { Button } from "@semoss/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
 import {
-	Button,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
-	Textarea,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import { Textarea } from "@semoss/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { runPixel } from "../semoss/pixel";
 
 interface ModelOption {
@@ -110,31 +106,31 @@ export const AutomationControls: React.FC<AutomationControlsProps> = ({
 	return (
 		<div className="flex items-center">
 			<Tooltip>
-				<TooltipTrigger asChild>
-					<Button
-						size="sm"
-						variant={isActive ? "default" : "outline"}
-						className={
-							isActive
-								? "rounded-r-none bg-accent text-canvas hover:bg-accent/90"
-								: "rounded-r-none"
-						}
-						disabled={
-							!isGoalRunning &&
-							subMode === "run-goal" &&
-							(isGoalGenerating || !goal.trim())
-						}
-						onClick={onToggle}
-					>
-						{isGoalRunning ? <Square /> : <Wand2 />}
-						{isGoalRunning
-							? progressLabel || "Stop automation"
-							: isActive
-								? subMode === "fill-page"
-									? "Filling…"
-									: "Automation On"
-								: "Automate"}
-					</Button>
+				<TooltipTrigger
+					render={
+						<Button
+							size="sm"
+							variant={isActive ? "default" : "outline"}
+							className={
+								isActive ? "rounded-r-none" : "rounded-r-none"
+							}
+							disabled={
+								!isGoalRunning &&
+								subMode === "run-goal" &&
+								(isGoalGenerating || !goal.trim())
+							}
+							onClick={onToggle}
+						/>
+					}
+				>
+					{isGoalRunning ? <Square /> : <Wand2 />}
+					{isGoalRunning
+						? progressLabel || "Stop automation"
+						: isActive
+							? subMode === "fill-page"
+								? "Filling…"
+								: "Automation On"
+							: "Automate"}
 				</TooltipTrigger>
 				<TooltipContent>
 					{isGoalRunning
@@ -150,22 +146,24 @@ export const AutomationControls: React.FC<AutomationControlsProps> = ({
 			</Tooltip>
 
 			<Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
-				<PopoverTrigger asChild>
-					<Button
-						size="icon-sm"
-						variant={isActive ? "default" : "outline"}
-						className={
-							isActive
-								? "-ml-px rounded-l-none bg-accent hover:bg-accent/90"
-								: "-ml-px rounded-l-none"
-						}
-						aria-label="Configure automation model"
-					>
-						<ChevronDown className="h-3 w-3" />
-					</Button>
+				<PopoverTrigger
+					render={
+						<Button
+							size="icon-sm"
+							variant={isActive ? "default" : "outline"}
+							className={
+								isActive
+									? "-ml-px rounded-l-none"
+									: "-ml-px rounded-l-none"
+							}
+							aria-label="Configure automation model"
+						/>
+					}
+				>
+					<ChevronDown className="h-3 w-3" />
 				</PopoverTrigger>
 				<PopoverContent className="w-64 p-3" align="end">
-					<p className="mb-2 font-medium text-sm">Automation mode</p>
+					<p className="mb-2 text-sm font-medium">Automation mode</p>
 					<div className="mb-3 flex flex-col gap-1">
 						{[
 							{
@@ -189,23 +187,23 @@ export const AutomationControls: React.FC<AutomationControlsProps> = ({
 								type="button"
 								className={`flex items-start gap-2 rounded p-2 text-left transition-colors ${
 									subMode === value
-										? "bg-accent/10"
-										: "hover:bg-surface-hover"
+										? "bg-muted"
+										: "hover:bg-muted"
 								}`}
 								onClick={() => onSubModeChange(value)}
 							>
 								<span
 									className={`mt-0.5 h-3.5 w-3.5 shrink-0 rounded-full border-2 ${
 										subMode === value
-											? "border-accent bg-accent"
-											: "border-ink-muted"
+											? "border-primary bg-primary"
+											: "border-muted-foreground"
 									}`}
 								/>
 								<span>
-									<span className="block font-medium text-xs">
+									<span className="block text-xs font-medium">
 										{label}
 									</span>
-									<span className="block text-ink-muted text-xs">
+									<span className="text-muted-foreground block text-xs">
 										{desc}
 									</span>
 								</span>
@@ -215,7 +213,7 @@ export const AutomationControls: React.FC<AutomationControlsProps> = ({
 					{subMode === "run-goal" && (
 						<div className="mb-3 flex flex-col gap-2">
 							<label
-								className="font-medium text-sm"
+								className="text-sm font-medium"
 								htmlFor={goalInputId}
 							>
 								Goal
@@ -240,7 +238,7 @@ export const AutomationControls: React.FC<AutomationControlsProps> = ({
 									className={`text-xs ${
 										goalGenerationError
 											? "text-destructive"
-											: "text-ink-muted"
+											: "text-muted-foreground"
 									}`}
 								>
 									{goalGenerationError ||
@@ -262,7 +260,7 @@ export const AutomationControls: React.FC<AutomationControlsProps> = ({
 								</Button>
 							</div>
 							<label
-								className="font-medium text-sm"
+								className="text-sm font-medium"
 								htmlFor={maxIterationsId}
 							>
 								Maximum iterations
@@ -293,18 +291,27 @@ export const AutomationControls: React.FC<AutomationControlsProps> = ({
 							</Select>
 						</div>
 					)}
-					<p className="mb-2 font-medium text-sm">Model</p>
+					<p className="mb-2 text-sm font-medium">Model</p>
 					{isLoadingModels ? (
-						<div className="flex items-center gap-2 text-ink-muted text-sm">
+						<div className="text-muted-foreground flex items-center gap-2 text-sm">
 							<Spinner className="h-4 w-4" />
 							Loading models…
 						</div>
 					) : models.length === 0 ? (
-						<p className="text-ink-muted text-xs">
+						<p className="text-muted-foreground text-xs">
 							No text-generation models found.
 						</p>
 					) : (
-						<Select value={modelId} onValueChange={onModelChange}>
+						<Select
+							value={modelId || null}
+							items={models.map((m) => ({
+								value: m.id,
+								label: m.name,
+							}))}
+							onValueChange={(value) =>
+								onModelChange(value ?? "")
+							}
+						>
 							<SelectTrigger className="w-full">
 								<SelectValue placeholder="Select model" />
 							</SelectTrigger>

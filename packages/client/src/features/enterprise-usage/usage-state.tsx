@@ -1,11 +1,7 @@
 import type { ReactNode } from "react";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	Skeleton,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Skeleton } from "@semoss/ui/skeleton";
 import type { UsageResult } from "./usage.types";
 
 interface UsageStateProps {

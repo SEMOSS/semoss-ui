@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 
 interface WorkbenchPanelErrorProps {
 	/** The detail. Multi-line text keeps its line breaks. */
@@ -34,12 +34,12 @@ export const WorkbenchPanelError: FC<WorkbenchPanelErrorProps> = ({
 	onRetry,
 	testId,
 }) => (
-	<div className="flex size-full flex-col items-center justify-center gap-4 bg-background p-4">
-		<div className="w-full max-w-sm overflow-auto rounded-md border border-destructive/30 bg-destructive/5 p-2">
+	<div className="bg-background flex size-full flex-col items-center justify-center gap-4 p-4">
+		<div className="border-destructive/30 bg-destructive/5 w-full max-w-sm overflow-auto rounded-md border p-2">
 			<p
 				role="alert"
 				data-testid={testId}
-				className="whitespace-pre-wrap break-words text-center text-destructive text-sm"
+				className="text-destructive text-center text-sm break-words whitespace-pre-wrap"
 			>
 				{message || "Error"}
 			</p>

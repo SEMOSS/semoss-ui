@@ -7,38 +7,41 @@ import {
 	savePermissionBatches,
 } from "@semoss/sdk";
 import {
+	AccessEndDate,
+	getAccessTableColumns,
 	OWNERS_ONLY_LIMIT_REASON,
-	UsageLimitGuideButton,
+	RelativeTime,
 } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	H4,
+} from "@semoss/ui/dialog";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import {
 	Table,
 	TableBody,
 	TableCell,
-	TableFooter,
+	TableEmpty,
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H4 } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	editGroupResourceAccess,
@@ -47,6 +50,7 @@ import {
 	getGroupsWithAccessToProject,
 	removeGroupResourceAccess,
 } from "@/api/teams";
+import { InfoPopover } from "@/components/shared/info-popover";
 import { TablePagination } from "@/components/ui/table-pagination/table-pagination";
 import { UsageLimitDialog } from "@/features/bulk-access-management/usage-limit-dialog";
 import {
@@ -65,6 +69,7 @@ import {
 	getTeamLimitKey,
 	PUBLIC_TEAM_HINT,
 	TEAM_LIMIT_DESCRIPTION,
+	TEAM_LIMIT_INFO,
 	toTeamLimitBatch,
 } from "@/features/team-usage-limit/team-usage-limit";
 import { TeamUsageLimitCell } from "@/features/team-usage-limit/team-usage-limit-cell";
@@ -76,6 +81,7 @@ interface RawTeam {
 	TYPE: string;
 	PERMISSION: number | string;
 	DATEADDED: string;
+	ENDDATE: string | null;
 }
 
 interface TeamRow {
@@ -91,14 +97,16 @@ interface TeamRow {
 	permissionLabel: string;
 	/** When the access was given */
 	dateAdded: string;
+	/** When the access ends, in UTC, or null for never */
+	endDate: string | null;
 }
 
-/** The team whose usage limit is open, with its access when it was opened */
+/** The team whose usage limit is open, with its limit when it was opened */
 interface LimitEditing {
 	/** The team */
 	team: TeamRow;
-	/** Its access on the model, which the change carries forward */
-	grant: PermissionGrant;
+	/** Its limit on the model, or null for no limit defined */
+	usageLimit: ModelUsageLimit | null;
 }
 
 const parseGroupsResponse = (result: unknown) => {
@@ -158,9 +166,9 @@ interface TeamsTableProps {
 /**
  * Lists the teams that have access to a project or engine. Its owners and
  * editors can see who is in each custom team, and its owners can give more
- * teams access, change a team's access level, and take access away. On a
- * model, it shows each team's usage limit, which its owners can change; a
- * level change keeps the limit as it is.
+ * teams access, change a team's access level and the day its access ends, and
+ * take access away. On a model, it shows each team's usage limit, which its
+ * owners can change; a level or end date change keeps the limit as it is.
  */
 export const TeamsTable = ({
 	type,
@@ -189,6 +197,7 @@ export const TeamsTable = ({
 	const noun = TEAM_RESOURCE_NOUNS[type].singular;
 	const hasActions = canManage || canViewPeople;
 	const hasLimits = model !== undefined && type === "ENGINE";
+	const columns = getAccessTableColumns(hasLimits);
 	const teamLimits = useTeamUsageLimits(hasLimits ? id : null, admin);
 	const columnCount = 4 + (hasLimits ? 1 : 0) + (hasActions ? 1 : 0);
 	// the table's read says whether the model has known prices, so the add
@@ -263,6 +272,7 @@ export const TeamsTable = ({
 						permissionLabel:
 							level?.label ?? String(team.PERMISSION),
 						dateAdded: team.DATEADDED,
+						endDate: team.ENDDATE ?? null,
 					};
 				});
 				setTeams(mappedTeams);
@@ -308,7 +318,7 @@ export const TeamsTable = ({
 		const grant = getTeamGrant(team);
 		if (grant) {
 			setLimitDialogKey((key) => key + 1);
-			setLimitEditing({ team, grant });
+			setLimitEditing({ team, usageLimit: grant.usageLimit ?? null });
 		}
 	};
 
@@ -316,14 +326,17 @@ export const TeamsTable = ({
 		if (!limitEditing) {
 			return;
 		}
-		const { team, grant } = limitEditing;
+		const { team } = limitEditing;
 		// a refused change rejects, and the dialog shows the backend's reason
 		await savePermissionBatches(
-			[toTeamLimitBatch(id, team, grant, usageLimit)],
+			[toTeamLimitBatch(id, team, usageLimit)],
 			admin,
 		);
 		setLimitEditing(null);
-		toast.success(`The usage limit for ${team.id} was saved`);
+		toast.add({
+			type: "success",
+			title: `The usage limit for ${team.id} was saved`,
+		});
 		teamLimits.refresh();
 	};
 
@@ -336,18 +349,40 @@ export const TeamsTable = ({
 		}
 		setIsChanging(true);
 		try {
-			await editGroupResourceAccess(type, id, team, level.value);
+			await editGroupResourceAccess(type, id, team, {
+				permission: level.value,
+			});
 		} catch (e) {
-			toast.error(
-				getErrorMessage(e, "Could not change the team's access"),
-			);
+			toast.add({
+				type: "error",
+				title: getErrorMessage(e, "Could not change the team's access"),
+			});
 			setIsChanging(false);
 			return;
 		}
 		setIsChanging(false);
-		toast.success(`${team.id} now has ${level.label} access`);
-		// the team keeps its limit; its grant is read again for the next change
+		toast.add({
+			type: "success",
+			title: `${team.id} now has ${level.label} access`,
+		});
 		reloadTeams();
+	};
+
+	/** Saves when a team's access ends, or null for never; the team keeps its level */
+	const handleSaveEndDate = async (
+		team: TeamRow,
+		endDate: string | null,
+	): Promise<boolean> => {
+		// one change at a time, so each shows whether it was saved
+		setIsChanging(true);
+		try {
+			// a refused change rejects, and the form shows the backend's reason
+			await editGroupResourceAccess(type, id, team, { endDate });
+		} finally {
+			setIsChanging(false);
+		}
+		reloadTeams();
+		return true;
 	};
 
 	const handleRemove = async () => {
@@ -358,14 +393,18 @@ export const TeamsTable = ({
 		try {
 			await removeGroupResourceAccess(type, id, removeTarget);
 		} catch (e) {
-			toast.error(
-				getErrorMessage(e, "Could not remove the team's access"),
-			);
+			toast.add({
+				type: "error",
+				title: getErrorMessage(e, "Could not remove the team's access"),
+			});
 			setIsChanging(false);
 			return;
 		}
 		setIsChanging(false);
-		toast.success(`${removeTarget.id} no longer has access`);
+		toast.add({
+			type: "success",
+			title: `${removeTarget.id} no longer has access`,
+		});
 		setRemoveTarget(null);
 		reloadTeams();
 	};
@@ -406,19 +445,18 @@ export const TeamsTable = ({
 					</AlertDescription>
 				</Alert>
 			) : null}
-			<div className="rounded-xl border border-border">
-				<div className="flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-border border-b bg-background px-6 py-3">
-					<div className="flex flex-wrap items-center gap-2">
+			<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
+				<div className="border-edge flex flex-wrap items-center justify-between gap-2 border-b px-6 py-3">
+					<div className="flex flex-wrap items-center gap-1">
 						<H4>Teams</H4>
 						{hasLimits ? (
-							<UsageLimitGuideButton
-								section="teams"
-								viewer={{
-									canSetModelLimits:
-										teamLimits.canChangeModelLimits,
-									isAdminMode: admin,
-								}}
-							/>
+							<InfoPopover subject="Teams">
+								<p>
+									Everyone in a team gets the team's
+									permission here.
+								</p>
+								<p>{TEAM_LIMIT_INFO}</p>
+							</InfoPopover>
 						) : null}
 					</div>
 					{canManage ? (
@@ -434,34 +472,37 @@ export const TeamsTable = ({
 						</Button>
 					) : null}
 				</div>
-				<div className="overflow-x-auto">
-					<Table className="rounded-b-xl bg-background">
+				{/* a long page scrolls inside the kit's table container, which scrolls sideways already; sticky rows would show the rows through the glass, so the pager sits under the box instead */}
+				<div className="w-full [&>[data-slot=table-container]]:max-h-100">
+					{/* the shared widths line this table up with the others on the access control page; below min-w-5xl the grid scrolls instead of squashing */}
+					<Table className="min-w-5xl table-fixed [&_tr>*:first-child]:ps-6 [&_tr>*:last-child]:pe-6">
 						<TableHeader>
 							<TableRow>
-								<TableHead className="p-0">
-									<div className="py-3 pr-4 pl-6 text-left">
-										Name
-									</div>
+								<TableHead className={columns.name}>
+									Name
 								</TableHead>
-								<TableHead className="px-4">
+								<TableHead className={columns.type}>
 									Members From
 								</TableHead>
-								<TableHead className="p-0">
-									<div className="px-4 py-3 text-left">
-										Permission
-									</div>
+								<TableHead className={columns.permission}>
+									Permission
 								</TableHead>
 								{hasLimits ? (
-									<TableHead className="px-4">
+									<TableHead className={columns.usageLimit}>
 										Usage Limit
 									</TableHead>
 								) : null}
-								<TableHead className="px-4">
+								<TableHead
+									className={
+										hasActions ? columns.date : undefined
+									}
+								>
 									Permission Date
 								</TableHead>
 								{hasActions ? (
-									<TableHead className="w-px whitespace-nowrap px-4 text-center">
-										Actions
+									<TableHead>
+										{/* the column has no visible label; screen readers still name it */}
+										<span className="sr-only">Actions</span>
 									</TableHead>
 								) : null}
 							</TableRow>
@@ -470,15 +511,19 @@ export const TeamsTable = ({
 							{visibleTeams.length > 0 ? (
 								visibleTeams.map((team) => (
 									<TableRow key={team.key}>
-										<TableCell className="pr-4 pl-6">
+										<TableCell
+											className="truncate"
+											title={team.id}
+										>
 											{team.id}
 										</TableCell>
-										<TableCell className="px-4">
+										<TableCell>
 											<TeamTypeBadge type={team.type} />
 										</TableCell>
-										<TableCell className="px-4">
+										<TableCell>
 											{canManage && team.permission ? (
 												<Select
+													items={GROUP_ACCESS_LEVELS}
 													value={team.permission}
 													disabled={isChanging}
 													onValueChange={(value) =>
@@ -519,7 +564,7 @@ export const TeamsTable = ({
 											)}
 										</TableCell>
 										{hasLimits ? (
-											<TableCell className="px-4 text-sm">
+											<TableCell className="whitespace-normal">
 												<TeamUsageLimitCell
 													teamName={team.id}
 													grant={getTeamGrant(team)}
@@ -541,34 +586,59 @@ export const TeamsTable = ({
 												/>
 											</TableCell>
 										) : null}
-										<TableCell className="px-4">
-											{team.dateAdded}
+										<TableCell className="whitespace-normal">
+											<span dir="auto">
+												<RelativeTime
+													value={team.dateAdded}
+												/>
+											</span>
+											<AccessEndDate
+												name={team.id}
+												endDate={team.endDate}
+												isAuthor={
+													team.permission === "OWNER"
+												}
+												// after a save, the row shows the
+												// old day until it is read again
+												disabled={
+													isChanging || isLoading
+												}
+												onSave={
+													canManage && team.permission
+														? (endDate) =>
+																handleSaveEndDate(
+																	team,
+																	endDate,
+																)
+														: undefined
+												}
+											/>
 										</TableCell>
 										{hasActions ? (
-											<TableCell className="px-4">
-												<div className="flex items-center justify-center gap-1">
+											<TableCell>
+												<div className="flex items-center justify-end gap-1">
 													{canViewPeople &&
 													team.type ===
 														CUSTOM_TEAM_TYPE ? (
 														<Tooltip>
 															<TooltipTrigger
-																asChild
-															>
-																<Button
-																	variant="ghost"
-																	size="icon-sm"
-																	aria-label={`View people in ${team.id}`}
-																	onClick={() =>
-																		setPeopleTeam(
-																			team,
-																		)
-																	}
-																>
-																	<Users
-																		className="size-4"
-																		aria-hidden
+																render={
+																	<Button
+																		variant="ghost"
+																		size="icon-sm"
+																		aria-label={`View people in ${team.id}`}
+																		onClick={() =>
+																			setPeopleTeam(
+																				team,
+																			)
+																		}
 																	/>
-																</Button>
+																}
+															>
+																<Users
+																	className="size-4"
+																	aria-hidden
+																/>
 															</TooltipTrigger>
 															<TooltipContent>
 																View People
@@ -578,18 +648,18 @@ export const TeamsTable = ({
 														// a login provider's group has no member list here
 														<Tooltip>
 															<TooltipTrigger
-																asChild
-															>
-																<Button
-																	variant="ghost"
-																	size="icon-sm"
-																	aria-label={`Why the people in ${team.id} cannot be listed`}
-																>
-																	<Info
-																		className="size-4"
-																		aria-hidden
+																render={
+																	<Button
+																		variant="ghost"
+																		size="icon-sm"
+																		aria-label={`Why the people in ${team.id} cannot be listed`}
 																	/>
-																</Button>
+																}
+															>
+																<Info
+																	className="size-4"
+																	aria-hidden
+																/>
 															</TooltipTrigger>
 															<TooltipContent className="max-w-xs">
 																This team's
@@ -605,26 +675,26 @@ export const TeamsTable = ({
 													{canManage ? (
 														<Tooltip>
 															<TooltipTrigger
-																asChild
-															>
-																<Button
-																	variant="ghost"
-																	size="icon-sm"
-																	disabled={
-																		isChanging
-																	}
-																	aria-label={`Remove access for ${team.id}`}
-																	onClick={() =>
-																		setRemoveTarget(
-																			team,
-																		)
-																	}
-																>
-																	<Trash2
-																		className="size-4"
-																		aria-hidden
+																render={
+																	<Button
+																		variant="ghost"
+																		size="icon-sm"
+																		disabled={
+																			isChanging
+																		}
+																		aria-label={`Remove access for ${team.id}`}
+																		onClick={() =>
+																			setRemoveTarget(
+																				team,
+																			)
+																		}
 																	/>
-																</Button>
+																}
+															>
+																<Trash2
+																	className="size-4"
+																	aria-hidden
+																/>
 															</TooltipTrigger>
 															<TooltipContent>
 																Remove Access
@@ -637,45 +707,33 @@ export const TeamsTable = ({
 									</TableRow>
 								))
 							) : (
-								<TableRow>
-									<TableCell
-										colSpan={columnCount}
-										className="text-center"
-									>
-										{/* after a failed read, the error above says why there are none */}
-										{isLoading ? (
-											<span className="flex items-center justify-center gap-2 text-muted-foreground">
-												<Spinner />
-												Loading teams...
-											</span>
-										) : loadError ? null : (
-											"No teams have access yet"
-										)}
-									</TableCell>
-								</TableRow>
+								<TableEmpty colSpan={columnCount}>
+									{/* after a failed read, the error above says why there are none */}
+									{isLoading ? (
+										<>
+											<Spinner />
+											Loading teams...
+										</>
+									) : loadError ? null : (
+										"No teams have access yet"
+									)}
+								</TableEmpty>
 							)}
 						</TableBody>
-						<TableFooter>
-							<TableRow>
-								<TableCell
-									colSpan={columnCount}
-									className="px-6"
-								>
-									<TablePagination
-										startRow={startRow}
-										endRow={endRow}
-										totalCount={totalTeams}
-										page={page}
-										totalPages={totalPages}
-										rowsPerPage={rowsPerPage}
-										onPageChange={setPage}
-										onRowsPerPageChange={setRowsPerPage}
-										disabled={isLoading}
-									/>
-								</TableCell>
-							</TableRow>
-						</TableFooter>
 					</Table>
+				</div>
+				<div className="border-edge border-t px-6 py-2 font-medium">
+					<TablePagination
+						startRow={startRow}
+						endRow={endRow}
+						totalCount={totalTeams}
+						page={page}
+						totalPages={totalPages}
+						rowsPerPage={rowsPerPage}
+						onPageChange={setPage}
+						onRowsPerPageChange={setRowsPerPage}
+						disabled={isLoading}
+					/>
 				</div>
 			</div>
 
@@ -702,7 +760,7 @@ export const TeamsTable = ({
 					title={`Usage Limit for ${limitEditing.team.id}`}
 					description={TEAM_LIMIT_DESCRIPTION}
 					source="TEAM"
-					defaultValue={limitEditing.grant.usageLimit ?? null}
+					defaultValue={limitEditing.usageLimit}
 					isCostAvailable={teamLimits.costLimitsAvailable}
 					notDefinedHint={
 						model?.isPublic ? PUBLIC_TEAM_HINT : undefined
@@ -736,12 +794,12 @@ export const TeamsTable = ({
 			>
 				<DialogContent>
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Remove Team Access
 						</DialogTitle>
 						<DialogDescription>
 							Everyone in{" "}
-							<span className="font-medium text-foreground">
+							<span className="text-foreground font-medium">
 								{removeTarget?.id}
 							</span>{" "}
 							loses the access this team gave them to this {noun}.

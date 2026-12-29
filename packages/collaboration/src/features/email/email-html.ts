@@ -1,4 +1,4 @@
-import DOMPurify, { type Config } from "dompurify";
+import { type SanitizeHtmlConfig, sanitizeHtml } from "@semoss/utility/html";
 
 const BODY_TAGS = [
 	"p",
@@ -40,6 +40,7 @@ const BODY_ATTRIBUTES = [
 	"colspan",
 	"rowspan",
 	"scope",
+	"width",
 	"start",
 	"dir",
 ];
@@ -56,7 +57,10 @@ const STYLE_PROPERTIES = new Set([
 	"border-collapse",
 	"padding",
 	"vertical-align",
+	"width",
 ]);
+// the width a table of percent columns is laid out at
+const EMAIL_TABLE_PX = 640;
 const FORBIDDEN = [
 	"script",
 	"noscript",
@@ -90,20 +94,39 @@ export function emailLink(value: string): string | undefined {
 }
 
 /** Parse sanitized content in an inert document; never attach source markup to the app. */
-function documentFrom(html: string, config: Config): Document {
+function documentFrom(html: string, config: SanitizeHtmlConfig): Document {
 	return new DOMParser().parseFromString(
-		DOMPurify.sanitize(html, config),
+		sanitizeHtml(html, config),
 		"text/html",
 	);
 }
 
 /** Restrict editor styles to formatting values, without URLs or CSS functions. */
 export function sanitizeDraftHtml(html: string): string {
-	const config: Config = {
+	const config: SanitizeHtmlConfig = {
 		ALLOWED_TAGS: BODY_TAGS,
 		ALLOWED_ATTR: BODY_ATTRIBUTES,
 	};
 	const doc = documentFrom(html, config);
+	// the editor keeps px widths only: a width attribute becomes a px style, and a
+	// percent column width becomes that share of a mail-wide table
+	for (const element of doc.body.querySelectorAll<HTMLElement>(
+		"table[width],td[width],th[width],td[style],th[style]",
+	)) {
+		const raw = (
+			element.getAttribute("width") ??
+			element.style.width ??
+			""
+		).trim();
+		element.removeAttribute("width");
+		const match = /^(\d+(?:\.\d+)?)(px|%)?$/i.exec(raw);
+		if (!match) continue;
+		const isCell = element.tagName !== "TABLE";
+		if (match[2] === "%") {
+			if (isCell)
+				element.style.width = `${Math.round((Number.parseFloat(match[1]) / 100) * EMAIL_TABLE_PX)}px`;
+		} else element.style.width = `${Number.parseFloat(match[1])}px`;
+	}
 	for (const element of doc.body.querySelectorAll<HTMLElement>("[style]")) {
 		const styles: Array<[string, string, string]> = [];
 		for (const property of STYLE_PROPERTIES) {
@@ -121,12 +144,29 @@ export function sanitizeDraftHtml(html: string): string {
 	}
 	for (const element of doc.body.querySelectorAll<HTMLElement>("[style]"))
 		if (!element.style.cssText) element.removeAttribute("style");
+	// the editor keeps text color on spans, not on cells, so a header's white text moves inside
+	for (const cell of doc.body.querySelectorAll<HTMLElement>(
+		"td[style],th[style]",
+	)) {
+		const color = cell.style.color;
+		const only = cell.children.length === 1 ? cell.children[0] : null;
+		if (
+			!color ||
+			(only?.tagName === "SPAN" &&
+				(only as HTMLElement).style.color === color)
+		)
+			continue;
+		const span = doc.createElement("span");
+		span.style.color = color;
+		span.append(...Array.from(cell.childNodes));
+		cell.append(span);
+	}
 	for (const link of doc.body.querySelectorAll("a")) {
 		const href = emailLink(link.getAttribute("href") ?? "");
 		if (href) link.setAttribute("href", href);
 		else link.removeAttribute("href");
 	}
-	return DOMPurify.sanitize(doc.body.innerHTML, config);
+	return sanitizeHtml(doc.body.innerHTML, config);
 }
 
 /** Plain text for meaningful-content validation, without interpreting plain input as HTML. */
@@ -166,7 +206,7 @@ export function emailDocument(
 	loadImages: boolean,
 	presentation: "inline" | "reader" = "inline",
 ): { html: string; hasImages: boolean } {
-	const config: Config = {
+	const config: SanitizeHtmlConfig = {
 		WHOLE_DOCUMENT: true,
 		ADD_TAGS: ["style", "attachment", "at"],
 		FORBID_TAGS: FORBIDDEN,
@@ -206,7 +246,7 @@ export function emailDocument(
 	// Readers already supply the mail surface's padding; inline previews own their inset.
 	baseStyle.textContent = `html{color-scheme:light}body{margin:0;padding:${presentation === "reader" ? 0 : 16}px;background:white;color:black;overflow-wrap:anywhere}:where(body){font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6}:where(p){margin-block:0 1em}:where(blockquote){margin-inline:0;padding-inline-start:1em;border-inline-start:2px solid currentColor}img{max-width:100%;height:auto}a:focus-visible{outline:2px solid currentColor;outline-offset:2px}`;
 	doc.head.prepend(baseStyle);
-	const clean = DOMPurify.sanitize(doc.documentElement.outerHTML, {
+	const clean = sanitizeHtml(doc.documentElement.outerHTML, {
 		...config,
 		ADD_ATTR: ["target", "rel", "referrerpolicy"],
 	});
@@ -255,7 +295,7 @@ export function teamsHtml(html: string): string {
 		link.setAttribute("target", "_blank");
 		link.setAttribute("rel", "noopener noreferrer");
 	}
-	return DOMPurify.sanitize(doc.body.innerHTML, {
+	return sanitizeHtml(doc.body.innerHTML, {
 		ALLOWED_TAGS: BODY_TAGS,
 		ALLOWED_ATTR: [
 			"href",

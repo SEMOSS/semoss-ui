@@ -1,27 +1,25 @@
 import { X } from "lucide-react";
 import { useId, useState } from "react";
 import { savePermissionBatches, validatePermissionBatches } from "@semoss/sdk";
+import { AccessEndDayField, useAccessEndDay } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	Field,
 	FieldDescription,
 	FieldError,
 	FieldLabel,
 	FieldLegend,
 	FieldSet,
-	Form,
-	FormField,
-	RadioGroup,
-	toast,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/field";
+import { Form, FormField, useForm, z, zodResolver } from "@semoss/ui/form";
+import { RadioGroup } from "@semoss/ui/radio-group";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { getLevelLabel } from "@/features/bulk-access-management/permission-batch";
 import { GrantDialog } from "@/features/grants/grant-dialog";
@@ -41,6 +39,7 @@ import {
 } from "@/features/grants/grant-resource-picker";
 import { GrantTypeSelect } from "@/features/grants/grant-type-select";
 import { ALL_GRANT_TYPES } from "@/features/grants/grant-types";
+import type { GrantTarget } from "@/features/grants/grants";
 import {
 	type PickedResource,
 	resourceKey,
@@ -111,10 +110,32 @@ const typeLabelOf = (resource: PickedResource): string =>
 				SHARED_ENGINE_TYPES.find((type) => type === resource.type),
 			);
 
+/**
+ * @param grantee - an app, an agent or an engine
+ * @returns what of it uses the permissions it is given
+ */
+const describeGranteeUse = (grantee: PickedResource): string => {
+	if (grantee.resourceType === "ENGINE") {
+		return "own code";
+	}
+	return grantee.subtype === "WORKSPACE" ? "runs" : "custom reactors";
+};
+
 /** Props for {@link AddGrantedAccessDialog}. */
 export interface AddGrantedAccessDialogProps {
 	/** Whether the dialog is open */
 	open: boolean;
+	/**
+	 * The app, agent or engine that gets access, where the dialog is opened
+	 * for one: it then asks only what that one can use. Without it the user
+	 * picks where to start.
+	 */
+	grantee?: PickedResource;
+	/**
+	 * The engines and projects `grantee` can use already, which the list does
+	 * not take: their permission is changed in the table
+	 */
+	granted?: readonly GrantTarget[];
 	/**
 	 * Whether to list every engine, project and app and save in admin mode;
 	 * outside it an admin has only their own permissions
@@ -125,32 +146,41 @@ export interface AddGrantedAccessDialogProps {
 }
 
 /**
- * Gives access in one of two directions. The user first chooses where to
- * start: from what gets access (an app, agent or engine, then everything it
- * can use) or from what is shared (an engine or project, then everyone who can
- * use it), and the kind of access, the same three the page lists in sections:
- * apps and agents using projects, apps and agents using engines, and engines
- * using engines. The kind limits both pickers to its types, so every pair can
- * be given. The user picks the one to start from, then adds to a list, each
- * picker narrowed by a type select. Everything on the list gets one level,
- * with what each level allows said under the select, and on a model one usage
- * limit. Changing the direction or the kind starts the picks over. Authorize
- * Access validates the permission batches, one for each engine or project,
- * first: a change the backend refuses, such as on one the user does not own or
- * one that already gives access, is listed with its reason and nothing is
- * saved, so the user can take it off and try again. The list stays while the
- * user changes the picks, until it is closed, the direction or the kind
- * changes, or Authorize Access is pressed again, which shows only what that
- * attempt finds. Then every change is saved
- * together, or none is. Pressing it with nothing picked, or with a limit that
+ * Gives access in one of two directions. The user first chooses where to start:
+ * from what gets access (an app, agent or engine, then everything it can use)
+ * or from what is shared (an engine or project, then everyone who can use it),
+ * and the kind of access, the same three the page lists in sections: apps and
+ * agents using projects, apps and agents using engines, and engines using
+ * engines. The kind limits both pickers to its types, so every pair can be
+ * given. The user picks the one to start from, then adds to a list, each picker
+ * narrowed by a type select. Everything on the list gets one level, with what
+ * each level allows said under the select, one end date, which can be left
+ * blank, and on a model one usage limit. Changing the direction or the kind
+ * starts the picks over. Authorize Access validates the permission batches, one
+ * for each engine or project, first: a change the backend refuses, such as on
+ * one the user does not own or one that already gives access, is listed with
+ * its reason and nothing is saved, so the user can take it off and try again.
+ * The list stays while the user changes the picks, until it is closed, the
+ * direction or the kind changes, or Authorize Access is pressed again, which
+ * shows only what that attempt finds. Then every change is saved together, or
+ * none is. Pressing it with nothing picked, or with an end date or a limit that
  * is not complete, shows what is missing. Outside admin mode the side that is
  * shared lists only what the user owns, and only the types the user can share
  * (`useShareableKinds`): a kind with none is not offered, and a note under the
- * kinds names what only admins share. Render it only when that leaves a kind
- * to offer, and give it a new key each time it opens so it starts empty.
+ * kinds names what only admins share.
+ *
+ * Opened for one `grantee`, it starts from that one and goes straight to what
+ * it can use: an engine picks engines, and an app or agent chooses between
+ * projects and engines first. What it can use already stays off the list, and
+ * the field says why.
+ *
+ * Render it only when there is a kind to offer, and give it a new key each
+ * time it opens so it starts empty.
  */
 export const AddGrantedAccessDialog = ({
 	open,
+	grantee,
+	granted = [],
 	admin = false,
 	onClose,
 }: AddGrantedAccessDialogProps) => {
@@ -162,12 +192,21 @@ export const AddGrantedAccessDialog = ({
 	const pickErrorId = useId();
 	const form = useForm<AddGrantedAccessValues>({
 		resolver: zodResolver(schema),
-		defaultValues: { start: null, picks: [], level: DEFAULT_GRANT_LEVEL },
+		defaultValues: {
+			start: grantee ?? null,
+			picks: [],
+			level: DEFAULT_GRANT_LEVEL,
+		},
 	});
 	const { errors, isSubmitting, isSubmitted } = form.formState;
 	const start = form.watch("start");
 	const picks = form.watch("picks");
-	const { kinds, adminOnlyNote } = useShareableKinds(admin);
+	const { kinds: shareableKinds, adminOnlyNote } = useShareableKinds(admin);
+	const kinds = grantee
+		? shareableKinds.filter(
+				(option) => option.grantee.kind === grantee.resourceType,
+			)
+		: shareableKinds;
 	const [startFrom, setStartFrom] = useState<StartFrom>("GETS_ACCESS");
 	const [grantKindId, setGrantKindId] = useState<GrantKind["id"]>(
 		GRANT_KINDS[0].id,
@@ -176,6 +215,7 @@ export const AddGrantedAccessDialog = ({
 	const [pickType, setPickType] = useState(ALL_GRANT_TYPES);
 	const [pickNote, setPickNote] = useState<string | null>(null);
 	const [refused, setRefused] = useState<RefusedPair[]>([]);
+	const endDayField = useAccessEndDay();
 
 	const grantKind =
 		kinds.find((option) => option.id === grantKindId) ?? kinds[0];
@@ -201,7 +241,7 @@ export const AddGrantedAccessDialog = ({
 
 	/** Starts the picks over, when the direction or the kind changes */
 	const startOver = () => {
-		form.setValue("start", null);
+		form.setValue("start", grantee ?? null);
 		form.setValue("picks", []);
 		form.clearErrors();
 		setStartType(ALL_GRANT_TYPES);
@@ -226,14 +266,30 @@ export const AddGrantedAccessDialog = ({
 
 	/**
 	 * Adds a pick to the list, or takes it off when it is on the list already,
-	 * as its check in the picker shows. The one started from stays off, and the
-	 * field says why.
+	 * as its check in the picker shows. The one started from stays off, as does
+	 * one it can use already, and the field says why.
 	 *
 	 * @param picked - what was picked
 	 */
 	const handlePick = (picked: PickedResource) => {
 		if (start && resourceKey(start) === resourceKey(picked)) {
-			setPickNote(`${picked.name} is the one you started from.`);
+			setPickNote(
+				grantee
+					? `${picked.name} cannot be given a permission on itself.`
+					: `${picked.name} is the one you started from.`,
+			);
+			return;
+		}
+		if (
+			granted.some(
+				(target) =>
+					target.resourceType === picked.resourceType &&
+					target.id === picked.id,
+			)
+		) {
+			setPickNote(
+				`${picked.name} already gives it access. Change its permission in the table.`,
+			);
 			return;
 		}
 		const queued = form.getValues("picks");
@@ -286,6 +342,7 @@ export const AddGrantedAccessDialog = ({
 			valueGrantees,
 			values.level,
 			hasModel ? limit.usageLimit : null,
+			endDayField.endDate,
 		);
 		try {
 			const validations = await validatePermissionBatches(batches, admin);
@@ -308,13 +365,15 @@ export const AddGrantedAccessDialog = ({
 			return;
 		}
 		const levelLabel = getLevelLabel(values.level);
-		toast.success(
-			values.picks.length === 1
-				? `${valueGrantees[0].name} has ${levelLabel} access to ${valueTargets[0].name}`
-				: isFromGrantee
-					? `${values.start.name} has ${levelLabel} access to ${values.picks.length} more`
-					: `${values.picks.length} have ${levelLabel} access to ${values.start.name}`,
-		);
+		toast.add({
+			type: "success",
+			title:
+				values.picks.length === 1
+					? `${valueGrantees[0].name} has ${levelLabel} access to ${valueTargets[0].name}`
+					: isFromGrantee
+						? `${values.start.name} has ${levelLabel} access to ${values.picks.length} more`
+						: `${values.picks.length} have ${levelLabel} access to ${values.start.name}`,
+		});
 		onClose(true);
 	};
 
@@ -328,6 +387,7 @@ export const AddGrantedAccessDialog = ({
 			<Form
 				form={form}
 				onSubmit={handleSubmit}
+				onSubmitCapture={endDayField.checkDayOnSubmit}
 				onError={() => {
 					setRefused([]);
 					limit.showProblems();
@@ -338,129 +398,142 @@ export const AddGrantedAccessDialog = ({
 			>
 				<DialogHeader>
 					<DialogTitle className="text-base leading-6 font-medium">
-						Add Access
+						{grantee
+							? `Add Access for ${grantee.name}`
+							: "Add Access"}
 					</DialogTitle>
 					<DialogDescription>
-						An app uses what it is given through its custom
-						reactors, an agent through its runs, and an engine
-						through its own code, even for people with no access of
-						their own.
+						{grantee
+							? `Its ${describeGranteeUse(grantee)} can use everything on the list, even for people with no access of their own.`
+							: "An app uses what it is given through its custom reactors, an agent through its runs, and an engine through its own code, even for people with no access of their own."}
 					</DialogDescription>
 				</DialogHeader>
 
-				<FieldSet>
-					<FieldLegend variant="label" className="mb-2">
-						Start From
-					</FieldLegend>
-					<RadioGroup
-						value={startFrom}
-						disabled={isSubmitting}
-						onValueChange={(value) => {
-							setStartFrom(
-								value === "SHARED" ? "SHARED" : "GETS_ACCESS",
-							);
-							startOver();
-						}}
-						className="sm:grid-cols-2"
-					>
-						<GrantChoiceCard
-							value="GETS_ACCESS"
-							title="What Gets Access"
-							description="Pick an app, agent or engine, then add what it can use."
-						/>
-						<GrantChoiceCard
-							value="SHARED"
-							title="What Is Shared"
-							description="Pick an engine or project, then add who can use it."
-						/>
-					</RadioGroup>
-				</FieldSet>
-
-				<FieldSet>
-					<FieldLegend variant="label" className="mb-2">
-						Kind of Access
-					</FieldLegend>
-					<RadioGroup
-						value={grantKind.id}
-						disabled={isSubmitting}
-						onValueChange={(value) => {
-							setGrantKindId(
-								(
-									kinds.find(
-										(option) => option.id === value,
-									) ?? kinds[0]
-								).id,
-							);
-							startOver();
-						}}
-					>
-						{kinds.map((option) => (
+				{grantee ? null : (
+					<FieldSet>
+						<FieldLegend variant="label" className="mb-2">
+							Start From
+						</FieldLegend>
+						<RadioGroup
+							value={startFrom}
+							disabled={isSubmitting}
+							onValueChange={(value) => {
+								setStartFrom(
+									value === "SHARED"
+										? "SHARED"
+										: "GETS_ACCESS",
+								);
+								startOver();
+							}}
+							className="sm:grid-cols-2"
+						>
 							<GrantChoiceCard
-								key={option.id}
-								value={option.id}
-								title={option.title}
-								description={option.description}
+								value="GETS_ACCESS"
+								title="What Gets Access"
+								description="Pick an app, agent or engine, then add what it can use."
 							/>
-						))}
-					</RadioGroup>
-					{adminOnlyNote ? (
-						<FieldDescription className="mt-2">
-							{adminOnlyNote}
-						</FieldDescription>
-					) : null}
-				</FieldSet>
+							<GrantChoiceCard
+								value="SHARED"
+								title="What Is Shared"
+								description="Pick an engine or project, then add who can use it."
+							/>
+						</RadioGroup>
+					</FieldSet>
+				)}
 
-				<div className="grid gap-4 sm:grid-cols-3">
-					<GrantTypeSelect
-						label="Type"
-						options={startSide.typeOptions}
-						value={startType}
-						disabled={isSubmitting}
-						onChange={setStartType}
-					/>
-					<FormField
-						control={form.control}
-						name="start"
-						render={({ field, fieldState }) => (
-							<Field
-								className="sm:col-span-2"
-								data-invalid={Boolean(fieldState.error)}
-							>
-								<FieldLabel htmlFor={startFieldId}>
-									{startLabel}
-								</FieldLabel>
-								<GrantResourcePicker
-									{...toPickerTypes(startSide, startType)}
-									ref={field.ref}
-									id={startFieldId}
-									aria-invalid={Boolean(fieldState.error)}
-									aria-describedby={
-										fieldState.error
-											? `${startHintId} ${startErrorId}`
-											: startHintId
+				{grantee && kinds.length === 1 ? null : (
+					<FieldSet>
+						<FieldLegend variant="label" className="mb-2">
+							Kind of Access
+						</FieldLegend>
+						<RadioGroup
+							value={grantKind.id}
+							disabled={isSubmitting}
+							onValueChange={(value) => {
+								setGrantKindId(
+									(
+										kinds.find(
+											(option) => option.id === value,
+										) ?? kinds[0]
+									).id,
+								);
+								startOver();
+							}}
+						>
+							{kinds.map((option) => (
+								<GrantChoiceCard
+									key={option.id}
+									value={option.id}
+									title={
+										grantee
+											? `${option.target.noun}s`
+											: option.title
 									}
-									picked={start}
-									disabled={isSubmitting}
-									admin={admin}
-									isOwnedOnly={!isFromGrantee}
-									onPick={handlePickStart}
+									description={option.description}
 								/>
-								<FieldDescription id={startHintId}>
-									{isFromGrantee
-										? "Gets access to everything on the list below."
-										: `Everything on the list below can use it.${ownedHint}`}
-								</FieldDescription>
-								{fieldState.error?.message ? (
-									<FieldError id={startErrorId}>
-										{fieldState.error.message}
-									</FieldError>
-								) : null}
-							</Field>
-						)}
-					/>
-				</div>
-				{start ? (
-					<div className="border-border rounded-md border px-3 py-2">
+							))}
+						</RadioGroup>
+						{adminOnlyNote ? (
+							<FieldDescription className="mt-2">
+								{adminOnlyNote}
+							</FieldDescription>
+						) : null}
+					</FieldSet>
+				)}
+
+				{grantee ? null : (
+					<div className="grid gap-4 sm:grid-cols-3">
+						<GrantTypeSelect
+							label="Type"
+							options={startSide.typeOptions}
+							value={startType}
+							disabled={isSubmitting}
+							onChange={setStartType}
+						/>
+						<FormField
+							control={form.control}
+							name="start"
+							render={({ field, fieldState }) => (
+								<Field
+									className="sm:col-span-2"
+									data-invalid={Boolean(fieldState.error)}
+								>
+									<FieldLabel htmlFor={startFieldId}>
+										{startLabel}
+									</FieldLabel>
+									<GrantResourcePicker
+										{...toPickerTypes(startSide, startType)}
+										ref={field.ref}
+										id={startFieldId}
+										aria-invalid={Boolean(fieldState.error)}
+										aria-describedby={
+											fieldState.error
+												? `${startHintId} ${startErrorId}`
+												: startHintId
+										}
+										picked={start}
+										disabled={isSubmitting}
+										admin={admin}
+										isOwnedOnly={!isFromGrantee}
+										onPick={handlePickStart}
+									/>
+									<FieldDescription id={startHintId}>
+										{isFromGrantee
+											? "Gets access to everything on the list below."
+											: `Everything on the list below can use it.${ownedHint}`}
+									</FieldDescription>
+									{fieldState.error?.message ? (
+										<FieldError id={startErrorId}>
+											{fieldState.error.message}
+										</FieldError>
+									) : null}
+								</Field>
+							)}
+						/>
+					</div>
+				)}
+				{start && !grantee ? (
+					<div className="border-edge rounded-md border px-3 py-2">
 						<GrantResource
 							type={start.type}
 							id={start.id}
@@ -537,7 +610,13 @@ export const AddGrantedAccessDialog = ({
 				/>
 
 				<GrantLevelSelect
-					description={`Everything on the list gets this permission. ${describeGrantLevels(grantKind.target.kind)}`}
+					description={`${isFromGrantee ? "It gets this permission on everything on the list." : "Everything on the list gets this permission."} ${describeGrantLevels(grantKind.target.kind)}`}
+					disabled={isSubmitting}
+				/>
+
+				<AccessEndDayField
+					{...endDayField.fieldProps}
+					label="End Date"
 					disabled={isSubmitting}
 				/>
 

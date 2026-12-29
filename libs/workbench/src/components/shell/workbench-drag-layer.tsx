@@ -1,5 +1,5 @@
 import { type FC, type RefObject, useEffect, useRef, useState } from "react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import {
 	useWorkbench,
 	useWorkbenchHitTest,
@@ -338,10 +338,10 @@ export const WorkbenchDragLayer: FC<WorkbenchDragLayerProps> = ({
 						"pointer-events-none fixed z-40",
 						activeDrop.zone === "strip"
 							? // an insertion caret: solid, thin, nothing dimmed
-								"rounded-full bg-primary"
+								"bg-ring rounded-full"
 							: // a region: outlined and lightly filled, so the
 								// dock and its tabs stay readable underneath
-								"rounded-lg border-2 border-primary bg-primary/15",
+								"border-ring bg-ring/15 rounded-lg border-2",
 					)}
 				/>
 			)}
@@ -349,7 +349,7 @@ export const WorkbenchDragLayer: FC<WorkbenchDragLayerProps> = ({
 				<div
 					aria-hidden
 					style={{ left: drag.x + 10, top: drag.y + 10 }}
-					className="pointer-events-none fixed z-50 rounded border border-border bg-card px-2 py-1 text-foreground text-xs shadow-lg"
+					className="border-border bg-card text-foreground pointer-events-none fixed z-50 rounded border px-2 py-1 text-xs shadow-lg"
 				>
 					{dragName}
 				</div>

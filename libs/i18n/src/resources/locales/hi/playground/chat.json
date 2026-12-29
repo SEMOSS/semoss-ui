@@ -30,7 +30,9 @@
 		"fastForwardToEnd": "अंत तक तेजी से आगे बढ़ें",
 		"completeToolsAsk_one": "कृपया आगे बढ़ने के लिए टूल पूरा करें।",
 		"completeToolsAsk_other": "कृपया आगे बढ़ने के लिए सभी टूल पूरे करें।",
-		"emptyResponse": "खाली प्रतिक्रिया."
+		"emptyResponse": "खाली प्रतिक्रिया.",
+		"agentRunStopped": "प्रतिक्रिया रोकी गई।",
+		"agentRunFailed": "प्रतिक्रिया विफल रही।"
 	},
 	"input": {
 		"copyMessage": "संदेश कॉपी करें"

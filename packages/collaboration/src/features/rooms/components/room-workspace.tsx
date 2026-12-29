@@ -11,15 +11,15 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
+import { Button } from "@semoss/ui/button";
+import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
 import {
-	Button,
-	cn,
 	ResizableHandle,
 	ResizablePanel,
 	ResizablePanelGroup,
-	toast,
-	useIsMobile,
-} from "@semoss/ui/next";
+} from "@semoss/ui/resizable";
+import { toast } from "@semoss/ui/toast";
+import { cn } from "@semoss/ui/utils";
 import { OutlookIcon, TeamsIcon } from "@/components/common/app-icons";
 import { agentImageUrl } from "@/features/agents/api/agent-image";
 import { CollaborationHeaderLayoutContext } from "@/features/collaboration/components/collaboration-header.context";
@@ -31,6 +31,8 @@ import {
 import { getTwinKind } from "@/features/digital-twin/api/twin-kind";
 import { useChatAgent } from "@/features/digital-twin/use-main-twin";
 import { useTwinRead } from "@/features/digital-twin/use-twin-read";
+import { LearnedLine } from "@/features/learning/learned-line";
+import { useChatLearning } from "@/features/learning/use-chat-learning";
 import { roomFileLinks } from "@/features/messages/utils/room-file-link";
 import { connectorPanelActions } from "@/features/room-connectors/connector-panel-actions";
 import { useRoomConnectors } from "@/features/room-connectors/room-connectors.context";
@@ -56,6 +58,7 @@ import { RoomRunStatus } from "./room-run-status";
 import { ROOM_SETTINGS_PANEL_TYPE } from "./room-settings-panel";
 import { RoomTopics } from "./room-topics";
 import { sourceStarterPrompts } from "./source-starter-prompts";
+import { useRoomContextUsage } from "./use-room-context-usage";
 
 const ROOM_WORKSPACE_LAYOUT_ID = "collaboration-room-workspace-v1";
 const CONVERSATION_PANEL_ID = "collaboration-room-conversation";
@@ -158,6 +161,15 @@ export function RoomWorkspace({
 	// /remember saves a memory as the owner's own, with no model call
 	const memorySession = useOptionalCollaborationSession();
 	const workbench = useToolWorkbench();
+	// how full the model's window is, with /compact; only a saved room has a conversation to measure
+	const contextUsage = useRoomContextUsage({
+		actions: roomSession?.insight.actions,
+		roomId: roomSnapshot?.roomId || undefined,
+		modelId: roomSnapshot?.modelId ?? "",
+		isRunning,
+		base: roomSnapshot?.contextUsage,
+		onCompacted: roomSession?.refreshHistory,
+	});
 	const { returnToBrowser } = useRoomConnectors();
 	const {
 		isOpen: isToolWorkbenchOpen,
@@ -253,6 +265,7 @@ export function RoomWorkspace({
 		if (file) openFile(file.path, file.name);
 	}, [showToolWorkbench, session.id, openFile]);
 	const [resumeSignal, setResumeSignal] = useState(0);
+	const learning = useChatLearning(session.id);
 	// Local memory commands do not enter RoomSession's submission lifecycle.
 	const isLocalMemoryDraft = Boolean(
 		memorySession &&
@@ -353,7 +366,11 @@ export function RoomWorkspace({
 					isSample: roomSnapshot?.source?.kind === "sample",
 				},
 			});
-			toast.success("Saved to memory", { description: remembered });
+			toast.add({
+				type: "success",
+				title: "Saved to memory",
+				description: remembered,
+			});
 			return Promise.resolve();
 		}
 		setResumeSignal((value) => value + 1);
@@ -405,16 +422,19 @@ export function RoomWorkspace({
 								about={aboutAgent}
 							/>
 						}
-						headerAgentDetails={
-							<RoomAgentLine
-								name={agent.name}
-								about={aboutAgent}
-								part="details"
-							/>
-						}
 						thread={thread}
 						isLoadingHistory={isLoadingHistory}
 						resumeSignal={resumeSignal}
+						timelineNotes={learning.changes.map((change) => ({
+							id: change.id,
+							at: change.createdAt,
+							node: (
+								<LearnedLine
+									change={change}
+									onChange={learning.update}
+								/>
+							),
+						}))}
 						phase={phase}
 						hasObservationIssue={Boolean(transportError)}
 						isToolWorkbenchOpen={isToolWorkbenchOpen}
@@ -437,6 +457,11 @@ export function RoomWorkspace({
 										>
 											Reconnect
 										</Button>
+									</output>
+								)}
+								{contextUsage.isCompacting && (
+									<output className="text-muted-foreground block animate-pulse px-5 py-2 text-sm">
+										Compacting the conversation...
 									</output>
 								)}
 								{roomSnapshot?.submissionNotice && (
@@ -463,6 +488,13 @@ export function RoomWorkspace({
 								extraCommands={
 									memorySession
 										? REMEMBER_COMMANDS
+										: undefined
+								}
+								contextUsage={contextUsage.usage}
+								isCompacting={contextUsage.isCompacting}
+								onCompact={
+									roomSession
+										? contextUsage.compact
 										: undefined
 								}
 								actionsTriggerId={actionsTriggerId}
@@ -572,6 +604,14 @@ export function RoomWorkspace({
 								agent={agent}
 								isSubmitting={isSending}
 								isRunning={isRunning}
+								queue={roomSession?.queue ?? undefined}
+								// not while a turn's first message is on its way: it has no run yet
+								isAgentBusy={
+									Boolean(roomSession) &&
+									!roomSnapshot?.turn.isSubmitting &&
+									(isRunning ||
+										Boolean(roomSnapshot?.turn.hasQueued))
+								}
 								isCancelling={isCancelling}
 								modelId={modelId}
 								modelName={modelName}
@@ -603,14 +643,14 @@ export function RoomWorkspace({
 								}
 								onKeyDown={handleSidebarResizeKeyDown}
 								className={cn(
-									"hidden bg-transparent transition-colors focus-visible:bg-border data-[resize-handle-state=drag]:bg-border data-[resize-handle-state=hover]:bg-border",
+									"focus-visible:bg-border data-[resize-handle-state=drag]:bg-border data-[resize-handle-state=hover]:bg-border hidden bg-transparent transition-colors",
 									isToolWorkbenchOpen &&
 										(!isSidebarOnly ||
 											Boolean(sidebarWidth)) &&
 										"md:flex",
 									// the library's hit-area slop is off while disabled, so widen the grip over the dock
 									isSidebarOnly &&
-										"z-10 cursor-ew-resize after:w-3 hover:bg-border",
+										"hover:bg-border z-10 cursor-ew-resize after:w-3",
 								)}
 							/>
 							<ResizablePanel
@@ -634,15 +674,7 @@ export function RoomWorkspace({
 									!isToolWorkbenchOpen && "hidden",
 								)}
 							>
-								<aside
-									hidden={!isToolWorkbenchOpen}
-									aria-label="Tool workbench"
-									className="relative size-full min-h-0 bg-background"
-								>
-									<ToolWorkbench
-										isSidebarOnly={isSidebarOnly}
-									/>
-								</aside>
+								<ToolWorkbench isSidebarOnly={isSidebarOnly} />
 							</ResizablePanel>
 						</>
 					)}

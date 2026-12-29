@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { WorkspacePage } from "./workspace-page";
@@ -9,13 +9,9 @@ vi.mock("@semoss/i18n", () => ({
 }));
 vi.mock("react-router", () => ({ useNavigate: () => mocks.navigate }));
 vi.mock("@/hooks/use-chat", () => ({ useChat: () => ({ chat: {} }) }));
-vi.mock("@/hooks/use-root", () => ({
-	useRoot: () => ({ root: { theme: { images: {} } } }),
-}));
-vi.mock("@semoss/ui/next", async (original) => ({
-	...(await original<typeof import("@semoss/ui/next")>()),
-	useTheme: () => ({ theme: "light" }),
-	useDebouncedValue: (value: string) => value,
+vi.mock("@semoss/shared", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/shared")>()),
+	usePlatformTheme: () => ({ background: { illustrations: {} } }),
 }));
 vi.mock("@semoss/sdk/react", () => ({
 	useSessionIteratorPixel: (
@@ -87,31 +83,41 @@ test("catalog combines access filters, search, and sorting in the existing page"
 	const user = userEvent.setup();
 	render(<WorkspacePage />);
 	await user.click(
-		screen.getByRole("button", { name: "workspace:catalog.filters.owner" }),
+		screen.getByRole("button", { name: "workspace:catalog.filters.label" }),
 	);
 	await user.click(
-		screen.getByRole("button", { name: "workspace:catalog.filters.edit" }),
+		await screen.findByRole("checkbox", {
+			name: "workspace:catalog.filters.owner",
+		}),
 	);
 	await user.click(
-		screen.getByRole("button", {
+		screen.getByRole("checkbox", {
+			name: "workspace:catalog.filters.edit",
+		}),
+	);
+	await user.click(
+		screen.getByRole("checkbox", {
 			name: "workspace:catalog.filters.createdByMe",
 		}),
 	);
 	fireEvent.change(
-		screen.getByRole("textbox", { name: "common:buttons.search" }),
+		screen.getByRole("searchbox", { name: "common:buttons.search" }),
 		{ target: { value: "Research" } },
 	);
-	fireEvent.keyDown(
-		screen.getByRole("combobox", { name: "workspace:catalog.sort.label" }),
-		{ key: "Enter" },
+	await user.keyboard("{Escape}");
+	await user.click(
+		screen.getByRole("button", { name: "workspace:catalog.sort.label" }),
 	);
-	fireEvent.click(
-		await screen.findByRole("option", {
+	await user.click(
+		await screen.findByRole("menuitemradio", {
 			name: "workspace:catalog.sort.newest",
 		}),
 	);
 	expect(mocks.pixel).toContain("effectivePermissions=[1,2]");
 	expect(mocks.pixel).toContain("createdByMe=[true]");
-	expect(mocks.pixel).toContain("<encode>Research</encode>");
+	// the search field reports once typing pauses
+	await waitFor(() =>
+		expect(mocks.pixel).toContain("<encode>Research</encode>"),
+	);
 	expect(mocks.pixel).toContain('sort=[{"DATECREATED": "DESC"}]');
 });

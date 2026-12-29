@@ -1,12 +1,12 @@
 import { MoreHorizontal } from "lucide-react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
 import { selectTopicIgnores } from "../state/collaboration.selectors";
 import type { Topic } from "../state/collaboration.types";
 import { useCollaborationSession } from "../state/collaboration-session.context";
@@ -33,19 +33,23 @@ export function TopicPersonMenu({
 	);
 	return (
 		<DropdownMenu>
-			<DropdownMenuTrigger asChild>
-				<Button
-					variant="ghost"
-					size="icon-sm"
-					aria-label={`Settings for ${name} in this topic`}
-					className={className}
-				>
-					<MoreHorizontal aria-hidden="true" />
-				</Button>
-			</DropdownMenuTrigger>
+			<DropdownMenuTrigger
+				render={
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						aria-label={`Settings for ${name} in this topic`}
+						className={className}
+					>
+						<MoreHorizontal aria-hidden="true" />
+					</Button>
+				}
+			/>
 			<DropdownMenuContent align="end">
 				<DropdownMenuCheckboxItem
 					checked={member?.vip === true}
+					// a checkbox item keeps the menu open by default; choosing here closes it
+					closeOnClick
 					onCheckedChange={(vip) =>
 						dispatch({
 							type: "topic.person",
@@ -60,7 +64,7 @@ export function TopicPersonMenu({
 				</DropdownMenuCheckboxItem>
 				<DropdownMenuItem
 					disabled={isIgnored}
-					onSelect={() =>
+					onClick={() =>
 						dispatch({
 							type: "rule.add",
 							rule: {

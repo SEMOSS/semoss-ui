@@ -19,16 +19,11 @@ export type ProjectContextType = {
 	permission: Role;
 	/**
 	 * The project's direct dependencies, automatic and manual, one row per
-	 * target and role (see `useCatalogDependencies`)
+	 * target and role (see `useCatalogItem`)
 	 */
 	dependencies: CatalogDependencyRow[];
-	/** Reads the project, its permission and its dependencies again */
+	/** Reads everything again under the loading overlay; the page stays mounted */
 	refresh: () => void;
-	/**
-	 * Reads only the project's dependencies again, keeping the rows already
-	 * read until the new ones arrive, so the page stays mounted
-	 */
-	refreshDependencies: () => void;
 
 	/** Merges fields into the loaded project without reloading it */
 	update: (values: Partial<Project>) => void;

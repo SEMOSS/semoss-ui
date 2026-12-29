@@ -221,6 +221,7 @@ const parseTeamsMessage = (entry: unknown): TeamsMessage | null => {
 		createdDateTime: readNonBlankString(entry.createdDateTime),
 		isDeleted: entry.isDeleted === true,
 		fromName: readNonBlankString(entry.fromName),
+		fromId: readNonBlankString(entry.fromId),
 		webUrl: readNonBlankString(entry.webUrl),
 		body: readBody(entry.body, entry.bodyTruncated === true) ?? "",
 		isBodyTruncated: entry.bodyTruncated === true,

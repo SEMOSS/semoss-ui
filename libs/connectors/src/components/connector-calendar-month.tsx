@@ -1,5 +1,5 @@
 import { useTranslation } from "@semoss/i18n";
-import { Calendar } from "@semoss/ui/next";
+import { Calendar } from "@semoss/ui/calendar";
 import { formatDayHeading } from "../core/connector.format";
 import type { CalendarWindow } from "../core/use-calendar-window";
 import { ConnectorCalendarContext } from "./connector-calendar.context";
@@ -31,7 +31,7 @@ export const ConnectorCalendarMonth = ({
 				onMonthChange={calendar.changeMonth}
 				onSelect={calendar.selectDay}
 				dir={i18n.dir()}
-				className="w-full p-0 [--cell-size:--spacing(8)]"
+				className="[--cell-size:--spacing(8)] w-full p-0"
 				classNames={{
 					month: "flex w-full flex-col gap-0",
 					months: "relative flex w-full",

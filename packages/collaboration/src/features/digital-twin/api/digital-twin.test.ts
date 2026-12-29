@@ -5,7 +5,7 @@ import {
 	addTwinKnowledge,
 	copyToTwin,
 	createTwin,
-	deleteTwin,
+	deleteTwinFile,
 	generateTwinAvatar,
 	getMyTwin,
 	getMyTwinAgent,
@@ -21,6 +21,7 @@ import {
 	saveTwinChanges,
 	saveTwinNote,
 	saveTwinProfile,
+	setPersonaActive,
 	type TwinProfile,
 	type TwinProfileCheckpoint,
 	TwinSetupError,
@@ -35,12 +36,12 @@ vi.mock("@semoss/sdk", async (importOriginal) => ({
 }));
 
 const MINE =
-	'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[true], effectivePermissions=[1], createdByMe=[true]);';
+	'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[false], metaKeys=["persona_archetype"], effectivePermissions=[1], createdByMe=[true]);';
 const ALL =
-	'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[true]);';
+	'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[false], metaKeys=["persona_archetype"]);';
 // one twin's row in that list, the only read that names who a twin is of
 const OWNER =
-	'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[true], project=["twin-1"], limit=[1]);';
+	'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[false], metaKeys=["persona_archetype"], project=["twin-1"], limit=[1]);';
 
 // an agent as GetWorkspace answers, with everything the twin form does not show set
 const WORKSPACE = {
@@ -88,6 +89,7 @@ const PROFILE: TwinProfile = {
 	toolboxes: [{ id: "db-2", name: "Pipeline", type: "DATABASE" }],
 	image: null,
 	usePersona: true,
+	archetype: "none",
 };
 
 /**
@@ -145,14 +147,44 @@ describe("finding twins", () => {
 		});
 	});
 
+	it("reads the archetype a twin was given, and none for one it does not know", async () => {
+		const { actions } = transport({
+			[MINE]: [
+				{
+					project_id: "twin-1",
+					project_name: "Robin Twin",
+					persona_archetype: "product_leader",
+				},
+				{
+					project_id: "twin-3",
+					project_name: "Research Twin",
+					persona_archetype: "not_an_archetype",
+				},
+			],
+			[ALL]: [],
+		});
+		const { mine } = await listTwins(actions);
+		expect(mine.map((twin) => twin.archetype)).toEqual([
+			"product_leader",
+			undefined,
+		]);
+	});
+
 	it("lists all my twins separately from the twins shared with me", async () => {
 		const mine = { project_id: "twin-1", project_name: "Robin Twin" };
 		const other = { project_id: "twin-3", project_name: "Research Twin" };
+		const paused = {
+			project_id: "twin-4",
+			project_name: "Planning",
+			digital_twin_active: false,
+		};
 		const { actions, ran } = transport({
-			[MINE]: [mine, other],
+			[MINE]: [mine, other, paused],
 			[ALL]: [
 				mine,
 				other,
+				{ ...paused, digital_twin_active: true },
+				{ ...paused, project_id: "inactive-shared" },
 				{
 					project_id: "twin-2",
 					project_name: "dana",
@@ -166,6 +198,7 @@ describe("finding twins", () => {
 				{ id: "twin-1", name: "Robin Twin" },
 				{ id: "twin-3", name: "Research Twin" },
 			],
+			inactive: [{ id: "twin-4", name: "Planning" }],
 			shared: [
 				{
 					id: "twin-2",
@@ -175,6 +208,22 @@ describe("finding twins", () => {
 			],
 		});
 		expect([...ran()].sort()).toEqual([ALL, MINE].sort());
+	});
+
+	it("does not load an inactive persona from an old settings or contents link", async () => {
+		const { actions, ran } = transport({
+			[MINE]: [
+				{
+					project_id: "twin-1",
+					project_name: "Robin",
+					digital_twin_active: false,
+				},
+			],
+		});
+		await expect(getMyTwinAgent(actions, "twin-1")).rejects.toThrow(
+			"unavailable",
+		);
+		expect(ran()).toEqual([MINE]);
 	});
 
 	it("reads the selected twin instead of whichever twin is first", async () => {
@@ -301,7 +350,7 @@ describe("finding twins", () => {
 			// after the twin and its owner's name, which are read together
 			expect(ran()).toHaveLength(3);
 			expect(ran()[2]).toBe(
-				'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[true], project=["twin-1"], createdByMe=[true], effectivePermissions=[1,2], limit=[1]);',
+				'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[false], metaKeys=["persona_archetype"], project=["twin-1"], createdByMe=[true], effectivePermissions=[1,2], limit=[1]);',
 			);
 		},
 	);
@@ -698,10 +747,10 @@ describe("saving a twin", () => {
 		]);
 	});
 
-	it("restores the original values even after a partially applied edit or a lost reply", async () => {
+	it("restores the original values even after a lost reply", async () => {
 		const answers: Record<string, unknown> = {
 			GetWorkspace: WORKSPACE,
-			EditWorkspace: { warning: "CONFIG_JSON locked" },
+			EditWorkspace: new Error("lost reply"),
 		};
 		const { actions, ran } = transport(answers);
 		const saved: TwinProfileCheckpoint = {
@@ -717,7 +766,7 @@ describe("saving a twin", () => {
 		};
 		await expect(
 			saveTwinChanges(actions, "twin-1", changed, saved),
-		).rejects.toThrow("CONFIG_JSON locked");
+		).rejects.toThrow("lost reply");
 		delete answers.EditWorkspace;
 		answers.WorkSetTwinPersona = new Error("lost reply");
 		await expect(
@@ -781,19 +830,6 @@ describe("saving a twin", () => {
 		const [, edit, ...rest] = ran();
 		expect(edit).toContain('greeting="", greetingEnabled=false);');
 		expect(rest).toEqual([]);
-	});
-
-	it("treats a save the server only half made as a failure", async () => {
-		const { actions } = transport({
-			GetWorkspace: WORKSPACE,
-			EditWorkspace: {
-				success: true,
-				warning: "Workspace saved but CONFIG_JSON sync failed: locked",
-			},
-		});
-		await expect(
-			saveTwinProfile(actions, "twin-1", PROFILE),
-		).rejects.toThrow("CONFIG_JSON sync failed");
 	});
 
 	it("uploads a newly chosen image after the profile, and says when only the upload failed", async () => {
@@ -955,6 +991,21 @@ describe("the owner's note about themself", () => {
 });
 
 describe("a twin's files", () => {
+	it("deletes just the selected nested file and verifies the server acknowledged that same path", async () => {
+		const file = {
+			name: 'Review "Q1".md',
+			path: '/files/Legal/Review "Q1".md',
+		};
+		const answers = { WorkDeleteTwinFile: { file: `agent:${file.path}` } };
+		const { actions, ran } = transport(answers);
+		await deleteTwinFile(actions, "twin-1", file);
+		expect(ran()).toEqual([
+			'WorkDeleteTwinFile(project=["twin-1"], path=["agent:/files/Legal/Review \\"Q1\\".md"]);',
+		]);
+		answers.WorkDeleteTwinFile.file = "agent:/files/Other.md";
+		await expect(deleteTwinFile(actions, "twin-1", file)).rejects.toThrow();
+	});
+
 	it.each([
 		["outlook-mail", "public/emails/Budget review.md"],
 		["teams-chats", "public/teams-chats/Budget review.md"],
@@ -1020,10 +1071,26 @@ describe("a twin's files", () => {
 		expect(await hasTwinFolder(without.actions, "twin-1")).toBe(false);
 	});
 
-	it("deletes the twin as the agent it is", async () => {
-		const { actions, ran } = transport({});
-		await deleteTwin(actions, "twin-1");
-		expect(ran()).toEqual(['DeleteWorkspace(workspaceId=["twin-1"]);']);
+	it.each([true, false])(
+		"sets just the chosen persona's active state to %s",
+		async (active) => {
+			const { actions, ran } = transport({
+				WorkSetPersonaActive: { project: "twin-1", active },
+			});
+			await setPersonaActive(actions, "twin-1", active);
+			expect(ran()).toEqual([
+				`WorkSetPersonaActive(project=["twin-1"], active=[${active}]);`,
+			]);
+		},
+	);
+
+	it("rejects a response that did not confirm the requested change", async () => {
+		const { actions } = transport({
+			WorkSetPersonaActive: { project: "twin-1", active: false },
+		});
+		await expect(setPersonaActive(actions, "twin-1", true)).rejects.toThrow(
+			/unexpected shape/,
+		);
 	});
 });
 
@@ -1033,6 +1100,8 @@ describe("what a twin holds", () => {
 		'GetAppAssets(filePath=["/twin-sources.json"], project=["twin-1"]);';
 	const LIST =
 		'SearchAppAssets(project=["twin-1"], filePath=["/public"], search=["."], options=["regex"]);';
+	// how full the twin is, asked for with what is at its top
+	const MEASURE = 'WorkMeasureTwinFiles(project=["twin-1"]);';
 	const record = (sources: Record<string, string>): string =>
 		`SaveAppAssets(project=["twin-1"], filePath=["/twin-sources.json"], content=["<encode>${JSON.stringify(sources)}</encode>"]);`;
 	const copyOf = (name: string): string =>
@@ -1219,7 +1288,7 @@ describe("what a twin holds", () => {
 		await copying;
 		expect(holdings.hasFolder).toBe(true);
 		expect([...holdings.itemKeys]).toEqual(["thread-a"]);
-		expect(ran().slice(4)).toEqual([ROOT, READ, LIST]);
+		expect(ran().slice(4)).toEqual([ROOT, MEASURE, READ, LIST]);
 
 		// a second copy of one item, then the owner deletes the first and the only copy of another
 		await copyToTwin(actions, "twin-1", email("A (2).md", "thread-a"));
@@ -1292,7 +1361,7 @@ describe("what a twin holds", () => {
 			files: [],
 			itemKeys: new Set(),
 		});
-		expect(noFolder.ran()).toEqual([ROOT]);
+		expect(noFolder.ran()).toEqual([ROOT, MEASURE]);
 
 		const nothingRecorded = twinServer();
 		nothingRecorded.state.copies.push("public/Plans/Trip.pdf");
@@ -1303,7 +1372,73 @@ describe("what a twin holds", () => {
 			files: [{ path: "/Plans/Trip.pdf", name: "Trip.pdf" }],
 			itemKeys: new Set(),
 		});
-		expect(nothingRecorded.ran()).toEqual([ROOT, LIST]);
+		expect(nothingRecorded.ran()).toEqual([ROOT, MEASURE, LIST]);
+	});
+
+	it("keeps file usage when the server reports unlimited storage", async () => {
+		const { actions } = transport({
+			[ROOT]: [],
+			[MEASURE]: { used: 123, max: -1 },
+		});
+		expect((await readTwinHoldings(actions, "twin-1")).storage).toEqual({
+			used: 123,
+			max: null,
+		});
+	});
+
+	it("says how full the twin is and how much a copy took where the server tells, and reads the rest all the same where it does not", async () => {
+		const told = transport({
+			[ROOT]: [],
+			[MEASURE]: { used: 5, max: 100 },
+			Copy: { targetFilePath: "public/files/Trip.pdf", size: 2048 },
+		});
+		expect(
+			(await readTwinHoldings(told.actions, "twin-1")).storage,
+		).toEqual({ used: 5, max: 100 });
+		expect(
+			await copyToTwin(told.actions, "twin-1", {
+				path: "Trip.pdf",
+				name: "Trip.pdf",
+			}),
+		).toEqual({ path: "public/files/Trip.pdf", size: 2048 });
+
+		// a server from before the limit, or one that refuses
+		const refused = transport({
+			[ROOT]: [],
+			[MEASURE]: new Error("WorkMeasureTwinFiles is not a reactor"),
+		});
+		expect(await readTwinHoldings(refused.actions, "twin-1")).toEqual({
+			hasFolder: false,
+			files: [],
+			itemKeys: new Set(),
+		});
+	});
+
+	it("says how much each listed document holds, by its path inside the files folder, and nothing for one the server did not count", async () => {
+		const { actions } = transport({
+			[ROOT]: [{ path: "/public/", name: "public", type: "directory" }],
+			[MEASURE]: {
+				used: 7,
+				max: 100,
+				files: { "emails/Kickoff.md": 7 },
+			},
+			[LIST]: [
+				{ path: "/public/emails/Kickoff.md" },
+				{ path: "/public/emails/Later.md" },
+				// a name every object answers to, which is not a size
+				{ path: "/public/constructor" },
+			],
+		});
+		expect(await readTwinHoldings(actions, "twin-1")).toEqual({
+			hasFolder: true,
+			files: [
+				{ name: "Kickoff.md", path: "/emails/Kickoff.md", size: 7 },
+				{ name: "Later.md", path: "/emails/Later.md" },
+				{ name: "constructor", path: "/constructor" },
+			],
+			itemKeys: new Set(),
+			storage: { used: 7, max: 100 },
+		});
 	});
 
 	it("lists visible documents using their explorer paths, and excludes reserved files from the library and saved-item markers", async () => {

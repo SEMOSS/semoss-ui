@@ -278,6 +278,16 @@ export class ConfigStore {
 			] !== false
 		);
 	};
+
+	/**
+	 * Whether the config keeps pointing a project at an external MCP server for
+	 * admins. It covers projects of every type; before the config is read, it
+	 * counts as admin-only.
+	 *
+	 * @returns True when only admins may set a project's external MCP server.
+	 */
+	isExternalMcpAdminOnly = (): boolean =>
+		this.getSnapshot().config?.adminOnlyProjectExternalMcp !== false;
 }
 
 /** The page's system config, read by the page's {@link Session}. */

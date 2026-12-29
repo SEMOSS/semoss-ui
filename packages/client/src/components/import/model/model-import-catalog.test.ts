@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { ModelVersionsByProvider } from "./model-import.constants";
+import {
+	MODEL_VERSIONS,
+	type ModelVersionsByProvider,
+} from "./model-import.constants";
 import {
 	type CatalogModelEntry,
 	fetchCatalogModels,
@@ -211,6 +214,114 @@ describe("mergeCatalogModels", () => {
 		).toBe(true);
 	});
 
+	it("gives Grok on Google the OpenAiClient form config and Grok branding", () => {
+		const merged = mergeCatalogModels(
+			{ "Google Gemini": [] },
+			{
+				google: [
+					{
+						key: "grok-4.3",
+						modelId: "xai/grok-4.3",
+						name: "Grok 4.3",
+						provider: "xai",
+						contextLimit: 1000000,
+						outputLimit: 30000,
+					},
+					{
+						key: "gemini-3-pro",
+						modelId: "gemini-3-pro",
+						name: "Gemini 3 Pro",
+						provider: "google",
+					},
+				],
+			},
+		);
+		const [grok, gemini] = merged["Google Gemini"];
+
+		expect(grok).toMatchObject({
+			name: "xai/grok-4.3",
+			display: "Grok 4.3",
+			icon: "/src/assets/img/GROK.svg",
+			modelBrand: "GROK",
+		});
+		const init = grok.formConfig?.fieldOverrides?.find(
+			(o) => o.key === "INIT_MODEL_ENGINE",
+		);
+		expect(init?.patch?.default).toContain("genai_client.OpenAiClient(");
+		// a limit below the window is the model's own
+		expect(grok.hostTokenLimits).toBeUndefined();
+
+		expect(gemini.modelBrand).toBe("GEMINI");
+		expect(gemini.formConfig).toBeUndefined();
+	});
+
+	it("gives Mistral on Google its own client, branding and host limits", () => {
+		const merged = mergeCatalogModels(
+			{ "Google Gemini": [] },
+			{
+				google: [
+					{
+						key: "mistral-medium-3",
+						modelId: "mistral-medium-3",
+						name: "Mistral Medium 3",
+						provider: "mistral",
+						contextLimit: 131072,
+						outputLimit: 104857,
+					},
+				],
+			},
+		);
+		const card = merged["Google Gemini"][0];
+		const defaultOf = (key: string) =>
+			card.formConfig?.fieldOverrides?.find((o) => o.key === key)?.patch
+				?.default;
+
+		expect(card).toMatchObject({
+			icon: "/src/assets/img/MISTRAL_AI.svg",
+			modelBrand: "MISTRAL_AI",
+			hostTokenLimits: { maxTokens: 32000, contextWindow: 128000 },
+			hostInputModalities: ["TEXT", "IMAGE"],
+		});
+		expect(defaultOf("INIT_MODEL_ENGINE")).toContain(
+			"publisher = 'mistralai'",
+		);
+		expect(defaultOf("MAX_TOKENS")).toBe(32000);
+		expect(defaultOf("CONTEXT_WINDOW")).toBe(128000);
+	});
+
+	it.each([
+		["xAI", "xai", 128000],
+		["Google Gemini", "google", 128000],
+		// BedrockClient leaves a limit that fills the window out of the request
+		["AWS Bedrock", "bedrock", undefined],
+	])(
+		"leaves space for the prompt when Grok's output limit fills its window on %s",
+		(provider, host, maxTokens) => {
+			const merged = mergeCatalogModels(
+				{ [provider]: [] },
+				{
+					[host]: [
+						{
+							key: "grok-4.7",
+							modelId: "grok-4.7",
+							provider: "xai",
+							contextLimit: 500000,
+							outputLimit: 500000,
+						},
+					],
+				},
+			);
+			const card = merged[provider][0];
+
+			expect(card.hostTokenLimits?.maxTokens).toBe(maxTokens);
+			expect(
+				card.formConfig?.fieldOverrides?.find(
+					(o) => o.key === "MAX_TOKENS",
+				)?.patch?.default,
+			).toBe(maxTokens ?? 500000);
+		},
+	);
+
 	it("drops catalog models a hardcoded card already covers, treating @ as -", () => {
 		const merged = mergeCatalogModels(
 			{
@@ -254,6 +365,39 @@ describe("mergeCatalogModels", () => {
 
 		expect(card?.audio).toBe(true);
 		expect(card?.image).toBe(true);
+	});
+
+	it("fills the xAI tab with the models the xai host serves", () => {
+		const merged = mergeCatalogModels(MODEL_VERSIONS, {
+			xai: [
+				{
+					key: "grok-4.7",
+					modelId: "grok-4.7",
+					name: "Grok 4.7",
+					provider: "xai",
+					releaseDate: "2026-09-21",
+				},
+				{
+					key: "grok-4.20-multi-agent-0309",
+					modelId: "grok-4.20-multi-agent-0309",
+					provider: "xai",
+					releaseDate: "2026-03-09",
+				},
+			],
+		});
+
+		expect(merged.xAI.map((m) => m.name)).toEqual([
+			"grok-4.7",
+			"grok-4.20-multi-agent-0309",
+			"other-xai-model",
+		]);
+		expect(merged.xAI[0]).toMatchObject({
+			display: "Grok 4.7",
+			icon: "/src/assets/img/GROK.svg",
+			modelBrand: "GROK",
+		});
+		// the hand-written card keeps its form, which the catalog cannot give
+		expect(merged.xAI[1].formConfig).toBe(MODEL_VERSIONS.xAI[0].formConfig);
 	});
 });
 

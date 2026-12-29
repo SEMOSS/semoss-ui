@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { Form, useForm } from "@semoss/ui/next";
+import { Form, useForm } from "@semoss/ui/form";
 import { SqlPolicyRulesField } from "./sql-policy-rules-field";
 import {
 	type PolicyFormValues,

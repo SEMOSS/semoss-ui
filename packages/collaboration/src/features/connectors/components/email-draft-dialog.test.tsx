@@ -21,13 +21,10 @@ import { EmailDraftEditorForm } from "./email-draft-editor-form";
 
 const isolated = vi.hoisted(() => ({ actions: { run: vi.fn() } }));
 const notifications = vi.hoisted(() => ({
-	success: vi.fn((_message: unknown, _options?: unknown) => undefined),
-	error: vi.fn((_message: unknown) => undefined),
-	warning: vi.fn((_message: unknown, _options?: unknown) => "warning-toast"),
-	dismiss: vi.fn((_id?: string | number) => undefined),
+	add: vi.fn((_options: unknown) => "toast-id"),
 }));
-vi.mock("@semoss/ui/next", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/ui/next")>()),
+vi.mock("@semoss/ui/toast", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/ui/toast")>()),
 	toast: notifications,
 }));
 vi.mock("@semoss/sdk", async (importOriginal) => ({
@@ -154,10 +151,9 @@ it("shows generated files in an open reply and saves the displayed file without 
 });
 
 interface DraftToastOptions {
-	duration?: number;
-	dismissible?: boolean;
-	action: {
-		label: string;
+	timeout?: number;
+	actionProps: {
+		children: string;
 		onClick: () => void;
 	};
 }
@@ -199,19 +195,22 @@ it("saves an incomplete draft, toasts Outlook access, and waits for another edit
 			to: "",
 		}),
 	);
-	expect(notifications.success).toHaveBeenCalledWith(
-		"Draft saved to Outlook",
+	expect(notifications.add).toHaveBeenCalledWith(
 		expect.objectContaining({
+			type: "success",
+			title: "Draft saved to Outlook",
 			description: "Nothing was sent.",
-			action: expect.objectContaining({ label: "Open in Outlook" }),
+			actionProps: expect.objectContaining({
+				children: "Open in Outlook",
+			}),
 		}),
 	);
-	const options = notifications.success.mock.calls[0]?.[1] as
+	const options = notifications.add.mock.calls[0]?.[0] as
 		| DraftToastOptions
 		| undefined;
 	if (!options) throw new Error("Expected saved-draft toast options.");
 	const open = vi.spyOn(window, "open").mockImplementation(() => null);
-	options.action.onClick();
+	options.actionProps.onClick();
 	expect(open).toHaveBeenCalledWith(
 		"https://outlook.office.com/mail/drafts",
 		"_blank",
@@ -236,7 +235,7 @@ it("associates invalid recipient feedback with its field and keeps the draft", a
 			initialBody="Keep this message"
 		/>,
 	);
-	const to = screen.getByRole("textbox", { name: "To" });
+	const to = screen.getByRole("combobox", { name: "To" });
 	await user.type(to, "invalid");
 	await user.click(screen.getByRole("button", { name: "Save Draft" }));
 	await waitFor(() => expect(to).toHaveAttribute("aria-invalid", "true"));
@@ -315,7 +314,7 @@ it("uses native reply identity and saves the visible reply-all recipients", asyn
 			initialBody="Thanks"
 		/>,
 	);
-	expect(screen.getByRole("textbox", { name: "To" })).toBeEnabled();
+	expect(screen.getByRole("combobox", { name: "To" })).toBeEnabled();
 	expect(
 		screen.getByRole("button", {
 			name: "Edit Cc recipient excluded@example.com",
@@ -338,10 +337,12 @@ it("uses native reply identity and saves the visible reply-all recipients", asyn
 		),
 	);
 	expect(screen.getByLabelText("Attachments")).toBeInTheDocument();
-	expect(notifications.success).toHaveBeenCalledWith(
-		"Draft saved to Outlook",
+	expect(notifications.add).toHaveBeenCalledWith(
 		expect.objectContaining({
-			action: expect.objectContaining({ label: "Open in Outlook" }),
+			title: "Draft saved to Outlook",
+			actionProps: expect.objectContaining({
+				children: "Open in Outlook",
+			}),
 		}),
 	);
 });
@@ -360,7 +361,7 @@ it("requires a forward recipient while leaving its note optional", async () => {
 	await user.click(screen.getByRole("button", { name: "Save Draft" }));
 	expect(saveEmailDraft).not.toHaveBeenCalled();
 	await user.type(
-		screen.getByRole("textbox", { name: "To (required)" }),
+		screen.getByRole("combobox", { name: "To (required)" }),
 		"p@example.com",
 	);
 	await user.click(screen.getByRole("button", { name: "Save Draft" }));
@@ -582,14 +583,14 @@ it("reopens with the unsaved rich document and resets when the source changes", 
 it("reveals and focuses Cc and Bcc, retaining recipients and inline errors", async () => {
 	const user = userEvent.setup();
 	render(<EmailDraftDialog isOpen onOpenChange={vi.fn()} mode="new" />);
-	expect(screen.queryByRole("textbox", { name: "Cc" })).toBeNull();
-	expect(screen.queryByRole("textbox", { name: "Bcc" })).toBeNull();
+	expect(screen.queryByRole("combobox", { name: "Cc" })).toBeNull();
+	expect(screen.queryByRole("combobox", { name: "Bcc" })).toBeNull();
 	await user.click(screen.getByRole("button", { name: /^Cc$/ }));
-	const cc = screen.getByRole("textbox", { name: /^Cc$/ });
+	const cc = screen.getByRole("combobox", { name: /^Cc$/ });
 	expect(cc).toHaveFocus();
 	await user.type(cc, "invalid-address");
 	await user.click(screen.getByRole("button", { name: /^Bcc$/ }));
-	const bcc = screen.getByRole("textbox", { name: /^Bcc$/ });
+	const bcc = screen.getByRole("combobox", { name: /^Bcc$/ });
 	expect(bcc).toHaveFocus();
 	await user.type(bcc, "private@example.com");
 	await user.click(screen.getByRole("button", { name: "Save Draft" }));
@@ -634,7 +635,7 @@ it("edits the full reply envelope in place and saves exactly the displayed addre
 			name: "Edit To recipient alex@example.com",
 		}),
 	);
-	const to = screen.getByRole("textbox", { name: "To" });
+	const to = screen.getByRole("combobox", { name: "To" });
 	expect(to).toHaveFocus();
 	await user.clear(to);
 	await user.type(to, "edited@example.com{Enter}");
@@ -672,10 +673,16 @@ it("blocks saving while recipients load and provides an inline retry after failu
 	expect(
 		screen.getByRole("status", { name: "Loading reply recipients" }),
 	).toBeVisible();
-	expect(screen.getByRole("textbox", { name: "To" })).toBeDisabled();
+	expect(screen.getByRole("combobox", { name: "To" })).toBeDisabled();
 	expect(screen.getByRole("button", { name: "Save Draft" })).toBeDisabled();
 	const body = screen.getByRole("textbox", { name: "Reply text (required)" });
 	const user = userEvent.setup();
+	// the dialog moves focus in once it has mounted; clicking before that lets it take focus back
+	await waitFor(() =>
+		expect(screen.getByRole("dialog")).toContainElement(
+			document.activeElement as HTMLElement,
+		),
+	);
 	await user.click(body);
 	// jsdom does not position a caret from the pointer coordinates.
 	const selection = window.getSelection();
@@ -691,7 +698,7 @@ it("blocks saving while recipients load and provides an inline retry after failu
 		document.dispatchEvent(new Event("selectionchange"));
 	});
 	await user.keyboard(" while loading");
-	expect(body).toHaveTextContent("while loading");
+	await waitFor(() => expect(body).toHaveTextContent("while loading"));
 	recipientRead.result = {
 		status: "ERROR",
 		error: new Error("Microsoft connection failed"),
@@ -781,7 +788,7 @@ it("ignores stale recipient reads after switching to a different source email", 
 	};
 	const view = render(<EmailDraftDialog {...props} />);
 	await user.type(
-		screen.getByRole("textbox", { name: "To" }),
+		screen.getByRole("combobox", { name: "To" }),
 		"local@example.com{Enter}",
 	);
 	recipientRead.result = {

@@ -2,7 +2,7 @@ import { PanelRightCloseIcon, PanelRightOpenIcon } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { type MouseEvent, useContext } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { RoomLayoutActionsContext } from "@/features/conversation/room-layout-actions.context";
 import { HeaderIconButton } from "@/features/room-header/header-icon-button";
 import type { RoomStore } from "@/stores/room/room.store";
@@ -50,7 +50,7 @@ export const WorkbenchToggleButton = observer(
 				onClick={handleClick}
 				className={cn(isInView && "bg-accent text-accent-foreground")}
 			>
-				<Icon aria-hidden="true" className="rtl:-scale-x-100 size-4" />
+				<Icon aria-hidden="true" className="size-4 rtl:-scale-x-100" />
 			</HeaderIconButton>
 		);
 	},

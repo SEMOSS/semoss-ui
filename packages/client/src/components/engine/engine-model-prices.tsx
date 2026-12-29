@@ -2,31 +2,34 @@ import { Lock, Plus, Trash2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Role } from "@semoss/sdk";
 import { usePixel, useSessionInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
 	Card,
 	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
+} from "@semoss/ui/card";
+import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	Input,
-	Spinner,
+} from "@semoss/ui/dropdown-menu";
+import { Input } from "@semoss/ui/input";
+import { Spinner } from "@semoss/ui/spinner";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { isRecord } from "@semoss/utility/object";
 import {
@@ -339,12 +342,15 @@ export const EngineModelPrices = ({
 						String(result?.output || "Unable to save the prices."),
 				);
 			}
-			toast.success("The prices were saved");
+			toast.add({ type: "success", title: "The prices were saved" });
 			reset();
 			getModelMetadata.refresh();
 			onUpdated?.();
 		} catch (error) {
-			toast.error(getErrorMessage(error, "Error saving the prices"));
+			toast.add({
+				type: "error",
+				title: getErrorMessage(error, "Error saving the prices"),
+			});
 		} finally {
 			setIsSaving(false);
 		}
@@ -405,7 +411,7 @@ export const EngineModelPrices = ({
 				) : (
 					<div
 						ref={tableRef}
-						className="overflow-x-auto rounded-md border border-border"
+						className="border-border overflow-x-auto rounded-md border"
 					>
 						<Table>
 							<TableHeader>
@@ -441,11 +447,11 @@ export const EngineModelPrices = ({
 											: null;
 									return (
 										<TableRow key={row.key}>
-											<TableCell className="text-sm">
+											<TableCell>
 												<span className="flex flex-col items-start gap-0.5">
 													<span>{provider}</span>
 													{modelId ? (
-														<span className="font-mono text-muted-foreground text-xs">
+														<span className="text-muted-foreground font-mono text-xs">
 															{modelId}
 														</span>
 													) : null}
@@ -468,10 +474,7 @@ export const EngineModelPrices = ({
 														rate.key,
 													) !== null;
 												return (
-													<TableCell
-														key={rate.key}
-														className="text-sm"
-													>
+													<TableCell key={rate.key}>
 														{isOwner ? (
 															<Input
 																inputMode="decimal"
@@ -510,7 +513,7 @@ export const EngineModelPrices = ({
 												);
 											})}
 											{isOwner ? (
-												<TableCell className="pr-3">
+												<TableCell>
 													{canRemove(row) ? (
 														<Button
 															type="button"
@@ -543,16 +546,18 @@ export const EngineModelPrices = ({
 				) : null}
 				{canAdd ? (
 					<DropdownMenu modal={false}>
-						<DropdownMenuTrigger asChild>
-							<Button
-								type="button"
-								variant="outline"
-								size="sm"
-								className="self-start"
-							>
-								<Plus className="size-4" aria-hidden />
-								Add Prices
-							</Button>
+						<DropdownMenuTrigger
+							render={
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									className="self-start"
+								/>
+							}
+						>
+							<Plus className="size-4" aria-hidden />
+							Add Prices
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="start">
 							{addableProviders.map((provider) => (
@@ -586,7 +591,7 @@ export const EngineModelPrices = ({
 					</Alert>
 				) : null}
 				{!isOwner ? (
-					<p className="flex items-start gap-1.5 text-muted-foreground text-xs">
+					<p className="text-muted-foreground flex items-start gap-1.5 text-xs">
 						<Lock
 							className="mt-0.5 size-3.5 shrink-0"
 							aria-hidden

@@ -1,19 +1,28 @@
 import { Hammer, Wrench } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	H4,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import {
+	Empty,
+	EmptyContent,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyMedia,
+	EmptyTitle,
+} from "@semoss/ui/empty";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { H4 } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { McpUsage } from "@/components/shared/mcp-usage";
 import { useEngine } from "@/hooks/useEngine";
@@ -129,10 +138,10 @@ export const EngineMcpUsagePage = () => {
 				throw pixelReturn[0].output as string;
 			}
 
-			toast.success("MCP generated");
+			toast.add({ title: "MCP generated", type: "success" });
 			fetchMcpTools(engine.engine_id);
 		} catch (error) {
-			toast.error(error as string);
+			toast.add({ title: error as string, type: "error" });
 		} finally {
 			setGeneratingMCP(false);
 		}
@@ -141,9 +150,11 @@ export const EngineMcpUsagePage = () => {
 	return (
 		<div className="space-y-6">
 			{canGenerateMCP && (
-				<div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-base p-4 shadow-xs">
+				<div className="flex flex-wrap items-center justify-between gap-3">
 					<div>
-						<H4>MCP Generation</H4>
+						<h3 className="text-base font-medium">
+							MCP Generation
+						</h3>
 						<p className="text-muted-foreground text-sm">
 							Generate default tools and connect to this engine as
 							an MCP server.
@@ -151,7 +162,6 @@ export const EngineMcpUsagePage = () => {
 					</div>
 					<Button
 						variant="outline"
-						size="lg"
 						onClick={() => setOpenGenerateMcpDialog(true)}
 						data-testid="make-mcp-btn"
 						disabled={generatingMCP}
@@ -175,7 +185,7 @@ export const EngineMcpUsagePage = () => {
 				>
 					<DialogContent>
 						<DialogHeader>
-							<DialogTitle className="font-medium text-base leading-6">
+							<DialogTitle className="text-base leading-6 font-medium">
 								Generate MCP
 							</DialogTitle>
 							<DialogDescription>
@@ -206,46 +216,56 @@ export const EngineMcpUsagePage = () => {
 				</Dialog>
 			)}
 
-			<div className="rounded-2xl border border-base p-6 shadow-xs">
-				<div className="mb-4">
-					<H4>Available Tools</H4>
+			<div className="flex flex-col gap-4">
+				<div>
+					<h3 className="text-base font-medium">Available Tools</h3>
 					<p className="text-muted-foreground text-sm">
 						These MCP tools are currently exposed by this engine.
 					</p>
 				</div>
 
 				{mcpToolsLoading && (
-					<div className="flex items-center gap-2 text-muted-foreground text-sm">
+					<div className="text-muted-foreground flex items-center gap-2 text-sm">
 						<Spinner className="size-4" />
 						Loading tools...
 					</div>
 				)}
 
 				{!mcpToolsLoading && !!mcpToolsError && (
-					<div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4">
-						<p className="font-medium text-destructive text-sm">
-							Unable to load tools
-						</p>
-						<p className="mt-1 text-muted-foreground text-sm">
-							{mcpToolsError}
-						</p>
-					</div>
+					<Alert variant="destructive">
+						<AlertTitle>Unable to load tools</AlertTitle>
+						<AlertDescription>{mcpToolsError}</AlertDescription>
+					</Alert>
 				)}
 
 				{!mcpToolsLoading &&
 					!mcpToolsError &&
 					mcpTools.length === 0 && (
-						<div className="rounded-xl border border-base/70 border-dashed bg-muted/20 p-8 text-center">
-							<div className="mx-auto mb-3 flex size-10 items-center justify-center rounded-full bg-muted">
-								<Wrench className="size-5 text-muted-foreground" />
-							</div>
-							<p className="font-medium text-sm">
-								No tools available
-							</p>
-							<p className="mt-1 text-muted-foreground text-sm">
-								This engine does not currently expose MCP tools.
-							</p>
-						</div>
+						<Empty variant="border">
+							<EmptyHeader>
+								<EmptyMedia variant="icon">
+									<Wrench />
+								</EmptyMedia>
+								<EmptyTitle>No tools available</EmptyTitle>
+								<EmptyDescription>
+									This engine does not currently expose MCP
+									tools.
+								</EmptyDescription>
+							</EmptyHeader>
+							{canGenerateMCP ? (
+								<EmptyContent>
+									<Button
+										size="sm"
+										onClick={() =>
+											setOpenGenerateMcpDialog(true)
+										}
+										disabled={generatingMCP}
+									>
+										Generate MCP
+									</Button>
+								</EmptyContent>
+							) : null}
+						</Empty>
 					)}
 
 				{!mcpToolsLoading && !mcpToolsError && mcpTools.length > 0 && (
@@ -262,15 +282,15 @@ export const EngineMcpUsagePage = () => {
 							return (
 								<div
 									key={`${tool.name}-${toolTitle}`}
-									className="rounded-xl border border-base/80 p-4"
+									className="border-edge rounded-2xl border p-4"
 								>
 									<div className="flex items-start gap-3">
-										<Wrench className="mt-1 size-4 shrink-0 text-muted-foreground" />
+										<Wrench className="text-muted-foreground mt-1 size-4 shrink-0" />
 										<div className="min-w-0 flex-1">
 											<H4 className="leading-tight">
 												{toolTitle}
 											</H4>
-											<p className="mt-1 whitespace-pre-line text-muted-foreground text-sm">
+											<p className="text-muted-foreground mt-1 text-sm whitespace-pre-line">
 												{tool.description ||
 													"No description available."}
 											</p>
@@ -278,8 +298,8 @@ export const EngineMcpUsagePage = () => {
 									</div>
 
 									{inputEntries.length > 0 && (
-										<details className="mt-3 rounded-lg border border-base/70 border-dashed bg-muted/20 p-3">
-											<summary className="cursor-pointer font-medium text-sm">
+										<details className="border-input bg-secondary mt-3 rounded-xl border border-dashed p-3">
+											<summary className="cursor-pointer text-sm font-medium">
 												View input parameters (
 												{inputEntries.length})
 											</summary>
@@ -291,10 +311,10 @@ export const EngineMcpUsagePage = () => {
 													]) => (
 														<div
 															key={`${tool.name}-${inputName}`}
-															className="rounded-md bg-background p-3"
+															className="bg-card rounded-lg p-3"
 														>
 															<div className="flex flex-wrap items-center gap-2">
-																<code className="rounded bg-muted px-1.5 py-0.5 text-xs">
+																<code className="bg-muted rounded px-1.5 py-0.5 text-xs">
 																	{inputName}
 																</code>
 																{inputConfig.type && (
@@ -313,7 +333,7 @@ export const EngineMcpUsagePage = () => {
 																)}
 															</div>
 															{inputConfig.description && (
-																<p className="mt-1 text-muted-foreground text-sm">
+																<p className="text-muted-foreground mt-1 text-sm">
 																	{
 																		inputConfig.description
 																	}

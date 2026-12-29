@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import type { ConversationMessage } from "@/features/messages/types/message";
 import type { PendingToolApproval } from "@/features/rooms/types/room";
 
@@ -13,8 +13,7 @@ const contextSchema = z.object({
 	openEmail: z
 		.object({
 			id: z.string().min(1),
-			/** waiting: a SendEmail call is waiting for the owner to press Send */
-			status: z.enum(["editing", "saved", "waiting", "sent"]).optional(),
+			status: z.enum(["editing", "saved", "sent"]).optional(),
 			replyTo: z.string().min(1).optional(),
 			forward: z.string().min(1).optional(),
 			to: z.string(),

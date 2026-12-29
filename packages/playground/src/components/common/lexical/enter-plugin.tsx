@@ -3,7 +3,8 @@ import { COMMAND_PRIORITY_LOW, KEY_ENTER_COMMAND } from "lexical";
 import { useEffect } from "react";
 
 interface EnterPluginProps {
-	onEnter: () => void;
+	/** Called for Enter without Shift, with the key event for its other modifiers. */
+	onEnter: (event: KeyboardEvent) => void;
 }
 
 export const EnterPlugin: React.FC<EnterPluginProps> = ({ onEnter }) => {
@@ -20,7 +21,7 @@ export const EnterPlugin: React.FC<EnterPluginProps> = ({ onEnter }) => {
 				// if there is no shift key, we submit the message
 				if (!event.shiftKey) {
 					event.preventDefault();
-					onEnter();
+					onEnter(event);
 					return true;
 				}
 

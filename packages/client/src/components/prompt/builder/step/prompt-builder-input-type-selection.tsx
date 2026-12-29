@@ -1,17 +1,15 @@
 import { Info, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
 import {
-	Input,
-	Label,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { isRecord } from "@semoss/utility/object";
 import {
 	INPUT_TYPE_DATABASE,
@@ -168,6 +166,10 @@ export const PromptBuilderInputTypeSelection = (props: {
 				<div className="flex flex-col gap-1.5">
 					<Label>Input Type</Label>
 					<Select
+						items={INPUT_TYPES.map((type) => ({
+							value: type,
+							label: INPUT_TYPE_DISPLAY[type],
+						}))}
 						value={props.inputType ?? ""}
 						onValueChange={(newInputType) => {
 							if (newInputType === INPUT_TYPE_SELECT) {
@@ -203,10 +205,12 @@ export const PromptBuilderInputTypeSelection = (props: {
 						<div className="flex items-center gap-1.5">
 							<Label>{getMetaSelectorLabel()}</Label>
 							{INPUT_TYPE_HELP_TEXT[props.inputType] && (
-								<Tooltip disableHoverableContent={false}>
-									<TooltipTrigger asChild>
-										<Info className="text-muted-foreground h-3.5 w-3.5 cursor-pointer" />
-									</TooltipTrigger>
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Info className="text-muted-foreground h-3.5 w-3.5 cursor-pointer" />
+										}
+									></TooltipTrigger>
 									<TooltipContent className="max-w-xs">
 										<p>
 											{
@@ -219,7 +223,7 @@ export const PromptBuilderInputTypeSelection = (props: {
 											INPUT_TYPE_SELECT &&
 											selectOptions.length > 0 && (
 												<>
-													<p className="mt-1 font-bold">
+													<p className="mt-1 font-semibold">
 														Current options:
 													</p>
 													<p>
@@ -272,6 +276,10 @@ export const PromptBuilderInputTypeSelection = (props: {
 							</>
 						) : (
 							<Select
+								items={getMetaSelectorOptions().map((id) => ({
+									value: id,
+									label: getMetaSelectorDisplay(id) || id,
+								}))}
 								value={selectedMetaValue}
 								onValueChange={(val) =>
 									props.setInputType(
@@ -285,13 +293,7 @@ export const PromptBuilderInputTypeSelection = (props: {
 								<SelectTrigger className="w-full">
 									<SelectValue
 										placeholder={`Select ${getMetaSelectorLabel()}`}
-									>
-										{selectedMetaValue
-											? getMetaSelectorDisplay(
-													selectedMetaValue,
-												) || selectedMetaValue
-											: undefined}
-									</SelectValue>
+									/>
 								</SelectTrigger>
 								<SelectContent>
 									{getMetaSelectorOptions().map((id) => (

@@ -68,8 +68,8 @@ it("gives the persona an address of its own, beside the one under Personas that 
 	expect(twinPersonaPath().startsWith(personaPath())).toBe(false);
 });
 
-it("opens Today, Work, its review and its topics on the hero photo, with or without a trailing slash", () => {
-	for (const path of ["/", "/work", "/work/", "/work/review", "/work/topics"])
+it("opens Today, Tasks and Topics on the hero photo, with or without a trailing slash", () => {
+	for (const path of ["/", "/work", "/work/", "/work/topics"])
 		expect(isHeroPath(path)).toBe(true);
 	for (const path of ["/work/item/one", "/routines", "/brain"])
 		expect(isHeroPath(path)).toBe(false);

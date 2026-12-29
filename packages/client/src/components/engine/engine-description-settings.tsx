@@ -1,7 +1,7 @@
 import type { Role } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
 import type { Engine } from "@semoss/shared";
-import { CatalogDescriptionSettings } from "@/components/catalog/catalog-description-settings";
+import { CatalogDescriptionSettings } from "@/features/catalog/catalog-description-settings";
 
 interface EngineDescriptionSettingsProps {
 	/** Current engine */

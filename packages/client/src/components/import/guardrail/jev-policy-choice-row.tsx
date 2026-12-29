@@ -1,15 +1,11 @@
 import { Trash2 } from "lucide-react";
 import { useId } from "react";
-import {
-	Button,
-	Checkbox,
-	cn,
-	FieldError,
-	FieldLabel,
-	FormField,
-	Input,
-	useFormContext,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
+import { FieldError, FieldLabel } from "@semoss/ui/field";
+import { FormField, useFormContext } from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
+import { cn } from "@semoss/ui/utils";
 import type { JevPolicyGuardrailFormValues } from "./jev-policy-guardrail";
 
 /**

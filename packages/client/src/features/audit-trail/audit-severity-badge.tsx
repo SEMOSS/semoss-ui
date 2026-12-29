@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
-import { Badge, cn } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { cn } from "@semoss/ui/utils";
 import { AUDIT_SEVERITY_LABELS, auditLabel } from "./audit-labels";
 
 /** The dot beside each severity, from routine to the most serious */

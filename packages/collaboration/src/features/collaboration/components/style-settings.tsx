@@ -1,14 +1,9 @@
 import { Sparkles } from "lucide-react";
 import { useState } from "react";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	H2,
-	P,
-	Small,
-	Spinner,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { H2, P, Small } from "@semoss/ui/typography";
 import { useStyleLearning } from "../live/use-style-learning";
 import { type StyleSaveRequest, useStyleSave } from "../live/use-style-save";
 import type { Profile, StyleProposal } from "../state/collaboration.types";

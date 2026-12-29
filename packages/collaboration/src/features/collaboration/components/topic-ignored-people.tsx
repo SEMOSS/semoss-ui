@@ -1,5 +1,6 @@
 import { Link } from "react-router";
-import { Button, H3, Small } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { H3, Small } from "@semoss/ui/typography";
 import { givenFirst } from "@/lib/person-name";
 import { selectTopicIgnores } from "../state/collaboration.selectors";
 import type { Topic } from "../state/collaboration.types";
@@ -14,7 +15,7 @@ export function TopicIgnoredPeople({ topic }: { topic: Topic }) {
 	if (!rules.length) return null;
 	return (
 		<section className="space-y-3">
-			<H3 className="font-medium text-sm">Ignored here</H3>
+			<H3 className="text-sm font-medium">Ignored here</H3>
 			<div>
 				{rules.map((rule) => {
 					const person = state.people.find(
@@ -35,7 +36,7 @@ export function TopicIgnoredPeople({ topic }: { topic: Topic }) {
 								{person ? (
 									<>
 										<Link
-											className="break-words font-medium text-sm hover:underline"
+											className="text-sm font-medium break-words hover:underline"
 											to={`/brain/people/${encodeURIComponent(person.id)}`}
 										>
 											{name}
@@ -43,11 +44,11 @@ export function TopicIgnoredPeople({ topic }: { topic: Topic }) {
 										<PersonGlobalBadges person={person} />
 									</>
 								) : (
-									<span className="font-medium text-sm">
+									<span className="text-sm font-medium">
 										{name}
 									</span>
 								)}
-								<Small className="block font-normal text-muted-foreground text-xs leading-5">
+								<Small className="text-muted-foreground block text-xs leading-5 font-normal">
 									Their messages in this topic's threads are
 									not used
 								</Small>

@@ -1,13 +1,17 @@
 "use client";
 
-import { LanguagesIcon, LogOutIcon, MapIcon, SettingsIcon } from "lucide-react";
+import {
+	CircleUserRound,
+	LanguagesIcon,
+	LogOutIcon,
+	MapIcon,
+	SettingsIcon,
+} from "lucide-react";
 import { useNavigate } from "react-router";
 import { LANGUAGES, useTranslation } from "@semoss/i18n";
 import { useSession } from "@semoss/sdk/react";
+import { usePlatformTheme } from "@semoss/shared";
 import {
-	Avatar,
-	AvatarFallback,
-	AvatarImage,
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
@@ -18,26 +22,30 @@ import {
 	DropdownMenuSubContent,
 	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
-	toast,
-	useSidebar,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { SidebarMenuButton, useSidebar } from "@semoss/ui/sidebar";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
-import { buildInitials } from "@semoss/utility/text";
 import { useSettingsDialog } from "@/features/settings/settings-dialog.context";
 import { useTour } from "@/hooks";
-import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
+
+/** Props for {@link NavUser}. */
+export interface NavUserProps {
+	/** Reports the account menu opening and closing, so the overlay drawer stays open under it. */
+	onOpenChange?: (open: boolean) => void;
+}
 
 /**
- * The signed in user's name and avatar at the foot of the sidebar. Clicking it
- * opens the account menu: settings, language, the guided tour, and log out.
- * The tour's last step points here, where it can be replayed.
+ * The signed in user's account row at the foot of the drawer: an icon and their name. Clicking it
+ * opens the account menu: settings, language, the guided tour, and log out. The tour's last step
+ * points here, where it can be replayed.
  */
-export const NavUser = () => {
+export const NavUser = ({ onOpenChange }: NavUserProps) => {
 	const { t, i18n } = useTranslation(["common", "sidebar"]);
 	const { isMobile } = useSidebar();
 	const userName = useSession((state) => state.user?.name) ?? "";
 	const logout = useSession((state) => state.logout);
-	const theme = usePlaygroundTheme();
+	const theme = usePlatformTheme<"playground">();
 	const { startTour } = useTour();
 	const { openSettings } = useSettingsDialog();
 
@@ -48,7 +56,7 @@ export const NavUser = () => {
 			await logout();
 			navigate("/login");
 		} catch (e) {
-			toast.error(getErrorMessage(e));
+			toast.add({ type: "error", title: getErrorMessage(e) });
 		}
 	};
 
@@ -57,31 +65,21 @@ export const NavUser = () => {
 	);
 
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger asChild>
-				<div
-					data-tour="tour-take-tour"
-					className="flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1 hover:bg-accent group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0"
-				>
-					<Avatar className="h-8 w-8 shrink-0 rounded-lg">
-						<AvatarImage src={""} alt={userName} />
-						<AvatarFallback className="rounded-lg bg-primary/10">
-							{buildInitials(userName, 2, true)}
-						</AvatarFallback>
-					</Avatar>
-					<span className="truncate text-sm group-data-[collapsible=icon]:hidden">
-						{userName}
-					</span>
-				</div>
+		<DropdownMenu onOpenChange={(open) => onOpenChange?.(open)}>
+			<DropdownMenuTrigger
+				render={<SidebarMenuButton data-tour="tour-take-tour" />}
+			>
+				<CircleUserRound aria-hidden="true" />
+				<span className="flex-1 truncate text-start">{userName}</span>
 			</DropdownMenuTrigger>
 
 			<DropdownMenuContent
-				className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+				className="w-(--anchor-width) min-w-56 rounded-lg"
 				side={isMobile ? "bottom" : "right"}
 				align="end"
 				sideOffset={4}
 			>
-				<DropdownMenuItem onSelect={() => openSettings()}>
+				<DropdownMenuItem onClick={() => openSettings()}>
 					<SettingsIcon />
 					{t("sidebar:userMenu.settings")}
 				</DropdownMenuItem>
@@ -110,9 +108,9 @@ export const NavUser = () => {
 						</DropdownMenuSubContent>
 					</DropdownMenuPortal>
 				</DropdownMenuSub>
-				{theme.tour?.show !== false ? (
+				{theme.navigation.tour?.show !== false ? (
 					<DropdownMenuItem
-						onSelect={() => {
+						onClick={() => {
 							navigate("/new");
 							startTour();
 						}}

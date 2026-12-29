@@ -7,8 +7,6 @@ import { useNewChatController } from "./use-new-chat-controller";
 interface LandingChatComposerProps {
 	/** Link the first conversation to this topic before its agent runs. */
 	topicId?: string;
-	/** Link the first conversation to this work item. */
-	taskId?: string;
 	/** Today's ask box: lifted off the hero photo, with wording for the whole workspace. */
 	isHero?: boolean;
 	/**
@@ -23,13 +21,12 @@ interface LandingChatComposerProps {
 /** Start a conversation in place without opening a room yet. */
 export function LandingChatComposer({
 	topicId,
-	taskId,
 	isHero,
 	isAgentLocked,
 	starterPrompts,
 }: LandingChatComposerProps) {
 	const location = useLocation();
-	const controller = useNewChatController(location.state, topicId, taskId);
+	const controller = useNewChatController(location.state, topicId);
 	// what the Chat button of a person's own Digital Twin opens Today with (FOCUS_ASK_BOX)
 	const state: unknown = location.state;
 	const isFocused =

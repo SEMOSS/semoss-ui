@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { WORKBENCH_STYLES } from "../../constants/workbench.constants";
 import { useWorkbench } from "../../hooks";
 import type { WorkbenchPanelId } from "../../types";
@@ -29,7 +29,7 @@ const WorkbenchPanelIcon: FC<{
 			<span
 				aria-hidden
 				className={cn(
-					"flex-none rounded-sm border border-border",
+					"border-border flex-none rounded-sm border",
 					status === "pending" && "animate-pulse",
 					className,
 				)}

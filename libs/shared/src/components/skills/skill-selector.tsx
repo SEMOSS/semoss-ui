@@ -2,22 +2,26 @@ import { SearchIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useIteratorPixel } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
 import {
-	Button,
-	cn,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Muted,
-	ScrollArea,
-	ScrollBar,
-	Spinner,
-	useDebouncedValue,
-	useInfiniteScroll,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { ScrollArea, ScrollBar } from "@semoss/ui/scroll-area";
+import { Spinner } from "@semoss/ui/spinner";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
+import { MCPCard } from "../../features/mcp/mcp-card";
+import { engineProjectToMCP } from "../../features/mcp/mcp-utils";
 import type { App, SkillConfig } from "../../types";
-import { MCPCard } from "../mcp/mcp-card";
-import { engineProjectToMCP } from "../mcp/mcp-utils";
+import { AppCatalogAvatar } from "../app-catalog-avatar";
+import { CatalogPickerEmpty } from "../catalog-picker-empty";
+import { CatalogPickerItem } from "../catalog-picker-item";
+import { useScrollAreaViewport } from "../use-scroll-area-viewport";
 
 interface SkillSelectorProps {
 	/** Selected skills */
@@ -34,6 +38,18 @@ interface SkillSelectorProps {
 
 	/** When false, hides skills tagged SYSTEM. Defaults to true (show all). */
 	showSystemSkills?: boolean;
+
+	/**
+	 * `list` is the picker dialog's flat checkbox list (`CatalogPickerItem` rows, no chip tray);
+	 * `cards` (default) keeps the card grid other consumers use.
+	 */
+	presentation?: "cards" | "list";
+
+	/** Link for each skill; list rows show an open action when set. */
+	getPlatformUrl?: (skillId: string) => string | undefined;
+
+	/** Autofocus the search input on mount (list only). */
+	autoFocus?: boolean;
 }
 
 /**
@@ -45,6 +61,9 @@ export const SkillSelector: React.FC<SkillSelectorProps> = ({
 	onChange,
 	className,
 	showSystemSkills = true,
+	presentation = "cards",
+	getPlatformUrl,
+	autoFocus = false,
 }) => {
 	const { t } = useTranslation("mcp");
 	const [search, setSearch] = useState<string>("");
@@ -73,7 +92,7 @@ export const SkillSelector: React.FC<SkillSelectorProps> = ({
 		App
 	>(
 		(limit, offset) =>
-			`META | MyProjects(${debouncedSearch ? `filterWord=${JSON.stringify(debouncedSearch)}, ` : ""}metaKeys=["tag"], projectType=["SKILL"], limit=[${limit}], offset=[${offset}])`,
+			`META | MyProjects(${debouncedSearch ? `filterWord=${JSON.stringify(debouncedSearch)}, ` : ""}metaKeys=["tag", "description"], projectType=["SKILL"], limit=[${limit}], offset=[${offset}])`,
 		(response) => (response.length < 25 ? -1 : Infinity),
 		(response) =>
 			response.filter(
@@ -92,17 +111,89 @@ export const SkillSelector: React.FC<SkillSelectorProps> = ({
 			getSkills.next();
 		},
 	});
+	const scrollRef = useScrollAreaViewport(setScroll);
 
 	/**
 	 * Toggle a skill selection
 	 */
-	const onSelect = (skill: SkillConfig) => {
+	// List rows also pass the description, so an attached tile can show it before the next load
+	const onSelect = (skill: SkillConfig & { description?: string }) => {
 		if (Object.hasOwn(selected, skill.id)) {
 			onChange(values.filter((s) => s.id !== skill.id));
 		} else {
 			onChange([...values, skill]);
 		}
 	};
+
+	if (presentation === "list") {
+		return (
+			<div
+				className={cn("flex h-full min-h-0 flex-col gap-2", className)}
+			>
+				<InputGroup>
+					<InputGroupInput
+						autoFocus={autoFocus}
+						aria-label={t("selector.search")}
+						placeholder={t("selector.search")}
+						value={search}
+						disabled={disabled}
+						onChange={(e) => setSearch(e.target.value)}
+					/>
+					<InputGroupAddon>
+						<SearchIcon aria-hidden="true" />
+					</InputGroupAddon>
+				</InputGroup>
+				<ScrollArea className="-mx-1 min-h-0 flex-1" ref={scrollRef}>
+					<div className="flex flex-col gap-2 p-1">
+						{getSkills.data.map((skill) => {
+							const mcp = engineProjectToMCP(skill);
+							return (
+								<CatalogPickerItem
+									key={mcp.id}
+									title={mcp.name}
+									description={mcp.description}
+									media={
+										<AppCatalogAvatar
+											projectId={mcp.id}
+											name={mcp.name}
+											aria-hidden="true"
+											className="size-8 rounded-lg text-xs"
+										/>
+									}
+									checked={Object.hasOwn(selected, mcp.id)}
+									disabled={disabled}
+									onCheckedChange={() =>
+										onSelect({
+											id: mcp.id,
+											name: mcp.name,
+											description: mcp.description,
+										})
+									}
+									href={getPlatformUrl?.(mcp.id)}
+									openLabel={t("permission.tooltipOpen", {
+										type: mcp.name,
+									})}
+								/>
+							);
+						})}
+						{getSkills.isLoading && (
+							<div className="flex justify-center p-4">
+								<Spinner />
+							</div>
+						)}
+						{!getSkills.isLoading &&
+							getSkills.data.length === 0 && (
+								<CatalogPickerEmpty
+									title={t("selector.noSkillsFound")}
+									search={search}
+									onClearSearch={() => setSearch("")}
+								/>
+							)}
+					</div>
+				</ScrollArea>
+			</div>
+		);
+	}
 
 	const isEmpty =
 		!getSkills.isLoading &&
@@ -112,12 +203,13 @@ export const SkillSelector: React.FC<SkillSelectorProps> = ({
 	return (
 		<div
 			className={cn(
-				"flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm",
+				surfaceVariants({ material: "card" }),
+				"flex w-full flex-col overflow-hidden rounded-2xl",
 				isEmpty ? "h-auto" : cn("h-full min-h-0", className),
 			)}
 		>
-			<div className="flex w-full shrink-0 flex-row gap-2 border-border border-b bg-muted p-4">
-				<InputGroup className="bg-background">
+			<div className="border-border bg-muted flex w-full shrink-0 flex-row gap-2 border-b p-4">
+				<InputGroup>
 					<InputGroupInput
 						placeholder={t("selector.search")}
 						value={search}
@@ -130,10 +222,7 @@ export const SkillSelector: React.FC<SkillSelectorProps> = ({
 				</InputGroup>
 			</div>
 
-			<ScrollArea
-				className="min-h-0 w-full flex-1"
-				viewportRef={(e) => setScroll(e)}
-			>
+			<ScrollArea className="min-h-0 w-full flex-1" ref={scrollRef}>
 				{getSkills.isLoading && (
 					<div className="flex h-64 w-full items-center justify-center">
 						<Spinner />
@@ -171,7 +260,7 @@ export const SkillSelector: React.FC<SkillSelectorProps> = ({
 						{values.map((skill) => (
 							<div
 								key={skill.id}
-								className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-card px-2 text-card-foreground text-xs"
+								className="border-border bg-card text-card-foreground inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs"
 								title={skill.name}
 							>
 								<span className="max-w-40 truncate">

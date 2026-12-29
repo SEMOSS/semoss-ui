@@ -1,27 +1,24 @@
-import { MoreHorizontal, Pencil, X } from "lucide-react";
+import { MoreHorizontal, Pencil, Pin, PinOff, X } from "lucide-react";
 import { useRef, useState } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	cn,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	Form,
-	FormInput,
-	Spinner,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Form, FormInput, useForm, z, zodResolver } from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { cn } from "@semoss/ui/utils";
 
 const schema = z.object({
 	name: z.string().trim().min(1, "Name is required."),
@@ -32,6 +29,10 @@ type RenameValues = z.infer<typeof schema>;
 interface ChatRoomMenuProps {
 	/** The chat's name as its row shows it; the rename field starts from it. */
 	title: string;
+	/** Whether the chat is pinned to the top of the list. */
+	isPinned?: boolean;
+	/** Pins the chat, or unpins it when it is pinned. */
+	onTogglePin?: () => void;
 	/** Saves the new name, rejecting with a message the dialog shows. */
 	onRename: (name: string) => Promise<void>;
 	/** Runs once the menu has closed. Closes the chat and moves focus off its row; false when it stayed in the list. */
@@ -40,9 +41,11 @@ interface ChatRoomMenuProps {
 	className?: string;
 }
 
-/** A chat's "..." menu in the chat list: rename it, or close it. */
+/** A chat's "..." menu in the chat list: pin it, rename it, or close it. */
 export function ChatRoomMenu({
 	title,
+	isPinned = false,
+	onTogglePin,
 	onRename,
 	onClose,
 	disabled,
@@ -76,33 +79,45 @@ export function ChatRoomMenu({
 	return (
 		<>
 			<DropdownMenu>
-				<DropdownMenuTrigger asChild>
-					<Button
-						ref={triggerRef}
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						aria-label={`More actions for ${title}`}
-						disabled={disabled}
-						className={cn(
-							"pointer-coarse:size-11 shrink-0 text-muted-foreground",
-							className,
-						)}
-					>
-						<MoreHorizontal aria-hidden="true" />
-					</Button>
+				<DropdownMenuTrigger
+					render={
+						<Button
+							ref={triggerRef}
+							type="button"
+							variant="ghost"
+							size="icon-sm"
+							aria-label={`More actions for ${title}`}
+							disabled={disabled}
+							className={cn(
+								"text-muted-foreground shrink-0 pointer-coarse:size-11",
+								className,
+							)}
+						/>
+					}
+				>
+					<MoreHorizontal aria-hidden="true" />
 				</DropdownMenuTrigger>
 				<DropdownMenuContent
 					align="end"
-					onCloseAutoFocus={(event) => {
-						if (!shouldClose.current) return;
+					finalFocus={() => {
+						if (!shouldClose.current) return true;
 						shouldClose.current = false;
 						// a closed chat's row leaves the list, so the list moves focus instead of the menu
-						if (onClose()) event.preventDefault();
+						return !onClose();
 					}}
 				>
+					{onTogglePin && (
+						<DropdownMenuItem onSelect={onTogglePin}>
+							{isPinned ? (
+								<PinOff aria-hidden="true" />
+							) : (
+								<Pin aria-hidden="true" />
+							)}
+							{isPinned ? "Unpin chat" : "Pin chat"}
+						</DropdownMenuItem>
+					)}
 					<DropdownMenuItem
-						onSelect={() => {
+						onClick={() => {
 							form.reset({ name: title });
 							setIsRenaming(true);
 						}}
@@ -111,7 +126,7 @@ export function ChatRoomMenu({
 						Rename…
 					</DropdownMenuItem>
 					<DropdownMenuItem
-						onSelect={() => {
+						onClick={() => {
 							shouldClose.current = true;
 						}}
 					>
@@ -128,11 +143,8 @@ export function ChatRoomMenu({
 			>
 				<DialogContent
 					showCloseButton={!isSubmitting}
-					onCloseAutoFocus={(event) => {
-						// opened from the menu, so there is no dialog trigger to return to
-						event.preventDefault();
-						triggerRef.current?.focus();
-					}}
+					// opened from the menu, so there is no dialog trigger to return to
+					finalFocus={triggerRef}
 				>
 					<DialogHeader>
 						<DialogTitle>Rename chat</DialogTitle>

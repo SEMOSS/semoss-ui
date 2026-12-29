@@ -1,17 +1,15 @@
 import { Check, Pencil, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "@semoss/i18n";
 import {
 	isRequestUserInputAction,
 	type PendingAgentAction,
 	parseUserInputRequest,
 } from "@semoss/sdk";
-import {
-	AgentUserInputCard,
-	Button,
-	Code,
-	CodeContainer,
-	Textarea,
-} from "@semoss/ui/next";
+import { LocalizedAgentUserInputCard } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { Code, CodeContainer } from "@semoss/ui/code";
+import { Textarea } from "@semoss/ui/textarea";
 import { getErrorMessage } from "@semoss/utility/error";
 import { isRecord } from "@semoss/utility/object";
 import { agentToolLabel, formatAgentActionArguments } from "./agent-run.utils";
@@ -38,6 +36,7 @@ export function AgentRunActionCard({
 	resolved,
 	onResolve,
 }: AgentRunActionCardProps) {
+	const { t } = useTranslation("agent", { keyPrefix: "automation" });
 	const [editing, setEditing] = useState(false);
 	const [argumentDraft, setArgumentDraft] = useState(
 		formatAgentActionArguments({
@@ -74,7 +73,12 @@ export function AgentRunActionCard({
 			await onResolve(action, decision, paramValues);
 		} catch (error) {
 			setResolutionError(
-				getErrorMessage(error, "Unable to submit this action."),
+				getErrorMessage(
+					error,
+					t("agentRun.action.submitFailed", {
+						defaultValue: "Unable to submit this action.",
+					}),
+				),
 			);
 		}
 	};
@@ -84,12 +88,21 @@ export function AgentRunActionCard({
 		try {
 			const parsed: unknown = JSON.parse(argumentDraft);
 			if (!isRecord(parsed)) {
-				throw new Error("Tool arguments must be a JSON object.");
+				throw new Error(
+					t("agentRun.action.argsObject", {
+						defaultValue: "Tool arguments must be a JSON object.",
+					}),
+				);
 			}
 			paramValues = parsed as Record<string, unknown>;
 		} catch (error) {
 			setArgumentError(
-				getErrorMessage(error, "Tool arguments must be valid JSON."),
+				getErrorMessage(
+					error,
+					t("agentRun.action.argsInvalid", {
+						defaultValue: "Tool arguments must be valid JSON.",
+					}),
+				),
 			);
 			return;
 		}
@@ -100,14 +113,17 @@ export function AgentRunActionCard({
 	if (isUserInput) {
 		if (!inputRequest) {
 			return (
-				<p className="rounded-md border border-destructive/50 bg-destructive/10 p-2 text-destructive text-xs">
-					This input request is invalid and cannot be displayed.
+				<p className="border-destructive/50 bg-destructive/10 text-destructive border-edge rounded-xl border p-2 text-xs">
+					{t("agentRun.action.invalidInput", {
+						defaultValue:
+							"This input request is invalid and cannot be displayed.",
+					})}
 				</p>
 			);
 		}
 		return (
 			<div className="space-y-2">
-				<AgentUserInputCard
+				<LocalizedAgentUserInputCard
 					request={inputRequest}
 					disabled={disabled}
 					onSubmit={(answers) => submitResolution("respond", answers)}
@@ -116,13 +132,18 @@ export function AgentRunActionCard({
 					<p
 						className={
 							resolving
-								? "text-primary text-xs"
+								? "text-ring text-xs"
 								: "text-success text-xs"
 						}
 					>
 						{resolving
-							? "Submitting answers…"
-							: "Answers submitted. Waiting for the run to reconcile."}
+							? t("agentRun.action.submitting", {
+									defaultValue: "Submitting answers…",
+								})
+							: t("agentRun.action.submitted", {
+									defaultValue:
+										"Answers submitted. Waiting for the run to reconcile.",
+								})}
 					</p>
 				) : null}
 				{resolutionError ? (
@@ -132,7 +153,10 @@ export function AgentRunActionCard({
 				) : null}
 				{!canResolve ? (
 					<p className="text-muted-foreground text-xs">
-						Only Automation project editors can resolve this action.
+						{t("agentRun.action.editorsOnly", {
+							defaultValue:
+								"Only Automation project editors can resolve this action.",
+						})}
 					</p>
 				) : null}
 			</div>
@@ -140,25 +164,35 @@ export function AgentRunActionCard({
 	}
 
 	return (
-		<div className="rounded-lg border border-border bg-card p-3">
+		<div className="border-edge bg-secondary rounded-2xl border p-3">
 			<div className="flex flex-wrap items-start justify-between gap-2">
 				<div className="min-w-0">
-					<p className="truncate font-medium text-sm">
+					<p className="truncate text-sm font-medium">
 						{agentToolLabel(action.toolName, action.toolMeta)}
 					</p>
 					<p className="text-muted-foreground text-xs">
 						{resolved
-							? "Decision submitted. Waiting for the run to reconcile."
-							: "Review this tool call before the agent continues."}
+							? t("agentRun.action.decisionSubmitted", {
+									defaultValue:
+										"Decision submitted. Waiting for the run to reconcile.",
+								})
+							: t("agentRun.action.review", {
+									defaultValue:
+										"Review this tool call before the agent continues.",
+								})}
 					</p>
 				</div>
 				{resolving ? (
-					<span className="rounded-md border border-primary/50 bg-primary/10 px-2 py-0.5 text-primary text-xs">
-						Resolving
+					<span className="border-info/40 bg-info/10 text-info border-edge rounded-xl border px-2 py-0.5 text-xs">
+						{t("agentRun.action.resolving", {
+							defaultValue: "Resolving",
+						})}
 					</span>
 				) : resolved ? (
-					<span className="rounded-md border border-success/50 bg-success/10 px-2 py-0.5 text-success text-xs">
-						Resolved
+					<span className="border-success/50 bg-success/10 text-success border-edge rounded-xl border px-2 py-0.5 text-xs">
+						{t("agentRun.action.resolved", {
+							defaultValue: "Resolved",
+						})}
 					</span>
 				) : null}
 			</div>
@@ -167,9 +201,11 @@ export function AgentRunActionCard({
 				<div className="mt-3 space-y-2">
 					<label
 						htmlFor={`agent-run-action-${action.actionId}`}
-						className="font-medium text-xs"
+						className="text-xs font-medium"
 					>
-						Tool arguments (JSON)
+						{t("agentRun.action.argsLabel", {
+							defaultValue: "Tool arguments (JSON)",
+						})}
 					</label>
 					<Textarea
 						id={`agent-run-action-${action.actionId}`}
@@ -194,7 +230,9 @@ export function AgentRunActionCard({
 							onClick={() => void resolveEdited()}
 						>
 							<Check className="size-4" aria-hidden />
-							Run with edits
+							{t("agentRun.action.runWithEdits", {
+								defaultValue: "Run with Edits",
+							})}
 						</Button>
 						<Button
 							type="button"
@@ -206,13 +244,15 @@ export function AgentRunActionCard({
 								setArgumentError(null);
 							}}
 						>
-							Cancel edit
+							{t("agentRun.action.cancelEdit", {
+								defaultValue: "Cancel Edit",
+							})}
 						</Button>
 					</div>
 				</div>
 			) : (
 				<>
-					<CodeContainer className="mt-3 max-h-40 overflow-auto bg-muted">
+					<CodeContainer className="bg-secondary mt-3 max-h-40 overflow-auto">
 						<Code
 							code={formatAgentActionArguments(action)}
 							language="json"
@@ -227,7 +267,9 @@ export function AgentRunActionCard({
 							onClick={() => void submitResolution("approve")}
 						>
 							<Check className="size-4" aria-hidden />
-							Approve
+							{t("agentRun.action.approve", {
+								defaultValue: "Approve",
+							})}
 						</Button>
 						<Button
 							type="button"
@@ -237,7 +279,9 @@ export function AgentRunActionCard({
 							onClick={() => setEditing(true)}
 						>
 							<Pencil className="size-4" aria-hidden />
-							Edit
+							{t("agentRun.action.edit", {
+								defaultValue: "Edit",
+							})}
 						</Button>
 						<Button
 							type="button"
@@ -247,13 +291,15 @@ export function AgentRunActionCard({
 							onClick={() => void submitResolution("reject")}
 						>
 							<X className="size-4" aria-hidden />
-							Reject
+							{t("agentRun.action.reject", {
+								defaultValue: "Reject",
+							})}
 						</Button>
 					</div>
 				</>
 			)}
 			{resolutionError ? (
-				<p className="mt-2 text-destructive text-xs">
+				<p className="text-destructive mt-2 text-xs">
 					{resolutionError}
 				</p>
 			) : null}

@@ -39,11 +39,14 @@ export function RoomSessionView({
 		agent: snapshot.agent,
 		options: snapshot.options,
 	});
-	// Every surface of the room names the agent as the chat does. What is saved
-	// with the room reads the snapshot, so it keeps the agent's own name.
+	// Only the view gets the chat's name and inherited tools. Saves read the original snapshot.
 	const agent = useMemo<AgentConfiguration>(
-		() => ({ ...(snapshot.agent ?? AGENT), name: chat.name }),
-		[snapshot.agent, chat.name],
+		() => ({
+			...(snapshot.agent ?? AGENT),
+			name: chat.name,
+			mcp: chat.inheritedMcp,
+		}),
+		[snapshot.agent, chat.name, chat.inheritedMcp],
 	);
 	const handleAnswered = useCallback(() => {
 		void session.reconnect();

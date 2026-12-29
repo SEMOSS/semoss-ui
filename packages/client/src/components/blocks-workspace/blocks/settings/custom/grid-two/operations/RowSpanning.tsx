@@ -7,7 +7,7 @@ import type {
 	Paths,
 	PathValue,
 } from "@semoss/renderer";
-import { Switch } from "@semoss/ui/next";
+import { Switch } from "@semoss/ui/switch";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 interface TitleStylingProps<D extends BlockDef = GridBlockDef> {

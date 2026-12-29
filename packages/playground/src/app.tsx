@@ -4,7 +4,9 @@ import {
 	playgroundResources,
 } from "@semoss/i18n";
 import { Env } from "@semoss/sdk/react";
-import { ThemeProvider, Toaster } from "@semoss/ui/next";
+import { PlatformTheme } from "@semoss/shared";
+import { ThemeProvider } from "@semoss/ui/theme-provider";
+import { Toaster } from "@semoss/ui/toast";
 import { LandscapeRestriction } from "@/components/common/landscape-restriction";
 import { LanguageDirection } from "@/components/common/language-direction";
 import { Router } from "@/pages";
@@ -33,16 +35,14 @@ export const App = () => {
 	return (
 		<I18nextProvider i18n={i18n}>
 			<LanguageDirection>
-				{/* TODO: read default theme from theme map somehow */}
-				<ThemeProvider
-					defaultTheme="light"
-					storageKey="smss-ui-theme-playground"
-				>
-					<LandscapeRestriction />
-					<div className="absolute inset-0 h-screen w-screen overflow-hidden">
-						<Router />
-					</div>
-					<Toaster position="top-center" />
+				<ThemeProvider storageKey="smss-ui-theme-playground">
+					<PlatformTheme app="playground">
+						<LandscapeRestriction />
+						<div className="absolute inset-0 h-screen w-screen overflow-hidden">
+							<Router />
+						</div>
+						<Toaster />
+					</PlatformTheme>
 				</ThemeProvider>
 			</LanguageDirection>
 		</I18nextProvider>

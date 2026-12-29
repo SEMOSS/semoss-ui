@@ -1,4 +1,4 @@
-import { Muted } from "@semoss/ui/next";
+import { Muted } from "@semoss/ui/typography";
 import type { DependencyGraphEdge } from "@/api/dependency-map";
 import { getDependencyTypeConfig } from "@/features/catalog/dependencies/catalog-dependency";
 import { type DependencyGraphIndex, describeLink } from "./dependency-graph";

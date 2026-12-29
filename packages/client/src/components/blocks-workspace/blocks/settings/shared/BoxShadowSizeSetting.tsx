@@ -10,7 +10,7 @@ import {
 	type PathValue,
 	useBlocks,
 } from "@semoss/renderer";
-import { Input } from "@semoss/ui/next";
+import { Input } from "@semoss/ui/input";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { BaseSettingSection } from "../BaseSettingSection";
 
@@ -120,7 +120,7 @@ export const BoxShadowSizeSettings = observer(
 						autoComplete="off"
 						inputMode="numeric"
 					/>
-					<span className="-translate-y-1/2 pointer-events-none absolute top-1/2 right-2 font-semibold text-muted-foreground text-xs">
+					<span className="text-muted-foreground pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-xs font-semibold">
 						px
 					</span>
 				</div>

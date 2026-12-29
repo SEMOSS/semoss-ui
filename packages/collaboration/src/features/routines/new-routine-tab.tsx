@@ -1,10 +1,6 @@
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	Skeleton,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Skeleton } from "@semoss/ui/skeleton";
 import type { CustomRoutine } from "./custom-routine-schema";
 import { NewCustomRoutine } from "./new-custom-routine";
 import { useSkillCatalog } from "./use-skill-catalog";

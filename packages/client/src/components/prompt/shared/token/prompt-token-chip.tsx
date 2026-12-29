@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 
 interface PromptTokenChipProps {
 	label: string;
@@ -29,7 +29,7 @@ export const PromptTokenChip = ({
 			onBlur={onMouseOut}
 			onClick={onClick}
 			className={cn(
-				"mx-px mb-0.5 inline-flex cursor-pointer items-center rounded-full px-2 py-0.5 font-semibold text-xs transition-colors",
+				"mx-px mb-0.5 inline-flex cursor-pointer items-center rounded-full px-2 py-0.5 text-xs font-semibold transition-colors",
 				disableHover && "cursor-default",
 				isChipSelected
 					? "bg-primary text-primary-foreground"

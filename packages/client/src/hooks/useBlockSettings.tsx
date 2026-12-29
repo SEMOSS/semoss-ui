@@ -82,7 +82,7 @@ export const useBlockSettings = <D extends BlockDef = BlockDef>(
 				},
 			});
 		},
-		[id],
+		[id, state.dispatch],
 	);
 
 	/**
@@ -99,7 +99,7 @@ export const useBlockSettings = <D extends BlockDef = BlockDef>(
 				},
 			});
 		},
-		[],
+		[id, state.dispatch],
 	);
 
 	/**
@@ -124,7 +124,7 @@ export const useBlockSettings = <D extends BlockDef = BlockDef>(
 				},
 			});
 		},
-		[],
+		[id, state.dispatch],
 	);
 
 	return {

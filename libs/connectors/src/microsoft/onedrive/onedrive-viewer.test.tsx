@@ -1,3 +1,4 @@
+import "../../testing-get-animations";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -52,11 +53,9 @@ const showShared = async () => {
 		(element) => element.textContent === "onedrive.shared",
 	);
 	if (!tab) throw new Error("No Shared with Me tab");
-	// the tabs change on the press, not on the click that follows it
+	// Base UI tabs change on the click
 	await act(async () => {
-		tab.dispatchEvent(
-			new MouseEvent("mousedown", { bubbles: true, button: 0 }),
-		);
+		(tab as HTMLElement).click();
 	});
 };
 

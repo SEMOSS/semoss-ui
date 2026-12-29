@@ -26,7 +26,9 @@ which routes to the SDK's own guides.
    [`usePixel`](../libs/sdk/src/js-frameworks/react/hooks/use-pixel.ts).
 3. **App-specific requests** go in the app's `api/<domain>.ts` (or `<prefix>-<what>.api.ts` in the
    feature), built on `get`, `post`, and `runPixel` from `@semoss/sdk`. Never use raw `fetch`. If
-   `fetch` is unavoidable, spread `await getCsrfHeaders()` into its headers.
+   `fetch` is unavoidable, spread `await getCsrfHeaders()` into its headers. Write each pixel
+   value with `JSON.stringify(value)`, never inside `<encode>` tags
+   ([requests](../docs/standards/general.md#requests)).
 4. **Map at the edge.** Parse and validate the payload, then return model types. Pixel strings
    and response shapes never reach components.
 5. **Surface failure.** Throw or return an explicit error when the call fails or required data is
@@ -42,6 +44,7 @@ which routes to the SDK's own guides.
 ## Checklist
 
 - [ ] No raw `fetch` without CSRF headers, and no duplicate of an existing SDK API
+- [ ] Every pixel value is written with `JSON.stringify`, with no `<encode>` tags around it
 - [ ] Response is validated and mapped in `api/`
 - [ ] Errors and missing data are surfaced, not swallowed
 - [ ] Mutation order and cancellation are preserved

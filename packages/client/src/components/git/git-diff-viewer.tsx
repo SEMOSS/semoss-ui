@@ -1,13 +1,10 @@
 import { FileDiffIcon, RefreshCwIcon } from "lucide-react";
 import { getCodeEditorLanguage } from "@semoss/panels";
-import {
-	Button,
-	CodeDiffEditor,
-	CodeEditor,
-	type CodeEditorMenuItem,
-	Muted,
-	Skeleton,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { CodeDiffEditor } from "@semoss/ui/code-diff-editor";
+import { CodeEditor, type CodeEditorMenuItem } from "@semoss/ui/code-editor";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Muted } from "@semoss/ui/typography";
 import type { GitDiff, GitStageAction } from "./git.types";
 import type { GitDataStatus } from "./git-commit-row";
 import { getGitDiffCodeModels } from "./git-diff.utility";
@@ -75,10 +72,10 @@ export const GitDiffEditor = ({
 				role="alert"
 			>
 				<FileDiffIcon
-					className="size-5 text-destructive"
+					className="text-destructive size-5"
 					aria-hidden="true"
 				/>
-				<span className="font-medium text-sm">
+				<span className="text-sm font-medium">
 					Unable to load file diff
 				</span>
 				<Muted>{error?.message ?? "The diff is unavailable."}</Muted>
@@ -96,7 +93,7 @@ export const GitDiffEditor = ({
 	return (
 		<div className="flex h-full min-h-0 flex-col">
 			{diff.isTruncated ? (
-				<div className="border-warning border-b bg-warning/10 px-3 py-2 text-sm text-warning">
+				<div className="border-warning bg-warning/10 text-warning border-b px-3 py-2 text-sm">
 					Diff truncated because the file is too large to display in
 					full.
 				</div>
@@ -107,7 +104,7 @@ export const GitDiffEditor = ({
 				</div>
 			) : diff.diff ? (
 				<section
-					className="min-h-0 flex-1 overflow-hidden bg-background"
+					className="bg-background min-h-0 flex-1 overflow-hidden"
 					aria-label={`Diff for ${path}`}
 				>
 					{codeModels ? (

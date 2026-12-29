@@ -2,6 +2,7 @@ import { createContext, type RefObject, useContext } from "react";
 import type { CalendarEvent } from "@/features/connectors/api/microsoft-schemas";
 import type { DigitalTwin } from "@/features/digital-twin/api/digital-twin";
 import type { TwinUpdates } from "@/features/digital-twin/api/twin-updates";
+import type { SharedRoutine } from "@/features/routines/api/routine-shares";
 import type { InsightActions } from "@/lib/pixel";
 import type { ChatHistory } from "./use-chat-history";
 import type { useDashboardLayout } from "./use-dashboard-layout";
@@ -29,6 +30,12 @@ interface DashboardContextValue {
 	 * opens one refreshes it.
 	 */
 	twinShares: VisibleResource<DigitalTwin[]>;
+	/**
+	 * The routines other people share with the person, added or not: one read
+	 * for the menu's count and the Shared with me tab, so they agree. Whoever
+	 * adds or removes one refreshes it.
+	 */
+	routineShares: VisibleResource<SharedRoutine[]>;
 	refreshSources: () => void;
 	refreshRevision: number;
 	/** In live mode (`COLLAB_BRAIN=false`), whether Microsoft 365 is currently signed in. */
@@ -83,4 +90,18 @@ const NO_TWIN_SHARES: VisibleResource<DigitalTwin[]> = {
 /** The personas shared with the person that they have not opened here: the shell's one read of them. */
 export function useTwinShares(): VisibleResource<DigitalTwin[]> {
 	return useContext(DashboardContext)?.twinShares ?? NO_TWIN_SHARES;
+}
+
+/** Seen where no dashboard is around the caller: no routine is known to be shared, and nothing is read. */
+const NO_ROUTINE_SHARES: VisibleResource<SharedRoutine[]> = {
+	data: null,
+	error: "",
+	isLoading: false,
+	checkedAt: null,
+	refresh: () => undefined,
+};
+
+/** The routines other people shared with the person, added or not: the shell's one read of them. */
+export function useRoutineShares(): VisibleResource<SharedRoutine[]> {
+	return useContext(DashboardContext)?.routineShares ?? NO_ROUTINE_SHARES;
 }

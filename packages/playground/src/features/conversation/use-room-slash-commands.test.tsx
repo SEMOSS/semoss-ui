@@ -1,5 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
+import { DEFAULT_PLATFORM_THEME } from "@semoss/shared";
 import type { NewRoomWorkbenchPanels } from "@/features/workbench/use-workbench-panels";
 import { RoomStore } from "@/stores/room/room.store";
 import { RootStore } from "@/stores/root/root.store";
@@ -13,7 +14,7 @@ vi.mock("@semoss/i18n", () => ({
 /** The commands a draft's composer offers, by id. */
 const getCommandIds = (newRoomPanels: NewRoomWorkbenchPanels): string[] => {
 	const room = new RoomStore({
-		theme: new RootStore().theme,
+		theme: new RootStore(DEFAULT_PLATFORM_THEME.playground).theme,
 		roomId: "slash-commands",
 		panelComponents: {},
 	});
@@ -34,7 +35,7 @@ const getCommandIds = (newRoomPanels: NewRoomWorkbenchPanels): string[] => {
 
 test("a draft's slash menu leaves out panels that wait for its room while it prepares", () => {
 	const connectors = new RoomStore({
-		theme: new RootStore().theme,
+		theme: new RootStore(DEFAULT_PLATFORM_THEME.playground).theme,
 		roomId: "new-room",
 		panelComponents: {},
 	}).connectors;

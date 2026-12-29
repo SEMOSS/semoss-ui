@@ -1,5 +1,7 @@
 import { X } from "lucide-react";
-import { Badge, Button, FormTextarea } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { FormTextarea } from "@semoss/ui/form";
 import { GrantResource } from "@/features/grants/grant-resource";
 import { getDependencyTypeConfig } from "./catalog-dependency";
 import type { DependencyOption } from "./catalog-dependency-draft";

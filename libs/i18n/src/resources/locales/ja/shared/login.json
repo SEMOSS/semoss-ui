@@ -1,0 +1,79 @@
+{
+	"header": {
+		"title": "サインイン",
+		"description": "ログインしてアクセスを有効にします"
+	},
+	"providers": {
+		"native": "ネイティブ",
+		"ldap": "Active Directory",
+		"linotp": "LinOTP"
+	},
+	"fields": {
+		"username": "ユーザー名",
+		"password": "パスワード",
+		"pin": "PIN",
+		"otp": "OTP 確認コード",
+		"firstName": "名",
+		"lastName": "姓",
+		"email": "メールアドレス",
+		"phone": "電話番号",
+		"extension": "内線番号",
+		"countryCode": "国番号",
+		"passwordConfirmation": "パスワードの確認"
+	},
+	"actions": {
+		"login": "ログイン",
+		"showPassword": "パスワードを表示",
+		"hidePassword": "パスワードを非表示",
+		"forgotPassword": "パスワードをお忘れですか?",
+		"registerNow": "今すぐ登録",
+		"register": "登録",
+		"logIn": "ログイン",
+		"sendResetLink": "リセットリンクを送信",
+		"sending": "送信中..."
+	},
+	"separator": "または",
+	"prompts": {
+		"noAccount": "アカウントをお持ちでないですか?",
+		"haveAccount": "すでにアカウントをお持ちですか?"
+	},
+	"messages": {
+		"errorTitle": "エラー",
+		"otpRequired": "OTP は必須です",
+		"credentialsRequired": "ユーザー名とパスワードは必須です",
+		"unableToLogin": "ログインできません。認証情報を確認して、もう一度お試しください。",
+		"passwordMustChange": "サインインする前にパスワードを変更する必要があります。",
+		"loggedIn": "ログインしました",
+		"registered": "アカウントを登録しました。下からログインしてください。",
+		"registerFailed": "アカウントを登録できません。",
+		"resetFailed": "パスワードのリセット要求を送信できません。",
+		"resetSent": "そのメールアドレスのアカウントが存在する場合、パスワードのリセットリンクを送信しました。"
+	},
+	"register": {
+		"title": "アカウントを作成",
+		"description": "登録してワークスペースにアクセスします。",
+		"passwordRules": "8 文字以上で、大文字、小文字、および !@#$%^&* のいずれかを含めてください。"
+	},
+	"reset": {
+		"title": "パスワードをお忘れですか?",
+		"description": "{{loginType}} ログインに関連付けられたメールアドレスを入力してください。",
+		"emailPlaceholder": "name@company.com"
+	},
+	"validation": {
+		"firstNameRequired": "名は必須です",
+		"lastNameRequired": "姓は必須です",
+		"usernameRequired": "ユーザー名は必須です",
+		"emailRequired": "メールアドレスは必須です",
+		"emailInvalid": "有効なメールアドレスを入力してください",
+		"phoneInvalid": "有効な電話番号を入力してください",
+		"passwordRequired": "パスワードは必須です",
+		"passwordMinLength": "8 文字以上",
+		"passwordUppercase": "大文字を 1 文字以上",
+		"passwordLowercase": "小文字を 1 文字以上",
+		"passwordSpecial": "特殊文字を 1 文字以上",
+		"passwordConfirmationRequired": "パスワードを確認してください",
+		"passwordsMismatch": "パスワードが一致しません",
+		"resetEmailRequired": "メールアドレスは必須です。",
+		"resetEmailInvalid": "有効なメールアドレスを入力してください。"
+	}
+}

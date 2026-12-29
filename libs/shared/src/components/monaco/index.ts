@@ -1,3 +1,2 @@
-export * from "./monaco.constants";
-export * from "./monaco-editor";
+export * from "./monaco-types";
 export * from "./sparql-language";

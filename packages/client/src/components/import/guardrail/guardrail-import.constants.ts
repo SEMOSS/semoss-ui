@@ -6,7 +6,10 @@ import PolicyCompliance from "@/assets/img/POLICY_COMPLIANCE.svg";
 import Python from "@/assets/img/PYTHON.svg";
 import SqlQueryPolicy from "@/assets/img/SQL_QUERY_POLICY.svg";
 import TypeSafe from "@/assets/img/TYPESAFE.png";
-import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
+import {
+	CATALOG_NAME_KEY,
+	CATALOG_NAME_PATTERN_RULE,
+} from "@/components/import/shared/import-form.constants";
 export const GUARDRAIL_CONNECTION = {
 	description: {
 		General:
@@ -53,16 +56,7 @@ export const GUARDRAIL_CONNECTION = {
 					required: true,
 					category: "General",
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom_rules: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 				},
 				{
@@ -122,16 +116,7 @@ export const GUARDRAIL_CONNECTION = {
 					required: true,
 					category: "General",
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom_rules: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 				},
 				{
@@ -171,16 +156,7 @@ export const GUARDRAIL_CONNECTION = {
 					required: true,
 					category: "General",
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom_rules: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 				},
 				{
@@ -260,16 +236,7 @@ export const GUARDRAIL_CONNECTION = {
 					required: true,
 					category: "General",
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom_rules: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 				},
 				{
@@ -349,16 +316,7 @@ export const GUARDRAIL_CONNECTION = {
 					required: true,
 					category: "General",
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom_rules: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 				},
 				{
@@ -449,16 +407,7 @@ export const GUARDRAIL_CONNECTION = {
 					required: true,
 					category: "General",
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom_rules: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 				},
 				{
@@ -542,16 +491,7 @@ export const GUARDRAIL_CONNECTION = {
 					required: true,
 					category: "General",
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom_rules: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 				},
 				{

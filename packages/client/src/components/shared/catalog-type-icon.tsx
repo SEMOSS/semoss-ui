@@ -16,7 +16,7 @@ import {
 	Sigma,
 	Workflow,
 } from "lucide-react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 
 /**
  * Each type's icon: the sidebar's icon for its catalog, one for each kind of

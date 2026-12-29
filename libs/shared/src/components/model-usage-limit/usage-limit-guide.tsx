@@ -32,11 +32,13 @@ import {
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
-	Alert,
-	AlertDescription,
-	Badge,
-	cn,
-} from "@semoss/ui/next";
+} from "@semoss/ui/accordion";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { cn } from "@semoss/ui/utils";
+import { GuideEntries } from "../guide/guide-entries";
+import { GuidePoints } from "../guide/guide-points";
+import { GuideSectionTitle } from "../guide/guide-section-title";
 import type { ModelUsageLimitSource } from "./model-usage-limit-format";
 import {
 	CEILINGS_INTRO,
@@ -58,7 +60,6 @@ import {
 	USAGE_LIMIT_TEAM_RULES,
 	USAGE_LIMIT_VIEWER_NOTES,
 	USAGE_LIMIT_WHO_RULES,
-	type UsageLimitGuideEntry,
 	type UsageLimitGuideSection,
 	type UsageLimitGuideSource,
 } from "./usage-limit-guide-content";
@@ -102,10 +103,6 @@ const RULE_TERM_ICONS: readonly LucideIcon[] = [
 	ShieldCheck,
 ];
 
-/** An icon in a tinted square, beside a title */
-const ICON_TILE_CLASS =
-	"flex shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary";
-
 /** A framed group inside a section */
 const GROUP_CLASS = "rounded-lg border border-border";
 
@@ -132,6 +129,8 @@ export interface UsageLimitGuideProps {
 	viewer?: UsageLimitGuideViewer;
 	/** Whether the reader is looking at their own limits, which leaves out the common setups */
 	isOwnView?: boolean;
+	/** Whether every section starts closed, where the guide is one part of a longer one */
+	isCollapsed?: boolean;
 	/** Classes for the guide */
 	className?: string;
 }
@@ -160,27 +159,6 @@ const getViewerNote = (viewer: UsageLimitGuideViewer): string =>
 			: USAGE_LIMIT_VIEWER_NOTES.editor;
 
 /**
- * @param value - a section
- * @returns its trigger: its icon, title and summary
- */
-const renderTrigger = (value: UsageLimitGuideSection) => {
-	const Icon = SECTION_ICONS[value];
-	return (
-		<span className="flex items-start gap-3">
-			<span className={cn(ICON_TILE_CLASS, "size-8")}>
-				<Icon className="size-4" aria-hidden />
-			</span>
-			<span className="flex flex-col gap-0.5">
-				<span>{USAGE_LIMIT_GUIDE_SECTION_TITLES[value]}</span>
-				<span className="font-normal text-muted-foreground text-xs">
-					{USAGE_LIMIT_GUIDE_SECTION_SUMMARIES[value]}
-				</span>
-			</span>
-		</span>
-	);
-};
-
-/**
  * @param source - a limit as the guide explains it
  * @param viewer - what the viewer can set, or undefined to mark nothing
  * @returns its name, who sets it, what it covers, where it is set and when it
@@ -194,7 +172,7 @@ const renderSource = (
 	return (
 		<div className="flex flex-col gap-1">
 			<div className="flex flex-wrap items-center gap-2">
-				<Icon className="size-4 shrink-0 text-primary" aria-hidden />
+				<Icon className="text-info size-4 shrink-0" aria-hidden />
 				<span className="font-medium">{source.label}</span>
 				<Badge variant="outline" className="font-normal">
 					{USAGE_LIMIT_SETTER_LABELS[source.setBy]}
@@ -232,7 +210,7 @@ const renderSource = (
  */
 const renderGroupHeader = (Icon: LucideIcon, title: string, intro: string) => (
 	<div className={GROUP_HEADER_CLASS}>
-		<Icon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+		<Icon className="text-info mt-0.5 size-4 shrink-0" aria-hidden />
 		<div className="flex flex-col gap-0.5">
 			<p className="font-medium">{title}</p>
 			<p className="text-muted-foreground text-xs">{intro}</p>
@@ -242,15 +220,15 @@ const renderGroupHeader = (Icon: LucideIcon, title: string, intro: string) => (
 
 /**
  * @param viewer - what the viewer can set, or undefined to mark nothing
- * @returns How a Limit Is Picked: the ceilings, then the limits in the order
+ * @returns How a Limit Is Picked: the totals, then the limits in the order
  *          they are tried, numbered as steps
  */
 const renderOrder = (viewer?: UsageLimitGuideViewer) => (
 	<div className="flex flex-col gap-4">
 		<p>{ORDER_INTRO}</p>
 		<section className={GROUP_CLASS}>
-			{renderGroupHeader(ShieldCheck, "Ceilings", CEILINGS_INTRO)}
-			<ul className="divide-y divide-border">
+			{renderGroupHeader(ShieldCheck, "Totals", CEILINGS_INTRO)}
+			<ul className="divide-border divide-y">
 				{USAGE_LIMIT_CEILINGS.map((source) => (
 					<li key={source.source} className="px-3 py-3">
 						{renderSource(source, viewer)}
@@ -274,12 +252,12 @@ const renderOrder = (viewer?: UsageLimitGuideViewer) => (
 							// the line down to the next step
 							<span
 								aria-hidden
-								className="absolute start-3 top-7 bottom-0 border-border border-s"
+								className="border-border absolute start-3 top-7 bottom-0 border-s"
 							/>
 						) : null}
 						<span
 							aria-hidden
-							className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary font-medium text-primary-foreground text-xs"
+							className="bg-primary text-primary-foreground flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium"
 						>
 							{index + 1}
 						</span>
@@ -289,7 +267,7 @@ const renderOrder = (viewer?: UsageLimitGuideViewer) => (
 					</li>
 				))}
 			</ol>
-			<p className="border-border border-t px-3 py-2 text-muted-foreground text-xs">
+			<p className="border-border text-muted-foreground border-t px-3 py-2 text-xs">
 				{ORDER_NONE_DEFINED}
 			</p>
 		</section>
@@ -297,63 +275,16 @@ const renderOrder = (viewer?: UsageLimitGuideViewer) => (
 );
 
 /**
- * @param entries - terms and what each means
- * @param icons - each term's icon, in the same order
- * @returns them as framed rows, each with its icon
- */
-const renderEntries = (
-	entries: readonly UsageLimitGuideEntry[],
-	icons: readonly LucideIcon[],
-) => (
-	<dl className="flex flex-col gap-3">
-		{entries.map((entry, index) => {
-			const Icon = icons[index];
-			return (
-				<div key={entry.term} className={cn(GROUP_CLASS, "p-3")}>
-					<dt className="flex items-center gap-2 font-medium">
-						{Icon ? (
-							<span className={cn(ICON_TILE_CLASS, "size-7")}>
-								<Icon className="size-4" aria-hidden />
-							</span>
-						) : null}
-						{entry.term}
-					</dt>
-					<dd className="mt-2 text-muted-foreground">{entry.text}</dd>
-				</div>
-			);
-		})}
-	</dl>
-);
-
-/**
- * @param points - a section's points, in order
- * @returns them as a list with a dot before each
- */
-const renderPoints = (points: readonly string[]) => (
-	<ul className="flex flex-col gap-2">
-		{points.map((point) => (
-			<li key={point} className="flex gap-2">
-				<span
-					aria-hidden
-					className="mt-2 size-1.5 shrink-0 rounded-full bg-primary"
-				/>
-				<span>{point}</span>
-			</li>
-		))}
-	</ul>
-);
-
-/**
  * @returns Common Setups: each goal, and the limits that reach it
  */
 const renderSetups = () => (
-	<ul className={cn(GROUP_CLASS, "divide-y divide-border")}>
+	<ul className={cn(GROUP_CLASS, "divide-border divide-y")}>
 		{USAGE_LIMIT_SETUPS.map((entry) => (
 			<li key={entry.term} className="flex flex-col gap-1 px-3 py-2.5">
 				<span className="font-medium">{entry.term}</span>
-				<span className="flex items-start gap-1.5 text-muted-foreground">
+				<span className="text-muted-foreground flex items-start gap-1.5">
 					<ArrowRight
-						className="mt-0.5 size-4 shrink-0 text-primary"
+						className="text-info mt-0.5 size-4 shrink-0"
 						aria-hidden
 					/>
 					{entry.text}
@@ -366,20 +297,27 @@ const renderSetups = () => (
 /**
  * How Usage Limits Work: the rules every usage limit follows, the same
  * wherever limits are set or shown. Each section opens on its own, with its
- * icon and a summary; How a Limit Is Picked and the host's section start open.
+ * icon and a summary; How a Limit Is Picked and the host's section start open,
+ * unless the host asks for them closed.
  * Given what the viewer can set, it marks the limits they can.
  */
 export const UsageLimitGuide = ({
 	section,
 	viewer,
 	isOwnView = false,
+	isCollapsed = false,
 	className,
 }: UsageLimitGuideProps) => {
 	const sections = USAGE_LIMIT_GUIDE_SECTIONS.filter(
 		(value) => !(isOwnView && value === "setups"),
 	);
-	const opened: UsageLimitGuideSection[] =
-		section && section !== "order" && sections.includes(section)
+	const isSectionShown =
+		section !== undefined &&
+		section !== "order" &&
+		sections.includes(section);
+	const opened: UsageLimitGuideSection[] = isCollapsed
+		? []
+		: isSectionShown
 			? ["order", section]
 			: ["order"];
 
@@ -388,23 +326,33 @@ export const UsageLimitGuide = ({
 			case "order":
 				return renderOrder(viewer);
 			case "modes":
-				return renderEntries(USAGE_LIMIT_MODES, MODE_ICONS);
+				return (
+					<GuideEntries
+						entries={USAGE_LIMIT_MODES}
+						icons={MODE_ICONS}
+					/>
+				);
 			case "rules":
-				return renderEntries(USAGE_LIMIT_RULE_TERMS, RULE_TERM_ICONS);
+				return (
+					<GuideEntries
+						entries={USAGE_LIMIT_RULE_TERMS}
+						icons={RULE_TERM_ICONS}
+					/>
+				);
 			case "teams":
-				return renderPoints(USAGE_LIMIT_TEAM_RULES);
+				return <GuidePoints points={USAGE_LIMIT_TEAM_RULES} />;
 			case "who":
 				return (
 					<div className="flex flex-col gap-3">
 						{viewer ? (
-							<Alert className="border-primary/30 bg-primary/5">
+							<Alert className="border-info/30 bg-info/5">
 								<UserCheck aria-hidden />
 								<AlertDescription className="text-foreground">
 									{getViewerNote(viewer)}
 								</AlertDescription>
 							</Alert>
 						) : null}
-						{renderPoints(USAGE_LIMIT_WHO_RULES)}
+						<GuidePoints points={USAGE_LIMIT_WHO_RULES} />
 					</div>
 				);
 			case "setups":
@@ -422,7 +370,7 @@ export const UsageLimitGuide = ({
 
 	return (
 		<Accordion
-			type="multiple"
+			multiple
 			defaultValue={opened}
 			className={cn("max-w-prose", className)}
 		>
@@ -432,7 +380,11 @@ export const UsageLimitGuide = ({
 					<AccordionTrigger
 						className={cn("items-center", index === 0 && "pt-2")}
 					>
-						{renderTrigger(value)}
+						<GuideSectionTitle
+							icon={SECTION_ICONS[value]}
+							title={USAGE_LIMIT_GUIDE_SECTION_TITLES[value]}
+							summary={USAGE_LIMIT_GUIDE_SECTION_SUMMARIES[value]}
+						/>
 					</AccordionTrigger>
 					<AccordionContent>{contentOf(value)}</AccordionContent>
 				</AccordionItem>

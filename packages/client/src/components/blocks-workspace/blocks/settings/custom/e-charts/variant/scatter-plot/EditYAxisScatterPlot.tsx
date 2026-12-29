@@ -9,7 +9,10 @@ import {
 	type Paths,
 	type PathValue,
 } from "@semoss/renderer";
-import { Button, Input, Slider, Switch } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { Slider } from "@semoss/ui/slider";
+import { Switch } from "@semoss/ui/switch";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 interface JsonSettingsProps<D extends BlockDef = BlockDef> {

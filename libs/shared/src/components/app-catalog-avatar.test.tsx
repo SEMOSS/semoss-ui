@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Env } from "@semoss/sdk";
-import { ThemeProvider, useTheme } from "@semoss/ui/next";
+import { ThemeProvider, useTheme } from "@semoss/ui/theme-provider";
 import { refreshCatalogImage } from "../hooks/use-catalog-image";
 import { AppCatalogAvatar } from "./app-catalog-avatar";
 

@@ -7,19 +7,17 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { HtmlPreview } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { Code } from "@semoss/ui/code";
 import {
-	Button,
-	Code,
 	Dialog,
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import type { RoomStore } from "@/stores";
 import { BlockHeader } from "./block-header";
@@ -66,85 +64,98 @@ export const HtmlPreviewBlock = ({
 					}
 					collapseDisabled={!html}
 				>
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								className="text-muted-foreground hover:text-foreground text-xs"
-								variant="ghost"
-								size="sm"
-								disabled={!html}
-								onClick={() => setIsRaw((prev) => !prev)}
-								aria-label={
-									isRaw ? "Switch to Preview" : "Edit HTML"
-								}
-							>
-								{isRaw ? (
-									<EyeIcon aria-hidden className="size-3" />
-								) : (
-									<PencilIcon
-										aria-hidden
-										className="size-3"
-									/>
-								)}
-								{isRaw ? "Preview" : "Edit"}
-							</Button>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									className="text-muted-foreground hover:text-foreground text-xs"
+									variant="ghost"
+									size="sm"
+									disabled={!html}
+									onClick={() => setIsRaw((prev) => !prev)}
+									aria-label={
+										isRaw
+											? "Switch to Preview"
+											: "Edit HTML"
+									}
+								/>
+							}
+						>
+							{isRaw ? (
+								<EyeIcon aria-hidden className="size-3" />
+							) : (
+								<PencilIcon aria-hidden className="size-3" />
+							)}
+							{isRaw ? "Preview" : "Edit"}
 						</TooltipTrigger>
 						<TooltipContent side="bottom">
 							{isRaw ? "Switch to Preview" : "Edit HTML"}
 						</TooltipContent>
 					</Tooltip>
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								ref={fullViewButtonRef}
-								className="text-muted-foreground hover:text-foreground text-xs"
-								variant="ghost"
-								size="sm"
-								disabled={!html}
-								aria-label="Full View"
-								onClick={() => setIsFullViewOpen(true)}
-							>
-								<ExpandIcon aria-hidden className="size-3" />
-							</Button>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									ref={fullViewButtonRef}
+									className="text-muted-foreground hover:text-foreground text-xs"
+									variant="ghost"
+									size="sm"
+									disabled={!html}
+									aria-label="Full View"
+									onClick={() => setIsFullViewOpen(true)}
+								/>
+							}
+						>
+							<ExpandIcon aria-hidden className="size-3" />
 						</TooltipTrigger>
 						<TooltipContent side="bottom">Full View</TooltipContent>
 					</Tooltip>
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								className="text-muted-foreground hover:text-foreground text-xs"
-								variant="ghost"
-								size="sm"
-								disabled={!room || !html || isLoading}
-								aria-label="Save in Room"
-								onClick={() => setIsSaveDialogOpen(true)}
-							>
-								<SaveIcon aria-hidden className="size-3" />
-							</Button>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									className="text-muted-foreground hover:text-foreground text-xs"
+									variant="ghost"
+									size="sm"
+									disabled={!room || !html || isLoading}
+									aria-label="Save in Room"
+									onClick={() => setIsSaveDialogOpen(true)}
+								/>
+							}
+						>
+							<SaveIcon aria-hidden className="size-3" />
 						</TooltipTrigger>
 						<TooltipContent side="bottom">
 							Save in Room
 						</TooltipContent>
 					</Tooltip>
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								className="text-muted-foreground hover:text-foreground text-xs"
-								variant="ghost"
-								size="sm"
-								disabled={!html || isLoading}
-								aria-label={copyTooltip}
-								onClick={() =>
-									void copyTextToClipboard(html, {
-										onSuccess: () =>
-											toast.success(copySuccessMessage),
-										onError: (message) =>
-											toast.error(message),
-									})
-								}
-							>
-								<CopyIcon aria-hidden className="size-3" />
-							</Button>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									className="text-muted-foreground hover:text-foreground text-xs"
+									variant="ghost"
+									size="sm"
+									disabled={!html || isLoading}
+									aria-label={copyTooltip}
+									onClick={() =>
+										void copyTextToClipboard(html, {
+											onSuccess: () =>
+												toast.add({
+													type: "success",
+													title: copySuccessMessage,
+												}),
+											onError: (message) =>
+												toast.add({
+													type: "error",
+													title: message,
+												}),
+										})
+									}
+								/>
+							}
+						>
+							<CopyIcon aria-hidden className="size-3" />
 						</TooltipTrigger>
 						<TooltipContent side="bottom">
 							{copyTooltip}
@@ -194,12 +205,8 @@ export const HtmlPreviewBlock = ({
 			</div>
 			<Dialog open={isFullViewOpen} onOpenChange={setIsFullViewOpen}>
 				<DialogContent
-					showOverlay={false}
 					aria-describedby={undefined}
-					onCloseAutoFocus={(event) => {
-						event.preventDefault();
-						fullViewButtonRef.current?.focus();
-					}}
+					finalFocus={fullViewButtonRef}
 					className="inset-0 top-0 left-0 h-dvh max-h-dvh w-dvw max-w-none translate-x-0 translate-y-0 gap-3 overflow-hidden rounded-none border-0 p-3 sm:max-w-none"
 				>
 					<DialogHeader className="shrink-0 pe-8">

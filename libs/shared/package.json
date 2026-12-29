@@ -6,7 +6,8 @@
   "exports": {
     "./globals.css": "./src/styles/globals.css",
     ".": "./src/index.ts",
-    "./assets/img/*": "./src/assets/img/*"
+    "./assets/img/*": "./src/assets/img/*",
+    "./testing-end-day": "./src/testing-end-day.ts"
   },
   "license": "MIT",
   "scripts": {

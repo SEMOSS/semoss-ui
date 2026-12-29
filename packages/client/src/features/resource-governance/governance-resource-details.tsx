@@ -1,22 +1,17 @@
 import { ExternalLink } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { useConfig } from "@semoss/sdk/react";
-import {
-	Button,
-	Card,
-	H3,
-	Muted,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+import { PermissionsGuideButton } from "@semoss/shared";
+import { buttonVariants } from "@semoss/ui/button";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { H3, Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import { PendingMembersTable } from "@/components/settings/pending-members-table";
 import { SettingsTiles } from "@/components/settings/settings-tiles";
 import { UpdateSMSS } from "@/components/settings/update-smss";
 import { ResourceId } from "@/components/shared/resource-id";
-import { AccessToEnginesTable } from "@/features/access-to-engines/access-to-engines-table";
 import { ResourceAuditTrail } from "@/features/audit-trail/resource-audit-trail";
 import { BulkAccessManagement } from "@/features/bulk-access-management/bulk-access-management";
 import { useAdminResourceName } from "@/features/bulk-access-management/use-admin-resource-name";
@@ -24,6 +19,7 @@ import { EffectivePermissions } from "@/features/effective-permissions/effective
 import { EngineEnginesTable } from "@/features/engine-engine-permissions/engine-engines-table";
 import { GrantedAppsTable } from "@/features/granted-apps/granted-apps-table";
 import { ModelUsageLimitsCard } from "@/features/model-usage-limits/model-usage-limits-card";
+import { ReceivedPermissionsTable } from "@/features/received-permissions/received-permissions-table";
 import { getResourcePagePath } from "@/utility/catalog";
 import { GovernanceResourceIcon } from "./governance-resource-icon";
 import { GOVERNANCE_NOUNS, type GovernanceType } from "./governance-types";
@@ -41,23 +37,17 @@ interface GovernanceTab {
 
 const TABS: readonly GovernanceTab[] = [
 	{ value: "access", label: "Access" },
-	{ value: "apps", label: "Apps and Agents" },
-	{
-		value: "engines",
-		label: "Engines",
-		isAvailable: (entry) => entry.kind === "ENGINE",
-	},
-	{ value: "uses-engines", label: "Can Use" },
+	{ value: "delegates", label: "Delegates" },
 	{ value: "effective-permissions", label: "Effective Permissions" },
-	{ value: "requests", label: "Requests" },
-	{ value: "visibility", label: "Visibility" },
-	{ value: "audit-trail", label: "Audit Trail" },
-	{ value: "smss", label: "SMSS" },
 	{
 		value: "usage-limits",
 		label: "Usage Limits",
 		isAvailable: (entry) => entry.type === "MODEL",
 	},
+	{ value: "requests", label: "Requests" },
+	{ value: "visibility", label: "Visibility" },
+	{ value: "audit-trail", label: "Audit Trail" },
+	{ value: "smss", label: "SMSS" },
 ];
 
 interface GovernanceResourceDetailsProps {
@@ -73,10 +63,14 @@ interface GovernanceResourceDetailsProps {
 
 /**
  * Everything about one project or engine for an admin: who can use it, with
- * changes for many people staged and saved together, the apps an engine gives
- * a permission to, its effective permissions, requests, visibility, audit
- * trail and SMSS, and a model's usage limits. The tab is kept in the address,
- * so a link opens it.
+ * changes for many people staged and saved together, its delegates (the apps,
+ * agents and engines it gives a permission to, and what it can use itself),
+ * its effective permissions, a model's usage limits, and its requests,
+ * visibility, audit trail and SMSS. The tab is kept in the address, so a link
+ * opens it. Per the board it is one `rounded-3xl` card panel: a header with the 52px
+ * icon, the name (`text-lg` 500), the mono id and a "Type · Created by · date" meta line, the
+ * guide to permissions and an outline Open, then a bare `sm` tab track, each divided by a
+ * `border` rule.
  */
 export const GovernanceResourceDetails = ({
 	entry,
@@ -121,20 +115,23 @@ export const GovernanceResourceDetails = ({
 	};
 
 	return (
-		<Card className="border-border/60 flex flex-1 flex-col gap-0 border py-0">
-			<div className="border-border/60 flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-start sm:justify-between">
+		<section
+			className={cn(
+				surfaceVariants({ material: "card" }),
+				"flex flex-1 flex-col overflow-hidden rounded-3xl",
+			)}
+		>
+			<div className="border-edge flex flex-col gap-3 border-b px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
 				<div className="flex min-w-0 items-center gap-3">
 					<GovernanceResourceIcon
 						entry={entry}
 						resource={resource ?? { id: resourceId, name }}
-						className="size-10"
+						className="size-13 rounded-xl text-sm"
 					/>
 					<div className="flex min-w-0 flex-col">
-						<H3 className="truncate text-lg font-semibold">
-							{name}
-						</H3>
+						<H3 className="truncate text-lg font-medium">{name}</H3>
 						<ResourceId id={resourceId} name={name} />
-						<Muted className="text-xs">
+						<Muted>
 							{[
 								entry.label,
 								resource?.createdBy
@@ -143,28 +140,30 @@ export const GovernanceResourceDetails = ({
 								dateCreated,
 							]
 								.filter(Boolean)
-								.join(" | ")}
+								.join(" · ")}
 						</Muted>
 					</div>
 				</div>
-				{pagePath ? (
-					<Button
-						asChild
-						variant="outline"
-						size="sm"
-						className="shrink-0"
-					>
+				<div className="flex flex-wrap items-center gap-2">
+					<PermissionsGuideButton
+						// on a line of its own under the name, its icon starts where the logo does
+						className="max-sm:-ms-2.5"
+						hasUsageLimits={isModel}
+						viewer={{ isAdminMode: true }}
+					/>
+					{pagePath ? (
 						<Link
 							to={pagePath}
 							target="_blank"
 							rel="noopener noreferrer"
 							aria-label={`Open ${name} (opens in a new tab)`}
+							className={buttonVariants({ variant: "outline" })}
 						>
-							<ExternalLink className="size-4" aria-hidden />
+							<ExternalLink aria-hidden />
 							Open
 						</Link>
-					</Button>
-				) : null}
+					) : null}
+				</div>
 			</div>
 
 			<Tabs
@@ -172,13 +171,12 @@ export const GovernanceResourceDetails = ({
 				onValueChange={handleTabChange}
 				className="flex min-h-0 flex-1 flex-col gap-0"
 			>
-				<div className="border-border/60 border-b px-4 py-2">
-					<TabsList className="h-auto w-fit max-w-full flex-wrap justify-start">
+				<div className="border-edge overflow-x-auto border-b px-4 py-3">
+					<TabsList size="sm">
 						{tabs.map((option) => (
 							<TabsTrigger
 								key={option.value}
 								value={option.value}
-								className="flex-none"
 							>
 								{option.label}
 							</TabsTrigger>
@@ -191,11 +189,7 @@ export const GovernanceResourceDetails = ({
 					 * this resource survive a look at another tab; moving to
 					 * another resource asks first.
 					 */}
-					<TabsContent
-						value="access"
-						forceMount
-						className="data-[state=inactive]:hidden"
-					>
+					<TabsContent value="access" keepMounted>
 						<BulkAccessManagement
 							key={resourceId}
 							target={target}
@@ -207,30 +201,30 @@ export const GovernanceResourceDetails = ({
 							headingLevel={3}
 						/>
 					</TabsContent>
-					<TabsContent value="apps">
+					<TabsContent
+						value="delegates"
+						className="flex flex-col gap-6"
+					>
 						<GrantedAppsTable
-							key={resourceId}
+							key={`apps-${resourceId}`}
 							target={target}
 							type={entry.type}
 							admin
 						/>
-					</TabsContent>
-					{entry.kind === "ENGINE" ? (
-						<TabsContent value="engines">
+						{entry.kind === "ENGINE" ? (
 							<EngineEnginesTable
-								key={resourceId}
+								key={`engines-${resourceId}`}
 								id={resourceId}
 								type={entry.type}
 								admin
 							/>
-						</TabsContent>
-					) : null}
-					<TabsContent value="uses-engines">
-						<AccessToEnginesTable
-							key={resourceId}
+						) : null}
+						<ReceivedPermissionsTable
+							key={`received-permissions-${resourceId}`}
 							resourceType={entry.kind}
 							id={resourceId}
 							type={entry.type}
+							name={name}
 							admin
 						/>
 					</TabsContent>
@@ -244,6 +238,11 @@ export const GovernanceResourceDetails = ({
 							headingLevel={3}
 						/>
 					</TabsContent>
+					{isModel ? (
+						<TabsContent value="usage-limits">
+							<ModelUsageLimitsCard engineId={resourceId} admin />
+						</TabsContent>
+					) : null}
 					<TabsContent value="requests">
 						<PendingMembersTable
 							type={settingsType}
@@ -268,13 +267,8 @@ export const GovernanceResourceDetails = ({
 					<TabsContent value="smss">
 						<UpdateSMSS type={settingsType} id={resourceId} />
 					</TabsContent>
-					{isModel ? (
-						<TabsContent value="usage-limits">
-							<ModelUsageLimitsCard engineId={resourceId} admin />
-						</TabsContent>
-					) : null}
 				</div>
 			</Tabs>
-		</Card>
+		</section>
 	);
 };

@@ -1,30 +1,39 @@
 import type {
 	AccessPerson,
 	PermissionBatch,
-	PermissionChange,
 	PermissionTargetResourceType,
+	TeamPerson,
+	TeamPersonChange,
 	TeamRole,
 } from "@semoss/sdk";
+import { formatLocalDateTime } from "@semoss/utility/date";
+import { isSameEndDay } from "@/features/bulk-access-management/permission-batch";
 import type { ReviewItem } from "@/features/bulk-access-management/permission-batch-review-dialog";
 
 /** The changes staged for one of a team's lists: its members or its managers */
 export interface TeamPeopleEdits {
-	/** People to add, by key */
-	adds: ReadonlyMap<string, AccessPerson>;
+	/** People to add, by key, each with when their membership is to end */
+	adds: ReadonlyMap<string, TeamPerson>;
 	/** Keys of people to remove */
 	removals: ReadonlySet<string>;
+	/**
+	 * When the memberships of people already in the list are to end, by key, or
+	 * null for never. No one is here and in the removals too.
+	 */
+	endDates: ReadonlyMap<string, string | null>;
 }
 
 /** The changes staged for a custom team, to its members and to its managers */
 export type TeamEdits = Readonly<Record<TeamRole, TeamPeopleEdits>>;
 
 /** The team's people now, in each list */
-export type TeamPeopleByRole = Readonly<Record<TeamRole, AccessPerson[]>>;
+export type TeamPeopleByRole = Readonly<Record<TeamRole, TeamPerson[]>>;
 
 /** A list with nothing staged */
 export const NO_PEOPLE_EDITS: TeamPeopleEdits = {
 	adds: new Map(),
 	removals: new Set(),
+	endDates: new Map(),
 };
 
 /** A team with nothing staged */
@@ -64,7 +73,7 @@ export const getPersonName = (person: AccessPerson): string =>
  * @returns how many changes they make
  */
 export const countPeopleChanges = (edits: TeamPeopleEdits): number =>
-	edits.adds.size + edits.removals.size;
+	edits.adds.size + edits.removals.size + edits.endDates.size;
 
 /**
  * @param edits - the staged changes
@@ -75,6 +84,46 @@ export const countTeamChanges = (edits: TeamEdits): number =>
 		(count, role) => count + countPeopleChanges(edits[role]),
 		0,
 	);
+
+/**
+ * @param endDate - when a membership ends, or null for never
+ * @returns such as "Until Dec 31, 2026", or "No End Date"
+ */
+const describeEndDate = (endDate: string | null): string => {
+	const day = formatLocalDateTime(endDate ?? undefined, "MMM D, YYYY");
+	return day ? `Until ${day}` : "No End Date";
+};
+
+/**
+ * Stages when someone's membership ends: with their addition when the changes
+ * add them, and as a change when they are already a member. Going back to the day
+ * it ends now drops the change.
+ *
+ * @param edits - the staged changes to the members
+ * @param person - the person, as the changes add them or as they are now
+ * @param endDate - when their membership is to end, or null for never
+ * @returns the changes with the end date
+ */
+export const withEndDate = (
+	edits: TeamPeopleEdits,
+	person: TeamPerson,
+	endDate: string | null,
+): TeamPeopleEdits => {
+	const key = getTeamPersonKey(person);
+	if (edits.adds.has(key)) {
+		return {
+			...edits,
+			adds: new Map(edits.adds).set(key, { ...person, endDate }),
+		};
+	}
+	const endDates = new Map(edits.endDates);
+	if (isSameEndDay(person.endDate, endDate)) {
+		endDates.delete(key);
+	} else {
+		endDates.set(key, endDate);
+	}
+	return { ...edits, endDates };
+};
 
 /** The permission batches to save, and how the review lists their changes */
 interface TeamBatches {
@@ -104,8 +153,9 @@ export const buildTeamBatches = (
 	for (const role of TEAM_ROLES) {
 		const changes: {
 			key: string;
-			change: PermissionChange;
+			change: TeamPersonChange;
 			person: AccessPerson;
+			detail: string;
 		}[] = [];
 		for (const [key, person] of edits[role].adds) {
 			changes.push({
@@ -117,25 +167,36 @@ export const buildTeamBatches = (
 						id: person.id,
 						type: person.type,
 					},
+					...(person.endDate
+						? { to: { endDate: person.endDate } }
+						: {}),
 				},
 				person,
+				detail: person.endDate ? describeEndDate(person.endDate) : "",
 			});
 		}
-		// a staged removal of someone no longer in the list is left out
+		// a staged change to someone no longer in the list is left out
 		for (const person of current[role]) {
 			const key = getTeamPersonKey(person);
+			const subject = {
+				category: "USER" as const,
+				id: person.id,
+				type: person.type,
+			};
+			const endDate = edits[role].endDates.get(key);
 			if (edits[role].removals.has(key)) {
 				changes.push({
 					key,
-					change: {
-						action: "REMOVE",
-						subject: {
-							category: "USER",
-							id: person.id,
-							type: person.type,
-						},
-					},
+					change: { action: "REMOVE", subject },
 					person,
+					detail: "",
+				});
+			} else if (endDate !== undefined) {
+				changes.push({
+					key,
+					change: { action: "CHANGE", subject, to: { endDate } },
+					person,
+					detail: describeEndDate(endDate),
 				});
 			}
 		}
@@ -165,8 +226,8 @@ export const buildTeamBatches = (
 				type: item.person.type,
 				id: item.person.id,
 				email: item.person.email,
-				// the Added and Removed pills say it all for a member or manager
-				detail: "",
+				// the Added and Removed pills say the rest
+				detail: item.detail,
 			})),
 		);
 	}
@@ -175,7 +236,9 @@ export const buildTeamBatches = (
 
 /**
  * Drops the staged changes the team's lists already show, after they are read
- * again: adds of people now in a list and removals of people no longer in it
+ * again: adds of people now in a list, removals of people no longer in it, and
+ * end dates that are already the staged ones. When someone the changes add until
+ * a day was added meanwhile, the day is kept as a change to their membership.
  *
  * @param edits - the staged changes
  * @param current - the team's members and managers as just read
@@ -187,15 +250,22 @@ export const withoutSettledChanges = (
 ): TeamEdits => {
 	const next: Record<TeamRole, TeamPeopleEdits> = { ...edits };
 	for (const role of TEAM_ROLES) {
-		const keys = new Set(current[role].map(getTeamPersonKey));
-		next[role] = {
-			adds: new Map(
-				[...edits[role].adds].filter(([key]) => !keys.has(key)),
-			),
-			removals: new Set(
-				[...edits[role].removals].filter((key) => keys.has(key)),
-			),
+		const { adds, removals, endDates } = edits[role];
+		const byKey = new Map(
+			current[role].map((person) => [getTeamPersonKey(person), person]),
+		);
+		let left: TeamPeopleEdits = {
+			adds: new Map([...adds].filter(([key]) => !byKey.has(key))),
+			removals: new Set([...removals].filter((key) => byKey.has(key))),
+			endDates: new Map(),
 		};
+		for (const [key, person] of byKey) {
+			const endDate = endDates.get(key) ?? adds.get(key)?.endDate;
+			if (endDate || endDates.has(key)) {
+				left = withEndDate(left, person, endDate ?? null);
+			}
+		}
+		next[role] = left;
 	}
 	return next;
 };
@@ -213,9 +283,11 @@ export const withoutPeople = (
 ): TeamPeopleEdits => {
 	const adds = new Map(edits.adds);
 	const removals = new Set(edits.removals);
+	const endDates = new Map(edits.endDates);
 	for (const key of keys) {
 		adds.delete(key);
 		removals.delete(key);
+		endDates.delete(key);
 	}
-	return { adds, removals };
+	return { adds, removals, endDates };
 };

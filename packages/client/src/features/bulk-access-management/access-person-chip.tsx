@@ -1,9 +1,10 @@
 import { X } from "lucide-react";
 import type { AccessPerson } from "@semoss/sdk";
 import { useIsCurrentLogin } from "@semoss/shared";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import { IdentityIcon } from "@/features/team-type/identity-icon";
 
+/** Props for {@link AccessPersonChip}. */
 export interface AccessPersonChipProps {
 	/** The person picked */
 	person: AccessPerson;
@@ -31,7 +32,7 @@ export const AccessPersonChip = ({
 
 	return (
 		<span
-			className="bg-muted/40 flex h-7 max-w-60 min-w-0 items-center gap-1.5 rounded-full border pr-0.5 pl-2 text-sm"
+			className="bg-secondary flex h-7 max-w-60 min-w-0 items-center gap-1.5 rounded-full border pr-0.5 pl-2 text-sm"
 			title={details ? `${label} (${details})` : label}
 		>
 			<IdentityIcon

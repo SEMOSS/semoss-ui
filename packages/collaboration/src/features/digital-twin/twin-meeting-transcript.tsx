@@ -1,6 +1,9 @@
 import { useCallback, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Button, cn, P, Spinner } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { InsightActions } from "@/lib/pixel";
 import {
 	type MeetingTranscript,

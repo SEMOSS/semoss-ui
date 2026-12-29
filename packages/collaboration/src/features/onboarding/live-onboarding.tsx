@@ -6,27 +6,23 @@ import {
 	Mail,
 	UsersRound,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
-	Card,
-	H1,
-	H2,
-	Input,
-	Label,
-	P,
-	Progress,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { Progress } from "@semoss/ui/progress";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { H2, P } from "@semoss/ui/typography";
+import { AppName, BrandName } from "@/components/common/brand";
 import { connectMicrosoft } from "@/features/connectors/api/microsoft";
 import { type InsightActions, pixel } from "@/lib/pixel";
 import { personaInterviewPath, personaPath } from "@/lib/workspace-paths";
-import { finishSetup, getSetupState } from "./onboarding-api";
+import { finishSetup, getSetupState, startNotesSetup } from "./onboarding-api";
 import { rememberSetupEnded } from "./use-needs-onboarding";
 
 type Row = Record<string, unknown>;
@@ -59,6 +55,8 @@ export function LiveOnboarding({
 	);
 	const [isConnecting, setIsConnecting] = useState(false);
 	const [isFinishing, setIsFinishing] = useState(false);
+	const [notesStarted, setNotesStarted] = useState(false);
+	const notesAttempted = useRef(false);
 	const [error, setError] = useState("");
 
 	// About you fields
@@ -106,6 +104,15 @@ export function LiveOnboarding({
 		};
 	}, [actions, profileLoaded, stage]);
 
+	// the owner's first notes are written in the background while they set up; the server starts it once
+	useEffect(() => {
+		if (!microsoftSignedIn || notesAttempted.current) return;
+		notesAttempted.current = true;
+		void startNotesSetup(actions)
+			.then((started) => setNotesStarted(started))
+			.catch(() => undefined);
+	}, [actions, microsoftSignedIn]);
+
 	const handleConnectMicrosoft = async (): Promise<void> => {
 		setIsConnecting(true);
 		setError("");
@@ -131,9 +138,10 @@ export function LiveOnboarding({
 			await finishSetup(actions);
 		} catch (cause) {
 			rememberSetupEnded();
-			toast.error(
-				`Could not save setup state: ${cause instanceof Error ? cause.message : String(cause)}`,
-			);
+			toast.add({
+				type: "error",
+				title: `Could not save setup state: ${cause instanceof Error ? cause.message : String(cause)}`,
+			});
 		} finally {
 			setIsFinishing(false);
 		}
@@ -172,8 +180,8 @@ export function LiveOnboarding({
 			<div className="mx-auto flex max-w-4xl flex-col gap-5 p-4 md:p-8">
 				<header className="flex flex-col gap-2">
 					<div className="flex items-center justify-between gap-2">
-						<P className="text-lg font-bold tracking-tight">
-							teamwork<span className="text-primary">.</span>
+						<P className="text-lg font-semibold tracking-tight">
+							<BrandName accentClassName="text-primary" />
 						</P>
 						{stage !== "welcome" && (
 							<Button
@@ -209,18 +217,18 @@ export function LiveOnboarding({
 								<P className="text-primary text-xs font-medium tracking-widest uppercase">
 									Live workspace
 								</P>
-								<H1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">
+								<H2 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">
 									Ready when you are.
-								</H1>
+								</H2>
 								<P className="text-muted-foreground max-w-2xl">
 									No mailbox import or waiting required.
-									Teamwork reads your Microsoft 365 data live
-									when you ask.
+									<AppName /> reads your Microsoft 365 data
+									live when you ask.
 								</P>
 							</div>
 
 							<div className="grid gap-3 sm:grid-cols-3">
-								<Card className="gap-2 p-4 shadow-none">
+								<Card size="sm">
 									<FileText
 										aria-hidden="true"
 										className="text-primary size-5"
@@ -234,7 +242,7 @@ export function LiveOnboarding({
 										OneDrive sync.
 									</P>
 								</Card>
-								<Card className="gap-2 p-4 shadow-none">
+								<Card size="sm">
 									<Mail
 										aria-hidden="true"
 										className="text-chart-2 size-5"
@@ -249,10 +257,10 @@ export function LiveOnboarding({
 										triage.
 									</P>
 								</Card>
-								<Card className="gap-2 p-4 shadow-none">
+								<Card size="sm">
 									<UsersRound
 										aria-hidden="true"
-										className="text-assistant size-5"
+										className="text-chart-5 size-5"
 									/>
 									<H2 className="text-sm font-medium">
 										Digital Twin and Personas
@@ -305,6 +313,14 @@ export function LiveOnboarding({
 								)}
 							</div>
 
+							{notesStarted && (
+								<P className="text-muted-foreground text-xs">
+									Your first notes are being written in the
+									background from your recent mail, chats,
+									calendar, and files. You can keep going.
+								</P>
+							)}
+
 							<div className="flex flex-wrap items-center justify-end gap-3 border-t pt-4">
 								<Button
 									type="button"
@@ -336,9 +352,9 @@ export function LiveOnboarding({
 								<P className="text-muted-foreground text-xs tracking-wider uppercase">
 									Step 1 of {STEPS.length} · Optional
 								</P>
-								<H1 className="font-display text-2xl font-medium tracking-tight">
+								<H2 className="font-display text-2xl font-medium tracking-tight">
 									About you
-								</H1>
+								</H2>
 								<P className="text-muted-foreground text-sm">
 									Help your Digital Twin tailor meeting prep,
 									scheduling, and drafts to your role.
@@ -425,9 +441,9 @@ export function LiveOnboarding({
 								<P className="text-muted-foreground text-xs tracking-wider uppercase">
 									Step 2 of {STEPS.length} · Optional
 								</P>
-								<H1 className="font-display text-2xl font-medium tracking-tight">
+								<H2 className="font-display text-2xl font-medium tracking-tight">
 									Your Style
-								</H1>
+								</H2>
 								<P className="text-muted-foreground text-sm">
 									Your Style is the single place for how you
 									write, decide, and work across your Digital

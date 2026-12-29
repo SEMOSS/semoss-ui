@@ -1,7 +1,8 @@
 import { useId, useState } from "react";
+import { useSearchParams } from "react-router";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
 import {
-	Button,
-	Card,
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -9,27 +10,26 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-	Input,
-	Label,
-	P,
+} from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Small,
-	Switch,
-	Tabs,
-	TabsList,
-	TabsTrigger,
-	Textarea,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Switch } from "@semoss/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { Textarea } from "@semoss/ui/textarea";
+import { P, Small } from "@semoss/ui/typography";
+import { LearnedHistory } from "@/features/learning/learned-history";
 import type { Memory } from "../state/collaboration.types";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 import { isListed, MEMORY_MAX_CHARS, refLabel } from "../state/memory";
 import { CollaborationPageHeader } from "./collaboration-page-header";
 import { CollaborationSurface } from "./collaboration-surface";
-import { collaborationTabsStyles } from "./collaboration-tabs.styles";
 import { MemoryRow } from "./memory-list";
 import { Section } from "./section";
 
@@ -72,6 +72,8 @@ export function BrainMemory() {
 	const { state, dispatch } = useCollaborationSession();
 	const [filter, setFilter] = useState<Filter>("all");
 	const [query, setQuery] = useState("");
+	const [search, setSearch] = useSearchParams();
+	const isHistory = search.get("view") === "learned";
 	const listed = state.memories.filter(isListed);
 	const words = query.trim().toLowerCase();
 	const shown = listed
@@ -118,7 +120,7 @@ export function BrainMemory() {
 								}
 							/>
 						</div>
-						<Small className="block font-normal text-muted-foreground text-xs leading-5">
+						<Small className="text-muted-foreground block text-xs leading-5 font-normal">
 							Off: your Digital Twin neither reads nor saves
 							memories. Your memories stay here.
 						</Small>
@@ -140,11 +142,12 @@ export function BrainMemory() {
 								}
 							/>
 						</div>
-						<Small className="block font-normal text-muted-foreground text-xs leading-5">
+						<Small className="text-muted-foreground block text-xs leading-5 font-normal">
 							Shortly after you write in a chat, your Digital Twin
 							saves what is worth keeping and updates what it
 							learned before. It asks in Review before changing a
-							memory you wrote or confirmed.
+							memory you wrote or confirmed. What it learned lists
+							each change, with Undo.
 						</Small>
 					</Section>
 					<Section title="How memory works" variant="card">
@@ -167,58 +170,104 @@ export function BrainMemory() {
 			}
 			asideTitle="Memory settings"
 		>
-			<Card className="gap-0 p-0 shadow-none">
-				<div className="space-y-4 border-b p-4 md:px-6">
-					<NewMemoryForm />
-				</div>
-				<div className="space-y-3 border-b p-4 md:px-6">
-					<Label htmlFor={`${fieldId}-search`} className="sr-only">
-						Search memories
-					</Label>
-					<Input
-						id={`${fieldId}-search`}
-						type="search"
-						placeholder="Search memories"
-						value={query}
-						onChange={(event) => setQuery(event.target.value)}
-					/>
+			<Card className="gap-0 p-0">
+				<div className="border-b p-4 md:px-6">
 					<Tabs
-						value={filter}
-						onValueChange={(value) => setFilter(value as Filter)}
+						value={isHistory ? "learned" : "memories"}
+						onValueChange={(view) =>
+							setSearch(view === "learned" ? { view } : {}, {
+								replace: true,
+							})
+						}
 					>
 						<TabsList
-							className={`${collaborationTabsStyles.list} flex-wrap`}
+							variant="line"
+							className="w-full flex-wrap justify-start"
 						>
-							{FILTERS.map(({ id, label }) => (
-								<TabsTrigger
-									key={id}
-									value={id}
-									className={collaborationTabsStyles.trigger}
-								>
-									{label} (
-									{
-										listed.filter((item) =>
-											matches(item, id),
-										).length
-									}
-									)
-								</TabsTrigger>
-							))}
+							<TabsTrigger
+								value="memories"
+								className="flex-none pointer-coarse:min-h-11"
+							>
+								Memories
+							</TabsTrigger>
+							<TabsTrigger
+								value="learned"
+								className="flex-none pointer-coarse:min-h-11"
+							>
+								What it learned
+							</TabsTrigger>
 						</TabsList>
 					</Tabs>
 				</div>
-				<div className="px-4 md:px-6">
-					{shown.map((item) => (
-						<MemoryRow key={item.id} memory={item} allowPin />
-					))}
-					{!shown.length && (
-						<P className="py-6 text-muted-foreground text-sm">
-							{listed.length
-								? "No memory matches."
-								: "No memories yet. Tell your Digital Twin something lasting in a thread, or add one above."}
-						</P>
-					)}
-				</div>
+				{isHistory ? (
+					<LearnedHistory />
+				) : (
+					<>
+						<div className="space-y-4 border-b p-4 md:px-6">
+							<NewMemoryForm />
+						</div>
+						<div className="space-y-3 border-b p-4 md:px-6">
+							<Label
+								htmlFor={`${fieldId}-search`}
+								className="sr-only"
+							>
+								Search memories
+							</Label>
+							<Input
+								id={`${fieldId}-search`}
+								type="search"
+								placeholder="Search memories"
+								value={query}
+								onChange={(event) =>
+									setQuery(event.target.value)
+								}
+							/>
+							<Tabs
+								value={filter}
+								onValueChange={(value) =>
+									setFilter(value as Filter)
+								}
+							>
+								<TabsList
+									variant="line"
+									className="w-full flex-wrap justify-start"
+								>
+									{FILTERS.map(({ id, label }) => (
+										<TabsTrigger
+											key={id}
+											value={id}
+											className="flex-none pointer-coarse:min-h-11"
+										>
+											{label} (
+											{
+												listed.filter((item) =>
+													matches(item, id),
+												).length
+											}
+											)
+										</TabsTrigger>
+									))}
+								</TabsList>
+							</Tabs>
+						</div>
+						<div className="px-4 md:px-6">
+							{shown.map((item) => (
+								<MemoryRow
+									key={item.id}
+									memory={item}
+									allowPin
+								/>
+							))}
+							{!shown.length && (
+								<P className="text-muted-foreground py-6 text-sm">
+									{listed.length
+										? "No memory matches."
+										: "No memories yet. Tell your Digital Twin something lasting in a thread, or add one above."}
+								</P>
+							)}
+						</div>
+					</>
+				)}
 			</Card>
 		</CollaborationSurface>
 	);
@@ -264,7 +313,7 @@ function NewMemoryForm() {
 				{error && (
 					<Small
 						id={`${fieldId}-error`}
-						className="block text-destructive text-xs"
+						className="text-destructive block text-xs"
 					>
 						{error}
 					</Small>
@@ -275,6 +324,13 @@ function NewMemoryForm() {
 					Kind
 				</Label>
 				<Select
+					items={[
+						{
+							value: "preference",
+							label: "Preference: how I want things done",
+						},
+						{ value: "fact", label: "Fact: something true" },
+					]}
 					value={kind}
 					onValueChange={(value) =>
 						setKind(value === "fact" ? "fact" : "preference")
@@ -282,9 +338,9 @@ function NewMemoryForm() {
 				>
 					<SelectTrigger
 						id={`${fieldId}-kind`}
-						className="h-9 w-auto"
+						className="w-auto max-w-full min-w-0"
 					>
-						<SelectValue />
+						<SelectValue className="min-w-0 overflow-hidden" />
 					</SelectTrigger>
 					<SelectContent>
 						<SelectItem value="preference">
@@ -308,11 +364,13 @@ function DeleteAllMemories({ count }: { count: number }) {
 	const [isOpen, setIsOpen] = useState(false);
 	return (
 		<Dialog open={isOpen} onOpenChange={setIsOpen}>
-			<DialogTrigger asChild>
-				<Button variant="outline" disabled={!count}>
-					Delete all memories
-				</Button>
-			</DialogTrigger>
+			<DialogTrigger
+				render={
+					<Button variant="outline" disabled={!count}>
+						Delete all memories
+					</Button>
+				}
+			/>
 			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>Delete all {count} memories?</DialogTitle>

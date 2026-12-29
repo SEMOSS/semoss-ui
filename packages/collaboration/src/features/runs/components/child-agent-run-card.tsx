@@ -1,13 +1,13 @@
 import { Bot, ChevronDown } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
-	Muted,
-} from "@semoss/ui/next";
+} from "@semoss/ui/collapsible";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { AgentRun } from "@/features/rooms/api/agent-run-api";
 import { RunDetails } from "./run-details";
 
@@ -19,47 +19,48 @@ export function ChildAgentRunCard({ run }: { run: AgentRun }) {
 		<Collapsible
 			open={isOpen}
 			onOpenChange={setIsOpen}
-			className="min-w-0 rounded-xl border border-border/60 bg-muted/20"
+			className="border-border/60 bg-muted/20 min-w-0 rounded-xl border"
 			data-scroll-anchor
 		>
-			<CollapsibleTrigger asChild>
-				<Button
-					id={`run-${run.runId}`}
-					data-preserve-reading-position
-					type="button"
-					variant="ghost"
-					className="h-auto min-h-10 w-full min-w-0 justify-start gap-2 rounded-xl px-3 py-2 text-start motion-reduce:transition-none"
-					aria-label={`Inspect ${name} run`}
-				>
-					<Bot
-						aria-hidden="true"
-						className="size-4 shrink-0 text-muted-foreground"
+			<CollapsibleTrigger
+				render={
+					<Button
+						id={`run-${run.runId}`}
+						data-preserve-reading-position
+						type="button"
+						variant="ghost"
+						className="h-auto min-h-10 w-full min-w-0 justify-start gap-2 rounded-xl px-3 py-2 text-start motion-reduce:transition-none"
+						aria-label={`Inspect ${name} run`}
 					/>
-					<span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1 whitespace-normal">
-						<Muted className="wrap-anywhere font-medium text-foreground text-sm">
-							{name}
-						</Muted>
-						<Muted
-							className={cn(
-								"text-xs",
-								run.status === "FAILED" && "text-destructive",
-								run.status === "INPUT_REQUIRED" &&
-									"text-warning",
-							)}
-						>
-							{run.status.toLowerCase().replaceAll("_", " ")}
-						</Muted>
-					</span>
-					<ChevronDown
-						aria-hidden="true"
+				}
+			>
+				<Bot
+					aria-hidden="true"
+					className="text-muted-foreground size-4 shrink-0"
+				/>
+				<span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1 whitespace-normal">
+					<Muted className="text-foreground text-sm font-medium wrap-anywhere">
+						{name}
+					</Muted>
+					<Muted
 						className={cn(
-							"size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-out motion-reduce:transition-none",
-							isOpen && "rotate-180",
+							"text-xs",
+							run.status === "FAILED" && "text-destructive",
+							run.status === "INPUT_REQUIRED" && "text-warning",
 						)}
-					/>
-				</Button>
+					>
+						{run.status.toLowerCase().replaceAll("_", " ")}
+					</Muted>
+				</span>
+				<ChevronDown
+					aria-hidden="true"
+					className={cn(
+						"text-muted-foreground size-4 shrink-0 transition-transform duration-200 ease-out motion-reduce:transition-none",
+						isOpen && "rotate-180",
+					)}
+				/>
 			</CollapsibleTrigger>
-			<CollapsibleContent className="overflow-hidden duration-200 ease-out data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:animate-none">
+			<CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none">
 				<RunDetails runId={run.runId} isActive={isOpen} isInline />
 			</CollapsibleContent>
 		</Collapsible>

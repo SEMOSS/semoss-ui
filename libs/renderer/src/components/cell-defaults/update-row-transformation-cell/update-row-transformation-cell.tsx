@@ -1,14 +1,14 @@
 import { computed } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useMemo } from "react";
+import { Input } from "@semoss/ui/input";
 import {
-	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { useBlocks } from "../../../hooks";
 import {
 	ActionMessages,
@@ -78,7 +78,7 @@ export const UpdateRowTransformationCell: CellComponent<UpdateRowTransformationC
 				(c) =>
 					c.widget === "query-import" || c.widget === "data-import",
 			);
-		}, []);
+		}, [cell.query.cells]);
 
 		const getTextFieldType = (dataType: string): string => {
 			switch (dataType) {

@@ -2,17 +2,12 @@
 import type * as React from "react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { runPixel } from "@semoss/sdk";
-import { useSession } from "@semoss/sdk/react";
-import {
-	Button,
-	Sheet,
-	SheetContent,
-	SheetTitle,
-	Tabs,
-	TabsList,
-	TabsTrigger,
-	toast,
-} from "@semoss/ui/next";
+import { useIsCurrentLogin } from "@semoss/shared";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@semoss/ui/sheet";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { NotificationItem } from "./notification-item";
 import type { NotificationRecord } from "./types";
@@ -33,7 +28,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = (
 	props: NotificationDrawerProps,
 ) => {
 	const { open, onClose } = props;
-	const loggedInUser = useSession((state) => state.user?.id ?? "");
+	const isCurrentLogin = useIsCurrentLogin();
 	const LIMIT = 10;
 	const [offset, setOffset] = useState(0);
 	const [hasMore, setHasMore] = useState(true);
@@ -83,7 +78,10 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = (
 			const notifications = first.output as NotificationRecord[];
 			return notifications;
 		} catch (e) {
-			toast.error(getErrorMessage(e, "Failed to fetch notifications"));
+			toast.add({
+				type: "error",
+				title: getErrorMessage(e, "Failed to fetch notifications"),
+			});
 			return []; // return empty list so caller doesn't break
 		}
 	};
@@ -262,7 +260,9 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = (
 		) {
 			return null;
 		}
-		if (n.recipient_user_id === loggedInUser) return null;
+		// no link to grant the user's own request
+		if (isCurrentLogin(n.notification_usertype, n.recipient_user_id))
+			return null;
 		let appPath: string;
 		let notificationSource: string;
 		notificationSource = n.notification_source?.trim()?.toLowerCase();
@@ -297,44 +297,23 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = (
 	if (!open) return null;
 	return (
 		<Sheet open={open} onOpenChange={onClose}>
-			<SheetContent
-				aria-describedby={undefined}
-				side="right"
-				className="m-2 flex h-[calc(100%-16px)] flex-col overflow-hidden rounded-lg sm:max-w-lg"
-			>
-				{/* Header */}
-				<div className="flex items-center justify-between px-3 py-1">
-					<SheetTitle className="pr-8 font-medium text-base leading-6">
-						Notifications
-					</SheetTitle>
-				</div>
+			<SheetContent aria-describedby={undefined} side="right">
+				<SheetHeader className="pb-0">
+					<SheetTitle>Notifications</SheetTitle>
+				</SheetHeader>
 
-				{/* Tabs and Clear All */}
-				<div className="mb-2 flex items-center justify-between border-b bg-background px-3 py-1 pb-2">
-					<Tabs
-						value={selectedTab}
-						onValueChange={handleTabChange}
-						className="h-9 min-h-9 overflow-hidden rounded-xl border"
-					>
-						<TabsList className="h-9 p-[3px]">
-							<TabsTrigger
-								value="all"
-								className="h-[calc(100%-1px)]"
-							>
-								All
-							</TabsTrigger>
-							<TabsTrigger
-								value="read"
-								className="h-[calc(100%-1px)]"
-							>
-								Read
-							</TabsTrigger>
-							<TabsTrigger
-								value="unread"
-								className="h-[calc(100%-1px)]"
-							>
+				<div className="flex items-center justify-between gap-2 px-4">
+					<Tabs value={selectedTab} onValueChange={handleTabChange}>
+						<TabsList>
+							<TabsTrigger value="all">All</TabsTrigger>
+							<TabsTrigger value="read">Read</TabsTrigger>
+							<TabsTrigger value="unread">
 								Unread
-								{unreadCount ? `(${unreadCount})` : ""}
+								{unreadCount > 0 && (
+									<Badge variant="secondary">
+										{unreadCount}
+									</Badge>
+								)}
 							</TabsTrigger>
 						</TabsList>
 					</Tabs>
@@ -344,16 +323,14 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = (
 						variant="outline"
 						onClick={() => deleteNotifications()}
 						data-testid="clear-all-notifications"
-						className="min-w-0 font-semibold text-primary"
 					>
 						Clear All
 					</Button>
 				</div>
 
-				{/* Notification List */}
 				<div
 					id={notificationListId}
-					className="m-1 flex flex-col gap-2 overflow-auto px-2 py-1"
+					className="flex flex-col gap-2 overflow-auto px-4 pb-4"
 				>
 					<NotificationItem
 						notifications={displayedNotifications}
@@ -361,7 +338,6 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = (
 						onMarkAsRead={markAsRead}
 						onDelete={deleteNotifications}
 						onLinkClick={onLinkClick}
-						loggedInUser={loggedInUser}
 						onLoadMore={loadMore}
 						hasMore={showLoadMoreButton}
 						loading={loading}

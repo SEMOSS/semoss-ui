@@ -1,7 +1,7 @@
 import { observer } from "mobx-react-lite";
 import { type CSSProperties, useEffect } from "react";
-import { debounced } from "@semoss/sdk/react";
-import { Slider } from "@semoss/ui/next";
+import { useDebouncedCallback } from "@semoss/ui/hooks/use-debounced-callback";
+import { Slider } from "@semoss/ui/slider";
 import { useBlock } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 
@@ -39,7 +39,7 @@ export const SliderBlock: BlockComponent = observer(({ id }) => {
 		}
 	}, []);
 
-	const debouncedCallback = debounced(() => {
+	const debouncedCallback = useDebouncedCallback(() => {
 		listeners.onChange();
 	}, 200);
 

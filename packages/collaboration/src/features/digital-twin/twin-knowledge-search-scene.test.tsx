@@ -1,7 +1,11 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { I18nBuilder, playgroundResources } from "@semoss/i18n";
 import { TwinKnowledgeSearchScene } from "./twin-knowledge-search-scene";
 
+beforeAll(async () => {
+	await new I18nBuilder(playgroundResources, { lockToEnglish: true }).ready;
+});
 beforeEach(() => {
 	vi.useFakeTimers();
 });
@@ -33,11 +37,12 @@ it("says what the search is doing as it goes, lights the place it names, and hol
 	render(<TwinKnowledgeSearchScene isSearching />);
 	expect(screen.getByText("Working out what to look for…")).toBeVisible();
 	expect(lit()).toBe(0);
-	// three lines of the same length in a row: each still gets its own wait
+	// consecutive lines of the same length in a row: each still gets its own wait
 	for (const line of [
 		"Searching your Outlook…",
-		"Searching your Teams chats…",
+		"Searching your Teams Chats…",
 		"Searching your OneDrive…",
+		"Searching your Teams Channel Files…",
 	]) {
 		pass(2500);
 		expect(screen.getByText(line)).toBeVisible();
@@ -65,7 +70,7 @@ it("names and circles only the places a narrowed search looks in", () => {
 	expect(lit()).toBe(1);
 	pass(2500);
 	expect(screen.getByText("Reading what turned up…")).toBeVisible();
-	expect(screen.queryByText(/Teams chats/)).toBeNull();
+	expect(screen.queryByText(/Teams Chats|Teams Channel Files/)).toBeNull();
 });
 
 it("starts every search from its first line", () => {
@@ -73,7 +78,7 @@ it("starts every search from its first line", () => {
 	// a line at a time: the next line's wait starts once the line is drawn
 	pass(2500);
 	pass(2500);
-	expect(screen.getByText("Searching your Teams chats…")).toBeVisible();
+	expect(screen.getByText("Searching your Teams Chats…")).toBeVisible();
 	rerender(<TwinKnowledgeSearchScene isSearching={false} />);
 	rerender(<TwinKnowledgeSearchScene isSearching />);
 	expect(screen.getByText("Working out what to look for…")).toBeVisible();

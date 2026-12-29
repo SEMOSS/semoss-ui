@@ -1,18 +1,13 @@
 import { Info, Terminal } from "lucide-react";
 import { useMemo } from "react";
 import { usePixel } from "@semoss/sdk/react";
-import {
-	H4,
-	Markdown,
-	MarkdownDocumentTitle,
-	P,
-	Separator,
-	Spinner,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Markdown } from "@semoss/ui/markdown";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { H4, P } from "@semoss/ui/typography";
+import { getErrorMessage } from "@semoss/utility/error";
 import { capitalize } from "@semoss/utility/text";
 import { useEngine } from "@/hooks";
 
@@ -105,7 +100,9 @@ const isPending = ({ code }: UsageSection) =>
 	code.trim().toLowerCase() === PENDING_CODE;
 
 /**
- * Wrap the Database, Storage, Model routes
+ * An engine's Usage tab: how to call it, one tab per channel. The headings show
+ * at once and the examples fill in under them when their read arrives; a read
+ * that takes a while shows a spinner, and one that fails says why.
  */
 export const EngineUsagePage = () => {
 	// get the database information
@@ -129,21 +126,14 @@ export const EngineUsagePage = () => {
 			(section) => section.type.toLowerCase() === "introduction",
 		);
 
-	// show a loading screen when it is pending
-	if (GetEngineUsage.status !== "SUCCESS") {
-		return (
-			<div className="flex h-full flex-col items-center justify-center gap-4">
-				<Spinner />
-			</div>
-		);
-	}
+	const isRead = GetEngineUsage.status === "SUCCESS";
 
 	return (
 		<div className="flex min-w-0 flex-col gap-4">
-			<div className="flex items-start gap-3 rounded-md border border-border bg-muted/40 p-4">
-				<Terminal className="mt-0.5 size-4 flex-shrink-0 text-muted-foreground" />
+			<div className="border-border bg-muted/40 flex items-start gap-3 rounded-md border p-4">
+				<Terminal className="text-muted-foreground mt-0.5 size-4 flex-shrink-0" />
 				<div className="flex flex-col gap-1">
-					<span className="font-semibold text-sm">
+					<span className="text-sm font-semibold">
 						Test in the terminal
 					</span>
 					<P className="text-muted-foreground text-sm">
@@ -152,23 +142,45 @@ export const EngineUsagePage = () => {
 							href="../../terminal/dist/"
 							rel="noopener noreferrer"
 							target="_blank"
-							className="text-primary underline underline-offset-4 hover:text-primary/80"
+							className="text-primary hover:text-primary/80 underline underline-offset-4"
 						>
-							here
+							the Terminal app
 						</a>{" "}
-						to open the terminal and test commands interactively
+						to test commands interactively
 					</P>
 				</div>
 			</div>
 
-			<H4 className="font-semibold">API & SDK Usage</H4>
-			<Separator />
+			{GetEngineUsage.status === "ERROR" ? (
+				<Alert variant="destructive">
+					<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+						{`Failed to load the usage examples: ${getErrorMessage(GetEngineUsage.error, "The read failed.")}`}
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={GetEngineUsage.refresh}
+						>
+							Retry
+						</Button>
+					</AlertDescription>
+				</Alert>
+			) : !isRead ? (
+				// as tall as a short example, so the page keeps its height
+				<output
+					aria-label="Loading usage examples"
+					className="flex min-h-120 justify-center pt-12"
+				>
+					<div className="fade-in-0 animate-in fill-mode-backwards delay-300 duration-200">
+						<Spinner />
+					</div>
+				</output>
+			) : null}
 
 			{hasPendingDocs && (
-				<div className="flex items-start gap-3 rounded-md border border-border bg-muted/40 p-4">
-					<Info className="mt-0.5 size-4 flex-shrink-0 text-muted-foreground" />
+				<div className="border-border bg-muted/40 flex items-start gap-3 rounded-md border p-4">
+					<Info className="text-muted-foreground mt-0.5 size-4 flex-shrink-0" />
 					<div className="flex flex-col gap-1">
-						<span className="font-semibold text-sm">
+						<span className="text-sm font-semibold">
 							Usage examples are not available yet
 						</span>
 						<P className="text-muted-foreground text-sm">
@@ -180,7 +192,7 @@ export const EngineUsagePage = () => {
 				</div>
 			)}
 
-			{documented.length === 0 && !hasPendingDocs && (
+			{isRead && documented.length === 0 && !hasPendingDocs && (
 				<div className="flex items-center justify-center p-8">
 					<P className="text-muted-foreground">No Details</P>
 				</div>
@@ -192,16 +204,19 @@ export const EngineUsagePage = () => {
 					defaultValue={documented[0].value}
 					className="min-w-0 gap-4"
 				>
-					<TabsList className="h-auto flex-wrap justify-start">
-						{documented.map((section) => (
-							<TabsTrigger
-								key={section.value}
-								value={section.value}
-							>
-								{getTabTitle(section)}
-							</TabsTrigger>
-						))}
-					</TabsList>
+					<div className="scrollbar-none overflow-x-auto">
+						<TabsList className="w-max justify-start">
+							{documented.map((section) => (
+								<TabsTrigger
+									key={section.value}
+									value={section.value}
+									className="flex-none"
+								>
+									{getTabTitle(section)}
+								</TabsTrigger>
+							))}
+						</TabsList>
+					</div>
 
 					{documented.map((section) => (
 						<TabsContent
@@ -209,11 +224,10 @@ export const EngineUsagePage = () => {
 							value={section.value}
 							className="flex min-w-0 flex-col gap-3"
 						>
-							<MarkdownDocumentTitle>
-								{section.label}
-							</MarkdownDocumentTitle>
+							<H4>{section.label}</H4>
+							{/* The write-up's own headings step down from the tab title instead of above it. */}
 							<Markdown
-								className="w-full text-sm leading-relaxed"
+								className="w-full text-sm leading-relaxed [&_h1]:text-base [&_h1]:font-medium [&_h2]:text-base [&_h2]:font-medium [&_h3]:text-sm"
 								variant="document"
 							>
 								{section.code}

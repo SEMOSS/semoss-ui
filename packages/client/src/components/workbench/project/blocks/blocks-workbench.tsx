@@ -11,7 +11,9 @@ import {
 	StateStore,
 } from "@semoss/renderer";
 import { runPixel, useInsight } from "@semoss/sdk/react";
-import { Spinner, toast, useCacheData } from "@semoss/ui/next";
+import { useCacheData } from "@semoss/ui/hooks/use-cache-data";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import type {
 	WorkbenchLayout,
 	WorkbenchPanelConfigAny,
@@ -404,7 +406,7 @@ export const BlocksWorkbench: React.FC = observer(() => {
 				);
 			})
 			.catch((e) => {
-				toast.error(e.message);
+				toast.add({ type: "error", title: e.message });
 				console.error(e);
 			})
 			.finally(() => {

@@ -1,5 +1,5 @@
 import { createElement, useEffect } from "react";
-import { P } from "@semoss/ui/next";
+import { P } from "@semoss/ui/typography";
 import {
 	useWorkbenchPanel,
 	type WorkbenchPanelConfig,
@@ -10,6 +10,7 @@ import { useOptionalCollaborationSession } from "@/features/collaboration/state/
 import { useRoomEmail } from "./room-email.context";
 import { RoomEmailReader, shownEmail } from "./room-email-reader";
 
+/** Panel type of the source email of a room. */
 export const ROOM_EMAIL_SOURCE_PANEL_TYPE = "collaboration-email-source";
 
 interface RoomEmailSourcePanelConfig {
@@ -28,6 +29,7 @@ export function RoomEmailSourcePanel({ id }: WorkbenchPanelProps) {
 		sourceError,
 		reloadSource,
 		replyToSource,
+		forwardSource,
 		selectSourceMessage,
 	} = useRoomEmail();
 	const profile = useOptionalCollaborationSession()?.state.liveProfile;
@@ -57,6 +59,7 @@ export function RoomEmailSourcePanel({ id }: WorkbenchPanelProps) {
 			onRetry={reloadSource}
 			emptyText="No included email is available in this room."
 			onReply={replyToSource}
+			onForward={forwardSource}
 		/>
 	);
 }

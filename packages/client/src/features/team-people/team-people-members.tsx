@@ -1,12 +1,13 @@
 import { Search } from "lucide-react";
 import { useCallback, useState } from "react";
+import { AccessEndDate } from "@semoss/shared";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Spinner,
-	useDebouncedValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Spinner } from "@semoss/ui/spinner";
 import {
 	type GroupAccessTarget,
 	getTeamUsers,
@@ -31,10 +32,10 @@ interface TeamPeopleMembersProps {
 }
 
 /**
- * A custom team's members, searchable and paged, read through a project or
- * engine: its owners see who a team would give access to before they give it
- * access, and its editors see them once the team can use it. In admin mode an
- * admin reads them directly.
+ * A custom team's members, searchable and paged, with the day each membership
+ * that ends does. They are read through a project or engine: its owners see who
+ * a team would give access to before they give it access, and its editors see
+ * them once the team can use it. In admin mode an admin reads them directly.
  */
 export const TeamPeopleMembers = ({
 	groupId,
@@ -100,21 +101,21 @@ export const TeamPeopleMembers = ({
 				</p>
 			) : null}
 			{isLoading && rows.length === 0 ? (
-				<div className="flex items-center justify-center gap-2 py-6 text-muted-foreground text-sm">
+				<div className="text-muted-foreground flex items-center justify-center gap-2 py-6 text-sm">
 					<Spinner className="size-4" />
 					Loading members...
 				</div>
 			) : rows.length === 0 ? (
 				// a failed read says why above, not that the team is empty
 				error ? null : (
-					<p className="py-6 text-center text-muted-foreground text-sm">
+					<p className="text-muted-foreground py-6 text-center text-sm">
 						{debouncedSearch
 							? "No members match this search"
 							: "This team has no members yet"}
 					</p>
 				)
 			) : (
-				<ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+				<ul className="divide-border border-edge flex flex-col divide-y rounded-md border">
 					{rows.map((member) => (
 						<li
 							key={`${member.type}:${member.userId}`}
@@ -128,7 +129,16 @@ export const TeamPeopleMembers = ({
 								}
 								id={member.userId}
 								email={member.email}
-							/>
+							>
+								<AccessEndDate
+									name={
+										member.name ||
+										member.email ||
+										member.userId
+									}
+									endDate={member.endDate}
+								/>
+							</AccessIdentity>
 						</li>
 					))}
 				</ul>

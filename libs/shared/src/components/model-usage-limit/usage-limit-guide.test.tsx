@@ -25,7 +25,7 @@ describe("UsageLimitGuide", () => {
 			"App Limit",
 			"Engine Limit",
 			"Public Use Limit",
-			"User's Total Model Limit",
+			"User's General Limit",
 			"General Platform Limit",
 		];
 		expect(USAGE_LIMIT_ORDER.map((source) => source.label)).toEqual(
@@ -47,6 +47,13 @@ describe("UsageLimitGuide", () => {
 				.getByRole("button", { name: /^Common Setups/ })
 				.getAttribute("aria-expanded"),
 		).toBe("false");
+	});
+
+	it("starts with every section closed inside a longer guide", () => {
+		render(<UsageLimitGuide isCollapsed />);
+		for (const section of screen.getAllByRole("button")) {
+			expect(section.getAttribute("aria-expanded")).toBe("false");
+		}
 	});
 
 	it("marks nothing when it does not know what the viewer can set", () => {

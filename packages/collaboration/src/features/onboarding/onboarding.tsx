@@ -1,6 +1,9 @@
 import { Lock } from "lucide-react";
 import { useEffect, useState } from "react";
-import { cn, P, Progress } from "@semoss/ui/next";
+import { Progress } from "@semoss/ui/progress";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
+import { BrandName } from "@/components/common/brand";
 import type { InsightActions } from "@/lib/pixel";
 import type { MailboxOverview } from "./onboarding-api";
 import {
@@ -77,8 +80,8 @@ export function Onboarding({
 				)}
 			>
 				<header className="flex flex-col gap-2">
-					<P className="text-lg font-bold tracking-tight">
-						teamwork<span className="text-primary">.</span>
+					<P className="text-lg font-semibold tracking-tight">
+						<BrandName accentClassName="text-primary" />
 					</P>
 					<Progress
 						value={started ? ((step + 1) / STEPS.length) * 100 : 0}

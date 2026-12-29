@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ContextType } from "react";
 import { createWorkbenchStore, WorkbenchProvider } from "@semoss/workbench";
@@ -85,7 +85,6 @@ function setup(config: Record<string, string> = {}) {
 		replyToSource: vi.fn(),
 		openDraft: vi.fn(),
 		openItem: vi.fn(),
-		requestSend: vi.fn(),
 	};
 	const store = createWorkbenchStore({
 		components: ROOM_THREAD_EMAIL_PANEL_COMPONENTS,
@@ -131,8 +130,10 @@ it("reads the thread through the room and shows the newest email someone else se
 	expect(
 		screen.queryByRole("button", { name: "Reply" }),
 	).not.toBeInTheDocument();
-	expect(test.store.getState().layout.panels[test.id]?.name).toBe(
-		nomination.subject,
+	await waitFor(() =>
+		expect(test.store.getState().layout.panels[test.id]?.name).toBe(
+			nomination.subject,
+		),
 	);
 });
 

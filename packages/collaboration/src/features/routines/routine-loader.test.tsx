@@ -6,7 +6,7 @@ import {
 	screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { RoutineLoader } from "./routine-loader";
 
 // one stable insight and pixel result, so effects keyed on them run once

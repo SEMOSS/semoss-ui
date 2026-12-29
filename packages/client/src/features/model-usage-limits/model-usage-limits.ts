@@ -3,7 +3,7 @@ import type { ModelLimitCategory } from "@/features/bulk-access-management/permi
 
 /** What the model total is, said where it is edited */
 export const MODEL_TOTAL_DESCRIPTION =
-	"A ceiling on every call to this model, by anyone, whatever limit applies to the call. Once it is reached, everyone is refused until it resets, people with Unlimited included.";
+	"A cap on everyone's calls to this model, added together. When it runs out, every call is refused until it resets, even for people with an Unlimited limit.";
 
 /** What the public use limit is, on a public model */
 export const PUBLIC_USE_DESCRIPTION =
@@ -12,6 +12,16 @@ export const PUBLIC_USE_DESCRIPTION =
 /** What the public use limit is, on a model that is not public */
 export const PUBLIC_USE_NOT_PUBLIC_DESCRIPTION =
 	"Applies while this model is public. This model is not public now.";
+
+/** What the model's two limits are, and how their rules add up, in the card's info */
+export const MODEL_LIMITS_OVERVIEW =
+	"Caps on the whole model, on top of each person's and team's own limit. Every rule in a limit applies: a call must be within all of them.";
+
+/** What each model-wide limit covers, in the card's info */
+export const MODEL_LIMIT_INFO: Readonly<Record<ModelLimitCategory, string>> = {
+	MODEL: "Every call to this model, by anyone, counts toward it.",
+	PUBLIC: "While this model is public, applies to everyone with no limit from their own grant or a team.",
+};
 
 /** What each model-wide limit is called */
 export const MODEL_LIMIT_NAMES: Readonly<Record<ModelLimitCategory, string>> = {

@@ -102,6 +102,22 @@ const renderEditor = (defaultValue: ModelUsageLimit | null = null) => {
 const getAmount = () =>
 	screen.getByRole("textbox", { name: "Amount of rule 1" });
 
+/** The label the select shows for its chosen item, apart from its chevron. */
+const selectedLabel = (select: HTMLElement) =>
+	select.querySelector('[data-slot="select-value"]')?.textContent;
+
+/** Base UI picks an option on the full press, not on a bare click. */
+const pickOption = async (name: string) => {
+	const option = await screen.findByRole("option", { name });
+	await act(async () => {
+		fireEvent.pointerDown(option, { pointerType: "mouse" });
+		fireEvent.mouseDown(option);
+		fireEvent.pointerUp(option, { pointerType: "mouse" });
+		fireEvent.mouseUp(option);
+		fireEvent.click(option);
+	});
+};
+
 describe("ModelUsageLimitEditor problems", () => {
 	beforeEach(() => {
 		Element.prototype.scrollIntoView = vi.fn();
@@ -221,14 +237,12 @@ describe("ModelUsageLimitEditor problems", () => {
 		const windowSelect = screen.getByRole("combobox", {
 			name: "How often rule 1 starts again",
 		});
-		expect(windowSelect.textContent).toBe("Per Day");
+		expect(selectedLabel(windowSelect)).toBe("Per Day");
 
 		fireEvent.click(windowSelect);
-		fireEvent.click(
-			await screen.findByRole("option", { name: "Per Minute" }),
-		);
+		await pickOption("Per Minute");
 
-		expect(windowSelect.textContent).toBe("Minute");
+		expect(selectedLabel(windowSelect)).toBe("Minute");
 	});
 
 	it("names the chosen measure and counts in their selects", async () => {
@@ -255,15 +269,13 @@ describe("ModelUsageLimitEditor problems", () => {
 		const countsSelect = screen.getByRole("combobox", {
 			name: "Whose use rule 1 counts",
 		});
-		expect(metricSelect.textContent).toBe("Tokens");
-		expect(countsSelect.textContent).toBe("Shared");
+		expect(selectedLabel(metricSelect)).toBe("Tokens");
+		expect(selectedLabel(countsSelect)).toBe("Shared");
 
 		fireEvent.click(metricSelect);
-		fireEvent.click(
-			await screen.findByRole("option", { name: "Compute Time" }),
-		);
+		await pickOption("Compute Time");
 
-		expect(metricSelect.textContent).toBe("Compute Time");
+		expect(selectedLabel(metricSelect)).toBe("Compute Time");
 	});
 
 	it("offers an engine's counts as shared by the engine or for each user", async () => {
@@ -288,7 +300,7 @@ describe("ModelUsageLimitEditor problems", () => {
 		const countsSelect = screen.getByRole("combobox", {
 			name: "Whose use rule 1 counts",
 		});
-		expect(countsSelect.textContent).toBe("For Each User");
+		expect(selectedLabel(countsSelect)).toBe("For Each User");
 		expect(
 			screen.getByText(
 				"For each user rules count only the calls this engine's limit applies to.",
@@ -325,15 +337,13 @@ describe("ModelUsageLimitEditor problems", () => {
 		const countsSelect = screen.getByRole("combobox", {
 			name: "Whose use rule 1 counts",
 		});
-		expect(countsSelect.textContent).toBe("Shared by the App");
+		expect(selectedLabel(countsSelect)).toBe("Shared by the App");
 		expect(screen.queryByText(EACH_USER_NOTE)).toBeNull();
 
 		fireEvent.click(countsSelect);
-		fireEvent.click(
-			await screen.findByRole("option", { name: "For Each User" }),
-		);
+		await pickOption("For Each User");
 
-		expect(countsSelect.textContent).toBe("For Each User");
+		expect(selectedLabel(countsSelect)).toBe("For Each User");
 		expect(screen.getByText(EACH_USER_NOTE)).toBeTruthy();
 		expect(onChange).toHaveBeenLastCalledWith({
 			unlimited: false,
@@ -361,7 +371,8 @@ describe("ModelUsageLimitEditor problems", () => {
 		expect(
 			screen
 				.getByRole("radio", { name: "Rules" })
-				.hasAttribute("disabled"),
+				// a Base UI radio marks itself disabled with data-disabled, not the attribute
+				.hasAttribute("data-disabled"),
 		).toBe(true);
 	});
 });

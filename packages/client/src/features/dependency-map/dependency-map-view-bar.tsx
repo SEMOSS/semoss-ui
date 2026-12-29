@@ -9,11 +9,16 @@ import {
 	RotateCcw,
 	Undo2,
 	Unlink,
+	Waypoints,
 	X,
 } from "lucide-react";
 import { useMemo } from "react";
 import { PersonIdentity } from "@semoss/shared";
-import { Button, ButtonGroup, Muted, Spinner, Toggle } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Separator } from "@semoss/ui/separator";
+import { Spinner } from "@semoss/ui/spinner";
+import { Toggle } from "@semoss/ui/toggle";
+import { Muted } from "@semoss/ui/typography";
 import { getAllUsers } from "@/api/auth";
 import type {
 	DependencyDirection,
@@ -21,11 +26,11 @@ import type {
 } from "@/api/dependency-map";
 import type { SETTINGS_MEMBER } from "@/components/settings/settings.types";
 import { AgentRunFilterSelect } from "@/features/agent-runs/agent-run-filter-select";
-import { PRESSED_TOGGLE_CLASS } from "./active-toggle";
-import type {
-	DependencyExploration,
-	ExplorationFrontier,
-	GroupTarget,
+import {
+	type DependencyExploration,
+	describeTrailStep,
+	type ExplorationFrontier,
+	type GroupTarget,
 } from "./dependency-exploration";
 import {
 	countUsableItems,
@@ -33,7 +38,6 @@ import {
 	findAccessGaps,
 	findDelegatedLinks,
 } from "./dependency-graph";
-import { DependencyItemImage } from "./dependency-item-image";
 import { DependencyMapGroupMenu } from "./dependency-map-group-menu";
 import { DependencyMapTrail } from "./dependency-map-trail";
 import { MapOverlayCard } from "./map-overlay-card";
@@ -183,13 +187,12 @@ export interface DependencyMapViewBarProps {
 
 /**
  * The controls of the Explore and User Access views, on the canvas's top
- * left. They are icons with their names in tooltips, over one line saying
- * what the view shows. Explore names the item it starts from (which goes to
- * it), traverses one level upstream, downstream or both ways from every item
- * shown, each with how many items that reveals, takes back the last step,
- * starts over from the item, or stops exploring, and picks what is drawn as
- * one card. Under them is the trail of the steps taken, each a way back to
- * that point. User Access picks a person, marks the links they can't follow,
+ * left under the view toggle. Explore is the board's Exploring pill: the item
+ * it starts from (which goes to it) and the last step taken, then traversals
+ * one level upstream, downstream or both ways from every item shown, each
+ * with how many items that reveals, what is drawn as one card, and undo,
+ * start over and stop; what it shows is announced, not printed. Under the
+ * pill is the trail of the steps taken, each a way back to that point. User Access picks a person, marks the links they can't follow,
  * and can show only what they can use and the filters keep, laid out on its
  * own; that toggle takes the place of the toolbar's and sets the same view
  * field. The All view has none, so the map renders nothing for it.
@@ -244,9 +247,14 @@ export const DependencyMapViewBar = ({
 			);
 		}
 		const hasSteps = view.steps.length > 0;
+		const lastStep = exploration.trail.at(-1);
 		return (
-			<MapOverlayCard className="flex max-w-xl flex-col gap-1">
-				<div className="flex flex-wrap items-center gap-1 select-none">
+			<div className="flex max-w-full flex-col items-start gap-1.5">
+				<MapOverlayCard className="flex h-10 max-w-full items-center gap-2 rounded-full py-0 pr-1 pl-3.5 select-none">
+					<Waypoints
+						className="text-muted-foreground size-3.5 shrink-0"
+						aria-hidden="true"
+					/>
 					<MapTooltip label={`Go to ${root.name}`}>
 						<Button
 							type="button"
@@ -256,16 +264,21 @@ export const DependencyMapViewBar = ({
 							aria-label={`Go to ${root.name}, where the exploration starts`}
 							onClick={() => onJump(root.id)}
 						>
-							<DependencyItemImage
-								node={root}
-								className="size-5"
-							/>
-							<span className="truncate font-medium">
-								{root.name}
+							<span className="truncate">
+								Exploring {root.name}
 							</span>
 						</Button>
 					</MapTooltip>
-					<ButtonGroup aria-label="Traverse every item shown">
+					<span className="text-muted-foreground max-w-64 min-w-0 truncate text-xs">
+						{hasSteps && lastStep
+							? `Step ${view.steps.length.toLocaleString()} · ${describeTrailStep(index, lastStep)}`
+							: "Start"}
+					</span>
+					<Separator orientation="vertical" className="h-5" />
+					<fieldset
+						aria-label="Traverse every item shown"
+						className="flex items-center"
+					>
 						{TRAVERSALS_FROM_ALL.map(
 							({
 								direction,
@@ -283,11 +296,10 @@ export const DependencyMapViewBar = ({
 									<MapTooltip key={direction} label={name}>
 										<Button
 											type="button"
-											size="sm"
-											variant="outline"
+											variant="ghost"
 											aria-label={name}
 											aria-disabled={reveals === 0}
-											className="min-w-16 tabular-nums aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+											className="tabular-nums aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
 											onClick={() => {
 												if (reveals > 0) {
 													onTraverseAll(direction);
@@ -301,13 +313,23 @@ export const DependencyMapViewBar = ({
 								);
 							},
 						)}
-					</ButtonGroup>
-					<ButtonGroup aria-label="Exploration steps">
+					</fieldset>
+					<DependencyMapGroupMenu
+						index={index}
+						groups={exploration.groups}
+						onGroup={onGroup}
+						onUngroup={onUngroup}
+					/>
+					<Separator orientation="vertical" className="h-5" />
+					<fieldset
+						aria-label="Exploration steps"
+						className="flex items-center"
+					>
 						<MapTooltip label="Undo Last Step">
 							<Button
 								type="button"
-								size="icon-sm"
-								variant="outline"
+								size="icon"
+								variant="ghost"
 								aria-label="Undo Last Step"
 								disabled={!hasSteps}
 								onClick={onUndo}
@@ -318,8 +340,8 @@ export const DependencyMapViewBar = ({
 						<MapTooltip label="Start Over">
 							<Button
 								type="button"
-								size="icon-sm"
-								variant="outline"
+								size="icon"
+								variant="ghost"
 								aria-label="Start Over"
 								disabled={!hasSteps}
 								onClick={onReset}
@@ -330,34 +352,26 @@ export const DependencyMapViewBar = ({
 						<MapTooltip label="Stop Exploring">
 							<Button
 								type="button"
-								size="icon-sm"
-								variant="outline"
+								size="icon"
+								variant="ghost"
 								aria-label="Stop Exploring"
 								onClick={onStopExploring}
 							>
 								<X aria-hidden="true" />
 							</Button>
 						</MapTooltip>
-					</ButtonGroup>
-					<DependencyMapGroupMenu
-						index={index}
-						groups={exploration.groups}
-						onGroup={onGroup}
-						onUngroup={onUngroup}
-					/>
-				</div>
+					</fieldset>
+					{/* the board's pill drops the counts line; screen readers still hear it */}
+					<p className="sr-only" aria-live="polite">
+						{describeExploration(exploration, drawnCount)}
+					</p>
+				</MapOverlayCard>
 				<DependencyMapTrail
 					index={index}
 					trail={exploration.trail}
 					onGoToStep={onGoToStep}
 				/>
-				<p
-					className="text-muted-foreground px-1 text-xs"
-					aria-live="polite"
-				>
-					{describeExploration(exploration, drawnCount)}
-				</p>
-			</MapOverlayCard>
+			</div>
 		);
 	}
 
@@ -436,7 +450,6 @@ export const DependencyMapViewBar = ({
 							size="sm"
 							variant="outline"
 							aria-label="Show only what they can use"
-							className={PRESSED_TOGGLE_CLASS}
 							pressed={view.showSubsetOnly}
 							disabled={!view.userId && !view.showSubsetOnly}
 							onPressedChange={(showSubsetOnly) =>

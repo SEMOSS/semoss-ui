@@ -1,24 +1,23 @@
 import { Bot, ChevronDown } from "lucide-react";
 import { type Ref, useCallback, useEffect, useRef, useState } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Command,
 	CommandInput,
 	CommandItem,
 	CommandList,
-	cn,
+} from "@semoss/ui/command";
+import {
 	DropdownMenuPortal,
 	DropdownMenuSub,
 	DropdownMenuSubContent,
 	DropdownMenuSubTrigger,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	Spinner,
-	useDebouncedValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Spinner } from "@semoss/ui/spinner";
+import { cn } from "@semoss/ui/utils";
 import { useAgentDirectory } from "@/features/agents/api/use-agent-directory";
 import { listTwins } from "@/features/digital-twin/api/digital-twin";
 import { useMainTwin } from "@/features/digital-twin/use-main-twin";
@@ -216,7 +215,7 @@ export function ThreadAgentSelect(
 				<DropdownMenuPortal>
 					<DropdownMenuSubContent
 						aria-label="Select agent"
-						className="w-72 max-w-(--radix-dropdown-menu-content-available-width) p-0"
+						className="w-72 max-w-(--available-width) p-0"
 						onFocus={(event) => {
 							if (event.target === event.currentTarget)
 								searchRef.current?.focus();
@@ -230,32 +229,34 @@ export function ThreadAgentSelect(
 	}
 	return (
 		<Popover open={isPickerOpen} onOpenChange={handleOpenChange}>
-			<PopoverTrigger asChild>
-				<Button
-					ref={props.triggerRef}
-					type="button"
-					variant="outline"
-					role="combobox"
-					aria-label={`Talking To: ${label}`}
-					aria-expanded={isPickerOpen}
-					disabled={disabled}
-					onBlur={onBlur}
-					className={cn(
-						"w-full min-w-0 justify-start pointer-coarse:min-h-11",
-						compact && "h-9 text-xs",
-					)}
-				>
-					<Bot aria-hidden="true" />
-					<span className="min-w-0 flex-1 truncate text-start">
-						{label}
-					</span>
-					<ChevronDown aria-hidden="true" />
-				</Button>
+			<PopoverTrigger
+				render={
+					<Button
+						ref={props.triggerRef}
+						type="button"
+						variant="outline"
+						role="combobox"
+						aria-label={`Talking To: ${label}`}
+						aria-expanded={isPickerOpen}
+						disabled={disabled}
+						onBlur={onBlur}
+						className={cn(
+							"w-full min-w-0 justify-start pointer-coarse:min-h-11",
+							compact && "h-9 text-xs",
+						)}
+					/>
+				}
+			>
+				<Bot aria-hidden="true" />
+				<span className="min-w-0 flex-1 truncate text-start">
+					{label}
+				</span>
+				<ChevronDown aria-hidden="true" />
 			</PopoverTrigger>
 			<PopoverContent
 				align="start"
 				aria-label="Select agent"
-				className="w-72 max-w-(--radix-popover-content-available-width) p-0"
+				className="w-72 max-w-(--available-width) p-0"
 			>
 				{catalog}
 			</PopoverContent>

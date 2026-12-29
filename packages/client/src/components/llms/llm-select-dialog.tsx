@@ -1,18 +1,15 @@
 import { X } from "lucide-react";
 import { observer } from "mobx-react-lite";
+import { Button } from "@semoss/ui/button";
+import { DialogDescription, DialogTitle } from "@semoss/ui/dialog";
 import {
-	Button,
-	DialogDescription,
-	DialogTitle,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 
 interface LLMSelectDialogProps {
 	/** List of LLMs to select from */
@@ -38,25 +35,27 @@ export const LLMSelectDialog = observer((props: LLMSelectDialogProps) => {
 
 	return (
 		<>
-			<div className="flex flex-row items-center justify-between border-border border-b p-4">
+			<div className="border-border flex flex-row items-center justify-between border-b p-4">
 				<div className="space-y-1">
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Builder model
 					</DialogTitle>
 					<DialogDescription>
 						Choose the model used for builder assistance.
 					</DialogDescription>
 				</div>
-				<Tooltip disableHoverableContent={false}>
-					<TooltipTrigger asChild>
-						<Button
-							variant="ghost"
-							size="icon-sm"
-							aria-label="close"
-							onClick={onClose}
-						>
-							<X className="size-4" />
-						</Button>
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								aria-label="close"
+								onClick={onClose}
+							/>
+						}
+					>
+						<X className="size-4" />
 					</TooltipTrigger>
 					<TooltipContent
 						sideOffset={4}
@@ -68,6 +67,10 @@ export const LLMSelectDialog = observer((props: LLMSelectDialogProps) => {
 			</div>
 			<div className="p-4">
 				<Select
+					items={llmList.map((llm) => ({
+						value: llm.value,
+						label: llm.label,
+					}))}
 					value={selectedLLM}
 					onValueChange={(value) => {
 						onSelect(value);
@@ -75,10 +78,7 @@ export const LLMSelectDialog = observer((props: LLMSelectDialogProps) => {
 					}}
 				>
 					<SelectTrigger className="w-full">
-						<SelectValue placeholder="Select model">
-							{llmList.find((l) => l.value === selectedLLM)
-								?.label ?? "Select model"}
-						</SelectValue>
+						<SelectValue placeholder="Select model" />
 					</SelectTrigger>
 					<SelectContent>
 						{llmList.map((llm) => (

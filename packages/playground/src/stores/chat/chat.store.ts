@@ -6,10 +6,9 @@ import {
 	agentNeedsFollowUpEdit,
 	buildAddWorkspacePixel,
 	buildEditWorkspacePixel,
-	getWorkspaceSaveWarning,
-	type ThemeMap,
+	type PlaygroundTheme,
 } from "@semoss/shared";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { parseTimestampWithUtcDefault } from "@semoss/utility/date";
 import type { WorkbenchPanelConfigAny } from "@semoss/workbench";
 import {
@@ -93,8 +92,7 @@ interface ChatStoreInterface {
 	 */
 	embeddedPageMap: Record<
 		string,
-		| ThemeMap["playground"]["sidebar"]["headerItems"][number]
-		| ThemeMap["playground"]["sidebar"]["footerItems"][number]
+		PlaygroundTheme["navigation"]["headerItems"][number]
 	>;
 }
 
@@ -102,7 +100,7 @@ interface ChatStoreInterface {
  * Manage the chat
  */
 export class ChatStore {
-	private _theme: ThemeMap["playground"];
+	private _theme: PlaygroundTheme;
 	private _panelComponents: Record<string, WorkbenchPanelConfigAny>;
 	private _store: ChatStoreInterface = {
 		isInitialized: false,
@@ -120,7 +118,7 @@ export class ChatStore {
 	};
 
 	constructor(
-		theme: ThemeMap["playground"],
+		theme: PlaygroundTheme,
 		/**
 		 * The sidebar blueprints every room it creates is built with. Passed
 		 * through rather than imported: they live in `@/components`, which
@@ -131,8 +129,8 @@ export class ChatStore {
 		this._theme = theme;
 		this._panelComponents = panelComponents;
 		this._store.embeddedPageMap = [
-			...theme.sidebar.headerItems,
-			...theme.sidebar.footerItems,
+			...theme.navigation.headerItems,
+			...theme.navigation.footerItems,
 		]
 			.filter((item) => item.embed && item.url)
 			.reduce(
@@ -142,8 +140,7 @@ export class ChatStore {
 				},
 				{} as Record<
 					string,
-					| ThemeMap["playground"]["sidebar"]["headerItems"][number]
-					| ThemeMap["playground"]["sidebar"]["footerItems"][number]
+					PlaygroundTheme["navigation"]["headerItems"][number]
 				>,
 			);
 
@@ -364,7 +361,10 @@ export class ChatStore {
 			} catch (e) {
 				if ((e as Error)?.name === "UploadError") {
 					// Leave the optimistic room so the user can retry with a new message.
-					toast.error(getI18n().t("room:errors.fileInUse"));
+					toast.add({
+						type: "error",
+						title: getI18n().t("room:errors.fileInUse"),
+					});
 				} else {
 					// Any other error means the room has no data; drop it.
 					this.removeOptimisticRoom(roomId);
@@ -536,7 +536,7 @@ export class ChatStore {
 			throw new Error("No conversation content to download");
 		}
 
-		const appName = this._theme.name || "Chat";
+		const appName = this._theme.brand.name || "Chat";
 		const pixelCommand =
 			format === "word"
 				? `ToDocx(markdown=["<encode>${formattedMessages}</encode>"], fileName="${appName} Room Export");`
@@ -694,15 +694,13 @@ export class ChatStore {
 	 * basics, so everything else is saved with a follow-up EditWorkspace when
 	 * the form sets any of it.
 	 *
-	 * Resolves with the new agent's id, EditWorkspace's partial-save warning
-	 * (when there is one), and whether the follow-up save failed - the agent
-	 * exists either way.
+	 * Resolves with the new agent's id and whether the follow-up save failed -
+	 * the agent exists either way.
 	 */
 	createAgent = async (
 		values: AgentFormValues,
 	): Promise<{
 		workspaceId: string;
-		warning?: string;
 		settingsFailed?: boolean;
 	}> => {
 		const { pixelReturn } = await this.run<[string]>(
@@ -716,8 +714,8 @@ export class ChatStore {
 			return { workspaceId };
 		}
 		try {
-			const warning = await this.editWorkspace(workspaceId, values);
-			return { workspaceId, warning };
+			await this.editWorkspace(workspaceId, values);
+			return { workspaceId };
 		} catch (e) {
 			console.error(e);
 			return { workspaceId, settingsFailed: true };
@@ -726,20 +724,17 @@ export class ChatStore {
 
 	/**
 	 * Saves an agent's full configuration from the shared agent form.
-	 * Resolves with EditWorkspace's partial-save warning, when there is one.
 	 */
 	editWorkspace = async (
 		workspaceId: string,
 		values: AgentFormValues,
-	): Promise<string | undefined> => {
+	): Promise<void> => {
 		const { pixelReturn } = await this.run<[unknown]>(
 			buildEditWorkspacePixel(workspaceId, values),
 		);
-		const output = pixelReturn[0]?.output;
-		if (!output) {
+		if (!pixelReturn[0]?.output) {
 			throw new Error();
 		}
-		return getWorkspaceSaveWarning(output);
 	};
 
 	deleteWorkspace = async (workspaceId: string) => {
@@ -792,7 +787,7 @@ export class ChatStore {
 	 * model selection is off, since the deployment's model is always used.
 	 */
 	selectNewChatDefaultModel = (): void => {
-		if (!this._theme.featureFlags?.enableModelSelect) return;
+		if (!this._theme.featureFlags.enableModelSelect) return;
 		const model = this.findNewChatDefaultModel();
 		if (
 			model &&
@@ -809,13 +804,12 @@ export class ChatStore {
 	 */
 	private getDefaultModel = async (): Promise<void> => {
 		// model selection is not enabled, set it to the default
-		if (!this._theme.featureFlags?.enableModelSelect) {
+		if (!this._theme.featureFlags.enableModelSelect) {
 			this.setSelectedModel({
 				engine_id: this.deploymentDefaultModelId,
 				engine_name:
-					this._theme.defaultRoomSettings?.model
-						?.engine_display_name ||
-					this._theme.defaultRoomSettings?.model?.engine_name ||
+					this._theme.chat.defaults?.model?.engine_display_name ||
+					this._theme.chat.defaults?.model?.engine_name ||
 					DEFAUlT_MODEL_NAME,
 				engine_type: "MODEL",
 			});

@@ -1,4 +1,11 @@
 {
+	"resourceName": {
+		"placeholder": "Saisissez un nom",
+		"checking": "Vérification de la disponibilité du nom…",
+		"available": "Le nom est disponible",
+		"taken": "Le nom est déjà utilisé",
+		"error": "Impossible de vérifier la disponibilité du nom"
+	},
 	"buttons": {
 		"save": "Enregistrer",
 		"cancel": "Annuler",
@@ -68,6 +75,7 @@
 	},
 	"fileExplorer": {
 		"search": "Rechercher",
+		"clearSearch": "Effacer la recherche",
 		"name": "Nom",
 		"dateModified": "Date de modification",
 		"pathLabel": "Chemin : {{path}}",
@@ -192,7 +200,9 @@
 				"directoryCreated": "Répertoire créé avec succès",
 				"anError": "Une erreur s'est produite"
 			}
-		}
+		},
+		"emptyFolder": "Dossier vide",
+		"noResults": "Aucun résultat trouvé"
 	},
 	"cellOutput": {
 		"panels": {
@@ -222,5 +232,21 @@
 		"lines_other": "{{count}} lignes",
 		"images_one": "{{count}} image",
 		"images_other": "{{count}} images"
+	},
+	"import": {
+		"advancedSettings": "Paramètres Avancés",
+		"toggleAdvanced": "Afficher ou masquer les paramètres avancés",
+		"zipFile": "Fichier Zip",
+		"dropFile": "Déposez votre fichier ici ou cliquez pour parcourir",
+		"zipOnly": "Fichiers ZIP uniquement",
+		"uploadZip": "Importer un fichier ZIP",
+		"newSkill": "Nouvelle compétence",
+		"newSkillSubtitle": "Rédigez des instructions réutilisables qu'un agent charge lorsqu'une tâche correspond.",
+		"newNotebook": "Nouveau notebook",
+		"newNotebookSubtitle": "Créez un notebook réutilisable pour le traitement et l'analyse des données.",
+		"newAutomation": "Nouvelle automatisation",
+		"newAutomationSubtitle": "Créez un flux de travail encadré qui relie vos données, outils, modèles et applications.",
+		"removeTag": "Retirer {{tag}}",
+		"image": "Image"
 	}
 }

@@ -1,22 +1,23 @@
 import { Search, Users } from "lucide-react";
 import { type ReactNode, useCallback, useState } from "react";
 import { Link } from "react-router";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Spinner,
+} from "@semoss/ui/input-group";
+import { Spinner } from "@semoss/ui/spinner";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	useDebouncedValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import type { TeamSummary } from "@/api/teams";
 import { TablePagination } from "@/components/ui/table-pagination/table-pagination";
@@ -132,25 +133,30 @@ export const TeamList = ({
 				</Alert>
 			) : null}
 
-			<div className="overflow-hidden rounded-lg border">
+			<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
 				<div className="overflow-x-auto">
-					<Table>
+					{/* on a wide page the details share the width beside the name, which keeps enough for its description */}
+					<Table className="lg:table-fixed">
 						<TableHeader>
 							<TableRow>
-								<TableHead className="pl-4">Team</TableHead>
+								<TableHead>Team</TableHead>
 								{shows("type") ? (
-									<TableHead>Members From</TableHead>
+									<TableHead className="lg:w-1/6">
+										Members From
+									</TableHead>
 								) : null}
 								{shows("members") ? (
-									<TableHead>Members</TableHead>
+									<TableHead className="lg:w-1/6">
+										Members
+									</TableHead>
 								) : null}
 								{shows("created") ? (
-									<TableHead className="hidden md:table-cell">
+									<TableHead className="hidden md:table-cell lg:w-1/6">
 										Created
 									</TableHead>
 								) : null}
 								{shows("managerSince") ? (
-									<TableHead className="hidden sm:table-cell">
+									<TableHead className="hidden sm:table-cell lg:w-1/6">
 										Manager Since
 									</TableHead>
 								) : null}
@@ -165,14 +171,14 @@ export const TeamList = ({
 							{rows.length > 0 ? (
 								rows.map((team) => (
 									<TableRow key={`${team.type}:${team.id}`}>
-										<TableCell className="max-w-0 pl-4">
+										<TableCell className="max-w-0">
 											<Link
 												to={getTeamPath(team)}
-												className="block truncate font-medium text-foreground hover:underline focus-visible:underline"
+												className="text-foreground block truncate font-medium hover:underline focus-visible:underline"
 											>
 												{team.id}
 											</Link>
-											<p className="truncate text-muted-foreground text-sm">
+											<p className="text-muted-foreground truncate text-sm">
 												{team.description ||
 													"No description"}
 											</p>
@@ -185,7 +191,7 @@ export const TeamList = ({
 											</TableCell>
 										) : null}
 										{shows("members") ? (
-											<TableCell className="w-32 whitespace-nowrap">
+											<TableCell className="w-32">
 												{team.memberCount === null ? (
 													<span className="text-muted-foreground">
 														-
@@ -193,7 +199,7 @@ export const TeamList = ({
 												) : (
 													<span className="inline-flex items-center gap-1.5">
 														<Users
-															className="size-4 text-muted-foreground"
+															className="text-muted-foreground size-4"
 															aria-hidden
 														/>
 														{team.memberCount}
@@ -208,19 +214,19 @@ export const TeamList = ({
 											</TableCell>
 										) : null}
 										{shows("created") ? (
-											<TableCell className="hidden w-36 whitespace-nowrap text-muted-foreground md:table-cell">
+											<TableCell className="text-muted-foreground hidden w-36 md:table-cell">
 												{formatTeamDate(team.dateAdded)}
 											</TableCell>
 										) : null}
 										{shows("managerSince") ? (
-											<TableCell className="hidden w-36 whitespace-nowrap text-muted-foreground sm:table-cell">
+											<TableCell className="text-muted-foreground hidden w-36 sm:table-cell">
 												{formatTeamDate(
 													team.managerSince,
 												)}
 											</TableCell>
 										) : null}
 										{renderRowActions ? (
-											<TableCell className="w-12 pr-4 text-right">
+											<TableCell className="w-12 text-end">
 												{renderRowActions(team)}
 											</TableCell>
 										) : null}
@@ -233,14 +239,14 @@ export const TeamList = ({
 										className="h-40"
 									>
 										{isLoading ? (
-											<p className="flex items-center justify-center gap-2 text-muted-foreground text-sm">
+											<p className="text-muted-foreground flex items-center justify-center gap-2 text-sm">
 												<Spinner />
 												Loading teams...
 											</p>
 										) : error ? null : (
-											<div className="flex flex-col items-center gap-2 text-center">
+											<div className="flex flex-col items-center gap-2 text-center whitespace-normal">
 												<Users
-													className="size-5 text-muted-foreground"
+													className="text-muted-foreground size-5"
 													aria-hidden
 												/>
 												<p className="font-medium">
@@ -248,7 +254,7 @@ export const TeamList = ({
 														? "No teams match that search"
 														: emptyTitle}
 												</p>
-												<p className="max-w-md text-muted-foreground text-sm">
+												<p className="text-muted-foreground max-w-md text-sm">
 													{hasSearch
 														? "Try a different name."
 														: emptyDescription}
@@ -274,7 +280,7 @@ export const TeamList = ({
 					</Table>
 				</div>
 				<TablePagination
-					className="border-t px-4 py-3"
+					className="border-edge border-t px-4 py-3"
 					startRow={pagination.startRow}
 					endRow={pagination.endRow}
 					totalCount={totalCount}

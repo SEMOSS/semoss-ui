@@ -1,19 +1,13 @@
 import { Copy, RefreshCw, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PermissionsToCopy, TeamRole } from "@semoss/sdk";
-import { useIsCurrentLogin } from "@semoss/shared";
-import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
-	Spinner,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	toast,
-} from "@semoss/ui/next";
+import { AccessEndDate, useIsCurrentLogin } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
 import { AccessViewHeader } from "@/features/bulk-access-management/access-view-header";
 import { AddPeopleBar } from "@/features/bulk-access-management/add-people-bar";
 import type { BringInAccessItem } from "@/features/bulk-access-management/bring-in-access-menu";
@@ -58,8 +52,8 @@ interface TeamAccessManagementProps {
  * Bulk Access Management for a custom team, for its members or its managers: see
  * who is in each, add many people at once from the app and the organization,
  * copy members from another team or an app or engine, copy managers from
- * another team, and remove people. Every change to both is saved together
- * after a review.
+ * another team, set when members leave, and remove people. Every change to both
+ * is saved together after a review.
  */
 export const TeamAccessManagement = ({
 	groupId,
@@ -72,6 +66,10 @@ export const TeamAccessManagement = ({
 	const [dialog, setDialog] = useState<TeamAccessDialog>(null);
 	// a new key each time a dialog opens starts it empty
 	const [dialogKey, setDialogKey] = useState(0);
+	// when the people added by name leave the team, or null for never
+	const [newMembersEndDate, setNewMembersEndDate] = useState<string | null>(
+		null,
+	);
 	const { people, edits } = team;
 	const copy = TEAM_ROLE_COPY[role];
 	const target = useMemo(
@@ -119,16 +117,22 @@ export const TeamAccessManagement = ({
 	const handleCopied = (rows: PermissionsToCopy[], from: string) => {
 		const added = team.addPeople(
 			role,
-			rows.map((row) => row.subject),
+			rows.map((row) => ({
+				...row.subject,
+				// a member leaves when what they were copied with ends; managers have no end
+				endDate: role === "MEMBERS" ? row.sourceEndDate : null,
+			})),
 		);
 		if (added === 0) {
-			toast.info(copy.getAlreadyInText(from));
+			toast.add({ type: "info", title: copy.getAlreadyInText(from) });
 		} else {
-			toast.success(
-				added === 1
-					? `Added 1 person from ${from} to your changes`
-					: `Added ${added} people from ${from} to your changes`,
-			);
+			toast.add({
+				type: "success",
+				title:
+					added === 1
+						? `Added 1 person from ${from} to your changes`
+						: `Added ${added} people from ${from} to your changes`,
+			});
 		}
 	};
 
@@ -242,11 +246,7 @@ export const TeamAccessManagement = ({
 						{TEAM_ROLES.map((item) => {
 							const changes = countPeopleChanges(edits[item]);
 							return (
-								<TabsTrigger
-									key={item}
-									value={item}
-									className="px-3"
-								>
+								<TabsTrigger key={item} value={item}>
 									{TEAM_ROLE_COPY[item].title}
 									{/* the changes staged in a list stay in sight from the other */}
 									{changes > 0 ? (
@@ -265,12 +265,7 @@ export const TeamAccessManagement = ({
 					</TabsList>
 					{TEAM_ROLES.map((item) => (
 						// both tabs stay mounted, so each keeps its searches while the other shows
-						<TabsContent
-							key={item}
-							value={item}
-							forceMount
-							className="data-[state=inactive]:hidden"
-						>
+						<TabsContent key={item} value={item} keepMounted>
 							<div className="flex flex-col gap-6">
 								<AddPeopleBar
 									description={
@@ -282,10 +277,33 @@ export const TeamAccessManagement = ({
 										stagedKeys.has(getTeamPersonKey(person))
 									}
 									onAdd={(people) =>
-										team.addPeople(item, people)
+										team.addPeople(
+											item,
+											people.map((person) => ({
+												...person,
+												endDate:
+													item === "MEMBERS"
+														? newMembersEndDate
+														: null,
+											})),
+										)
 									}
 									disabled={!team.canChange[item]}
-								/>
+								>
+									{item === "MEMBERS" &&
+									team.canChange.MEMBERS ? (
+										<AccessEndDate
+											name="the people you add"
+											endDate={newMembersEndDate}
+											isSavedLater
+											isOutlined
+											onSave={async (endDate) => {
+												setNewMembersEndDate(endDate);
+												return true;
+											}}
+										/>
+									) : null}
+								</AddPeopleBar>
 								<TeamRoleList
 									role={item}
 									people={people[item]}
@@ -293,6 +311,9 @@ export const TeamAccessManagement = ({
 									canChange={team.canChange[item]}
 									onRemove={(person) =>
 										team.removePerson(item, person)
+									}
+									onEndDateChange={(person, endDate) =>
+										team.setEndDate(item, person, endDate)
 									}
 									onUndo={(key) =>
 										team.undoPeople(item, [key])
@@ -330,11 +351,13 @@ export const TeamAccessManagement = ({
 				onApplied={(result) => {
 					setDialog(null);
 					team.finishApply();
-					toast.success(
-						result.changes === 1
-							? "1 change was saved"
-							: `${result.changes} changes were saved`,
-					);
+					toast.add({
+						type: "success",
+						title:
+							result.changes === 1
+								? "1 change was saved"
+								: `${result.changes} changes were saved`,
+					});
 				}}
 				onLeaveOut={(blocked) => {
 					for (const item of TEAM_ROLES) {

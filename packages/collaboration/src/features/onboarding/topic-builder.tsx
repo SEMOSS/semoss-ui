@@ -1,6 +1,10 @@
 import { ArrowRight, Plus, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { Button, H3, Label, P, Spinner, Textarea } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Label } from "@semoss/ui/label";
+import { Spinner } from "@semoss/ui/spinner";
+import { Textarea } from "@semoss/ui/textarea";
+import { H3, P } from "@semoss/ui/typography";
 import type { InsightActions } from "@/lib/pixel";
 import type { OnboardingPerson } from "./onboarding-api";
 import { Failure, message, StepActions } from "./onboarding-ui";

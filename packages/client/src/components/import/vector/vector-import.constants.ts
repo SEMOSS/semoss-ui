@@ -7,7 +7,10 @@ import OPEN_SEARCH from "@/assets/img/OPEN_SEARCH.png";
 import PINECONE from "@/assets/img/PINECONE.png";
 import POSTGRES from "@/assets/img/POSTGRES.svg";
 import WEVIATE from "@/assets/img/WEVIATE.png";
-import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
+import {
+	CATALOG_NAME_KEY,
+	CATALOG_NAME_PATTERN_RULE,
+} from "@/components/import/shared/import-form.constants";
 
 export const VECTOR_CONNECTIONS = {
 	description: {
@@ -35,16 +38,7 @@ export const VECTOR_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -306,24 +300,6 @@ export const VECTOR_CONNECTIONS = {
 					required: false,
 					helperText: "",
 				},
-				{
-					key: "RETAIN_EXTRACTED_TEXT",
-					label: "Retain Extracted Text",
-					value: "false",
-					type: "select",
-					options: [
-						{
-							display: "False",
-							value: "false",
-						},
-						{
-							display: "True",
-							value: "true",
-						},
-					],
-					disabled: false,
-					required: false,
-				},
 			],
 		},
 		{
@@ -342,16 +318,7 @@ export const VECTOR_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -563,16 +530,7 @@ export const VECTOR_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -866,16 +824,7 @@ export const VECTOR_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -1057,16 +1006,7 @@ export const VECTOR_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -1325,16 +1265,7 @@ export const VECTOR_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -1620,16 +1551,7 @@ export const VECTOR_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -1643,7 +1565,7 @@ export const VECTOR_CONNECTIONS = {
 					category: "General",
 				},
 				{
-					key: "DATABASE_TAGS",
+					key: "TAGS",
 					label: "Tags",
 					value: "",
 					type: "tags",
@@ -1917,16 +1839,7 @@ export const VECTOR_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -2142,16 +2055,7 @@ export const VECTOR_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
-						custom: {
-							value: 'CheckEngineName ( "[VALUE]") ;',
-							message:
-								"This Catalog name has already been used, please try another.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 					},
 					category: "General",
 				},
@@ -2241,7 +2145,7 @@ export const VECTOR_CONNECTIONS = {
 					category: "Credentials",
 				},
 				{
-					key: "AUTOCUT_DEFAULT",
+					key: "AUTOCUT",
 					label: "Autocut default",
 					value: "1",
 					type: "text",

@@ -18,7 +18,9 @@ vi.mock("@semoss/i18n", () => ({
 	useTranslation: () => ({ t: (key: string) => key }),
 }));
 vi.mock("@/hooks/use-chat", () => ({
-	useChat: () => ({ chat: { models: {} } }),
+	useChat: () => ({
+		chat: { models: { selected: { engine_id: "selected-model" } } },
+	}),
 }));
 const room = {
 	roomId: "room",
@@ -39,7 +41,6 @@ function Harness({ disabled = false }: { disabled?: boolean }) {
 				setInput={setInput}
 				room={room}
 				disabled={disabled}
-				modelId="model"
 			/>
 		</>
 	);
@@ -62,6 +63,9 @@ test("optimizes and reverts the draft from the same button", async () => {
 	fireEvent.click(screen.getByRole("button", { name: "optimizer.revert" }));
 	expect(screen.getByRole("textbox")).toHaveValue("Original draft");
 	expect(run).toHaveBeenCalledTimes(1);
+	expect(run).toHaveBeenCalledWith(
+		expect.stringContaining('engine=["selected-model"]'),
+	);
 });
 
 test("does not overwrite a newer draft when optimization resolves", async () => {
