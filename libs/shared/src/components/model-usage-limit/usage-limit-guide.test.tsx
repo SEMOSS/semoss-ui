@@ -25,7 +25,7 @@ describe("UsageLimitGuide", () => {
 			"App Limit",
 			"Engine Limit",
 			"Public Use Limit",
-			"User's Total Model Limit",
+			"User's General Limit",
 			"General Platform Limit",
 		];
 		expect(USAGE_LIMIT_ORDER.map((source) => source.label)).toEqual(

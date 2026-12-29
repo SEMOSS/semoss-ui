@@ -22,6 +22,7 @@ import { setProjectDisplayName } from "@/api/projects";
 import { ProjectAccessRequestButton } from "@/components/project/project-access-request-button";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
+import { CatalogTabHeader } from "@/features/catalog/catalog-tab-header";
 import { ExternalAgentBadge } from "@/features/external-agent/external-agent-badge";
 import { MyAccessRequestNotice } from "@/features/my-access-request/my-access-request-notice";
 import { useMyAccessRequest } from "@/features/my-access-request/use-my-access-request";
@@ -258,6 +259,12 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 						</div>
 					</Tabs>
 				)}
+				{activeTab ? (
+					<CatalogTabHeader
+						tabName={activeTab.name}
+						item={catalog.name}
+					/>
+				) : null}
 				<Outlet />
 			</div>
 		</div>

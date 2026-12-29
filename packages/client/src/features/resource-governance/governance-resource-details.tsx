@@ -12,7 +12,6 @@ import { PendingMembersTable } from "@/components/settings/pending-members-table
 import { SettingsTiles } from "@/components/settings/settings-tiles";
 import { UpdateSMSS } from "@/components/settings/update-smss";
 import { ResourceId } from "@/components/shared/resource-id";
-import { AccessToEnginesTable } from "@/features/access-to-engines/access-to-engines-table";
 import { ResourceAuditTrail } from "@/features/audit-trail/resource-audit-trail";
 import { BulkAccessManagement } from "@/features/bulk-access-management/bulk-access-management";
 import { useAdminResourceName } from "@/features/bulk-access-management/use-admin-resource-name";
@@ -20,6 +19,7 @@ import { EffectivePermissions } from "@/features/effective-permissions/effective
 import { EngineEnginesTable } from "@/features/engine-engine-permissions/engine-engines-table";
 import { GrantedAppsTable } from "@/features/granted-apps/granted-apps-table";
 import { ModelUsageLimitsCard } from "@/features/model-usage-limits/model-usage-limits-card";
+import { ReceivedPermissionsTable } from "@/features/received-permissions/received-permissions-table";
 import { getResourcePagePath } from "@/utility/catalog";
 import { GovernanceResourceIcon } from "./governance-resource-icon";
 import { GOVERNANCE_NOUNS, type GovernanceType } from "./governance-types";
@@ -219,8 +219,8 @@ export const GovernanceResourceDetails = ({
 								admin
 							/>
 						) : null}
-						<AccessToEnginesTable
-							key={`access-to-engines-${resourceId}`}
+						<ReceivedPermissionsTable
+							key={`received-permissions-${resourceId}`}
 							resourceType={entry.kind}
 							id={resourceId}
 							type={entry.type}

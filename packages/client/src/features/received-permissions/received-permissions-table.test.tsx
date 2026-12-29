@@ -9,20 +9,20 @@ import {
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-	type AccessToEngine,
 	getResourcePermissions,
+	type ReceivedPermission,
 	type ResourcePermissions,
 	savePermissionBatches,
-	setGranteePermission,
+	setDelegatedPermission,
 } from "@semoss/sdk";
 import { getEndDayField, pickEndDay } from "@semoss/shared/testing-end-day";
-import { AccessToEnginesTable } from "./access-to-engines-table";
+import { ReceivedPermissionsTable } from "./received-permissions-table";
 
 vi.mock("@semoss/sdk", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk")>()),
 	getResourcePermissions: vi.fn(),
 	savePermissionBatches: vi.fn(),
-	setGranteePermission: vi.fn(),
+	setDelegatedPermission: vi.fn(),
 }));
 
 // the Add dialog asks the config what only admins share; nothing is kept for them here
@@ -33,7 +33,7 @@ vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 }));
 
 /** A model that gives the app Read-Only with an App Limit and an end date */
-const MODEL: AccessToEngine = {
+const MODEL: ReceivedPermission = {
 	target: {
 		resourceType: "ENGINE",
 		id: "model1",
@@ -59,7 +59,7 @@ const MODEL: AccessToEngine = {
 };
 
 /** A database that gives the app Editor */
-const DATABASE: AccessToEngine = {
+const DATABASE: ReceivedPermission = {
 	target: {
 		resourceType: "ENGINE",
 		id: "db1",
@@ -72,19 +72,19 @@ const DATABASE: AccessToEngine = {
 
 /** The permissions of an app or engine with the engines that give it one */
 const permissionsWith = (
-	accessToEngines: AccessToEngine[],
+	receivedPermissions: ReceivedPermission[],
 ): ResourcePermissions => ({
 	people: [],
 	teams: [],
-	engines: [],
-	accessToEngines,
+	grantees: [],
+	receivedPermissions,
 	allowedPermissionChanges: {
 		canChangePeople: true,
 		canGiveAuthorAccess: true,
 		canChangeTeams: true,
-		canViewEngines: false,
-		canChangeEngines: false,
-		canViewAccessToEngines: true,
+		canViewGrantees: false,
+		canChangeGrantees: false,
+		canViewReceivedPermissions: true,
 		addsAreAdminOnly: false,
 		limitLevels: [],
 		canChangeModelLimits: false,
@@ -101,7 +101,7 @@ const renderTable = (
 ) =>
 	render(
 		<MemoryRouter>
-			<AccessToEnginesTable
+			<ReceivedPermissionsTable
 				resourceType={resourceType}
 				id={resourceType === "PROJECT" ? "app-1" : "vectors-1"}
 				type={resourceType === "PROJECT" ? "CODE" : "VECTOR"}
@@ -156,7 +156,7 @@ const getColumns = (table: HTMLElement = screen.getByRole("table")) =>
 		.getAllByRole("columnheader")
 		.map((header) => header.textContent?.trim());
 
-describe("AccessToEnginesTable", () => {
+describe("ReceivedPermissionsTable", () => {
 	beforeEach(() => {
 		// only the clock is faked, so promises and timers still run; the calendar
 		// opens on the month of today
@@ -168,7 +168,7 @@ describe("AccessToEnginesTable", () => {
 		vi.mocked(savePermissionBatches)
 			.mockReset()
 			.mockResolvedValue({ targets: 1, changes: 1 });
-		vi.mocked(setGranteePermission).mockReset().mockResolvedValue(true);
+		vi.mocked(setDelegatedPermission).mockReset().mockResolvedValue(true);
 		Element.prototype.scrollIntoView = vi.fn();
 		vi.stubGlobal(
 			"ResizeObserver",
@@ -318,7 +318,7 @@ describe("AccessToEnginesTable", () => {
 		const skillId = "skill-1";
 		render(
 			<MemoryRouter>
-				<AccessToEnginesTable
+				<ReceivedPermissionsTable
 					resourceType="PROJECT"
 					id={skillId}
 					type="SKILL"
@@ -350,7 +350,7 @@ describe("AccessToEnginesTable", () => {
 						{
 							action: "CHANGE",
 							subject: {
-								category: "ENGINE",
+								category: "GRANTEE",
 								id: "vectors-1",
 								type: "VECTOR",
 							},
@@ -379,10 +379,10 @@ describe("AccessToEnginesTable", () => {
 				expect(getResourcePermissions).toHaveBeenCalledTimes(2),
 			);
 			// neither the level nor the usage limit is sent, so both stay
-			expect(setGranteePermission).toHaveBeenCalledExactlyOnceWith(
+			expect(setDelegatedPermission).toHaveBeenCalledExactlyOnceWith(
 				(name === MODEL.target.name ? MODEL : DATABASE).target,
 				expect.objectContaining({
-					category: "ENGINE",
+					category: "GRANTEE",
 					id: "vectors-1",
 					type: "VECTOR",
 				}),
@@ -394,7 +394,7 @@ describe("AccessToEnginesTable", () => {
 	);
 
 	it("in admin mode shows why an end date was refused in its form, which stays open", async () => {
-		vi.mocked(setGranteePermission).mockRejectedValue(
+		vi.mocked(setDelegatedPermission).mockRejectedValue(
 			new Error("Orders Database no longer exists"),
 		);
 		renderTable("ENGINE", true);
@@ -437,7 +437,7 @@ describe("AccessToEnginesTable", () => {
 							{
 								action: "REMOVE",
 								subject: {
-									category: "ENGINE",
+									category: "GRANTEE",
 									id: "vectors-1",
 									type: "VECTOR",
 								},
@@ -528,7 +528,7 @@ describe("AccessToEnginesTable", () => {
 		const agentId = "agent-1";
 		render(
 			<MemoryRouter>
-				<AccessToEnginesTable
+				<ReceivedPermissionsTable
 					resourceType="PROJECT"
 					id={agentId}
 					type="WORKSPACE"

@@ -73,7 +73,7 @@ export const EngineEnginesTable = ({
 	const headingId = useId();
 	const target: GrantTarget = { resourceType: "ENGINE", id };
 	const grants = useResourceGrants(target, admin);
-	const { canChangeEngines } = grants;
+	const { canChangeGrantees } = grants;
 	const engines = useMemo(
 		() =>
 			grants.grantees?.filter(
@@ -94,13 +94,13 @@ export const EngineEnginesTable = ({
 		},
 	});
 
-	const canAddEngines = canChangeEngines && !grants.addsAreAdminOnly;
+	const canAddEngines = canChangeGrantees && !grants.addsAreAdminOnly;
 	const hasLimits = type === "MODEL";
 	const columns = getAccessTableColumns(hasLimits);
 	const isCostAvailable = grants.costLimitsAvailable;
-	const canChangeLimit = canChangeEngines && grants.canChangeModelLimits;
+	const canChangeLimit = canChangeGrantees && grants.canChangeModelLimits;
 	const shouldShowEndDates =
-		canChangeEngines ||
+		canChangeGrantees ||
 		(engines?.some((grantee) => grantee.access.endDate) ?? false);
 	const isBusy = changes.isChanging || grants.isLoading;
 	const hasEngines = engines !== null && engines.length > 0;
@@ -128,7 +128,7 @@ export const EngineEnginesTable = ({
 					</AlertDescription>
 				</Alert>
 			) : null}
-			{canChangeEngines && grants.addsAreAdminOnly ? (
+			{canChangeGrantees && grants.addsAreAdminOnly ? (
 				<Alert>
 					<AlertDescription>
 						Only admins can give access to{" "}
@@ -195,7 +195,7 @@ export const EngineEnginesTable = ({
 									className={
 										hasLimits ||
 										shouldShowEndDates ||
-										canChangeEngines
+										canChangeGrantees
 											? columns.permission
 											: undefined
 									}
@@ -206,7 +206,7 @@ export const EngineEnginesTable = ({
 									<TableHead
 										className={
 											shouldShowEndDates ||
-											canChangeEngines
+											canChangeGrantees
 												? columns.usageLimit
 												: undefined
 										}
@@ -217,7 +217,7 @@ export const EngineEnginesTable = ({
 								{shouldShowEndDates ? (
 									<TableHead
 										className={
-											canChangeEngines
+											canChangeGrantees
 												? columns.date
 												: undefined
 										}
@@ -225,7 +225,7 @@ export const EngineEnginesTable = ({
 										End Date
 									</TableHead>
 								) : null}
-								{canChangeEngines ? (
+								{canChangeGrantees ? (
 									<TableHead className="text-end">
 										{/* the column has no visible label; screen readers still name it */}
 										<span className="sr-only">Actions</span>
@@ -256,7 +256,7 @@ export const EngineEnginesTable = ({
 												resourceType="ENGINE"
 												level={changes.levelOf(row)}
 												disabled={
-													!canChangeEngines || isBusy
+													!canChangeGrantees || isBusy
 												}
 												label={`Permission for ${name}`}
 												onChange={(value) =>
@@ -301,7 +301,7 @@ export const EngineEnginesTable = ({
 													}
 													disabled={isBusy}
 													onSave={
-														canChangeEngines
+														canChangeGrantees
 															? (endDate) =>
 																	changes.saveEndDate(
 																		row,
@@ -312,7 +312,7 @@ export const EngineEnginesTable = ({
 												/>
 											</TableCell>
 										) : null}
-										{canChangeEngines ? (
+										{canChangeGrantees ? (
 											<TableCell className="text-end">
 												<Tooltip>
 													<TooltipTrigger
@@ -352,7 +352,7 @@ export const EngineEnginesTable = ({
 				) : null}
 			</div>
 
-			{canChangeEngines ? (
+			{canChangeGrantees ? (
 				<AddEngineEngineDialog
 					key={addDialogKey}
 					open={isAddOpen}

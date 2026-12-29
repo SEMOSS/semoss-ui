@@ -159,9 +159,9 @@ export type EngineGranteeType =
  * it is given. It is kept apart from {@link PermissionSubject}, which is
  * always a person or a team.
  */
-export interface EngineSubject {
-	/** Always ENGINE: an app or an agent is an engine of type PROJECT */
-	category: "ENGINE";
+export interface GranteeSubject {
+	/** Always GRANTEE; its type says whether it is an engine or a project */
+	category: "GRANTEE";
 	/** The app's, agent's or engine's id */
 	id: string;
 	/** Its catalog type, PROJECT for an app or an agent */
@@ -177,7 +177,7 @@ export interface EngineSubject {
 
 /**
  * An engine or a project that gives an app, an agent or an engine a
- * permission, the other side of an {@link EngineSubject}: the target whose
+ * permission, the other side of a {@link GranteeSubject}: the target whose
  * Access Control holds the permission, where its owners change it.
  */
 export interface EngineTarget extends PermissionTargetResource {
@@ -198,7 +198,7 @@ export interface EngineTarget extends PermissionTargetResource {
  * The permission an engine or a project gives an app, an agent or an engine,
  * read from the side of the one given it
  */
-export interface AccessToEngine {
+export interface ReceivedPermission {
 	/** The engine or project that gives the permission */
 	target: EngineTarget;
 	/**
@@ -297,11 +297,11 @@ export interface ModelLimitChange {
  * admin mode. A project is never given a permission on itself, and only a
  * model's permission carries a usage limit.
  */
-export interface EngineAccessChange {
+export interface GranteeAccessChange {
 	/** Give the app, agent or engine a permission, change it, or take it away */
 	action: "ADD" | "CHANGE" | "REMOVE";
 	/** The app, agent or engine, by its id and catalog type */
-	subject: Pick<EngineSubject, "category" | "id" | "type">;
+	subject: Pick<GranteeSubject, "category" | "id" | "type">;
 	/**
 	 * The permission to give, or for a change only what changes of it: a level,
 	 * READ_ONLY or EDIT and never OWNER, an end date and, on a model, a usage
@@ -315,7 +315,7 @@ export type PermissionChange =
 	| PermissionAccessChange
 	| TeamPersonChange
 	| ModelLimitChange
-	| EngineAccessChange;
+	| GranteeAccessChange;
 
 /** The changes to one target */
 export interface PermissionBatch {
@@ -355,7 +355,7 @@ export interface PermissionBatchSaveResult {
 
 /** A person, team, app or engine with the access they have now */
 export interface CurrentAccess<
-	S extends PermissionSubject | EngineSubject = PermissionSubject,
+	S extends PermissionSubject | GranteeSubject = PermissionSubject,
 > {
 	/** Who */
 	subject: S;
@@ -376,19 +376,19 @@ export interface PermissionAllowedChanges {
 	 * engines have a permission on it: its editors and owners, and admins in
 	 * admin mode. False for anything else.
 	 */
-	canViewEngines: boolean;
+	canViewGrantees: boolean;
 	/**
 	 * On a project or an engine, whether they can change which apps, agents and
 	 * engines have a permission on it: its owners, and admins in admin mode.
 	 * False for anything else.
 	 */
-	canChangeEngines: boolean;
+	canChangeGrantees: boolean;
 	/**
 	 * On a project or an engine, whether they can see which engines and
 	 * projects give it a permission: its editors and owners, and admins in
 	 * admin mode. False for anything else.
 	 */
-	canViewAccessToEngines: boolean;
+	canViewReceivedPermissions: boolean;
 	/** Whether only admins can give people, teams, apps and engines access to it */
 	addsAreAdminOnly: boolean;
 	/**
@@ -418,14 +418,14 @@ export interface ResourcePermissions {
 	 * (READ_ONLY or EDIT), end date and, on a model, its usage limit. Empty for
 	 * anything else, and for a user who can only view it.
 	 */
-	engines: CurrentAccess<EngineSubject>[];
+	grantees: CurrentAccess<GranteeSubject>[];
 	/**
 	 * On a project or an engine, the engines and projects that give it a
 	 * permission, each with its type, name, subtype, level, end date and, on a
 	 * model, the limit it gives. Changed only on the engine or project that
 	 * gives it. Empty for anything else, and for a user who can only view it.
 	 */
-	accessToEngines: AccessToEngine[];
+	receivedPermissions: ReceivedPermission[];
 	/** What the signed in user may change */
 	allowedPermissionChanges: PermissionAllowedChanges;
 	/** A model's public use limit and whether it is public; null for anything else */
@@ -599,20 +599,21 @@ export type UsageLimitType =
 	| "PLATFORM";
 
 /**
- * Where a call stands at a step: REACHED refuses it, BILLED is the source it
- * counts against, CHECKED is a ceiling not reached, NEXT is a team calls move on
- * to, SKIPPED does not apply, NOT_DEFINED has no limit, NOT_REACHED comes after
- * the source billed, and DEFINED has a limit that was not checked
+ * Where a call stands at a step: USED_UP refuses it or, for a team, passes it
+ * on, BILLED is the source it counts against, CHECKED is a ceiling with usage
+ * left, NEXT is a team calls move on to, SKIPPED does not apply, NOT_DEFINED
+ * has no limit, EARLIER_LIMIT_APPLIES has a limit that is not used because an
+ * earlier one applies, and DEFINED has a limit that was not checked
  */
 export type UsageLimitStepState =
 	| "DEFINED"
 	| "NOT_DEFINED"
 	| "SKIPPED"
-	| "NOT_REACHED"
+	| "EARLIER_LIMIT_APPLIES"
 	| "CHECKED"
 	| "BILLED"
 	| "NEXT"
-	| "REACHED";
+	| "USED_UP";
 
 /** One rule of a step, with how much of it is used */
 export interface UsageLimitRuleUsage extends ModelUsageLimitRule {
@@ -625,7 +626,7 @@ export interface UsageLimitRuleUsage extends ModelUsageLimitRule {
 /** One step of how usage limits apply to a person on a model */
 export interface UsageLimitPathStep {
 	/** A ceiling, checked on every call, or a source the call may be billed to */
-	layer: "CEILING" | "BILLED";
+	layer: "CEILING" | "SOURCE";
 	/** Which ceiling or source the step checks */
 	limitType: UsageLimitType;
 	/** The team's name, for a team */
@@ -649,7 +650,7 @@ export interface UsageLimitPathStep {
 	rules: UsageLimitRuleUsage[];
 	/**
 	 * Whether the backend left out the rules of this step: outside admin mode,
-	 * the rules of someone else's User's Total Model Limit and General Platform
+	 * the rules of someone else's User's General Limit and General Platform
 	 * Limit are seen only by admins. False when not sent.
 	 */
 	rulesHidden?: boolean;
@@ -742,11 +743,11 @@ const STEP_STATES: readonly string[] = [
 	"DEFINED",
 	"NOT_DEFINED",
 	"SKIPPED",
-	"NOT_REACHED",
+	"EARLIER_LIMIT_APPLIES",
 	"CHECKED",
 	"BILLED",
 	"NEXT",
-	"REACHED",
+	"USED_UP",
 ];
 
 /** Reads a list, or an empty one when the value is not a list */
@@ -921,9 +922,9 @@ const readEngineGranteeType = (value: unknown): EngineGranteeType | null =>
  * @param row - The row the backend sent
  * @returns The app or engine and its permission, or null
  */
-const readEngineAccess = (
+const readGranteeAccess = (
 	row: unknown,
-): CurrentAccess<EngineSubject> | null => {
+): CurrentAccess<GranteeSubject> | null => {
 	if (!isObject(row) || !isObject(row.subject)) {
 		return null;
 	}
@@ -935,7 +936,7 @@ const readEngineAccess = (
 	}
 	return {
 		subject: {
-			category: "ENGINE",
+			category: "GRANTEE",
 			id,
 			type,
 			name: readText(row.subject.name) ?? id,
@@ -977,7 +978,7 @@ const readEngineTarget = (value: unknown): EngineTarget | null => {
  * @param row - The row the backend sent
  * @returns The engine or project and the permission it gives, or null
  */
-const readAccessToEngine = (row: unknown): AccessToEngine | null => {
+const readReceivedPermission = (row: unknown): ReceivedPermission | null => {
 	if (!isObject(row)) {
 		return null;
 	}
@@ -1041,19 +1042,20 @@ export const getResourcePermissions = async (
 				? [{ subject: { category: "TEAM" as const, id, type }, access }]
 				: [];
 		}),
-		engines: readOptionalList(data.engines).flatMap(
-			(row) => readEngineAccess(row) ?? [],
+		grantees: readOptionalList(data.grantees).flatMap(
+			(row) => readGranteeAccess(row) ?? [],
 		),
-		accessToEngines: readOptionalList(data.accessToEngines).flatMap(
-			(row) => readAccessToEngine(row) ?? [],
+		receivedPermissions: readOptionalList(data.receivedPermissions).flatMap(
+			(row) => readReceivedPermission(row) ?? [],
 		),
 		allowedPermissionChanges: {
 			canChangePeople: allowed.canChangePeople === true,
 			canGiveAuthorAccess: allowed.canGiveAuthorAccess === true,
 			canChangeTeams: allowed.canChangeTeams === true,
-			canViewEngines: allowed.canViewEngines === true,
-			canChangeEngines: allowed.canChangeEngines === true,
-			canViewAccessToEngines: allowed.canViewAccessToEngines === true,
+			canViewGrantees: allowed.canViewGrantees === true,
+			canChangeGrantees: allowed.canChangeGrantees === true,
+			canViewReceivedPermissions:
+				allowed.canViewReceivedPermissions === true,
 			addsAreAdminOnly: allowed.addsAreAdminOnly === true,
 			limitLevels: readLevels(allowed.limitLevels),
 			canChangeModelLimits: allowed.canChangeModelLimits === true,
@@ -1219,7 +1221,7 @@ export const savePermissionBatches = async (
 };
 
 /** What to change of the permission an engine or a project gives */
-export interface GranteePermissionChange {
+export interface DelegatedPermissionChange {
 	/** The new level, READ_ONLY or EDIT; left out, the level stays as it is */
 	level?: AccessLevel;
 	/**
@@ -1240,16 +1242,16 @@ export interface GranteePermissionChange {
  * @returns Whether the change was saved
  * @throws When the change cannot be made, with the reason
  */
-export const setGranteePermission = async (
+export const setDelegatedPermission = async (
 	target: Pick<EngineTarget, "resourceType" | "id">,
-	grantee: Pick<EngineSubject, "id" | "type">,
-	{ level, endDate }: GranteePermissionChange,
+	grantee: Pick<GranteeSubject, "id" | "type">,
+	{ level, endDate }: DelegatedPermissionChange,
 	admin = false,
 ): Promise<boolean> => {
 	const [path, idField] =
 		target.resourceType === "PROJECT"
-			? ["project/setProjectGranteePermission", "projectId"]
-			: ["engine/setEngineGranteePermission", "engineId"];
+			? ["project/setProjectDelegatedPermission", "projectId"]
+			: ["engine/setEngineDelegatedPermission", "engineId"];
 	const response = await post<{ success: boolean }>(
 		`${Env.MODULE}/api/auth/${admin ? "admin/" : ""}${path}`,
 		{
@@ -1269,11 +1271,11 @@ export const setGranteePermission = async (
  * One permission an engine or a project gives an app, an agent or an engine,
  * as the Resource Delegated Access page lists it
  */
-export interface GranteePermission {
+export interface DelegatedPermission {
 	/** The engine or project that gives it */
 	target: EngineTarget;
 	/** The app, agent or engine given it */
-	subject: EngineSubject;
+	subject: GranteeSubject;
 	/** Its level, end date and, on a model, usage limit */
 	access: PermissionGrant;
 	/** Whether the user can change it: the target's owners, and admins in admin mode */
@@ -1281,7 +1283,7 @@ export interface GranteePermission {
 }
 
 /** What to list on the Resource Delegated Access pages */
-export interface GranteePermissionQuery {
+export interface DelegatedPermissionQuery {
 	/** Text the name or id of the target or the one given access contains, ignoring case */
 	search?: string;
 	/** Whether the target is a project or an engine; either when left out */
@@ -1299,9 +1301,9 @@ export interface GranteePermissionQuery {
 }
 
 /** A page of permissions engines and projects give */
-export interface GranteePermissionPage {
+export interface DelegatedPermissionPage {
 	/** The permissions of the page, by target then by the one given access */
-	grants: GranteePermission[];
+	grants: DelegatedPermission[];
 	/** How many match the query in all */
 	total: number;
 }
@@ -1310,16 +1312,16 @@ export interface GranteePermissionPage {
  * Read the permissions engines and projects give apps, agents and engines: on
  * every engine and project the user can edit, or on every one in admin mode.
  * Changes go through {@link savePermissionBatches}, one batch for each target,
- * or {@link setGranteePermission}, one permission at a time.
+ * or {@link setDelegatedPermission}, one permission at a time.
  * @param query - The filters and the page
  * @param admin - Whether to use admin mode; outside it an admin has only their own permissions
  * @returns The page and how many match. Rows without a known id, type or level are left out.
  * @throws When the response is not a page
  */
-export const getAllGranteePermissions = async (
-	query: GranteePermissionQuery = {},
+export const getAllDelegatedPermissions = async (
+	query: DelegatedPermissionQuery = {},
 	admin = false,
-): Promise<GranteePermissionPage> => {
+): Promise<DelegatedPermissionPage> => {
 	const params = new URLSearchParams();
 	if (query.search?.trim()) {
 		params.set("search", query.search.trim());
@@ -1339,7 +1341,7 @@ export const getAllGranteePermissions = async (
 	params.set("limit", String(query.limit ?? 0));
 	params.set("offset", String(query.offset ?? 0));
 	const response = await get<unknown>(
-		`${permissionBatchUrl(admin)}/getAllGranteePermissions?${params.toString()}`,
+		`${permissionBatchUrl(admin)}/getAllDelegatedPermissions?${params.toString()}`,
 	);
 	const data: unknown = response?.data;
 	if (!isObject(data)) {
@@ -1350,12 +1352,12 @@ export const getAllGranteePermissions = async (
 	const grants = readList(
 		data.grants,
 		"list the permissions engines and projects give",
-	).flatMap((row): GranteePermission[] => {
+	).flatMap((row): DelegatedPermission[] => {
 		if (!isObject(row)) {
 			return [];
 		}
 		const target = readEngineTarget(row.target);
-		const grantee = readEngineAccess({
+		const grantee = readGranteeAccess({
 			subject: row.subject,
 			access: row.access,
 		});
@@ -1633,7 +1635,7 @@ const readPathStep = (value: unknown): UsageLimitPathStep | null => {
 	}
 	const teamTotal = value.teamTotal;
 	return {
-		layer: value.layer === "CEILING" ? "CEILING" : "BILLED",
+		layer: value.layer === "CEILING" ? "CEILING" : "SOURCE",
 		limitType: value.limitType as UsageLimitType,
 		id: readText(value.id),
 		type: readText(value.type),

@@ -24,7 +24,7 @@ describe("whom a model message was billed to", () => {
 				USER_TYPE: "NATIVE",
 				BILLED_SOURCE_TYPE: "ALL_MODELS",
 			}),
-		).toBe("User's Total Model Limit");
+		).toBe("User's General Limit");
 	});
 
 	it("tells a call no limit applied to from one logged before calls recorded it", () => {

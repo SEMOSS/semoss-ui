@@ -1210,7 +1210,7 @@ export const OverviewCard = ({
 	<section className="bg-card border-edge flex min-w-0 flex-col overflow-hidden rounded-3xl border shadow-xs">
 		<div className="flex items-center justify-between gap-3 px-6 pt-5 pb-3">
 			<div className="flex min-w-0 flex-col gap-0.5">
-				<h3 className="font-semibold">{title}</h3>
+				<h3 className="font-medium">{title}</h3>
 				{note && (
 					<p className="text-muted-foreground text-xs">{note}</p>
 				)}
@@ -1245,15 +1245,24 @@ const SpecRow = ({
  * when the provider reported nothing for it.
  */
 const SpecificationSection = ({
+	modelId,
 	values,
 	capabilityFlags,
 }: {
+	modelId: string;
 	values: ModelSettingsValues;
 	capabilityFlags: ReturnType<typeof getCapabilityFlags>;
 }) => (
 	<OverviewCard title="Specification">
 		<Table>
 			<TableBody>
+				{modelId !== "" && (
+					<SpecRow label="Model slug">
+						<Badge variant="secondary" className="font-mono">
+							{modelId}
+						</Badge>
+					</SpecRow>
+				)}
 				{values.capability !== "" && (
 					<SpecRow label="Capability">
 						<Badge variant="tag" tone="chart-1">
@@ -1577,7 +1586,10 @@ export const ModelOverviewSections = ({
 		});
 	}
 
+	const modelId = readNonBlankString(metadata?.modelId) ?? "";
+
 	const hasSpecification =
+		modelId !== "" ||
 		values.capability !== "" ||
 		values.inputModalities.length > 0 ||
 		values.outputModalities.length > 0 ||
@@ -1600,6 +1612,7 @@ export const ModelOverviewSections = ({
 		sections.push(
 			<SpecificationSection
 				key="specification"
+				modelId={modelId}
 				values={values}
 				capabilityFlags={capabilityFlags}
 			/>,

@@ -9,20 +9,20 @@ import {
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-	type GranteePermission,
-	type GranteePermissionQuery,
-	getAllGranteePermissions,
+	type DelegatedPermission,
+	type DelegatedPermissionQuery,
+	getAllDelegatedPermissions,
 	savePermissionBatches,
-	setGranteePermission,
+	setDelegatedPermission,
 } from "@semoss/sdk";
 import { getEndDayField, pickEndDay } from "@semoss/shared/testing-end-day";
 import { GrantedAccess } from "./granted-access";
 
 vi.mock("@semoss/sdk", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk")>()),
-	getAllGranteePermissions: vi.fn(),
+	getAllDelegatedPermissions: vi.fn(),
 	savePermissionBatches: vi.fn(),
-	setGranteePermission: vi.fn(),
+	setDelegatedPermission: vi.fn(),
 }));
 
 /**
@@ -58,7 +58,7 @@ const EVERY_RESOURCE = [
 ];
 
 /** An agent the skill's owner gave Read-Only */
-const AGENT_ON_SKILL: GranteePermission = {
+const AGENT_ON_SKILL: DelegatedPermission = {
 	target: {
 		resourceType: "PROJECT",
 		id: "skill1",
@@ -67,7 +67,7 @@ const AGENT_ON_SKILL: GranteePermission = {
 		subtype: "SKILL",
 	},
 	subject: {
-		category: "ENGINE",
+		category: "GRANTEE",
 		id: "agent1",
 		type: "PROJECT",
 		name: "Orders Agent",
@@ -78,7 +78,7 @@ const AGENT_ON_SKILL: GranteePermission = {
 };
 
 /** An app's Editor on a database the user can only edit */
-const APP_ON_DATABASE: GranteePermission = {
+const APP_ON_DATABASE: DelegatedPermission = {
 	target: {
 		resourceType: "ENGINE",
 		id: "db1",
@@ -87,7 +87,7 @@ const APP_ON_DATABASE: GranteePermission = {
 		subtype: "H2_DB",
 	},
 	subject: {
-		category: "ENGINE",
+		category: "GRANTEE",
 		id: "app1",
 		type: "PROJECT",
 		name: "Intake Form",
@@ -101,7 +101,7 @@ const APP_ON_DATABASE: GranteePermission = {
  * Answers each section's read with its kind's permissions: an agent on a
  * skill, an app on a database, and no engine on an engine
  */
-const answerByKind = async (query: GranteePermissionQuery = {}) => {
+const answerByKind = async (query: DelegatedPermissionQuery = {}) => {
 	if (query.granteeKind === "PROJECT" && query.targetKind === "PROJECT") {
 		return { grants: [AGENT_ON_SKILL], total: 1 };
 	}
@@ -134,13 +134,13 @@ describe("GrantedAccess", () => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date(2099, 11, 20, 12));
 		adminOnlyAccess = [];
-		vi.mocked(getAllGranteePermissions)
+		vi.mocked(getAllDelegatedPermissions)
 			.mockReset()
 			.mockImplementation(answerByKind);
 		vi.mocked(savePermissionBatches)
 			.mockReset()
 			.mockResolvedValue({ targets: 1, changes: 1 });
-		vi.mocked(setGranteePermission).mockReset().mockResolvedValue(true);
+		vi.mocked(setDelegatedPermission).mockReset().mockResolvedValue(true);
 		Element.prototype.scrollIntoView = vi.fn();
 		vi.stubGlobal(
 			"ResizeObserver",
@@ -167,7 +167,7 @@ describe("GrantedAccess", () => {
 			["PROJECT", "ENGINE"],
 			["ENGINE", "ENGINE"],
 		]) {
-			expect(getAllGranteePermissions).toHaveBeenCalledWith(
+			expect(getAllDelegatedPermissions).toHaveBeenCalledWith(
 				{
 					search: "",
 					targetKind,
@@ -247,7 +247,7 @@ describe("GrantedAccess", () => {
 	});
 
 	it("shows when a permission the user cannot change ends, as text", async () => {
-		vi.mocked(getAllGranteePermissions).mockImplementation(
+		vi.mocked(getAllDelegatedPermissions).mockImplementation(
 			async ({ granteeKind, targetKind } = {}) =>
 				granteeKind === "PROJECT" && targetKind === "ENGINE"
 					? {
@@ -278,7 +278,7 @@ describe("GrantedAccess", () => {
 	it("saves an end date alone on the permission's own target, then reads its section again", async () => {
 		renderPage(true);
 		await screen.findByText("Orders Agent");
-		const readsBefore = vi.mocked(getAllGranteePermissions).mock.calls
+		const readsBefore = vi.mocked(getAllDelegatedPermissions).mock.calls
 			.length;
 
 		fireEvent.click(screen.getByRole("button", { name: "endDate.setFor" }));
@@ -286,11 +286,11 @@ describe("GrantedAccess", () => {
 		fireEvent.click(screen.getByRole("button", { name: "endDate.save" }));
 
 		await waitFor(() =>
-			expect(getAllGranteePermissions).toHaveBeenCalledTimes(
+			expect(getAllDelegatedPermissions).toHaveBeenCalledTimes(
 				readsBefore + 1,
 			),
 		);
-		expect(setGranteePermission).toHaveBeenCalledExactlyOnceWith(
+		expect(setDelegatedPermission).toHaveBeenCalledExactlyOnceWith(
 			AGENT_ON_SKILL.target,
 			AGENT_ON_SKILL.subject,
 			{ endDate: new Date(2099, 11, 31, 23, 59, 59).toISOString() },
@@ -302,7 +302,7 @@ describe("GrantedAccess", () => {
 	it("takes a permission away on its own target after a confirmation, then reads its section again", async () => {
 		renderPage(true);
 		await screen.findByText("Orders Agent");
-		const readsBefore = vi.mocked(getAllGranteePermissions).mock.calls
+		const readsBefore = vi.mocked(getAllDelegatedPermissions).mock.calls
 			.length;
 
 		fireEvent.click(
@@ -323,7 +323,7 @@ describe("GrantedAccess", () => {
 							{
 								action: "REMOVE",
 								subject: {
-									category: "ENGINE",
+									category: "GRANTEE",
 									id: "agent1",
 									type: "PROJECT",
 								},
@@ -335,7 +335,7 @@ describe("GrantedAccess", () => {
 			),
 		);
 		await waitFor(() =>
-			expect(getAllGranteePermissions).toHaveBeenCalledTimes(
+			expect(getAllDelegatedPermissions).toHaveBeenCalledTimes(
 				readsBefore + 1,
 			),
 		);
@@ -390,7 +390,7 @@ describe("GrantedAccess", () => {
 	});
 
 	it("says why a section could not be read", async () => {
-		vi.mocked(getAllGranteePermissions).mockRejectedValue(
+		vi.mocked(getAllDelegatedPermissions).mockRejectedValue(
 			new Error("Server is down"),
 		);
 		renderPage();

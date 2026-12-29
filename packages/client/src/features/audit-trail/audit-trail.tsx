@@ -146,9 +146,8 @@ export const AuditTrail = () => {
 				<div
 					role="toolbar"
 					aria-label="Audit table controls"
-					className="border-edge flex flex-wrap items-center justify-between gap-2 border-b px-6 py-3"
+					className="border-edge flex flex-wrap items-center justify-end gap-2 border-b px-6 py-3"
 				>
-					<H4>Audit Events</H4>
 					<div className="flex flex-wrap items-center gap-2">
 						<InputGroup className="h-8 w-64">
 							<InputGroupInput

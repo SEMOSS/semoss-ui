@@ -3,7 +3,7 @@ import {
 	type AccessLevel,
 	type ModelUsageLimit,
 	savePermissionBatches,
-	setGranteePermission,
+	setDelegatedPermission,
 } from "@semoss/sdk";
 import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
@@ -184,7 +184,7 @@ export const useGrantChanges = ({
 			setIsChanging(true);
 			let isSaved: boolean;
 			try {
-				isSaved = await setGranteePermission(
+				isSaved = await setDelegatedPermission(
 					row.target,
 					row.grantee.subject,
 					{ endDate },

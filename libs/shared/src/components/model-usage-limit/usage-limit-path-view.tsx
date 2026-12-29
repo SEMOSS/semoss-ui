@@ -28,7 +28,7 @@ export interface UsageLimitPathViewProps {
  * How usage limits apply to one person on one model, the same everywhere it
  * shows: the totals every call must be within, then each source in the order
  * it is tried, with each rule's use and when it resets in the browser's time
- * zone. The step the call stops at is highlighted: billed here, or reached when
+ * zone. The step the call stops at is highlighted: billed here, or used up when
  * it refuses the call.
  */
 export const UsageLimitPathView = ({
@@ -40,22 +40,20 @@ export const UsageLimitPathView = ({
 	const ceilingsId = useId();
 	const stepsId = useId();
 	const Heading = headingLevel === 3 ? "h3" : "h4";
-	const reached = [...path.ceilings, ...path.steps].find(
-		(step) => step.state === "REACHED",
+	const usedUp = [...path.ceilings, ...path.steps].find(
+		(step) => step.state === "USED_UP",
 	);
 	const billed = path.steps.find((step) => step.state === "BILLED");
 	const billedLabel = billed
 		? getUsageSourceLabel(billed.limitType, billed.id)
 		: null;
 	const whose = isOwn ? "Your calls" : "Calls";
-	const summary = reached
-		? `${whose} are refused: the ${getUsageSourceLabel(reached.limitType, reached.id)} has been reached.`
+	const summary = usedUp
+		? `${whose} are refused: the ${getUsageSourceLabel(usedUp.limitType, usedUp.id)} is used up.`
 		: billedLabel
 			? `The ${billedLabel} applies to ${isOwn ? "your" : "these"} calls.`
 			: `No limit applies to ${isOwn ? "your" : "these"} calls${path.ceilings.length > 0 ? " apart from the totals" : ""}.`;
-	const notReachedNote = billedLabel
-		? `Not reached: the ${billedLabel} applies`
-		: "Not reached";
+	const earlierLimitNote = billedLabel ? `The ${billedLabel} applies` : null;
 
 	return (
 		<div className={cn("flex flex-col gap-4", className)}>
@@ -93,7 +91,7 @@ export const UsageLimitPathView = ({
 						<UsageLimitStepRow
 							key={`${step.limitType}:${step.type ?? ""}:${step.id ?? ""}`}
 							step={step}
-							notReachedNote={notReachedNote}
+							earlierLimitNote={earlierLimitNote}
 						/>
 					))}
 				</ol>

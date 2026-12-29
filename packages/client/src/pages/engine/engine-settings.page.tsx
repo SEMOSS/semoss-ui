@@ -6,7 +6,6 @@ import { PendingMembersTable } from "@/components/settings/pending-members-table
 import { SettingsTiles } from "@/components/settings/settings-tiles";
 import { TeamsTable } from "@/components/settings/teams-table";
 import { SettingsContext } from "@/contexts/settings-context";
-import { AccessToEnginesTable } from "@/features/access-to-engines/access-to-engines-table";
 import {
 	type AccessControlView,
 	getAccessControlPath,
@@ -17,6 +16,7 @@ import { EffectivePermissions } from "@/features/effective-permissions/effective
 import { EngineEnginesTable } from "@/features/engine-engine-permissions/engine-engines-table";
 import { GrantedAppsTable } from "@/features/granted-apps/granted-apps-table";
 import { ModelUsageLimitsCard } from "@/features/model-usage-limits/model-usage-limits-card";
+import { ReceivedPermissionsTable } from "@/features/received-permissions/received-permissions-table";
 import { useEngine } from "@/hooks/useEngine";
 
 interface EngineSettingsPageProps {
@@ -63,9 +63,6 @@ export const EngineSettingsPage = ({
 		>
 			<div className="flex w-full flex-col items-start gap-6 self-stretch">
 				<section className="w-full">
-					<H2 className="mb-2 text-xl font-medium">
-						Access Settings
-					</H2>
 					<SettingsTiles
 						type={type}
 						id={engine.engine_id}
@@ -75,7 +72,7 @@ export const EngineSettingsPage = ({
 				</section>
 				<section className="w-full">
 					<div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-						<H2 className="text-xl font-medium">
+						<H2 className="text-base font-medium">
 							Member Permissions
 						</H2>
 						{view === "MEMBERS" ? (
@@ -170,8 +167,8 @@ export const EngineSettingsPage = ({
 										id={engine.engine_id}
 										type={type}
 									/>
-									<AccessToEnginesTable
-										key={`access-to-engines-${engine.engine_id}`}
+									<ReceivedPermissionsTable
+										key={`received-permissions-${engine.engine_id}`}
 										resourceType="ENGINE"
 										id={engine.engine_id}
 										type={type}

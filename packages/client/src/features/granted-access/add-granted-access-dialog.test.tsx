@@ -135,7 +135,7 @@ const getAuthorize = () =>
 /** The change that adds a grantee, with no end date and no limit */
 const added = (id: string, type: string) => ({
 	action: "ADD",
-	subject: { category: "ENGINE", id, type },
+	subject: { category: "GRANTEE", id, type },
 	to: { level: "READ_ONLY", endDate: null },
 });
 

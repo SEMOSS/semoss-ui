@@ -22,7 +22,7 @@ const dayRule = (used: number | null): UsageLimitRuleUsage => ({
 });
 
 const step = (overrides: Partial<UsageLimitPathStep>): UsageLimitPathStep => ({
-	layer: "BILLED",
+	layer: "SOURCE",
 	limitType: "DIRECT",
 	id: null,
 	type: null,
@@ -85,7 +85,7 @@ describe("summarizeModelUsage", () => {
 	it("says used up when a step refuses calls", () => {
 		const summary = summarizeModelUsage(
 			model("a", [
-				step({ state: "REACHED", rules: [dayRule(1_000_000)] }),
+				step({ state: "USED_UP", rules: [dayRule(1_000_000)] }),
 			]),
 		);
 		expect(summary.standing).toBe("USED_UP");
@@ -188,7 +188,7 @@ describe("summarizeMyModelUsage", () => {
 			model("none", [step({ state: "NOT_DEFINED" })]),
 			model("low", [step({ rules: [dayRule(100_000)] })]),
 			model("full", [
-				step({ state: "REACHED", rules: [dayRule(1_000_000)] }),
+				step({ state: "USED_UP", rules: [dayRule(1_000_000)] }),
 			]),
 			model("half", [step({ rules: [dayRule(500_000)] })]),
 		]).map((summary) => summary.engineId);

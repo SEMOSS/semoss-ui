@@ -13,7 +13,7 @@ import {
 	type ModelUsageLimit,
 	type ResourcePermissions,
 	savePermissionBatches,
-	setGranteePermission,
+	setDelegatedPermission,
 } from "@semoss/sdk";
 import { getEndDayField, pickEndDay } from "@semoss/shared/testing-end-day";
 import type { Grantee } from "@/features/grants/grants";
@@ -23,7 +23,7 @@ vi.mock("@semoss/sdk", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk")>()),
 	getResourcePermissions: vi.fn(),
 	savePermissionBatches: vi.fn(),
-	setGranteePermission: vi.fn(),
+	setDelegatedPermission: vi.fn(),
 }));
 
 /** 5,000 tokens a day for the engine, and 100 a day for each of its users */
@@ -43,7 +43,7 @@ const ENGINE_LIMIT: ModelUsageLimit = {
 /** A vector database with an end date and a usage limit */
 const VECTORS: Grantee = {
 	subject: {
-		category: "ENGINE",
+		category: "GRANTEE",
 		id: "vectors1",
 		type: "VECTOR",
 		name: "Claims Vectors",
@@ -59,7 +59,7 @@ const VECTORS: Grantee = {
 /** A guardrail with neither */
 const GUARD: Grantee = {
 	subject: {
-		category: "ENGINE",
+		category: "GRANTEE",
 		id: "guard1",
 		type: "GUARDRAIL",
 		name: "Prompt Guard",
@@ -71,7 +71,7 @@ const GUARD: Grantee = {
 /** An app the engine gives a permission to, which the Engines table leaves out */
 const APP: Grantee = {
 	subject: {
-		category: "ENGINE",
+		category: "GRANTEE",
 		id: "app1",
 		type: "PROJECT",
 		name: "Intake Form",
@@ -87,23 +87,23 @@ const APP: Grantee = {
  */
 const permissionsWith = (
 	grantees: Grantee[],
-	canChangeEngines = true,
+	canChangeGrantees = true,
 	addsAreAdminOnly = false,
 ): ResourcePermissions => ({
 	people: [],
 	teams: [],
-	engines: [APP, ...grantees],
-	accessToEngines: [],
+	grantees: [APP, ...grantees],
+	receivedPermissions: [],
 	allowedPermissionChanges: {
-		canChangePeople: canChangeEngines,
-		canGiveAuthorAccess: canChangeEngines,
-		canChangeTeams: canChangeEngines,
-		canViewEngines: true,
-		canChangeEngines,
-		canViewAccessToEngines: true,
+		canChangePeople: canChangeGrantees,
+		canGiveAuthorAccess: canChangeGrantees,
+		canChangeTeams: canChangeGrantees,
+		canViewGrantees: true,
+		canChangeGrantees,
+		canViewReceivedPermissions: true,
 		addsAreAdminOnly,
-		limitLevels: canChangeEngines ? ["READ_ONLY", "EDIT", "OWNER"] : [],
-		canChangeModelLimits: canChangeEngines,
+		limitLevels: canChangeGrantees ? ["READ_ONLY", "EDIT", "OWNER"] : [],
+		canChangeModelLimits: canChangeGrantees,
 	},
 	publicUse: null,
 	modelTotal: null,
@@ -185,7 +185,7 @@ describe("EngineEnginesTable", () => {
 		vi.mocked(savePermissionBatches)
 			.mockReset()
 			.mockResolvedValue({ targets: 1, changes: 1 });
-		vi.mocked(setGranteePermission).mockReset().mockResolvedValue(true);
+		vi.mocked(setDelegatedPermission).mockReset().mockResolvedValue(true);
 		Element.prototype.scrollIntoView = vi.fn();
 		vi.stubGlobal(
 			"ResizeObserver",
@@ -401,7 +401,7 @@ describe("EngineEnginesTable", () => {
 				expect(getResourcePermissions).toHaveBeenCalledTimes(2),
 			);
 			// neither the level nor the usage limit is sent, so both stay
-			expect(setGranteePermission).toHaveBeenCalledExactlyOnceWith(
+			expect(setDelegatedPermission).toHaveBeenCalledExactlyOnceWith(
 				{ resourceType: "ENGINE", id },
 				GUARD.subject,
 				{ endDate: LAST_OF_2099 },
@@ -424,7 +424,7 @@ describe("EngineEnginesTable", () => {
 		await saveEndDay("");
 
 		await waitFor(() =>
-			expect(setGranteePermission).toHaveBeenCalledExactlyOnceWith(
+			expect(setDelegatedPermission).toHaveBeenCalledExactlyOnceWith(
 				{ resourceType: "ENGINE", id: "engine-1" },
 				VECTORS.subject,
 				{ endDate: null },
@@ -434,7 +434,7 @@ describe("EngineEnginesTable", () => {
 	});
 
 	it("shows why an end date was refused in its form, which stays open", async () => {
-		vi.mocked(setGranteePermission).mockRejectedValue(
+		vi.mocked(setDelegatedPermission).mockRejectedValue(
 			new Error("Only this engine's owners can change who can use it"),
 		);
 		renderTable();
@@ -452,7 +452,7 @@ describe("EngineEnginesTable", () => {
 
 	it("holds other changes while an end date is saved, since a level and a limit are saved with it", async () => {
 		let finishSave: (isSaved: boolean) => void = () => {};
-		vi.mocked(setGranteePermission).mockReturnValue(
+		vi.mocked(setDelegatedPermission).mockReturnValue(
 			new Promise((resolve) => {
 				finishSave = resolve;
 			}),
@@ -518,7 +518,7 @@ describe("EngineEnginesTable", () => {
 						{
 							action: "CHANGE",
 							subject: {
-								category: "ENGINE",
+								category: "GRANTEE",
 								id: "vectors1",
 								type: "VECTOR",
 							},
@@ -589,7 +589,7 @@ describe("EngineEnginesTable", () => {
 						{
 							action: "REMOVE",
 							subject: {
-								category: "ENGINE",
+								category: "GRANTEE",
 								id: "vectors1",
 								type: "VECTOR",
 							},
@@ -660,7 +660,7 @@ describe("EngineEnginesTable", () => {
 						{
 							action: "CHANGE",
 							subject: {
-								category: "ENGINE",
+								category: "GRANTEE",
 								id: "vectors1",
 								type: "VECTOR",
 							},

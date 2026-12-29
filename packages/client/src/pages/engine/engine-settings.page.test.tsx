@@ -33,8 +33,8 @@ vi.mock("@/features/granted-apps/granted-apps-table", () => ({
 vi.mock("@/features/engine-engine-permissions/engine-engines-table", () => ({
 	EngineEnginesTable: () => null,
 }));
-vi.mock("@/features/access-to-engines/access-to-engines-table", () => ({
-	AccessToEnginesTable: () => null,
+vi.mock("@/features/received-permissions/received-permissions-table", () => ({
+	ReceivedPermissionsTable: () => null,
 }));
 vi.mock("@/features/bulk-access-management/bulk-access-management", () => ({
 	BulkAccessManagement: () => null,

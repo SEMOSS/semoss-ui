@@ -264,7 +264,7 @@ export const findRefusedPairs = (
 			batch.target.id,
 		);
 		return batch.changes.flatMap((change, changeIndex) => {
-			if (change.subject.category !== "ENGINE") {
+			if (change.subject.category !== "GRANTEE") {
 				return [];
 			}
 			const result = validation?.changes.find(

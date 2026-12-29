@@ -47,8 +47,8 @@
 	},
 	"usageLimit": {
 		"notDefinedHint": {
-			"APP": "Mensen die het model via deze app gebruiken, vallen onder de limiet voor openbaar gebruik, hun eigen totale modellimiet of de algemene platformlimiet.",
-			"ENGINE": "Mensen die het model via deze engine gebruiken, vallen onder de limiet voor openbaar gebruik, hun eigen totale modellimiet of de algemene platformlimiet."
+			"APP": "Mensen die het model via deze app gebruiken, vallen onder de limiet voor openbaar gebruik, hun eigen algemene limiet of de algemene platformlimiet.",
+			"ENGINE": "Mensen die het model via deze engine gebruiken, vallen onder de limiet voor openbaar gebruik, hun eigen algemene limiet of de algemene platformlimiet."
 		},
 		"unlimitedHint": {
 			"APP": "Geen plafond voor de aanroepen die de aangepaste reactors van deze app met de machtiging van de app doen. Het modeltotaal blijft gelden.",

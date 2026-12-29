@@ -48,8 +48,8 @@
 	},
 	"usageLimit": {
 		"notDefinedHint": {
-			"APP": "Las personas que usan el modelo a través de esta aplicación usan el límite de uso público, su límite total de modelos o el límite general de la plataforma.",
-			"ENGINE": "Las personas que usan el modelo a través de este motor usan el límite de uso público, su límite total de modelos o el límite general de la plataforma."
+			"APP": "Las personas que usan el modelo a través de esta aplicación usan el límite de uso público, su límite general o el límite general de la plataforma.",
+			"ENGINE": "Las personas que usan el modelo a través de este motor usan el límite de uso público, su límite general o el límite general de la plataforma."
 		},
 		"unlimitedHint": {
 			"APP": "Sin tope para las llamadas que los reactores personalizados de esta aplicación hacen con su permiso. El total del modelo se sigue aplicando.",
