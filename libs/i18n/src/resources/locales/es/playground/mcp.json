@@ -23,14 +23,19 @@
 		"loadError": "No se pudo cargar el catálogo.",
 		"retry": "Reintentar",
 		"added": "Añadidos",
-		"available": "Disponibles"
+		"available": "Disponibles",
+		"noSkillsFound": "No se encontraron habilidades",
+		"noMatchHint": "Prueba con otro nombre o borra la búsqueda.",
+		"clearSearch": "Borrar búsqueda",
+		"remove": "Quitar {{name}}"
 	},
 	"overlay": {
 		"title": "Configura tu chat",
-		"description": "Elige un agente guardado, o ensambla tu propio conocimiento y cajas de herramientas.",
+		"description": "Elige un agente guardado, o ensambla tu propio conocimiento, cajas de herramientas y habilidades.",
 		"tabAgent": "Agente",
 		"tabKnowledge": "Conocimiento",
-		"tabToolbox": "Cajas de herramientas"
+		"tabToolbox": "Cajas de herramientas",
+		"tabSkills": "Habilidades"
 	},
 	"tools": {
 		"enterValues": "Ingresa valores separados por comas",
@@ -65,7 +70,8 @@
 		"tooltipMissingDependencies": "No tienes acceso a todas las dependencias de este {{type}}, por lo que la funcionalidad puede ser limitada. Ábrelo en la plataforma para más información.",
 		"tooltipOpen": "Abrir este {{type}} en la plataforma",
 		"typeToolbox": "caja de herramientas",
-		"typeKnowledge": "almacén de conocimiento"
+		"typeKnowledge": "almacén de conocimiento",
+		"typeSkill": "habilidad"
 	},
 	"userInput": {
 		"title": "El asistente necesita tu respuesta",

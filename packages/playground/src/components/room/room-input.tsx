@@ -54,7 +54,7 @@ import { EnterPlugin } from "@/components/common/lexical/enter-plugin";
 import { FocusPlugin } from "@/components/common/lexical/focus-plugin";
 import { SlashCommandProvider } from "@/components/common/lexical/slash-command/context";
 import { SlashCommandPlugin } from "@/components/common/lexical/slash-command/plugin";
-import { MCPOverlay } from "@/components/mcp/mcp-overlay";
+import { MCPOverlay, type MCPOverlayTab } from "@/components/mcp/mcp-overlay";
 import {
 	PromptLibraryDialog,
 	type PromptLibraryItem,
@@ -74,6 +74,7 @@ import {
 	type RoomComposerMenuProps,
 } from "@/features/conversation/room-composer-menu";
 import { useRoomSlashCommands } from "@/features/conversation/use-room-slash-commands";
+import type { RoomSkill } from "@/features/room-skills/room-skills";
 import type { NewRoomWorkbenchPanels } from "@/features/workbench/use-workbench-panels";
 import { useGracefulErrors } from "@/hooks/use-graceful-errors";
 import { useRoot } from "@/hooks/use-root";
@@ -136,6 +137,9 @@ interface RoomInputProps {
 	 * Save button). Receives the next merged `mcp` array.
 	 */
 	onMcpChange?: (mcp: MCPConfig[]) => void;
+
+	/** Fires with the attached skills when the MCP overlay is saved. */
+	onSkillsChange?: (skills: RoomSkill[]) => void;
 
 	/**
 	 * When provided, the MCP overlay grows an Agent tab and this callback
@@ -254,6 +258,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 		options,
 		onPrompt,
 		onMcpChange,
+		onSkillsChange,
 		onWorkspaceChange,
 		hasOutstandingTools = false,
 		sendState = "send",
@@ -303,11 +308,11 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 		// MCP overlay state — managed here so the overlay renders outside the DropdownMenu's React subtree
 		const [mcpOverlay, setMcpOverlay] = useState<{
 			open: boolean;
-			defaultTab: "AGENT" | "TOOLBOX" | "KNOWLEDGE";
+			defaultTab: MCPOverlayTab;
 		}>({ open: false, defaultTab: "KNOWLEDGE" });
 
 		const handleOpenMcpOverlay = useCallback(
-			(defaultTab: "AGENT" | "TOOLBOX" | "KNOWLEDGE") => {
+			(defaultTab: MCPOverlayTab) => {
 				if (isLoading || hasOutstandingTools || sendState !== "send")
 					return;
 				const open = () => setMcpOverlay({ open: true, defaultTab });
@@ -1359,6 +1364,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 						open={mcpOverlay.open}
 						defaultTab={mcpOverlay.defaultTab}
 						values={options.mcp}
+						skills={options.skills}
 						workspace={agentChipWorkspace}
 						agentEditable={!!onWorkspaceChange}
 						isAgentMode={room.mode === "agent"}
@@ -1371,6 +1377,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 							editorRef.current?.focus();
 							if (!next || isBusy) return;
 							onMcpChange(next.mcp);
+							onSkillsChange?.(next.skills);
 							if (onWorkspaceChange && "workspace" in next) {
 								onWorkspaceChange(next.workspace ?? null);
 							}

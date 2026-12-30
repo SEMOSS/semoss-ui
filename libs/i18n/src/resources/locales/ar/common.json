@@ -41,7 +41,8 @@
 		"deleteMCP": "حذف MCP"
 	},
 	"badges": {
-		"fromAgent": "من الوكيل"
+		"fromAgent": "من الوكيل",
+		"fromAgentCount": "{{count}} من الوكيل"
 	},
 	"messages": {
 		"noKnowledgeFound": "لم يتم العثور على معرفة",

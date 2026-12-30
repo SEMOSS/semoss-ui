@@ -6,15 +6,17 @@ import {
 	DropdownMenuRadioItem,
 	DropdownMenuSeparator,
 } from "@semoss/ui/dropdown-menu";
+import type { MCPOverlayTab } from "@/components/mcp/mcp-overlay";
 import { RoomInputMenuMCP } from "@/components/room/room-input-menu-mcp";
 import { RoomInputMenuUpload } from "@/components/room/room-input-menu-upload";
+import { RoomSkillsMenuItem } from "@/features/room-skills/room-skills-menu-item";
 import type { RoomStore } from "@/stores/room/room.store";
 
 export interface RoomComposerMenuProps {
 	/** Opens or closes the menu. */
 	onOpenChange: (isOpen: boolean) => void;
 	/** Opens the picker on the given tab. */
-	onOpenMcpOverlay: (tab: "AGENT" | "KNOWLEDGE" | "TOOLBOX") => void;
+	onOpenMcpOverlay: (tab: MCPOverlayTab) => void;
 	/** The room's options, for the selected agent and the resource counts. */
 	options: RoomStore["options"];
 	/** Only mutations are locked while a turn is running. */
@@ -48,7 +50,7 @@ export function RoomComposerMenu({
 }: RoomComposerMenuProps) {
 	const { t } = useTranslation("room");
 	const close = () => onOpenChange(false);
-	const openPicker = (tab: "AGENT" | "KNOWLEDGE" | "TOOLBOX") => {
+	const openPicker = (tab: MCPOverlayTab) => {
 		onOpenMcpOverlay(tab);
 		close();
 	};
@@ -73,6 +75,11 @@ export function RoomComposerMenu({
 				options={options}
 				disabled={disabled}
 				onSelect={() => openPicker("TOOLBOX")}
+			/>
+			<RoomSkillsMenuItem
+				options={options}
+				disabled={disabled}
+				onSelect={() => openPicker("SKILLS")}
 			/>
 			{agentEditable && (
 				<>

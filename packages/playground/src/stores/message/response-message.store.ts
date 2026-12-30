@@ -12,7 +12,7 @@ import {
 	STREAMING_PLACEHOLDER_ID,
 	TURN_CANCELLATION_PROMPT,
 } from "@/constants";
-import { isFolderToolCall } from "@/features/chat-tools/tools/chat-tool-kind";
+import { isDefaultToolCall } from "@/features/chat-tools/tools/chat-tool-kind";
 import type { ToolStore } from "@/stores";
 import type { InputPixelMessage, ResponsePixelMessage } from "@/types";
 import { getToolEngineId } from "@/utility/mcp-utils";
@@ -246,7 +246,7 @@ export class ResponseMessageStore extends AbstractMessageStore {
 			// must replay the exact same params, so both the live AskPlayground
 			// call and the cancel-commit call are built from this single string —
 			// the cancel call just adds responseParts + hiddenMessage.
-			// The work folder's tools ride along in paramValues: the backend
+			// The default tools ride along in paramValues: the backend
 			// merges them with the room's own and the browser runs them.
 			const turnParams = `engine=["${room.model.engine_id}"],
 roomId=["${room.roomId}"],
@@ -631,9 +631,9 @@ paramValues=[${JSON.stringify({
 			return;
 		}
 
-		// work folder tools run in the browser, against the room's folder, and
-		// record their own result
-		if (isFolderToolCall(tool.json)) {
+		// default tools run in the browser, against the room's folder and its
+		// attached skills, and record their own result
+		if (isDefaultToolCall(tool.json)) {
 			await this.room.chatTools.runChatTool(tool);
 			return;
 		}

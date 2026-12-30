@@ -5,6 +5,7 @@ import {
 	HourglassIcon,
 	LoaderCircleIcon,
 	LogInIcon,
+	PuzzleIcon,
 	XIcon,
 } from "lucide-react";
 import { observer } from "mobx-react-lite";
@@ -31,9 +32,10 @@ import type { ToolStore } from "@/stores/tool/tool.store";
 import { isAskExecutionMode } from "@/utility/mcp-utils";
 import {
 	getConnectorToolService,
-	isFolderToolCall,
+	isDefaultToolCall,
 } from "../tools/chat-tool-kind";
 import { FOLDER_TOOL_NAMES } from "../tools/folder-tools";
+import { isSkillToolName } from "../tools/skill-tools";
 import { readToolResponseDetail } from "../tools/tool-response-detail";
 
 /** Props for {@link ChatToolCard}. */
@@ -63,11 +65,11 @@ const formatResponse = (response: string): string =>
 	formatJson(readToolResponseDetail(response));
 
 /**
- * The card for a work folder or connector call: what it does, whether it is
+ * The card for a default tool or connector call: what it does, whether it is
  * waiting, and what it returned.
  *
  * A call that waits for the user shows Allow and Deny. What happens next
- * depends on where the call came from. In chat, folder calls run here in the
+ * depends on where the call came from. In chat, default tools run here in the
  * browser and connector calls run through the room's toolbox. In an agent run,
  * folder calls run here and resume the run with their result, while connector
  * calls are approved or rejected for the harness to carry out.
@@ -80,8 +82,9 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 	const handleSignIn = useConnectProvider(signInToProvider);
 	const json = tool.json;
 	const args = tool.parameters ?? {};
-	const isFolder = isFolderToolCall(json);
-	const service = isFolder ? undefined : getConnectorToolService(json);
+	const isDefaultTool = isDefaultToolCall(json);
+	const isSkillTool = isSkillToolName(json.name);
+	const service = isDefaultTool ? undefined : getConnectorToolService(json);
 	const isAgentRoom = room.mode === "agent";
 	const isAsk = isAskExecutionMode(json._meta?.SMSS_MCP_EXECUTION);
 	const isWaiting =
@@ -117,11 +120,11 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 		}
 	};
 
-	// folder calls only come from chat turns: an agent run brings its own
-	// file tools
+	// default tool calls only come from chat turns: an agent run brings its
+	// own tools
 	const handleAllow = () =>
 		runDecision("allow", () => {
-			if (isFolder) {
+			if (isDefaultTool) {
 				return room.chatTools.approveChatTool(tool);
 			}
 			return isAgentRoom
@@ -183,6 +186,8 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 			icon={
 				service ? (
 					<ConnectorServiceIcon serviceId={service.id} />
+				) : isSkillTool ? (
+					<PuzzleIcon aria-hidden />
 				) : (
 					<FolderIcon aria-hidden />
 				)
@@ -191,7 +196,7 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 			description={
 				service
 					? t(`chatConnectors:services.${service.id}.name`)
-					: t("card.roomFiles")
+					: t(isSkillTool ? "card.skills" : "card.roomFiles")
 			}
 			status={{
 				...status,
@@ -253,7 +258,7 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 			</div>
 		) : null;
 
-	const definition = isFolder
+	const definition = isDefaultTool
 		? room.chatTools.chatToolDefinitions.find(
 				(item) => item.name === json.name,
 			)
@@ -262,9 +267,11 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 	const approvalNote = isWaiting ? (
 		<>
 			<Muted>
-				{isFolder
-					? t("card.folderApproval")
-					: t("card.connectorApproval")}
+				{isSkillTool
+					? t("card.skillApproval")
+					: isDefaultTool
+						? t("card.folderApproval")
+						: t("card.connectorApproval")}
 			</Muted>
 			{json.name === FOLDER_TOOL_NAMES.DELETE && isSet(args.recursive) ? (
 				<Small className="text-warning">

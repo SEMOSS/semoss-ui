@@ -27,7 +27,7 @@
 		"title": "Seguimientos sugeridos"
 	},
 	"settings": {
-		"description": "Modelo, instrucciones, conocimiento y herramientas de esta sala.",
+		"description": "Modelo, instrucciones, conocimiento, habilidades y herramientas de esta sala.",
 		"compact": "Compactar mensajes de herramientas",
 		"compactSuccess": "Mensajes de herramientas compactados correctamente",
 		"compactError": "Error al compactar los mensajes de herramientas",
@@ -45,10 +45,15 @@
 			"AUTO": "Seleccionará el resumen o la reducción de herramientas según la conversación actual."
 		},
 		"noKnowledge": "No hay conocimiento seleccionado.",
-		"fromRoom": "De la sala",
-		"inheritedSelection": "Las selecciones heredadas no se pueden quitar de este chat.",
+		"noSkills": "No hay habilidades seleccionadas.",
+		"agentKnowledgeInfo": "Conocimiento que trae el agente de esta sala. Edita el agente para cambiarlo.",
+		"agentSkillsInfo": "Habilidades que trae el agente de esta sala. Edita el agente para cambiarlas.",
+		"addedKnowledgeInfo": "Conocimiento que añadiste a esta sala.",
+		"addedSkillsInfo": "Habilidades que añadiste a esta sala.",
+		"addedTitle": "Tu selección",
 		"removeSelection": "Quitar {{name}}",
 		"agentLoadError": "No se pudo cargar el agente. Inténtalo de nuevo o selecciona otro.",
+		"agentSkillsLoadError": "No se pudieron cargar las habilidades del agente.",
 		"toolsTitle": "Herramientas"
 	},
 	"form": {
@@ -56,6 +61,7 @@
 		"instructionsLabel": "Instrucciones",
 		"agentLabel": "Agente",
 		"knowledgeLabel": "Conocimiento",
+		"skillsLabel": "Habilidades",
 		"temperatureLabel": "Temperatura"
 	},
 	"modes": {
@@ -69,7 +75,7 @@
 	"workspace": {
 		"publish": "Publicar como agente",
 		"publishTitle": "Publicar agente",
-		"publishDescription": "Publica un nuevo agente con la configuración actual de la sala, incluyendo instrucciones y MCPs.",
+		"publishDescription": "Publica un nuevo agente con la configuración actual de la sala, incluyendo instrucciones, MCPs y habilidades.",
 		"nameLabel": "Nombre *",
 		"namePlaceholder": "Ingresa el nombre del agente",
 		"descriptionLabel": "Descripción",
@@ -79,6 +85,7 @@
 		"publishButton": "Publicar agente",
 		"nameRequired": "El nombre del agente es obligatorio",
 		"publishSuccess": "Agente creado con éxito",
+		"publishSkillsLeftOut": "Habilidades no incluidas porque no tienes acceso a ellas: {{names}}",
 		"publishError": "Error al crear el agente: {{error}}"
 	},
 	"input": {
@@ -125,6 +132,9 @@
 	"menuKnowledge": {
 		"addKnowledge": "Añadir conocimiento"
 	},
+	"menuSkills": {
+		"addSkills": "Añadir habilidades"
+	},
 	"menuWorkspace": {
 		"selectAgent": "Seleccionar agente",
 		"searchPlaceholder": "Buscar agentes",
@@ -138,7 +148,8 @@
 	},
 	"errors": {
 		"createRoom": "Ocurrió un error al crear la sala. Error: {{message}}",
-		"fileInUse": "El/los archivo(s) cargado(s) está(n) siendo usados por otro programa. Cierre el programa y vuelva a cargarlos en un nuevo chat."
+		"fileInUse": "El/los archivo(s) cargado(s) está(n) siendo usados por otro programa. Cierre el programa y vuelva a cargarlos en un nuevo chat.",
+		"saveSkills": "No se pudieron guardar las habilidades. Se guardarán con tu próximo mensaje."
 	},
 	"contextWindow": {
 		"descriptionLow": "Todas las conversaciones tienen un límite. Las conversaciones muy largas eventualmente harán que el modelo olvide mensajes anteriores.",
@@ -183,7 +194,7 @@
 		"settings": "Configuración",
 		"descriptions": {
 			"files": "Los archivos que subes aquí y lo que crean las herramientas de la sala",
-			"settings": "El modelo, las instrucciones, el conocimiento y las herramientas de esta sala",
+			"settings": "El modelo, las instrucciones, el conocimiento, las habilidades y las herramientas de esta sala",
 			"activity": "Cada llamada a herramientas y cada cambio en esta sala"
 		}
 	},
@@ -228,6 +239,10 @@
 			"toolbox": {
 				"label": "Añadir herramientas",
 				"description": "Añade cajas de herramientas que el asistente puede usar"
+			},
+			"skills": {
+				"label": "Añadir habilidades",
+				"description": "Adjunta habilidades que el asistente puede seguir"
 			},
 			"agent": {
 				"label": "Elegir agente",

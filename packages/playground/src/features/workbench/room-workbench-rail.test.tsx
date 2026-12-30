@@ -38,6 +38,8 @@ vi.mock("@/hooks/use-chat", () => ({
 			pinRoom: mocks.pinRoom,
 			closeRoom: mocks.closeRoom,
 			addWorkspace: mocks.addWorkspace,
+			// the user can open every skill
+			getViewableSkills: async (skills: unknown[]) => skills,
 		},
 	}),
 }));

@@ -1,4 +1,10 @@
-import { makeAutoObservable, observable, reaction, runInAction } from "mobx";
+import {
+	comparer,
+	makeAutoObservable,
+	observable,
+	reaction,
+	runInAction,
+} from "mobx";
 import type { StoreApi } from "zustand";
 import { getI18n } from "@semoss/i18n";
 import {
@@ -31,6 +37,7 @@ import { ChatToolsStore } from "@/features/chat-tools/chat-tools.store";
 import { ConnectorsStore } from "@/features/connectors/connectors.store";
 import { CONNECTOR_SOURCES } from "@/features/connectors/sources/connector-sources";
 import { ContextItemsStore } from "@/features/conversation/context-items.store";
+import type { RoomSkill } from "@/features/room-skills/room-skills";
 import type { AbstractMessageStore } from "@/stores/message/abstract-message.store";
 import {
 	AGENT_HARNESS_TYPE,
@@ -72,6 +79,31 @@ import {
  */
 const getStoredMcp = (mcp: MCPConfig[] = []): MCPConfig[] =>
 	mcp.filter((item) => !item?.fromWorkspace && !item?.fromRoom);
+
+/**
+ * The toolboxes the backend holds for a room, with the user's unsaved change to
+ * them applied. A run can change the backend's list in the meantime, so neither
+ * list replaces the other.
+ *
+ * @param stored - The toolboxes the backend holds now.
+ * @param saved - The room's toolboxes as of the last read or save.
+ * @param current - The room's toolboxes now, with the user's change.
+ * @return The stored ones without what the user removed, then what they added.
+ */
+const applyMcpChange = (
+	stored: MCPConfig[],
+	saved: MCPConfig[],
+	current: MCPConfig[],
+): MCPConfig[] => {
+	const own = getStoredMcp(current);
+	const storedIds = new Set(stored.map((mcp) => mcp.id));
+	const savedIds = new Set(getStoredMcp(saved).map((mcp) => mcp.id));
+	const ownIds = new Set(own.map((mcp) => mcp.id));
+	return [
+		...stored.filter((mcp) => !savedIds.has(mcp.id) || ownIds.has(mcp.id)),
+		...own.filter((mcp) => !savedIds.has(mcp.id) && !storedIds.has(mcp.id)),
+	];
+};
 
 /**
  * A comparable key for room options as the backend stores them.
@@ -177,6 +209,13 @@ interface RoomStoreInterface {
 		 */
 		mcp: MCPConfig[];
 
+		/**
+		 * Skills the user attached to this room. An agent run loads them with
+		 * its agent's own skills, which are not listed here, and a chat reads
+		 * them with its skill tools.
+		 */
+		skills?: RoomSkill[];
+
 		/*
 		 * Workspace associated with the room
 		 */
@@ -267,6 +306,19 @@ export class RoomStore {
 	 * save that would not change them is skipped.
 	 */
 	private _storedOptionsKey: string | null = null;
+
+	/**
+	 * The room's options as of the last read or save. The ones that differ from
+	 * it are the user's changes, which the backend gets with the next message, or
+	 * right away when the attached skills change.
+	 */
+	private _savedOptions: RoomStoreInterface["options"] | null = null;
+
+	/**
+	 * The last read or save of the options that was asked for. They run one at a
+	 * time, since a save replaces everything the backend holds.
+	 */
+	private _optionsTask: Promise<unknown> = Promise.resolve();
 
 	/**
 	 * The dock backing the sidebar.
@@ -364,7 +416,10 @@ export class RoomStore {
 
 		// make it observable -- the dock is a zustand store with its own
 		// subscription model, and deep-observing it would be nonsense
-		makeAutoObservable<RoomStore, "activeAgentRun" | "queuedFiles">(this, {
+		makeAutoObservable<
+			RoomStore,
+			"activeAgentRun" | "queuedFiles" | "_savedOptions" | "_optionsTask"
+		>(this, {
 			workbench: false,
 			chatTools: false,
 			connectors: false,
@@ -373,6 +428,8 @@ export class RoomStore {
 			queuedFiles: false,
 			sidebarSnapshot: observable.ref,
 			activeAgentRun: observable.ref,
+			_savedOptions: observable.ref,
+			_optionsTask: false,
 		});
 
 		this.agentQueue.setRoom(roomId, insightId);
@@ -1039,6 +1096,7 @@ export class RoomStore {
 			runInAction(() => {
 				// set the options based on the history
 				this.setOptions(newOptions);
+				this._savedOptions = this._store.options;
 				this._storedOptionsKey = storedOptionsKey;
 
 				this._store.agentGreeting = agentGreeting;
@@ -1059,10 +1117,42 @@ export class RoomStore {
 	};
 
 	/**
-	 * Fetch the latest room options from the backend and sync local state,
-	 * preserving any workspace MCPs that are currently loaded in memory.
+	 * Run a read or save of the options after the ones asked for before it.
+	 *
+	 * @param task - The read or save.
+	 * @return What the task returns, or its failure, which does not stop the
+	 * tasks after it.
 	 */
-	syncRoomOptions = async (): Promise<void> => {
+	private queueOptionsTask = <T>(task: () => Promise<T>): Promise<T> => {
+		const result = this._optionsTask.then(task);
+		this._optionsTask = result.catch(() => undefined);
+		return result;
+	};
+
+	/** The options the user changed since the last read or save. */
+	private get unsavedOptions(): Partial<RoomStoreInterface["options"]> {
+		const saved = this._savedOptions;
+		if (!saved) return {};
+		return Object.fromEntries(
+			Object.entries(this._store.options).filter(
+				([key, value]) =>
+					!comparer.structural(
+						value,
+						saved[key as keyof RoomStoreInterface["options"]],
+					),
+			),
+		) as Partial<RoomStoreInterface["options"]>;
+	}
+
+	/**
+	 * Fetch the latest room options from the backend and sync local state,
+	 * preserving any workspace MCPs that are currently loaded in memory and
+	 * what the user changed since the last save, such as an attached toolbox.
+	 */
+	syncRoomOptions = (): Promise<void> =>
+		this.queueOptionsTask(this.readOptions);
+
+	private readOptions = async (): Promise<void> => {
 		try {
 			const response = await this.runRoomPixel<
 				[{ OPTIONS?: RoomStoreInterface["options"] }]
@@ -1076,32 +1166,45 @@ export class RoomStore {
 				OPTIONS?: RoomStoreInterface["options"];
 			};
 
-			if (!fetched?.OPTIONS) {
+			const stored = fetched?.OPTIONS;
+			if (!stored) {
 				return;
 			}
 
-			// Preserve workspace MCPs that are already in local state
-			const workspaceMCPs = this._store.options.mcp.filter(
-				(mcp) => mcp?.fromWorkspace,
-			);
-
-			const freshRoomMCPs = (fetched.OPTIONS.mcp ?? []).filter(
-				(mcp) => !mcp?.fromWorkspace,
-			);
-
-			// Deduplicate: workspace MCPs take precedence
-			const workspaceIds = new Set(workspaceMCPs.map((m) => m.id));
-			const merged = [
-				...workspaceMCPs,
-				...freshRoomMCPs.filter((m) => !workspaceIds.has(m.id)),
-			];
-
 			runInAction(() => {
+				// worked out here, so a change made during the read counts too
+				const unsaved = this.unsavedOptions;
+				const current = this._store.options;
+				const saved = this._savedOptions ?? current;
+
+				// Preserve workspace MCPs that are already in local state
+				const workspaceMCPs = current.mcp.filter(
+					(mcp) => mcp?.fromWorkspace,
+				);
+				// Deduplicate: workspace MCPs take precedence
+				const workspaceIds = new Set(workspaceMCPs.map((m) => m.id));
+				const withWorkspaceMCPs = (mcps: MCPConfig[]): MCPConfig[] => [
+					...workspaceMCPs,
+					...mcps.filter(
+						(m) => !m?.fromWorkspace && !workspaceIds.has(m.id),
+					),
+				];
+
+				const storedMCPs = stored.mcp ?? [];
 				this.setOptions({
-					...fetched.OPTIONS,
-					mcp: merged,
+					...stored,
+					...unsaved,
+					mcp: withWorkspaceMCPs(
+						applyMcpChange(storedMCPs, saved.mcp, current.mcp),
+					),
 				});
-				this._storedOptionsKey = getStoredOptionsKey(fetched.OPTIONS);
+				// without the user's change, so it still counts as unsaved
+				this._savedOptions = {
+					...saved,
+					...stored,
+					mcp: withWorkspaceMCPs(storedMCPs),
+				};
+				this._storedOptionsKey = getStoredOptionsKey(stored);
 			});
 		} catch (e) {
 			// non-critical — swallow errors so the chat isn't disrupted
@@ -1112,36 +1215,112 @@ export class RoomStore {
 	/**
 	 * UpdateRoomOptions. Skips the save when the backend already holds these
 	 * options, and leaves the room's loading state alone, since it runs ahead
-	 * of the turn that uses them.
+	 * of the turn that uses them. The room has the new options right away, and
+	 * keeps them when the save fails, so the next save takes them along.
 	 * @param options - full set of new options
 	 */
-	updateRoomOptions = async (options: RoomStore["options"]) => {
-		try {
-			const optionsToSave = {
-				...options,
-				modelId: this._store.model.engine_id,
-				mcp: getStoredMcp(options.mcp),
-			};
-
-			const optionsKey = getStoredOptionsKey(optionsToSave);
-			if (optionsKey !== this._storedOptionsKey) {
-				await this.runRoomPixel(
-					`UpdateRoomOptions(roomId=${JSON.stringify(this._store.roomId)}, roomOptions=[${JSON.stringify(
-						optionsToSave,
-					)}]);`,
-					false,
+	updateRoomOptions = async (
+		options: RoomStore["options"],
+	): Promise<void> => {
+		this.setOptions(options);
+		await this.queueOptionsTask(async () => {
+			// read when its turn comes, so a skill attached while this save waited
+			// is saved too, not undone
+			const current = this._store.options;
+			try {
+				await this.storeOptions(current, (pixel) =>
+					this.runRoomPixel(pixel, false),
 				);
 				runInAction(() => {
-					this._storedOptionsKey = optionsKey;
+					this._savedOptions = current;
 				});
+			} catch (e) {
+				throw new Error(
+					(e as Error).message || "Error updating room options",
+				);
 			}
+		});
+	};
 
-			this.setOptions(options);
-		} catch (e) {
-			throw new Error(
-				(e as Error).message || "Error updating room options",
-			);
+	/**
+	 * Attach these skills to the room in place of the ones it has, and save them
+	 * right away, so that an agent chat's files show them before the next
+	 * message. The save takes the user's other unsaved changes along.
+	 *
+	 * @param skills - The room's skills.
+	 * @throws Error when the save fails. The skills stay attached here, and the
+	 * next message saves them.
+	 */
+	updateSkills = async (skills: RoomSkill[]): Promise<void> => {
+		this.setOptions({ skills });
+		const isSaved = await this.queueOptionsTask(async () => {
+			// read when its turn comes, so the save has every change made by then
+			const options = this._store.options;
+			const savedSkills = this._savedOptions?.skills ?? [];
+			// a save that failed can still have reached the backend, so what it
+			// holds is not known until the next one
+			const isBackendKnown = this._storedOptionsKey !== null;
+			if (
+				isBackendKnown &&
+				comparer.structural(options.skills ?? [], savedSkills)
+			) {
+				return false;
+			}
+			// outside a turn, so the room keeps the error its last turn left
+			await this.storeOptions(options, async (pixel) => {
+				const { errors } = await runPixel(pixel, this._store.insightId);
+				if (errors.length > 0) {
+					throw new Error(errors.join(""));
+				}
+			});
+			runInAction(() => {
+				this._savedOptions = options;
+			});
+			return true;
+		});
+		if (isSaved && this.mode === "agent") {
+			this.refreshSidebarFileExplorer();
 		}
+	};
+
+	/**
+	 * Save options, unless the backend already holds them.
+	 *
+	 * @param options - The full set of options.
+	 * @param run - Runs the pixel, and throws when it fails.
+	 */
+	private storeOptions = async (
+		options: RoomStore["options"],
+		run: (pixel: string) => Promise<unknown>,
+	): Promise<void> => {
+		const modelId = this._store.model?.engine_id;
+		const optionsToSave = {
+			...options,
+			// a room whose model could not be loaded keeps the one it was saved with
+			...(modelId ? { modelId } : {}),
+			mcp: getStoredMcp(options.mcp),
+		};
+
+		const optionsKey = getStoredOptionsKey(optionsToSave);
+		if (optionsKey === this._storedOptionsKey) {
+			return;
+		}
+		try {
+			await run(
+				`UpdateRoomOptions(roomId=${JSON.stringify(this._store.roomId)}, roomOptions=[${JSON.stringify(
+					optionsToSave,
+				)}]);`,
+			);
+		} catch (error) {
+			// the backend can have stored them before the answer was lost
+			runInAction(() => {
+				this._storedOptionsKey = null;
+			});
+			throw error;
+		}
+		runInAction(() => {
+			this._storedOptionsKey = optionsKey;
+		});
 	};
 
 	/**

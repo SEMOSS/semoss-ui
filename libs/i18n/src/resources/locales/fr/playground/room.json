@@ -27,7 +27,7 @@
 		"title": "Suggestions pour poursuivre"
 	},
 	"settings": {
-		"description": "Modèle, instructions, connaissances et outils de cette salle.",
+		"description": "Modèle, instructions, connaissances, compétences et outils de cette salle.",
 		"compact": "Compacter la conversation",
 		"compactSuccess": "Conversation compactée avec succès",
 		"compactSkipped": "Rien à compacter — la conversation est déjà concise",
@@ -49,10 +49,15 @@
 			"AUTO": "Choisira le résumé ou l'élagage des outils selon la conversation en cours."
 		},
 		"noKnowledge": "Aucune connaissance sélectionnée.",
-		"fromRoom": "De la conversation",
-		"inheritedSelection": "Les sélections héritées ne peuvent pas être retirées de ce chat.",
+		"noSkills": "Aucune compétence sélectionnée.",
+		"agentKnowledgeInfo": "Connaissances apportées par l'agent de cette salle. Modifiez l'agent pour les changer.",
+		"agentSkillsInfo": "Compétences apportées par l'agent de cette salle. Modifiez l'agent pour les changer.",
+		"addedKnowledgeInfo": "Connaissances que vous avez ajoutées à cette salle.",
+		"addedSkillsInfo": "Compétences que vous avez ajoutées à cette salle.",
+		"addedTitle": "Ajoutées",
 		"removeSelection": "Retirer {{name}}",
 		"agentLoadError": "Impossible de charger l’agent. Réessayez ou sélectionnez-en un autre.",
+		"agentSkillsLoadError": "Impossible de charger les compétences de l’agent.",
 		"toolsTitle": "Outils"
 	},
 	"form": {
@@ -60,6 +65,7 @@
 		"instructionsLabel": "Instructions",
 		"agentLabel": "Agent",
 		"knowledgeLabel": "Connaissances",
+		"skillsLabel": "Compétences",
 		"temperatureLabel": "Température"
 	},
 	"modes": {
@@ -73,7 +79,7 @@
 	"workspace": {
 		"publish": "Publier en tant qu'agent",
 		"publishTitle": "Publier l'agent",
-		"publishDescription": "Publiez un nouvel agent avec la configuration actuelle de la salle, y compris les instructions et les MCPs.",
+		"publishDescription": "Publiez un nouvel agent avec la configuration actuelle de la salle, y compris les instructions, les MCPs et les compétences.",
 		"nameLabel": "Nom *",
 		"namePlaceholder": "Entrez le nom de l'agent",
 		"descriptionLabel": "Description",
@@ -83,6 +89,7 @@
 		"publishButton": "Publier l'agent",
 		"nameRequired": "Le nom de l'agent est requis",
 		"publishSuccess": "Agent créé avec succès",
+		"publishSkillsLeftOut": "Compétences non incluses, car vous n'y avez pas accès : {{names}}",
 		"publishError": "Échec de la création de l'agent : {{error}}"
 	},
 	"input": {
@@ -129,6 +136,9 @@
 	"menuKnowledge": {
 		"addKnowledge": "Ajouter des connaissances"
 	},
+	"menuSkills": {
+		"addSkills": "Ajouter des compétences"
+	},
 	"menuWorkspace": {
 		"selectAgent": "Sélectionner un agent",
 		"searchPlaceholder": "Rechercher des agents",
@@ -142,7 +152,8 @@
 	},
 	"errors": {
 		"createRoom": "Une erreur s'est produite lors de la création de la salle. Erreur : {{message}}",
-		"fileInUse": "Le(s) fichier(s) téléversé(s) est/sont actuellement utilisé(s) par un autre programme. Fermez le programme et retéléversez le(s) fichier(s) dans un nouveau chat."
+		"fileInUse": "Le(s) fichier(s) téléversé(s) est/sont actuellement utilisé(s) par un autre programme. Fermez le programme et retéléversez le(s) fichier(s) dans un nouveau chat.",
+		"saveSkills": "Impossible d'enregistrer les compétences. Elles seront enregistrées avec votre prochain message."
 	},
 	"contextWindow": {
 		"descriptionLow": "Toutes les conversations ont une limite. Les conversations très longues finiront par faire oublier les messages précédents au modèle.",
@@ -187,7 +198,7 @@
 		"settings": "Paramètres",
 		"descriptions": {
 			"files": "Les fichiers que vous envoyez ici et ce que créent les outils de la salle",
-			"settings": "Le modèle, les instructions, les connaissances et les outils de cette salle",
+			"settings": "Le modèle, les instructions, les connaissances, les compétences et les outils de cette salle",
 			"activity": "Chaque appel d’outil et chaque modification dans cette salle"
 		}
 	},
@@ -232,6 +243,10 @@
 			"toolbox": {
 				"label": "Ajouter des outils",
 				"description": "Ajoutez des boîtes à outils que l’assistant peut utiliser"
+			},
+			"skills": {
+				"label": "Ajouter des compétences",
+				"description": "Joignez des compétences que l’assistant peut suivre"
 			},
 			"agent": {
 				"label": "Choisir un agent",
