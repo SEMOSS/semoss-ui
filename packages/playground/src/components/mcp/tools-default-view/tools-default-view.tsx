@@ -314,8 +314,9 @@ export const ToolsDefaultView = observer(
 				success = false;
 			}
 			const m = room.getMessage(message);
-			// Only process the tool response if the tool is still open
-			if (m && m instanceof ResponseMessageStore && tool.isOpen) {
+			// The tool may be closed by now: its result counts all the same, and
+			// processTool leaves out a call that was cancelled meanwhile.
+			if (m instanceof ResponseMessageStore) {
 				// The store owns the response and the executed parameters from
 				// here on, so this view renders straight off the tool.
 				room.processTool(

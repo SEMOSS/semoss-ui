@@ -66,15 +66,14 @@ export const ResponseMessageTool = observer(
 				: [],
 		);
 
-		// Auto-open is tied to resolution/metadata, not to the user's later close action.
+		// The store opens a tool by itself once, however often its row mounts.
 		useEffect(() => {
 			if (
 				tool.isResolved &&
 				tool.display !== "hidden" &&
-				tool.json._meta?.SMSS_MCP_UI?.autoOpen === true &&
-				!tool.isOpen
+				tool.json._meta?.SMSS_MCP_UI?.autoOpen === true
 			) {
-				tool.openTool(isMobile ? "inline" : undefined);
+				tool.autoOpenTool(isMobile ? "inline" : undefined);
 			}
 		}, [
 			tool,
@@ -168,12 +167,9 @@ export const ResponseMessageTool = observer(
 				tool.openTool(opensInSidebar ? "sidebar" : "inline");
 		};
 		const handleSidebar = () => {
-			if (isOpenInSidebar) {
-				setIsDecisionCollapsed(false);
-				tool.openTool("inline");
-			} else {
-				tool.openTool("sidebar");
-			}
+			// a decision still pending when its panel closes shows in the chat again
+			setIsDecisionCollapsed(false);
+			tool.openTool(isOpenInSidebar ? "inline" : "sidebar");
 		};
 		// a call that names a component:// view the playground draws shows it
 		// in place of its card; work folder calls keep theirs
