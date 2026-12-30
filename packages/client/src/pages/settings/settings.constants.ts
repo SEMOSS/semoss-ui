@@ -235,9 +235,9 @@ export const SETTINGS_ROUTES: {
 		admin: true,
 	},
 	{
-		title: "Edit Theme",
+		title: "Theme",
 		path: "admin-theme/:id",
-		description: "Change a theme and preview it on each app.",
+		description: "See a theme's values and preview it on each app.",
 		history: ["admin-theme", "admin-theme/:id"],
 		admin: true,
 		ownBreadcrumb: true,

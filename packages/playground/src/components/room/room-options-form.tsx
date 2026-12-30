@@ -17,7 +17,6 @@ import { H2 } from "@semoss/ui/typography";
 import { MCPOverlay } from "@/components/mcp/mcp-overlay";
 import { RoomToolsDefaultSection } from "@/features/chat-tools/components/room-tools-default-section";
 import { RoomToolsToolboxesSection } from "@/features/chat-tools/components/room-tools-toolboxes-section";
-import { offersDefaultAgent } from "@/features/conversation/agent-mode-choice";
 import { RoomSelectedResources } from "@/features/conversation/room-selected-resources";
 import { useRoot } from "@/hooks/use-root";
 import type { RoomStore } from "@/stores/room/room.store";
@@ -102,12 +101,13 @@ export const RoomOptionsForm = observer(
 			onOptionsChange,
 			onDefaultAgentChange,
 		});
-		// Default Agent stands beside No Agent where the room can run without a
-		// saved agent
-		const offersDefault =
-			onDefaultAgentChange !== undefined &&
-			offersDefaultAgent(root.theme.chat.agentMode);
+		// Default Agent stands beside No Agent where picking an agent also sets
+		// the chat's mode
+		const offersDefault = onDefaultAgentChange !== undefined;
 		const isDefaultAgent = isAgentMode && !options.workspace;
+		// elsewhere the one choice of no saved agent is named after what runs
+		// without one: Default Agent in agent mode, No Agent in chat mode
+		const isNoneDefaultAgent = isAgentMode && !offersDefault;
 		// an agent run with none picked uses the default agent
 		const agentName = options.workspace
 			? options.workspace.name || options.workspace.workspace_id
@@ -147,9 +147,14 @@ export const RoomOptionsForm = observer(
 								disabled={disabled || !agentEditable}
 								popoverContentProps={{ align: "start" }}
 								noneOption={{
-									label: t("room:modes.noAgent"),
+									label: t(
+										isNoneDefaultAgent
+											? "room:modes.defaultAgent"
+											: "room:modes.noAgent",
+									),
 									selected:
-										!options.workspace && !isDefaultAgent,
+										!options.workspace &&
+										isDefaultAgent === isNoneDefaultAgent,
 									onSelect: () => chooseAgent(null),
 								}}
 								extraOptions={

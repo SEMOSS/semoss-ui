@@ -202,9 +202,9 @@ export interface PlaygroundTheme extends PlatformAppTheme {
 	/** How the playground's chats start and run. */
 	chat: {
 		/**
-		 * How the playground offers agent mode: `off` never, `choice` as a Chat or Agent choice,
-		 * `followsAgent` from the agent picker (a saved or Default Agent runs in agent mode, No
-		 * Agent in chat), `agentOnly` for every chat.
+		 * How the playground offers agent mode: `off` never, `choice` as a Chat or Agent choice
+		 * (the default), `followsAgent` from the agent picker (a saved or Default Agent runs in
+		 * agent mode, No Agent in chat), `agentOnly` for every chat.
 		 */
 		agentMode: "off" | "choice" | "followsAgent" | "agentOnly";
 		/** The defaults for new chats. */

@@ -421,7 +421,8 @@ const readChat = (value: unknown): PlaygroundTheme["chat"] => {
 	const strategy = chat.compactionStrategy;
 	const mode = defaults.mode;
 	return {
-		agentMode: AGENT_MODES.find((item) => item === chat.agentMode) ?? "off",
+		agentMode:
+			AGENT_MODES.find((item) => item === chat.agentMode) ?? "choice",
 		defaults: {
 			...(isEngine(defaults.model) ? { model: defaults.model } : {}),
 			...(typeof defaults.temperature === "number"

@@ -5,7 +5,6 @@ import {
 	isAgentModeOnly,
 	newChatModes,
 	offersAgentMode,
-	offersDefaultAgent,
 } from "./agent-mode-choice";
 
 describe("agent mode choice", () => {
@@ -15,7 +14,6 @@ describe("agent mode choice", () => {
 		offers: boolean;
 		choose: boolean;
 		only: boolean;
-		defaultAgent: boolean;
 	}>([
 		{
 			mode: "off",
@@ -23,7 +21,6 @@ describe("agent mode choice", () => {
 			offers: false,
 			choose: false,
 			only: false,
-			defaultAgent: false,
 		},
 		{
 			mode: "choice",
@@ -31,7 +28,6 @@ describe("agent mode choice", () => {
 			offers: true,
 			choose: true,
 			only: false,
-			defaultAgent: true,
 		},
 		{
 			mode: "followsAgent",
@@ -39,7 +35,6 @@ describe("agent mode choice", () => {
 			offers: true,
 			choose: false,
 			only: false,
-			defaultAgent: false,
 		},
 		{
 			mode: "agentOnly",
@@ -47,13 +42,11 @@ describe("agent mode choice", () => {
 			offers: true,
 			choose: false,
 			only: true,
-			defaultAgent: true,
 		},
-	])("$mode", ({ mode, modes, offers, choose, only, defaultAgent }) => {
+	])("$mode", ({ mode, modes, offers, choose, only }) => {
 		expect(newChatModes(mode)).toEqual(modes);
 		expect(offersAgentMode(mode)).toBe(offers);
 		expect(canChooseAgentMode(mode)).toBe(choose);
 		expect(isAgentModeOnly(mode)).toBe(only);
-		expect(offersDefaultAgent(mode)).toBe(defaultAgent);
 	});
 });

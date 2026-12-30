@@ -14,6 +14,7 @@ import {
 	FormSwitch,
 	FormTextarea,
 	useFormContext,
+	useFormReadOnly,
 } from "@semoss/ui/form";
 import { DigitalTwinMcpField } from "@/features/admin-theme/admin-theme-digital-twin-mcp-field";
 import type { ThemeEditorFormValues } from "./theme-editor-form-values";
@@ -55,6 +56,7 @@ const scrollToSection = (section: string) =>
 export const ThemeEditorCollaborationForm = () => {
 	const { t } = useTranslation("themeEditor");
 	const { control, formState } = useFormContext<ThemeEditorFormValues>();
+	const readOnly = useFormReadOnly();
 
 	return (
 		<div className="grid gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
@@ -268,7 +270,9 @@ export const ThemeEditorCollaborationForm = () => {
 							render={({ field }) => (
 								<DigitalTwinMcpField
 									value={field.value}
-									disabled={formState.isSubmitting}
+									disabled={
+										formState.isSubmitting || readOnly
+									}
 									onChange={field.onChange}
 								/>
 							)}

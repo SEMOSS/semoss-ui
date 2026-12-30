@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => ({
 	editAdminTheme: vi.fn(),
 	createAdminTheme: vi.fn(),
 	deleteAdminTheme: vi.fn(),
-	deactivateAdminTheme: vi.fn(),
+	deactivateAdminThemes: vi.fn(),
 	loadConfig: vi.fn(),
 	setActiveAdminTheme: vi.fn(),
 	downloadBlob: vi.fn(),
@@ -107,21 +107,24 @@ vi.mock("@semoss/utility/browser", async (importOriginal) => ({
 vi.mock("@semoss/ui/code-editor", () => ({
 	CodeEditor: ({
 		code,
+		disabled,
 		onChange,
 	}: {
 		code: string;
+		disabled?: boolean;
 		onChange: (value: string) => void;
 	}) => (
 		<textarea
 			aria-label="Theme JSON"
 			value={code}
+			readOnly={disabled}
 			onChange={(event) => onChange(event.target.value)}
 		/>
 	),
 }));
 vi.mock("@/api/theme", () => ({
 	createAdminTheme: mocks.createAdminTheme,
-	deactivateAdminTheme: mocks.deactivateAdminTheme,
+	deactivateAdminThemes: mocks.deactivateAdminThemes,
 	deleteAdminTheme: mocks.deleteAdminTheme,
 	editAdminTheme: mocks.editAdminTheme,
 	getAdminThemes: mocks.getAdminThemes,
@@ -324,12 +327,12 @@ test("agent mode saves as one choice", async () => {
 	await renderPage();
 	fireEvent.click(screen.getByRole("tab", { name: "Playground" }));
 	fireEvent.click(screen.getByRole("combobox", { name: "Agent Mode" }));
-	await pick("Users Choose");
+	await pick("Follows the Agent");
 	save();
 	await waitFor(() => expect(mocks.editAdminTheme).toHaveBeenCalled());
 	expect(
 		mocks.editAdminTheme.mock.calls[0][2].playground.chat.agentMode,
-	).toBe("choice");
+	).toBe("followsAgent");
 });
 
 test("invalid JSON shows in its field and blocks Save", async () => {
@@ -413,6 +416,8 @@ test("the gallery shows Default, each theme, New and Import", async () => {
 		await screen.findByRole("button", { name: "Default" }),
 	).toBeInTheDocument();
 	expect(screen.getByRole("button", { name: "Theme" })).toBeInTheDocument();
+	// only Default cannot be edited
+	expect(screen.getAllByText("Read-Only")).toHaveLength(1);
 	expect(
 		screen.getByRole("button", { name: "New Theme" }),
 	).toBeInTheDocument();
@@ -420,18 +425,80 @@ test("the gallery shows Default, each theme, New and Import", async () => {
 	expect(screen.queryByLabelText("Theme Name")).toBeNull();
 });
 
+test("View on Default shows every default value with nothing to change or save", async () => {
+	const { PLATFORM_THEME_TOKENS } = await import("@semoss/shared");
+	renderGallery();
+	fireEvent.click(await screen.findByRole("button", { name: "View" }));
+	expect(await screen.findByLabelText("Theme Name")).toHaveValue("Default");
+	expect(screen.getByLabelText("Address")).toHaveTextContent(
+		"/settings/admin-theme/built-in",
+	);
+	expect(screen.getByText("Read-Only")).toBeInTheDocument();
+	expect(screen.getByRole("note")).toHaveTextContent(
+		"while no theme is active",
+	);
+	for (const action of ["Save", "Delete", "Add Link", "Reset"]) {
+		expect(screen.queryByRole("button", { name: action })).toBeNull();
+	}
+	expect(screen.getByRole("textbox", { name: "Name" })).toHaveAttribute(
+		"readonly",
+	);
+	// every color is listed with its value, although the defaults override none
+	const [color] = PLATFORM_THEME_TOKENS;
+	expect(
+		screen.getByRole("row", {
+			name: `--${color.name} ${color.light} ${color.dark}`,
+		}),
+	).toBeInTheDocument();
+
+	fireEvent.click(screen.getByRole("tab", { name: "Playground" }));
+	const agentMode = screen.getByRole("combobox", { name: "Agent Mode" });
+	expect(agentMode).toHaveTextContent("Users Choose");
+	expect(agentMode).toHaveAttribute("aria-readonly", "true");
+
+	fireEvent.click(screen.getByRole("tab", { name: "JSON" }));
+	expect(screen.getByLabelText("Theme JSON")).toHaveAttribute("readonly");
+	expect(mocks.editAdminTheme).not.toHaveBeenCalled();
+});
+
+test("the defaults' page says whether they are active and can turn the active theme off", async () => {
+	mocks.deactivateAdminThemes.mockResolvedValue(undefined);
+	renderAt("/settings/admin-theme/built-in");
+	const activate = await screen.findByRole("button", { name: "Activate" });
+	expect(screen.queryByText("Active")).toBeNull();
+	mocks.getAdminThemes.mockResolvedValue([]);
+	fireEvent.click(activate);
+	await waitFor(() => expect(mocks.deactivateAdminThemes).toHaveBeenCalled());
+	expect(await screen.findByText("Active")).toBeInTheDocument();
+});
+
+test("without the list of themes the defaults are not called active, and can still be activated", async () => {
+	mocks.getAdminThemes.mockRejectedValue(new Error("Server down"));
+	mocks.deactivateAdminThemes.mockResolvedValue(undefined);
+	const { unmount } = renderGallery();
+	expect(
+		await screen.findByRole("button", { name: "Default" }),
+	).toHaveAttribute("aria-pressed", "false");
+	expect(screen.queryByText("Active")).toBeNull();
+	unmount();
+
+	renderAt("/settings/admin-theme/built-in");
+	const activate = await screen.findByRole("button", { name: "Activate" });
+	expect(screen.queryByText("Active")).toBeNull();
+	mocks.getAdminThemes.mockResolvedValue([]);
+	fireEvent.click(activate);
+	expect(await screen.findByText("Active")).toBeInTheDocument();
+	expect(mocks.deactivateAdminThemes).toHaveBeenCalledOnce();
+});
+
 test("clicking Default turns the active theme off, once confirmed", async () => {
 	renderGallery();
-	mocks.deactivateAdminTheme.mockResolvedValue(undefined);
+	mocks.deactivateAdminThemes.mockResolvedValue(undefined);
 	fireEvent.click(await screen.findByRole("button", { name: "Default" }));
 	const dialog = await screen.findByRole("alertdialog");
 	expect(dialog).toHaveTextContent("Activate Theme?");
 	fireEvent.click(within(dialog).getByRole("button", { name: "Activate" }));
-	await waitFor(() =>
-		expect(mocks.deactivateAdminTheme).toHaveBeenCalledWith(
-			expect.objectContaining({ id: "theme-1" }),
-		),
-	);
+	await waitFor(() => expect(mocks.deactivateAdminThemes).toHaveBeenCalled());
 	await waitFor(() => expect(mocks.loadConfig).toHaveBeenCalled());
 	expect(mocks.editAdminTheme).not.toHaveBeenCalled();
 });

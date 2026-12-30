@@ -13,6 +13,8 @@ export interface ThemeEditorGalleryTileProps {
 	isActive: boolean;
 	/** The text of the Active badge. */
 	activeLabel: string;
+	/** The text of the Read-Only badge; omitted for a theme that can be edited. */
+	readOnlyLabel?: string;
 	/** Makes this the theme every app shows. */
 	onSelect: () => void;
 	/** Whether a change is running, so a click would be lost. */
@@ -22,10 +24,10 @@ export interface ThemeEditorGalleryTileProps {
 }
 
 /**
- * One theme in the gallery: the client as it would look, its name, and an Active badge and ring
- * on the theme every app shows. Clicking the picture activates it, like picking a wallpaper; the
- * actions (Expand, Edit, …) sit beside the name, not over the picture, so they never cover the
- * mock's own header controls.
+ * One theme in the gallery: the client as it would look, its name, a Read-Only badge on a theme
+ * that cannot be edited, and an Active badge and ring on the theme every app shows. Clicking the
+ * picture activates it, like picking a wallpaper; the actions (Expand, Edit, …) sit beside the
+ * name, not over the picture, so they never cover the mock's own header controls.
  */
 export const ThemeEditorGalleryTile = ({
 	name,
@@ -33,6 +35,7 @@ export const ThemeEditorGalleryTile = ({
 	mode,
 	isActive,
 	activeLabel,
+	readOnlyLabel,
 	onSelect,
 	disabled,
 	actions,
@@ -66,6 +69,9 @@ export const ThemeEditorGalleryTile = ({
 			<span className="max-w-full min-w-0 truncate text-sm font-medium">
 				{name}
 			</span>
+			{readOnlyLabel ? (
+				<Badge variant="secondary">{readOnlyLabel}</Badge>
+			) : null}
 			{isActive ? <Badge variant="success">{activeLabel}</Badge> : null}
 			{actions ? (
 				<div className="ms-auto flex shrink-0 gap-1">{actions}</div>

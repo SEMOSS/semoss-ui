@@ -48,7 +48,7 @@ describe("Playground initialization", () => {
 				name: DEFAULT_PLATFORM_THEME.playground.brand.name,
 			}),
 		).toBeVisible();
-		expect(screen.getByRole("status")).toHaveTextContent("false");
+		expect(screen.getByRole("status")).toHaveTextContent("true");
 	});
 	it("applies the configured Playground theme and agent mode choice", () => {
 		renderPlayground({
@@ -59,12 +59,12 @@ describe("Playground initialization", () => {
 			},
 			chat: {
 				...DEFAULT_PLATFORM_THEME.playground.chat,
-				agentMode: "choice",
+				agentMode: "off",
 			},
 		});
 		expect(
 			screen.getByRole("heading", { name: "Team Playground" }),
 		).toBeVisible();
-		expect(screen.getByRole("status")).toHaveTextContent("true");
+		expect(screen.getByRole("status")).toHaveTextContent("false");
 	});
 });

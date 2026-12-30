@@ -33,7 +33,13 @@ vi.mock("@semoss/i18n", () => ({
 	useTranslation: () => ({ t: (key: string) => key }),
 }));
 vi.mock("@semoss/shared", () => ({ AppCatalogAvatar: () => null }));
-function Picker({ disabled = false }: { disabled?: boolean }) {
+function Picker({
+	disabled = false,
+	isAgentMode = true,
+}: {
+	disabled?: boolean;
+	isAgentMode?: boolean;
+}) {
 	const [value, setValue] = useState<{
 		workspace_id: string;
 		name?: string;
@@ -42,7 +48,7 @@ function Picker({ disabled = false }: { disabled?: boolean }) {
 		<AgentSelector
 			value={value}
 			onChange={setValue}
-			allowDefaultAgent
+			isAgentMode={isAgentMode}
 			disabled={disabled}
 		/>
 	);
@@ -71,6 +77,34 @@ test("keyboard selection includes Default agent and saved agents", async () => {
 	await user.keyboard("{/ArrowUp}");
 });
 
+test.each([
+	{
+		mode: "chat",
+		named: "room:modes.noAgent",
+		other: "room:modes.defaultAgent",
+	},
+	{
+		mode: "agent",
+		named: "room:modes.defaultAgent",
+		other: "room:modes.noAgent",
+	},
+])(
+	"in $mode mode the one choice of no saved agent is $named, and it is selected",
+	async ({ mode, named, other }) => {
+		const user = userEvent.setup();
+		render(<Picker isAgentMode={mode === "agent"} />);
+		const none = screen.getByRole("radio", { name: named });
+		expect(none).toBeChecked();
+		expect(screen.queryByRole("radio", { name: other })).toBeNull();
+		await user.click(
+			screen.getByRole("radio", { name: /Alpha researcher/ }),
+		);
+		expect(none).not.toBeChecked();
+		await user.click(none);
+		expect(none).toBeChecked();
+	},
+);
+
 test("offered beside No Agent, Default Agent is its own choice and a saved agent clears it", async () => {
 	const user = userEvent.setup();
 	const onDefaultAgentChange = vi.fn();
@@ -85,6 +119,7 @@ test("offered beside No Agent, Default Agent is its own choice and a saved agent
 			<AgentSelector
 				value={value}
 				onChange={setValue}
+				isAgentMode={isDefaultAgent}
 				isDefaultAgent={isDefaultAgent}
 				onDefaultAgentChange={(next) => {
 					onDefaultAgentChange(next);
@@ -101,6 +136,8 @@ test("offered beside No Agent, Default Agent is its own choice and a saved agent
 	expect(noAgent).toBeChecked();
 	await user.click(defaultAgent);
 	expect(defaultAgent).toBeChecked();
+	// No Agent keeps its name in agent mode, since picking it leaves that mode
+	expect(noAgent).toHaveAccessibleName("room:modes.noAgent");
 	expect(onDefaultAgentChange).toHaveBeenLastCalledWith(true);
 	await user.click(screen.getByRole("radio", { name: /Alpha researcher/ }));
 	expect(defaultAgent).not.toBeChecked();

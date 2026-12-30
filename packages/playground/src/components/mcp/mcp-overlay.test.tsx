@@ -49,10 +49,10 @@ vi.mock("../knowledge/new-knowledge-form-body", () => ({
 vi.mock("./agent-selector", () => ({
 	AgentSelector: ({
 		onChange,
-		allowDefaultAgent,
+		isAgentMode,
 		onDefaultAgentChange,
 	}: {
-		allowDefaultAgent: boolean;
+		isAgentMode: boolean;
 		onChange: (
 			value: { workspace_id: string; name: string } | null,
 		) => void;
@@ -74,7 +74,7 @@ vi.mock("./agent-selector", () => ({
 			>
 				Select Beta
 			</button>
-			{allowDefaultAgent && (
+			{isAgentMode && (
 				<button type="button" onClick={() => onChange(null)}>
 					Default agent
 				</button>
@@ -122,7 +122,7 @@ test("cancel discards the agent draft and reopening restores committed values", 
 		defaultTab: "AGENT" as const,
 		values: [local],
 		agentEditable: true,
-		allowDefaultAgent: true,
+		isAgentMode: true,
 		onClose,
 	};
 	const { rerender } = render(<MCPOverlay {...props} />);
@@ -145,7 +145,7 @@ test("waits for the current agent, rejects stale results, and exposes retry on f
 		defaultTab: "AGENT" as const,
 		values: [local],
 		agentEditable: true,
-		allowDefaultAgent: true,
+		isAgentMode: true,
 		onClose,
 	};
 	const { rerender } = render(<MCPOverlay {...props} />);
@@ -210,7 +210,7 @@ test("Default agent removes inherited resources but retains local selections", (
 			]}
 			workspace={{ workspace_id: "alpha", name: "Alpha" }}
 			agentEditable
-			allowDefaultAgent
+			isAgentMode
 			onClose={onClose}
 		/>,
 	);
@@ -259,7 +259,7 @@ test("without isDefaultAgent, No Agent and Default Agent are not separate choice
 			defaultTab="AGENT"
 			values={[local]}
 			agentEditable
-			allowDefaultAgent
+			isAgentMode
 			onClose={vi.fn()}
 		/>,
 	);
@@ -325,7 +325,7 @@ test("choosing Default agent from another overlay tab explicitly commits Agent m
 			defaultTab="KNOWLEDGE"
 			values={[local]}
 			agentEditable
-			allowDefaultAgent
+			isAgentMode
 			onClose={onClose}
 		/>,
 	);

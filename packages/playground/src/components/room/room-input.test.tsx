@@ -157,14 +157,14 @@ vi.mock("@/components/mcp/mcp-overlay", () => ({
 		defaultTab,
 		onClose,
 		values,
-		allowDefaultAgent,
+		isAgentMode,
 		isDefaultAgent,
 	}: React.ComponentProps<typeof MCPOverlay>) =>
 		open ? (
 			<div
 				role="dialog"
 				aria-label={defaultTab}
-				data-allow-default-agent={String(Boolean(allowDefaultAgent))}
+				data-agent-mode={String(Boolean(isAgentMode))}
 				data-default-agent={String(isDefaultAgent)}
 			>
 				<button type="button" onClick={() => onClose()}>
@@ -688,6 +688,8 @@ test("new chats choose execution mode separately from the saved agent", async ()
 		await screen.findByRole("menuitemradio", { name: "modes.ask" }),
 	);
 	expect(onExitAgentHarness).toHaveBeenCalledTimes(1);
+	// the menu has to be closed before it can be opened again
+	await waitFor(() => expect(add).toHaveFocus());
 	await user.click(add);
 	await user.click(
 		await screen.findByRole("menuitem", { name: "modes.selectedAgent" }),
@@ -743,6 +745,34 @@ test.each([true, false])(
 	},
 );
 
+test.each([
+	{ mode: "chat", item: "menuWorkspace.selectAgent", isAgentMode: "false" },
+	{ mode: "agent", item: "modes.selectedAgent", isAgentMode: "true" },
+] as const)(
+	"where users pick the mode, the agent picker follows a chat in $mode mode",
+	async ({ mode, item, isAgentMode }) => {
+		chat.agentMode = "choice";
+		const user = userEvent.setup();
+		render(
+			<RoomInput
+				{...defaultProps}
+				room={{ ...defaultProps.room, mode } as RoomStore}
+				MenuComponent={undefined}
+				onMcpChange={vi.fn()}
+				onWorkspaceChange={vi.fn()}
+			/>,
+		);
+		await user.click(
+			screen.getByRole("button", { name: "input.addToChat" }),
+		);
+		await user.click(await screen.findByRole("menuitem", { name: item }));
+		const picker = await screen.findByRole("dialog", { name: "AGENT" });
+		expect(picker).toHaveAttribute("data-agent-mode", isAgentMode);
+		// one choice of no saved agent, not No Agent beside Default Agent
+		expect(picker).toHaveAttribute("data-default-agent", "undefined");
+	},
+);
+
 test("when the agent decides the mode, new chats pick a saved agent, Default Agent, or No Agent", async () => {
 	chat.agentMode = "followsAgent";
 	const user = userEvent.setup();
@@ -770,8 +800,8 @@ test("when the agent decides the mode, new chats pick a saved agent, Default Age
 			name: "menuWorkspace.selectAgent",
 		}),
 	);
-	const picker = screen.getByRole("dialog", { name: "AGENT" });
-	expect(picker).toHaveAttribute("data-allow-default-agent", "false");
+	const picker = await screen.findByRole("dialog", { name: "AGENT" });
+	expect(picker).toHaveAttribute("data-agent-mode", "false");
 	expect(picker).toHaveAttribute("data-default-agent", "false");
 	await user.click(await screen.findByRole("button", { name: "Save agent" }));
 	expect(onWorkspaceChange).toHaveBeenCalledExactlyOnceWith({
