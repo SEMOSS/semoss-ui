@@ -431,15 +431,14 @@ export class RoomStore {
 	};
 
 	/**
-	 * Return tools inline when their tabs close.
+	 * Close a tool when its tab closes, so its row in the chat is collapsed. A
+	 * call that waits on the user still shows its decision there.
 	 *
-	 * This is the replacement for the FlexLayout change listener, and the reason
-	 * the room store holds the dock: the reaction has to fire whether the close
-	 * came from the tab's × or from `closeTool`. There is no "closed the last
-	 * tab" rule any more — every tab closes, including Files and Settings, and
-	 * an empty Workspace still shows its rail, which reopens any of them. It
-	 * closes from the header toggle, the slash command, or dragging the divider
-	 * to the edge.
+	 * The room store holds the dock for this: the reaction has to fire however
+	 * the tab closes, from its close button, its menu, the keyboard, or a
+	 * command. Every tab closes, including Files and Settings, and an empty
+	 * Workspace still shows its rail, which reopens any of them. The Workspace
+	 * itself closes through `closeSidebar`.
 	 */
 	private _watchSidebar = (): void => {
 		let previous = this.workbench.getState().layout.panels;
@@ -461,8 +460,9 @@ export class RoomStore {
 				}
 				const toolId = (record.config as { toolId?: string })?.toolId;
 				const tool = toolId ? this.getTool(toolId) : null;
-				if (tool?.isOpen && tool.display === "sidebar") {
-					tool.openTool("inline");
+				// a tool that moves inline closes before its tab does
+				if (tool?.isOpen) {
+					tool.closeTool();
 				}
 			}
 		});
@@ -1428,14 +1428,15 @@ export class RoomStore {
 	};
 
 	/**
-	 * Close the sidebar and return its open tools inline. Other panels retain
-	 * their arrangement for the next time the workspace opens.
+	 * Close the sidebar and the tools open in it, as closing their tabs does.
+	 * Other panels retain their arrangement for the next time the workspace
+	 * opens.
 	 */
 	closeSidebar = async (): Promise<void> => {
 		this._store.sidebar.isOpen = false;
 		for (const tool of Object.values(this.tools)) {
 			if (tool.isOpen && tool.display === "sidebar") {
-				tool.openTool("inline");
+				tool.closeTool();
 			}
 		}
 	};
