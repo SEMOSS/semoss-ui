@@ -1,4 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
+import type { RoomSkill } from "@/features/room-skills/room-skills";
+import { useRoomSkillsSaveError } from "@/features/room-skills/use-room-skills-save-error";
 import { useChat } from "@/hooks/use-chat";
 import type { RoomStore } from "@/stores/room/room.store";
 
@@ -16,7 +18,8 @@ interface NewRoomPreparation {
 
 /**
  * Lazily prepares one file-capable room for a new chat, and disposes it when
- * the new chat is abandoned before its first message.
+ * the new chat is abandoned before its first message. Until then, the prepared
+ * room's files follow the skills attached to the new chat.
  *
  * @param draft - The new room holding the chat's options.
  * @param mode - The mode the prepared room starts in.
@@ -35,6 +38,13 @@ export function useNewRoom(
 	const active = useRef(true);
 	const prepared = useRef<RoomStore | null>(null);
 	const pending = useRef<Promise<RoomStore | null> | null>(null);
+	const showSkillsError = useRoomSkillsSaveError();
+	const harnessType = mode === "agent" ? "semoss" : undefined;
+	// only an agent chat keeps its skills in its files
+	const { skills } = draft.options;
+	const skillsInFiles = harnessType && skills?.length ? skills : null;
+	// the ones the prepared room was last saved with
+	const savedSkills = useRef<RoomSkill[] | null>(null);
 	useEffect(() => {
 		active.current = true;
 		return () => {
@@ -46,6 +56,20 @@ export function useNewRoom(
 			}
 		};
 	}, [chat, submitted]);
+	useEffect(() => {
+		if (!room || savedSkills.current === skillsInFiles) {
+			return;
+		}
+		savedSkills.current = skillsInFiles;
+		room.updateRoomOptions({ ...draft.options, harnessType })
+			.then(() => {
+				if (active.current) room.refreshSidebarFileExplorer();
+			})
+			.catch((error: unknown) => {
+				// once the new chat is left, there is no next message to save them
+				if (active.current) showSkillsError(error);
+			});
+	}, [draft, room, harnessType, skillsInFiles, showSkillsError]);
 	const prepare = (): Promise<RoomStore | null> => {
 		if (prepared.current) return Promise.resolve(prepared.current);
 		if (pending.current) return pending.current;
@@ -53,13 +77,11 @@ export function useNewRoom(
 		setHasError(false);
 		pending.current = (async () => {
 			try {
+				savedSkills.current = skillsInFiles;
 				const next = await chat.createEmptyRoom(
 					mode,
 					"",
-					{
-						...draft.options,
-						harnessType: mode === "agent" ? "semoss" : undefined,
-					},
+					{ ...draft.options, harnessType },
 					draft.options.workspace?.workspace_id,
 				);
 				if (!active.current) {

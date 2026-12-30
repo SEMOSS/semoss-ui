@@ -23,14 +23,19 @@
 		"loadError": "Unable to load the catalog.",
 		"retry": "Try again",
 		"added": "Added",
-		"available": "Available"
+		"available": "Available",
+		"noSkillsFound": "No skills found",
+		"noMatchHint": "Try a different name, or clear the search.",
+		"clearSearch": "Clear search",
+		"remove": "Remove {{name}}"
 	},
 	"overlay": {
 		"title": "Configure your chat",
-		"description": "Pick a saved agent, or assemble your own knowledge and toolboxes.",
+		"description": "Pick a saved agent, or assemble your own knowledge, toolboxes, and skills.",
 		"tabAgent": "Agent",
 		"tabKnowledge": "Knowledge",
-		"tabToolbox": "Toolboxes"
+		"tabToolbox": "Toolboxes",
+		"tabSkills": "Skills"
 	},
 	"tools": {
 		"enterValues": "Enter comma-separated values",
@@ -65,7 +70,8 @@
 		"tooltipMissingDependencies": "You don't have access to all dependencies of this {{type}}, so functionality may be limited. Open in the platform for more information.",
 		"tooltipOpen": "Open this {{type}} in the platform",
 		"typeToolbox": "toolbox",
-		"typeKnowledge": "knowledge store"
+		"typeKnowledge": "knowledge store",
+		"typeSkill": "skill"
 	},
 	"userInput": {
 		"title": "The assistant needs your input",

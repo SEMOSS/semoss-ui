@@ -1,6 +1,7 @@
 import { observer } from "mobx-react-lite";
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { SaveWorkspaceDialog } from "@/components/room/room-workspace-creation";
+import { toSkillConfigs } from "@/features/room-skills/room-skills";
 import type { RoomStore } from "@/stores/room/room.store";
 import { DownloadConversationDialog } from "./download-conversation-dialog";
 import { type RoomActions, useRoomActions } from "./use-room-actions";
@@ -64,6 +65,8 @@ export const RoomActionsProvider = observer(
 				<SaveWorkspaceDialog
 					systemPrompt={room.options.instructions}
 					mcps={room.options.mcp}
+					skills={toSkillConfigs(room.options.skills)}
+					agentId={room.options.workspace?.workspace_id}
 					open={isPublishOpen}
 					onOpenChange={setIsPublishOpen}
 				/>

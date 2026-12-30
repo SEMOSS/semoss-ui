@@ -27,7 +27,7 @@
 		"title": "次のメッセージの提案"
 	},
 	"settings": {
-		"description": "このルームのモデル、指示、ナレッジ、ツールです。",
+		"description": "このルームのモデル、指示、ナレッジ、スキル、ツールです。",
 		"compact": "会話を圧縮",
 		"compactSuccess": "会話を圧縮しました",
 		"compactSkipped": "圧縮する内容がありません — 会話はすでに簡潔です",
@@ -49,10 +49,15 @@
 			"AUTO": "現在の会話内容に基づいて、要約またはツール整理のいずれかを選択します。"
 		},
 		"noKnowledge": "ナレッジが選択されていません。",
-		"fromRoom": "ルームから",
-		"inheritedSelection": "継承された項目はこのチャットから削除できません。",
+		"noSkills": "スキルが選択されていません。",
+		"agentKnowledgeInfo": "このルームのエージェントが提供するナレッジです。変更するにはエージェントを編集してください。",
+		"agentSkillsInfo": "このルームのエージェントが提供するスキルです。変更するにはエージェントを編集してください。",
+		"addedKnowledgeInfo": "このルームに追加したナレッジです。",
+		"addedSkillsInfo": "このルームに追加したスキルです。",
+		"addedTitle": "追加済み",
 		"removeSelection": "{{name}}を削除",
 		"agentLoadError": "エージェントを読み込めませんでした。再試行するか、別のエージェントを選択してください。",
+		"agentSkillsLoadError": "エージェントのスキルを読み込めませんでした。",
 		"toolsTitle": "ツール"
 	},
 	"form": {
@@ -60,6 +65,7 @@
 		"instructionsLabel": "指示",
 		"agentLabel": "エージェント",
 		"knowledgeLabel": "ナレッジ",
+		"skillsLabel": "スキル",
 		"temperatureLabel": "温度"
 	},
 	"modes": {
@@ -73,7 +79,7 @@
 	"workspace": {
 		"publish": "エージェントとして公開",
 		"publishTitle": "エージェントを公開",
-		"publishDescription": "現在のルーム構成(指示とMCPを含む)で新しいエージェントを公開します。",
+		"publishDescription": "現在のルーム構成(指示、MCP、スキルを含む)で新しいエージェントを公開します。",
 		"nameLabel": "名前 *",
 		"namePlaceholder": "エージェント名を入力",
 		"descriptionLabel": "説明",
@@ -83,6 +89,7 @@
 		"publishButton": "エージェントを公開",
 		"nameRequired": "エージェント名は必須です",
 		"publishSuccess": "エージェントを正常に作成しました",
+		"publishSkillsLeftOut": "アクセス権がないため含まれなかったスキル: {{names}}",
 		"publishError": "エージェントの作成に失敗しました: {{error}}"
 	},
 	"input": {
@@ -129,6 +136,9 @@
 	"menuKnowledge": {
 		"addKnowledge": "ナレッジを追加"
 	},
+	"menuSkills": {
+		"addSkills": "スキルを追加"
+	},
 	"menuWorkspace": {
 		"selectAgent": "エージェントを選択",
 		"searchPlaceholder": "エージェントを検索",
@@ -142,7 +152,8 @@
 	},
 	"errors": {
 		"createRoom": "ルームの作成中にエラーが発生しました。エラー: {{message}}",
-		"fileInUse": "アップロードされたファイルは別のプログラムで使用中です。そのプログラムを閉じて、新しいチャットでファイルを再アップロードしてください。"
+		"fileInUse": "アップロードされたファイルは別のプログラムで使用中です。そのプログラムを閉じて、新しいチャットでファイルを再アップロードしてください。",
+		"saveSkills": "スキルを保存できませんでした。次のメッセージの送信時に保存されます。"
 	},
 	"contextWindow": {
 		"descriptionLow": "すべての会話には上限があります。非常に長い会話は、最終的にモデルが以前のメッセージを忘れる原因になります。",
@@ -187,7 +198,7 @@
 		"settings": "設定",
 		"descriptions": {
 			"files": "ここにアップロードしたファイルと、ルームのツールが作成したもの",
-			"settings": "このルームのモデル、指示、ナレッジ、ツール",
+			"settings": "このルームのモデル、指示、ナレッジ、スキル、ツール",
 			"activity": "このルームでのすべてのツール呼び出しと変更"
 		}
 	},
@@ -232,6 +243,10 @@
 			"toolbox": {
 				"label": "ツールを追加",
 				"description": "アシスタントが使えるツールボックスを追加します"
+			},
+			"skills": {
+				"label": "スキルを追加",
+				"description": "アシスタントが従えるスキルを追加します"
 			},
 			"agent": {
 				"label": "エージェントを選択",

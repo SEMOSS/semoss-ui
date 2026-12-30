@@ -4,6 +4,7 @@ import type { ToolStore } from "@/stores/tool/tool.store";
 import type { PixelMessageToolCallPart } from "@/types";
 import { ChatToolsStore } from "./chat-tools.store";
 import { FOLDER_TOOL_NAMES } from "./tools/folder-tools";
+import { SKILL_TOOL_NAMES } from "./tools/skill-tools";
 
 vi.mock("@semoss/i18n", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/i18n")>()),
@@ -84,8 +85,55 @@ describe("ChatToolsStore", () => {
 		expect(names()).toContain(FOLDER_TOOL_NAMES.READ);
 	});
 
-	test("an agent room sends no folder tools", () => {
-		chatTools = new ChatToolsStore(createRoom("agent"));
+	test("a chat with a skill attached also carries the skill tools, which name it", () => {
+		const room = createRoom();
+		chatTools = new ChatToolsStore(room);
+		room.setOptions({
+			skills: [{ skill_id: "skill-1", name: "Reports" }],
+		});
+		const load = chatTools.chatToolDefinitions.find(
+			(tool) => tool.name === SKILL_TOOL_NAMES.LOAD,
+		);
+		expect(load?.inputSchema.properties.skill.enum).toEqual(["Reports"]);
+
+		room.setOptions({
+			defaultTools: { [SKILL_TOOL_NAMES.LIST]: "disabled" },
+		});
+		const names = chatTools.chatToolDefinitions.map((tool) => tool.name);
+		expect(names).toContain(SKILL_TOOL_NAMES.LOAD);
+		expect(names).not.toContain(SKILL_TOOL_NAMES.LIST);
+	});
+
+	test("a skill call runs on its own and reads the skill it names", async () => {
+		const room = createRoom("chat", (pixel) =>
+			pixel.startsWith("ReadSkillFile") ? "Write in plain words." : [],
+		);
+		room.setOptions({
+			skills: [{ skill_id: "skill-1", name: "Reports" }],
+		});
+		chatTools = new ChatToolsStore(room);
+		const call = chatTools.decorateToolCall({
+			...toolCall(SKILL_TOOL_NAMES.LOAD),
+			arguments: { skill: "Reports" },
+		});
+		expect(call._meta?.SMSS_MCP_EXECUTION).toBe("auto");
+		expect(call._meta?.SMSS_CLIENT_TOOL).toBe(true);
+		expect(call.description).toBe("Reports");
+
+		const outcome = await chatTools.runDefaultTool(
+			SKILL_TOOL_NAMES.LOAD,
+			call.arguments,
+		);
+		expect(outcome.payload.content).toBe("Write in plain words.");
+		expect(room.refreshSidebarFileExplorer).not.toHaveBeenCalled();
+	});
+
+	test("an agent room sends no default tools", () => {
+		const room = createRoom("agent");
+		room.setOptions({
+			skills: [{ skill_id: "skill-1", name: "Reports" }],
+		});
+		chatTools = new ChatToolsStore(room);
 		expect(chatTools.chatToolDefinitions).toEqual([]);
 		expect(chatTools.chatParamValues).toEqual({});
 	});
@@ -100,11 +148,11 @@ describe("ChatToolsStore", () => {
 				: [],
 		);
 		const store = new ChatToolsStore(room);
-		const listing = await store.runFolderCall(FOLDER_TOOL_NAMES.LIST, {});
+		const listing = await store.runDefaultTool(FOLDER_TOOL_NAMES.LIST, {});
 		expect(JSON.stringify(listing.payload)).not.toContain("mcp");
 		expect(JSON.stringify(listing.payload)).toContain("notes.md");
 
-		const removal = await store.runFolderCall(FOLDER_TOOL_NAMES.WRITE, {
+		const removal = await store.runDefaultTool(FOLDER_TOOL_NAMES.WRITE, {
 			path: "mcp/pixel_mcp.json",
 			content: "{}",
 		});
@@ -189,7 +237,7 @@ describe("ChatToolsStore", () => {
 			defaultTools: { [FOLDER_TOOL_NAMES.READ]: "disabled" },
 		});
 		chatTools = new ChatToolsStore(room);
-		const refused = await chatTools.runFolderCall(FOLDER_TOOL_NAMES.READ, {
+		const refused = await chatTools.runDefaultTool(FOLDER_TOOL_NAMES.READ, {
 			path: "a.md",
 		});
 		expect(refused.isError).toBe(true);
@@ -200,10 +248,13 @@ describe("ChatToolsStore", () => {
 	test("a change a folder tool makes refreshes Room Files", async () => {
 		const room = createRoom();
 		chatTools = new ChatToolsStore(room);
-		const outcome = await chatTools.runFolderCall(FOLDER_TOOL_NAMES.WRITE, {
-			path: "notes.md",
-			content: "hello",
-		});
+		const outcome = await chatTools.runDefaultTool(
+			FOLDER_TOOL_NAMES.WRITE,
+			{
+				path: "notes.md",
+				content: "hello",
+			},
+		);
 		expect(outcome.isError).toBe(false);
 		expect(room.refreshSidebarFileExplorer).toHaveBeenCalled();
 	});

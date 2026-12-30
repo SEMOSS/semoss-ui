@@ -23,14 +23,19 @@
 		"loadError": "Impossible de charger le catalogue.",
 		"retry": "Réessayer",
 		"added": "Ajoutés",
-		"available": "Disponibles"
+		"available": "Disponibles",
+		"noSkillsFound": "Aucune compétence trouvée",
+		"noMatchHint": "Essayez un autre nom ou effacez la recherche.",
+		"clearSearch": "Effacer la recherche",
+		"remove": "Retirer {{name}}"
 	},
 	"overlay": {
 		"title": "Configurez votre chat",
-		"description": "Choisissez un agent enregistré, ou assemblez vos propres connaissances et boîtes à outils.",
+		"description": "Choisissez un agent enregistré, ou assemblez vos propres connaissances, boîtes à outils et compétences.",
 		"tabAgent": "Agent",
 		"tabKnowledge": "Connaissances",
-		"tabToolbox": "Boîtes à outils"
+		"tabToolbox": "Boîtes à outils",
+		"tabSkills": "Compétences"
 	},
 	"tools": {
 		"enterValues": "Entrez des valeurs séparées par des virgules",
@@ -65,7 +70,8 @@
 		"tooltipMissingDependencies": "Vous n'avez pas accès à toutes les dépendances de ce {{type}}, la fonctionnalité peut donc être limitée. Ouvrez dans la plateforme pour plus d'informations.",
 		"tooltipOpen": "Ouvrir ce {{type}} dans la plateforme",
 		"typeToolbox": "boîte à outils",
-		"typeKnowledge": "base de connaissances"
+		"typeKnowledge": "base de connaissances",
+		"typeSkill": "compétence"
 	},
 	"userInput": {
 		"title": "L'assistant a besoin de votre réponse",

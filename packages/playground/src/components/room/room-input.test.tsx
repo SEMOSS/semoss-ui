@@ -157,6 +157,7 @@ vi.mock("@/components/mcp/mcp-overlay", () => ({
 		defaultTab,
 		onClose,
 		values,
+		skills = [],
 		isAgentMode,
 		isDefaultAgent,
 	}: React.ComponentProps<typeof MCPOverlay>) =>
@@ -175,6 +176,7 @@ vi.mock("@/components/mcp/mcp-overlay", () => ({
 					onClick={() =>
 						onClose({
 							mcp: values,
+							skills,
 							workspace: { workspace_id: "alpha", name: "Alpha" },
 						})
 					}
@@ -186,12 +188,27 @@ vi.mock("@/components/mcp/mcp-overlay", () => ({
 					onClick={() =>
 						onClose({
 							mcp: values,
+							skills,
 							workspace: null,
 							isDefaultAgent: true,
 						})
 					}
 				>
 					Save Default Agent
+				</button>
+				<button
+					type="button"
+					onClick={() =>
+						onClose({
+							mcp: values,
+							skills: [
+								...skills,
+								{ skill_id: "reports", name: "Reports" },
+							],
+						})
+					}
+				>
+					Attach Reports
 				</button>
 			</div>
 		) : null,
@@ -634,12 +651,42 @@ test("locks mutating menu actions during a turn", async () => {
 		/^menuUpload\.attachDocument$/,
 		/^menuKnowledge\.addKnowledge\s*0$/,
 		/^menuToolbox\.addToolbox\s*0$/,
+		/^menuSkills\.addSkills\s*0$/,
 	]) {
 		expect(await screen.findByRole("menuitem", { name })).toHaveAttribute(
 			"aria-disabled",
 			"true",
 		);
 	}
+});
+
+test("Add Skills shows how many are attached and attaches more to an existing chat", async () => {
+	const user = userEvent.setup();
+	const onSkillsChange = vi.fn();
+	const decks = { skill_id: "decks", name: "Decks" };
+	render(
+		<RoomInput
+			{...defaultProps}
+			MenuComponent={undefined}
+			options={{ ...defaultProps.options, skills: [decks] }}
+			onMcpChange={vi.fn()}
+			onSkillsChange={onSkillsChange}
+		/>,
+	);
+	setEditorText("Keep composed text");
+	await user.click(screen.getByRole("button", { name: "input.addToChat" }));
+	const addSkills = await screen.findByRole("menuitem", {
+		name: /^menuSkills.addSkills/,
+	});
+	expect(addSkills).toHaveTextContent("1");
+	await user.click(addSkills);
+	expect(await screen.findByRole("dialog", { name: "SKILLS" })).toBeVisible();
+	await user.click(screen.getByRole("button", { name: "Attach Reports" }));
+	expect(onSkillsChange).toHaveBeenCalledExactlyOnceWith([
+		decks,
+		{ skill_id: "reports", name: "Reports" },
+	]);
+	expect(fakeEditorText).toBe("Keep composed text");
 });
 
 test("new chats choose execution mode separately from the saved agent", async () => {

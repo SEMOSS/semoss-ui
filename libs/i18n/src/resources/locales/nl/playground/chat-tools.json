@@ -6,7 +6,7 @@
 		"about": "Over {{section}}",
 		"default": {
 			"title": "Standaard",
-			"tooltip": "Tools die deze browser aan elk bericht toevoegt en uitvoert in Kamerbestanden. Automatisch voert een tool zelfstandig uit, Vragen wacht bij elke aanroep op je goedkeuring en Uitgeschakeld laat hem weg.",
+			"tooltip": "Tools die deze browser voor je berichten uitvoert, om in Kamerbestanden te werken en de toegevoegde vaardigheden te lezen. Automatisch voert een tool zelfstandig uit, Vragen wacht bij elke aanroep op je goedkeuring en Uitgeschakeld laat hem weg.",
 			"agentNote": "Agentruns hebben hun eigen tools voor bestanden, shell en code, en werken in Kamerbestanden."
 		},
 		"connectors": {
@@ -53,7 +53,9 @@
 			"folder_edit": "Bestand bewerken",
 			"folder_create_directory": "Map maken",
 			"folder_move": "Verplaatsen of hernoemen",
-			"folder_delete": "Verwijderen"
+			"folder_delete": "Verwijderen",
+			"skill_list": "Vaardigheden weergeven",
+			"skill_load": "Vaardigheid laden"
 		}
 	},
 	"card": {
@@ -66,6 +68,7 @@
 			"notRun": "Niet uitgevoerd"
 		},
 		"folderApproval": "De assistent wil een bestand in Kamerbestanden wijzigen. Bekijk de wijziging en sta deze toe of weiger deze.",
+		"skillApproval": "De assistent wil een vaardigheid lezen die aan deze kamer is toegevoegd. Bekijk de details en sta dit toe of weiger het.",
 		"connectorApproval": "De assistent wil een actie uitvoeren met je account. Bekijk de details en sta de actie toe of weiger deze.",
 		"deleteRecursive": "Alles in deze map wordt ook verwijderd.",
 		"result": "Resultaat",
@@ -75,6 +78,7 @@
 		"deny": "Weigeren",
 		"denying": "Bezig met weigeren...",
 		"decisionError": "Kan dit niet voltooien. {{message}}",
-		"roomFiles": "Kamerbestanden"
+		"roomFiles": "Kamerbestanden",
+		"skills": "Vaardigheden"
 	}
 }

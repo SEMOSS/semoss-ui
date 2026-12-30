@@ -13,7 +13,8 @@
 		"added": "تمت الإضافة",
 		"available": "متاح",
 		"noMatchHint": "جرّب اسمًا آخر، أو امسح البحث.",
-		"clearSearch": "مسح البحث"
+		"clearSearch": "مسح البحث",
+		"remove": "إزالة {{name}}"
 	},
 	"permission": {
 		"owner": "Owner",
@@ -23,11 +24,12 @@
 		"requestAccess": "Request access",
 		"noAccess": "No access",
 		"requestAccessButton": "Request Access",
-		"tooltipNoAccess": "You don't have access to this {{type}}. Please request access from the owner.",
-		"tooltipMissingDependencies": "You don't have access to all dependencies of this {{type}}, so functionality may be limited. Open in the platform for more information.",
-		"tooltipOpen": "Open this {{type}} in the platform",
-		"typeToolbox": "toolbox",
-		"typeKnowledge": "knowledge store"
+		"tooltipNoAccess": "ليس لديك وصول إلى {{type}} هذا. يرجى طلب الوصول من المالك.",
+		"tooltipMissingDependencies": "ليس لديك وصول إلى جميع تبعيات {{type}} هذا، لذا قد تكون الوظيفة محدودة. افتحه في المنصة لمزيد من المعلومات.",
+		"tooltipOpen": "فتح {{type}} هذا في المنصة",
+		"typeToolbox": "صندوق أدوات",
+		"typeKnowledge": "مخزن المعرفة",
+		"typeSkill": "مهارة"
 	},
 	"userInput": {
 		"title": "يحتاج المساعد إلى إجابتك",

@@ -7,27 +7,31 @@ import type { ToolStore } from "@/stores/tool/tool.store";
 import type { PixelMessageToolCallPart } from "@/types";
 import { isAskExecutionMode } from "@/utility/mcp-utils";
 import { RoomFolderProvider } from "./folders/room-folder";
+import { getConnectorToolService } from "./tools/chat-tool-kind";
 import {
-	getConnectorToolService,
-	isFolderToolCall,
-} from "./tools/chat-tool-kind";
+	getDefaultToolTitle,
+	summarizeDefaultToolCall,
+} from "./tools/default-tool-labels";
 import {
 	type DefaultToolMode,
+	type DefaultToolName,
+	isDefaultToolName,
 	getDefaultToolMode as readDefaultToolMode,
 } from "./tools/default-tools";
-import {
-	getFolderToolTitle,
-	summarizeFolderToolCall,
-} from "./tools/folder-tool-labels";
 import {
 	buildFolderToolDefinitions,
 	executeFolderTool,
 	type FolderToolDefinition,
-	type FolderToolName,
+	type FolderToolExecution,
 	type FolderToolOutcome,
-	isFolderToolName,
 	ROOM_FILES_NAME,
 } from "./tools/folder-tools";
+import {
+	buildSkillToolDefinitions,
+	executeSkillTool,
+	isSkillToolName,
+	type SkillToolDefinition,
+} from "./tools/skill-tools";
 
 type ToolCall = PixelMessageToolCallPart["toolCall"];
 type ToolCallMeta = NonNullable<ToolCall["_meta"]>;
@@ -35,7 +39,7 @@ type ToolCallMeta = NonNullable<ToolCall["_meta"]>;
 /** What the model reads back when the user declines a change. */
 const DECLINED_RESULT = "The user declined this change, so it did not run.";
 
-/** The engine fields a folder tool's metadata leaves empty. */
+/** The engine fields a default tool's metadata leaves empty. */
 const EMPTY_ENGINE_META: Omit<ToolCallMeta, "SMSS_MCP_EXECUTION"> = {
 	SMSS_ENGINE_NAME: "",
 	SMSS_ENGINE_ID: "",
@@ -77,13 +81,14 @@ const toToolResponseText = (outcome: FolderToolOutcome): string =>
  * One room's chat tools: the default tools its chat sends, and the user's
  * decisions on the calls that wait for them.
  *
- * In chat, every message carries the default tools, the folder tools this
- * browser runs in Room Files, except the ones the room's settings disable.
+ * In chat, every message carries the default tools, which this browser runs,
+ * except the ones the room's settings disable: the folder tools, in Room Files,
+ * and the skill tools when the room has skills attached.
  * The settings (`defaultTools`) also say which run on their own and which
  * wait for the user's decision in the tool's card; by default reading runs on
  * its own and every change asks. The room's tool loop hands each call to
  * {@link ChatToolsStore.runChatTool}. An agent run brings its own file, shell,
- * and code tools and works in Room Files, so no folder tools are sent with it.
+ * code, and skill tools and works in Room Files, so none are sent with it.
  *
  * The settings live in the room's options, which the room saves before each
  * message. Owned by the room store, and so as long lived as the room.
@@ -99,7 +104,7 @@ export class ChatToolsStore {
 	 */
 	constructor(room: RoomStore) {
 		this.room = room;
-		this.roomFiles = new RoomFolderProvider(this.runFolderPixel);
+		this.roomFiles = new RoomFolderProvider(this.runPixel);
 
 		makeAutoObservable<ChatToolsStore, "room" | "roomFiles">(this, {
 			room: false,
@@ -118,24 +123,32 @@ export class ChatToolsStore {
 	 * @param name - The tool.
 	 * @return `auto`, `ask`, or `disabled`.
 	 */
-	getDefaultToolMode = (name: FolderToolName): DefaultToolMode =>
+	getDefaultToolMode = (name: DefaultToolName): DefaultToolMode =>
 		readDefaultToolMode(this.room.options.defaultTools, name);
 
 	/**
-	 * The folder tools to offer the model in a chat turn: the default tools
-	 * the room's settings do not disable, each described the way it runs.
-	 * None for an agent room, whose runs bring their own file tools.
+	 * The tools to offer the model in a chat turn: the default tools the
+	 * room's settings do not disable, each described the way it runs. The skill
+	 * tools are left out while the room has no skill for them to read. None for
+	 * an agent room, whose runs bring their own.
 	 */
-	get chatToolDefinitions(): FolderToolDefinition[] {
+	get chatToolDefinitions(): (FolderToolDefinition | SkillToolDefinition)[] {
 		if (this.isAgentMode) {
 			return [];
 		}
-		return buildFolderToolDefinitions({
-			executionOf: (name) => {
-				const mode = this.getDefaultToolMode(name);
-				return mode === "disabled" ? null : mode;
-			},
-		});
+		const executionOf = (
+			name: DefaultToolName,
+		): FolderToolExecution | null => {
+			const mode = this.getDefaultToolMode(name);
+			return mode === "disabled" ? null : mode;
+		};
+		const skills = this.room.options.skills ?? [];
+		return [
+			...buildFolderToolDefinitions({ executionOf }),
+			...(skills.length > 0
+				? buildSkillToolDefinitions({ skills, executionOf })
+				: []),
+		];
 	}
 
 	/**
@@ -152,22 +165,22 @@ export class ChatToolsStore {
 	 * Fill in what the model does not send back with a tool call, so the tool
 	 * renders and runs like any other.
 	 *
-	 * A chat folder call arrives with no metadata, since the backend does not
+	 * A default tool call arrives with no metadata, since the backend does not
 	 * know the tool; it runs the way the room's settings say.
-	 * Folder calls and connector calls that wait for the user open inline, in
+	 * Default tool and connector calls that wait for the user open inline, in
 	 * their approval card, rather than in the sidebar.
 	 *
 	 * @param call - The tool call as the room received it.
 	 * @return The call to render and run. Other tools come back unchanged.
 	 */
 	decorateToolCall = (call: ToolCall): ToolCall => {
-		if (isFolderToolCall(call) && isFolderToolName(call.name)) {
+		if (isDefaultToolName(call.name)) {
 			const holdsForUser = this.getDefaultToolMode(call.name) !== "auto";
 
 			return {
 				...call,
-				title: getFolderToolTitle(call.name),
-				description: summarizeFolderToolCall(
+				title: getDefaultToolTitle(call.name),
+				description: summarizeDefaultToolCall(
 					call.name,
 					call.arguments ?? {},
 				),
@@ -204,17 +217,18 @@ export class ChatToolsStore {
 	};
 
 	/**
-	 * Run a folder call against the chat's own files. Never throws.
+	 * Run a default tool call: a folder call against the chat's own files, a
+	 * skill call against the attached skills. Never throws.
 	 *
 	 * @param name - The tool the model called.
 	 * @param args - The call's arguments.
 	 * @return The outcome, in the shape the model reads back.
 	 */
-	runFolderCall = async (
+	runDefaultTool = async (
 		name: string,
 		args: Record<string, unknown>,
 	): Promise<FolderToolOutcome> => {
-		if (!isFolderToolName(name)) {
+		if (!isDefaultToolName(name)) {
 			return failure(`Unknown tool ${name}.`);
 		}
 		if (this.getDefaultToolMode(name) === "disabled") {
@@ -223,6 +237,14 @@ export class ChatToolsStore {
 			);
 		}
 
+		if (isSkillToolName(name)) {
+			return executeSkillTool(
+				this.runPixel,
+				this.room.options.skills ?? [],
+				name,
+				args,
+			);
+		}
 		const outcome = await executeFolderTool(
 			this.roomFiles,
 			name,
@@ -236,10 +258,10 @@ export class ChatToolsStore {
 	};
 
 	/**
-	 * Run a folder call from the chat tool loop and record its result on the
-	 * message that made it, which hands the result back to the model.
+	 * Run a default tool call from the chat tool loop and record its result on
+	 * the message that made it, which hands the result back to the model.
 	 *
-	 * @param tool - A folder call that has not run yet.
+	 * @param tool - A default tool call that has not run yet.
 	 */
 	runChatTool = async (tool: ToolStore): Promise<void> => {
 		const message = tool.message;
@@ -250,7 +272,7 @@ export class ChatToolsStore {
 		runInAction(() => {
 			tool.status = "LOADING";
 		});
-		const outcome = await this.runFolderCall(
+		const outcome = await this.runDefaultTool(
 			tool.json.name,
 			tool.parameters,
 		);
@@ -263,9 +285,9 @@ export class ChatToolsStore {
 	};
 
 	/**
-	 * Allow a chat folder call that waited for the user, then run it.
+	 * Allow a default tool call that waited for the user, then run it.
 	 *
-	 * @param tool - The waiting folder call.
+	 * @param tool - The waiting call.
 	 */
 	approveChatTool = async (tool: ToolStore): Promise<void> => {
 		await this.runChatTool(tool);
@@ -320,7 +342,7 @@ export class ChatToolsStore {
 	 * @param pixel - The pixel.
 	 * @return The output.
 	 */
-	private runFolderPixel = async (pixel: string): Promise<unknown> => {
+	private runPixel = async (pixel: string): Promise<unknown> => {
 		const response = await this.room.runRoomPixel<[unknown]>(
 			pixel,
 			false,

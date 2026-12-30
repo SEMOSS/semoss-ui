@@ -41,7 +41,8 @@
 		"deleteMCP": "MCP हटाएं"
 	},
 	"badges": {
-		"fromAgent": "एजेंट से"
+		"fromAgent": "एजेंट से",
+		"fromAgentCount": "एजेंट से {{count}}"
 	},
 	"messages": {
 		"noKnowledgeFound": "कोई ज्ञान नहीं मिला",

@@ -25,7 +25,7 @@ import { cn } from "@semoss/ui/utils";
 import { ChatToolCard } from "@/features/chat-tools/components/chat-tool-card";
 import {
 	isChatToolCall,
-	isFolderToolCall,
+	isDefaultToolCall,
 } from "@/features/chat-tools/tools/chat-tool-kind";
 import { ComponentToolView } from "@/features/tool-views/component-tool-view";
 import { useSidebarPanelActive } from "@/hooks/use-sidebar-panel-active";
@@ -172,9 +172,9 @@ export const ResponseMessageTool = observer(
 			tool.openTool(isOpenInSidebar ? "inline" : "sidebar");
 		};
 		// a call that names a component:// view the playground draws shows it
-		// in place of its card; work folder calls keep theirs
+		// in place of its card; default tool calls keep theirs
 		const componentView =
-			toolView && !isFolderToolCall(tool.json) ? toolView : null;
+			toolView && !isDefaultToolCall(tool.json) ? toolView : null;
 		// what the call shows if its view fails: the card it has without one
 		const fallbackView = !componentView ? null : isChatToolCall(
 				tool.json,

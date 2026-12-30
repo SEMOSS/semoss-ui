@@ -23,14 +23,19 @@
 		"loadError": "De catalogus kon niet worden geladen.",
 		"retry": "Opnieuw proberen",
 		"added": "Toegevoegd",
-		"available": "Beschikbaar"
+		"available": "Beschikbaar",
+		"noSkillsFound": "Geen vaardigheden gevonden",
+		"noMatchHint": "Probeer een andere naam of wis de zoekopdracht.",
+		"clearSearch": "Zoekopdracht wissen",
+		"remove": "{{name}} verwijderen"
 	},
 	"overlay": {
 		"title": "Configureer je chat",
-		"description": "Kies een opgeslagen agent, of stel je eigen kennis en toolboxes samen.",
+		"description": "Kies een opgeslagen agent, of stel je eigen kennis, toolboxes en vaardigheden samen.",
 		"tabAgent": "Agent",
 		"tabKnowledge": "Kennis",
-		"tabToolbox": "Toolboxes"
+		"tabToolbox": "Toolboxes",
+		"tabSkills": "Vaardigheden"
 	},
 	"tools": {
 		"enterValues": "Voer door komma's gescheiden waarden in",
@@ -62,7 +67,8 @@
 		"tooltipMissingDependencies": "Je hebt geen toegang tot alle afhankelijkheden van deze {{type}}, dus de functionaliteit kan beperkt zijn. Open in het platform voor meer informatie.",
 		"tooltipOpen": "Open deze {{type}} in het platform",
 		"typeToolbox": "toolbox",
-		"typeKnowledge": "kennisopslag"
+		"typeKnowledge": "kennisopslag",
+		"typeSkill": "vaardigheid"
 	},
 	"userInput": {
 		"title": "De assistent heeft je invoer nodig",
