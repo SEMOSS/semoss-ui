@@ -48,15 +48,3 @@ export const newChatModes = (
 	if (isAgentModeOnly(agentMode)) return ["agent"];
 	return offersAgentMode(agentMode) ? ["chat", "agent"] : ["chat"];
 };
-
-/**
- * Whether the agent picker names its choice of no saved agent Default Agent
- * rather than No Agent: users pick the mode with the Chat and Agent choice, or
- * every chat runs in agent mode.
- *
- * @param agentMode - The playground theme's `chat.agentMode`.
- * @returns True when the no-agent choice is Default Agent.
- */
-export const offersDefaultAgent = (
-	agentMode: PlaygroundTheme["chat"]["agentMode"],
-): boolean => canChooseAgentMode(agentMode) || isAgentModeOnly(agentMode);

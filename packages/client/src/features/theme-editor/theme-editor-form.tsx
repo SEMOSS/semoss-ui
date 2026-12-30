@@ -1,3 +1,4 @@
+import { InfoIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
@@ -23,17 +24,23 @@ import type { ThemeEditorState } from "./use-theme-editor";
 /** Props for {@link ThemeEditorForm}. */
 export interface ThemeEditorFormProps {
 	editor: ThemeEditorState;
-	/** The saved theme being edited. */
+	/** The theme being edited, or only shown. */
 	theme: AdminTheme;
+	/** Whether the theme can only be read, as the defaults can. */
+	readOnly: boolean;
 }
 
 /**
- * A saved theme as a form, one tab per app plus one for the whole theme as JSON, beside a mock
+ * A theme as a form, one tab per app plus one for the whole theme as JSON, beside a mock
  * preview of the tab's app. Mount it with a
  * `key` per theme so it starts from that theme's values. Every edit shows on the mock alone; Save
- * persists it.
+ * persists it. A read-only theme shows the same tabs with nothing to change or save.
  */
-export const ThemeEditorForm = ({ editor, theme }: ThemeEditorFormProps) => {
+export const ThemeEditorForm = ({
+	editor,
+	theme,
+	readOnly,
+}: ThemeEditorFormProps) => {
 	const { t } = useTranslation("themeEditor");
 	const [app, setApp] =
 		useState<(typeof THEME_EDITOR_APPS)[number]>("client");
@@ -74,13 +81,27 @@ export const ThemeEditorForm = ({ editor, theme }: ThemeEditorFormProps) => {
 	};
 
 	return (
-		<Form form={form} onSubmit={handleSubmit} className="gap-4">
+		<Form
+			form={form}
+			onSubmit={handleSubmit}
+			readOnly={readOnly}
+			className="gap-4"
+		>
 			<ThemeEditorToolbar
 				editor={editor}
 				theme={theme}
 				isDirty={isDirty}
 				isSaving={isSubmitting}
 			/>
+			{readOnly ? (
+				// a standing explanation, not news to announce
+				<Alert variant="info" role="note">
+					<InfoIcon />
+					<AlertDescription>
+						{t("defaults.description")}
+					</AlertDescription>
+				</Alert>
+			) : null}
 			{errors.root?.server ? (
 				<Alert variant="destructive">
 					<AlertDescription>

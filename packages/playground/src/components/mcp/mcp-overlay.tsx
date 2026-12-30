@@ -59,7 +59,11 @@ interface MCPOverlayProps {
 	 * omitted entirely (existing rooms have their workspace baked in).
 	 */
 	agentEditable?: boolean;
-	allowDefaultAgent?: boolean;
+	/**
+	 * Whether the chat is in agent mode, which names the Agent tab's choice of
+	 * no saved agent: Default Agent in agent mode, else No Agent.
+	 */
+	isAgentMode?: boolean;
 	/**
 	 * Whether Default Agent is picked. Passing it offers Default Agent and No
 	 * agent as separate choices in the Agent tab, and the save reports
@@ -82,7 +86,7 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 	values,
 	workspace,
 	agentEditable = false,
-	allowDefaultAgent = false,
+	isAgentMode = false,
 	isDefaultAgent,
 	disabled = false,
 	onClose,
@@ -365,9 +369,7 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 								>
 									{activeTab === "AGENT" && (
 										<AgentSelector
-											allowDefaultAgent={
-												allowDefaultAgent
-											}
+											isAgentMode={isAgentMode}
 											disabled={disabled}
 											value={workspaceDraft}
 											onChange={setWorkspaceDraft}

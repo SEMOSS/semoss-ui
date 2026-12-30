@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
+import { useFormReadOnly } from "@semoss/ui/form";
 import { Spinner } from "@semoss/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import type { AdminTheme } from "@/api/theme";
@@ -24,7 +25,8 @@ export interface ThemeEditorToolbarProps {
 }
 
 /**
- * The editor's top bar: the theme's status, then Activate, Delete (asks first) and Save as icons.
+ * The editor's top bar: the theme's status, then Activate, Delete (asks first) and Save as icons. A
+ * read-only theme can only be activated.
  * The way back to the gallery is the page's breadcrumb, which also names the theme.
  */
 export const ThemeEditorToolbar = ({
@@ -35,10 +37,14 @@ export const ThemeEditorToolbar = ({
 }: ThemeEditorToolbarProps) => {
 	const { t } = useTranslation("themeEditor");
 	const [confirmDelete, setConfirmDelete] = useState(false);
+	const readOnly = useFormReadOnly();
 	const busy = editor.isBusy || isSaving;
 
 	return (
 		<div className="flex items-center gap-2">
+			{readOnly ? (
+				<Badge variant="secondary">{t("status.readOnly")}</Badge>
+			) : null}
 			{isDirty ? (
 				<Badge variant="warning">{t("status.unsaved")}</Badge>
 			) : theme.isActive ? (
@@ -65,46 +71,52 @@ export const ThemeEditorToolbar = ({
 					</TooltipTrigger>
 					<TooltipContent>{t("actions.activate")}</TooltipContent>
 				</Tooltip>
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon"
-								aria-label={t("actions.delete")}
-								// stays hoverable while disabled, so its tooltip still shows
-								focusableWhenDisabled
-								className={DISABLED_HOVERABLE}
-								disabled={busy}
-								onClick={() => setConfirmDelete(true)}
-							/>
-						}
-					>
-						<TrashIcon />
-					</TooltipTrigger>
-					<TooltipContent>{t("actions.delete")}</TooltipContent>
-				</Tooltip>
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<Button
-								type="submit"
-								// filled only while there is something to save
-								variant={isDirty ? "default" : "ghost"}
-								size="icon"
-								aria-label={t("actions.save")}
-								// stays hoverable while disabled, so its tooltip still shows
-								focusableWhenDisabled
-								className={DISABLED_HOVERABLE}
-								disabled={busy || !isDirty}
-							/>
-						}
-					>
-						{isSaving ? <Spinner /> : <SaveIcon />}
-					</TooltipTrigger>
-					<TooltipContent>{t("actions.save")}</TooltipContent>
-				</Tooltip>
+				{readOnly ? null : (
+					<>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon"
+										aria-label={t("actions.delete")}
+										// stays hoverable while disabled, so its tooltip still shows
+										focusableWhenDisabled
+										className={DISABLED_HOVERABLE}
+										disabled={busy}
+										onClick={() => setConfirmDelete(true)}
+									/>
+								}
+							>
+								<TrashIcon />
+							</TooltipTrigger>
+							<TooltipContent>
+								{t("actions.delete")}
+							</TooltipContent>
+						</Tooltip>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										type="submit"
+										// filled only while there is something to save
+										variant={isDirty ? "default" : "ghost"}
+										size="icon"
+										aria-label={t("actions.save")}
+										// stays hoverable while disabled, so its tooltip still shows
+										focusableWhenDisabled
+										className={DISABLED_HOVERABLE}
+										disabled={busy || !isDirty}
+									/>
+								}
+							>
+								{isSaving ? <Spinner /> : <SaveIcon />}
+							</TooltipTrigger>
+							<TooltipContent>{t("actions.save")}</TooltipContent>
+						</Tooltip>
+					</>
+				)}
 			</div>
 			<ThemeEditorConfirmDialog
 				open={confirmDelete}

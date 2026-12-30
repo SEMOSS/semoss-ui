@@ -24,7 +24,7 @@ function Switch({
 			className={cn(
 				focusRing,
 				invalidRing,
-				"peer group/switch bg-muted inset-ring-border data-checked:bg-primary data-[size=default]:data-unchecked:inset-ring-input relative inline-flex shrink-0 cursor-pointer items-center rounded-full inset-ring transition-all group-has-[:focus-visible]/field-label:ring-0 after:absolute after:-inset-x-3 after:-inset-y-2 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-[size=default]:h-5 data-[size=default]:w-9 data-[size=sm]:h-4 data-[size=sm]:w-7",
+				"peer group/switch bg-muted inset-ring-border data-checked:bg-primary data-[size=default]:data-unchecked:inset-ring-input relative inline-flex shrink-0 cursor-pointer items-center rounded-full inset-ring transition-all group-has-[:focus-visible]/field-label:ring-0 after:absolute after:-inset-x-3 after:-inset-y-2 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-readonly:cursor-default data-[size=default]:h-5 data-[size=default]:w-9 data-[size=sm]:h-4 data-[size=sm]:w-7",
 				className,
 			)}
 			{...props}

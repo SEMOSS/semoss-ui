@@ -20,7 +20,8 @@
 		"expand": "Agrandir",
 		"close": "Fermer",
 		"edit": "Modifier",
-		"export": "Exporter"
+		"export": "Exporter",
+		"view": "Voir"
 	},
 	"name": {
 		"label": "Nom du thème",
@@ -365,12 +366,14 @@
 	},
 	"status": {
 		"active": "Actif",
-		"unsaved": "Modifications non enregistrées"
+		"unsaved": "Modifications non enregistrées",
+		"readOnly": "Lecture seule"
 	},
 	"rows": {
 		"moveUp": "Monter",
 		"moveDown": "Descendre",
-		"remove": "Retirer"
+		"remove": "Retirer",
+		"none": "Aucun élément"
 	},
 	"names": {
 		"copy": "{{name}} Copie",
@@ -378,6 +381,9 @@
 	},
 	"gallery": {
 		"default": "Par Défaut"
+	},
+	"defaults": {
+		"description": "Ce sont les valeurs que chaque application utilise lorsqu’aucun thème n’est actif, et pour tout ce qu’un thème ne définit pas. Un champ vide n’a aucune valeur définie. Pour les modifier, créez un nouveau thème, qui part de ces valeurs."
 	},
 	"import": {
 		"title": "Importer un Thème",

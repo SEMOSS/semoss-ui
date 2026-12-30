@@ -19,7 +19,6 @@ vi.mock("@/hooks/use-root", () => ({
 			theme: {
 				featureFlags: {},
 				html: {},
-				chat: { agentMode: "choice" },
 				knowledge: { defaultEmbedderId: "" },
 			},
 		},
@@ -38,8 +37,16 @@ vi.mock("@semoss/shared", async (original) => ({
 	}: {
 		name: string;
 		value: string;
-		noneOption?: { label: string; onSelect: () => void };
-		extraOptions?: { label: string; onSelect: () => void }[];
+		noneOption?: {
+			label: string;
+			selected?: boolean;
+			onSelect: () => void;
+		};
+		extraOptions?: {
+			label: string;
+			selected: boolean;
+			onSelect: () => void;
+		}[];
 		onChange: (project: {
 			project_id: string;
 			project_name: string;
@@ -52,6 +59,7 @@ vi.mock("@semoss/shared", async (original) => ({
 					<button
 						key={option.label}
 						type="button"
+						aria-pressed={option.selected ?? !value}
 						onClick={option.onSelect}
 					>
 						{option.label}
@@ -442,4 +450,83 @@ test("a new chat's Settings picks an agent, Default Agent, or No Agent", () => {
 			"room:modes.defaultAgent",
 		),
 	).toHaveLength(2);
+});
+
+test.each([
+	{
+		mode: "chat",
+		named: "room:modes.noAgent",
+		other: "room:modes.defaultAgent",
+	},
+	{
+		mode: "agent",
+		named: "room:modes.defaultAgent",
+		other: "room:modes.noAgent",
+	},
+])(
+	"where users pick the mode, a chat in $mode mode has $named as its one choice of no saved agent",
+	({ mode, named, other }) => {
+		const onOptionsChange = vi.fn();
+		const props = {
+			model: null,
+			onModelChange: vi.fn(),
+			options,
+			onOptionsChange,
+			agentEditable: true,
+			isAgentMode: mode === "agent",
+		};
+		const { rerender } = render(<RoomOptionsForm {...props} />);
+		const agent = screen.getByRole("group", { name: "agent" });
+		expect(
+			within(agent).getByRole("button", { name: named, pressed: true }),
+		).toBeVisible();
+		expect(within(agent).queryByRole("button", { name: other })).toBeNull();
+		// with a saved agent picked, the same choice takes it out
+		rerender(
+			<RoomOptionsForm
+				{...props}
+				options={{
+					...options,
+					workspace: { workspace_id: "agent-1", name: "Researcher" },
+				}}
+			/>,
+		);
+		fireEvent.click(
+			within(agent).getByRole("button", { name: named, pressed: false }),
+		);
+		expect(onOptionsChange).toHaveBeenLastCalledWith({
+			mcp: options.mcp.filter((item) => !item.fromWorkspace),
+			workspace: undefined,
+		});
+	},
+);
+
+test("when the agent decides the mode, No Agent stands beside Default Agent and leaves agent mode", () => {
+	const onDefaultAgentChange = vi.fn();
+	render(
+		<RoomOptionsForm
+			model={null}
+			onModelChange={vi.fn()}
+			options={options}
+			onOptionsChange={vi.fn()}
+			agentEditable
+			isAgentMode
+			onDefaultAgentChange={onDefaultAgentChange}
+		/>,
+	);
+	const agent = screen.getByRole("group", { name: "agent" });
+	expect(
+		within(agent).getByRole("button", {
+			name: "room:modes.defaultAgent",
+			pressed: true,
+		}),
+	).toBeVisible();
+	// Default Agent runs, so No Agent is not the selected choice
+	fireEvent.click(
+		within(agent).getByRole("button", {
+			name: "room:modes.noAgent",
+			pressed: false,
+		}),
+	);
+	expect(onDefaultAgentChange).toHaveBeenCalledExactlyOnceWith(false);
 });

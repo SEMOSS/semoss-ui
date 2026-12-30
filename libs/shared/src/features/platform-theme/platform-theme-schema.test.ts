@@ -149,8 +149,8 @@ describe("app groups", () => {
 		]);
 	});
 
-	it("reads the playground's chat group, with agent mode off by default", () => {
-		expect(DEFAULT_PLATFORM_THEME.playground.chat.agentMode).toBe("off");
+	it("reads the playground's chat group, with a chat or agent choice by default", () => {
+		expect(DEFAULT_PLATFORM_THEME.playground.chat.agentMode).toBe("choice");
 		const theme = parsePlatformAppTheme("playground", {
 			chat: {
 				agentMode: "followsAgent",
@@ -174,6 +174,11 @@ describe("app groups", () => {
 		expect(
 			parsePlatformAppTheme("playground", {
 				chat: { agentMode: "x" },
+			}).chat.agentMode,
+		).toBe("choice");
+		expect(
+			parsePlatformAppTheme("playground", {
+				chat: { agentMode: "off" },
 			}).chat.agentMode,
 		).toBe("off");
 	});
