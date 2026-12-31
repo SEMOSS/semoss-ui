@@ -38,48 +38,6 @@ import { RoomInlineTool } from "../room/room-inline-tool";
 import { ResponseMessageToolMenu } from "./response-message-tool-menu";
 import { ResponseMessageToolStreaming } from "./response-message-tool-streaming";
 
-export const ING_TO_PAST: Record<string, string> = {
-	running: "ran",
-	reading: "read",
-	writing: "wrote",
-	getting: "got",
-	sending: "sent",
-	building: "built",
-	making: "made",
-	finding: "found",
-	putting: "put",
-	setting: "set",
-	checking: "checked",
-	inspecting: "inspected",
-	searching: "searched",
-	listing: "listed",
-	creating: "created",
-	updating: "updated",
-	deleting: "deleted",
-	fetching: "fetched",
-	testing: "tested",
-	attaching: "attached",
-	adding: "added",
-	loading: "loaded",
-	opening: "opened",
-	analyzing: "analyzed",
-	generating: "generated",
-	installing: "installed",
-	reviewing: "reviewed",
-	verifying: "verified",
-};
-
-/** Convert the first verb of an activity description to past tense on success, only when it is in ING_TO_PAST. */
-export const toPastTense = (description: string): string => {
-	const spaceIdx = description.indexOf(" ");
-	const firstWord =
-		spaceIdx === -1 ? description : description.slice(0, spaceIdx);
-	const rest = spaceIdx === -1 ? "" : description.slice(spaceIdx);
-	const past = ING_TO_PAST[firstWord.toLowerCase()];
-	if (!past) return description;
-	return past.charAt(0).toUpperCase() + past.slice(1) + rest;
-};
-
 interface ResponseMessageToolProps {
 	/** Tool activity to display and open. */
 	tool: ToolStore;
@@ -176,11 +134,7 @@ export const ResponseMessageTool = observer(
 				: t("actions.openInline");
 		const rawDesc =
 			tool.json.activity_description ?? tool.json.activityDescription;
-		const activityLabel = rawDesc
-			? succeeded
-				? toPastTense(rawDesc)
-				: rawDesc
-			: tool.displayName;
+		const activityLabel = rawDesc || tool.displayName;
 		const sidebarAction = isOpenInSidebar
 			? t("actions.openInline")
 			: t("actions.openInSidebar");

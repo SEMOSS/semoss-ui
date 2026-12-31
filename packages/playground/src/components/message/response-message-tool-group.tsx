@@ -18,7 +18,7 @@ import { Muted } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
 import type { ToolStore } from "@/stores/tool/tool.store";
 import { isAskExecutionMode } from "@/utility/mcp-utils";
-import { ResponseMessageTool, toPastTense } from "./response-message-tool";
+import { ResponseMessageTool } from "./response-message-tool";
 
 interface ResponseMessageToolGroupProps {
 	/** Consecutive tools in transcript order. */
@@ -135,11 +135,7 @@ export const ResponseMessageToolGroup = observer(
 											firstTool.json
 												.activity_description ??
 											firstTool.json.activityDescription;
-										return desc
-											? status === "completed"
-												? toPastTense(desc)
-												: desc
-											: firstTool.displayName;
+										return desc || firstTool.displayName;
 									})()}
 									{visibleTools.length > 1 && (
 										<span className="text-muted-foreground font-normal">
