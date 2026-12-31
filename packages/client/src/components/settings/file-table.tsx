@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useTranslation } from "@semoss/i18n";
 import { usePixel, useSessionInsight } from "@semoss/sdk/react";
 import { Button } from "@semoss/ui/button";
 import { Checkbox } from "@semoss/ui/checkbox";
@@ -80,6 +81,7 @@ type PixelReturnLike = {
  * Files are embedded into the vector database for semantic search capabilities.
  */
 export const FileTable = (props: FileTableProps) => {
+	const { t } = useTranslation();
 	const NUM_RESULTS_PER_PAGE = 5;
 
 	const [open, setOpen] = useState<boolean>(false);
@@ -859,6 +861,9 @@ export const FileTable = (props: FileTableProps) => {
 												setSelectedFiles([]);
 											}
 										}}
+										aria-label={t(
+											"catalog:fileTable.selectFiles",
+										)}
 										data-testid="files-checkbox"
 									/>
 								</TableHead>
@@ -941,6 +946,13 @@ export const FileTable = (props: FileTableProps) => {
 																		);
 																	}
 																}}
+																aria-label={t(
+																	"catalog:fileTable.selectFile",
+																	{
+																		fileName:
+																			file.fileName,
+																	},
+																)}
 																data-testid={`file-checkbox-${file.fileName}`}
 															/>
 														</TableCell>
@@ -971,6 +983,13 @@ export const FileTable = (props: FileTableProps) => {
 																			file,
 																		);
 																	}}
+																	aria-label={t(
+																		"catalog:fileTable.deleteFile",
+																		{
+																			fileName:
+																				file.fileName,
+																		},
+																	)}
 																	data-testid={`delete-file-${file.fileName}`}
 																>
 																	<Trash2 className="size-4" />
@@ -1210,7 +1229,10 @@ export const FileTable = (props: FileTableProps) => {
 						</DialogTitle>
 						{fileToDelete && (
 							<P>
-								This will remove <b>{fileToDelete.fileName}</b>
+								This will remove{" "}
+								<b className="wrap-anywhere">
+									{fileToDelete.fileName}
+								</b>
 							</P>
 						)}
 						<div className="flex justify-end gap-2">

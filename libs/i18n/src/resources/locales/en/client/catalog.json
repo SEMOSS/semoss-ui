@@ -1,4 +1,9 @@
 {
+	"fileTable": {
+		"selectFiles": "Select files",
+		"selectFile": "Select {{fileName}}",
+		"deleteFile": "Delete {{fileName}}"
+	},
 	"empty": {
 		"filteredTitle": "No Matching {{items}}",
 		"filteredDescription": "Nothing fits the current search or filters.",

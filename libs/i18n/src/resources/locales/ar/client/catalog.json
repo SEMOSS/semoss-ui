@@ -1,4 +1,9 @@
 {
+	"fileTable": {
+		"selectFiles": "تحديد الملفات",
+		"selectFile": "تحديد {{fileName}}",
+		"deleteFile": "حذف {{fileName}}"
+	},
 	"empty": {
 		"filteredTitle": "لا توجد {{items}} مطابقة",
 		"filteredDescription": "لا شيء يطابق البحث أو عوامل التصفية الحالية.",

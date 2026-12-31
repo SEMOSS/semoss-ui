@@ -1,4 +1,9 @@
 {
+	"fileTable": {
+		"selectFiles": "ファイルを選択",
+		"selectFile": "{{fileName}}を選択",
+		"deleteFile": "{{fileName}}を削除"
+	},
 	"empty": {
 		"filteredTitle": "一致する{{items}}がありません",
 		"filteredDescription": "現在の検索またはフィルターに一致するものはありません。",
