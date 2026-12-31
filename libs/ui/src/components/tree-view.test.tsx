@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TreeView, TreeViewItem } from "./tree-view";
+import { TreeView, TreeViewItem, TreeViewNote } from "./tree-view";
 
 afterEach(cleanup);
 
@@ -98,5 +98,70 @@ describe("TreeViewItem", () => {
 		);
 		const icon = row?.querySelector('[data-slot="tree-view-icon"]');
 		expect(icon?.className).toContain("text-chart-3");
+	});
+
+	it("puts a leaf icon in the chevron slot, so names at one level line up", () => {
+		render(
+			<TreeView expanded={[]} onExpandChange={vi.fn()}>
+				<TreeViewItem
+					id={FILE_ID}
+					item={FILE_ID}
+					label="q3.xlsx"
+					leafIcon={<svg data-testid="file" />}
+				/>
+			</TreeView>,
+		);
+
+		const icon = screen.getByTestId("file");
+		const row = screen
+			.getByRole("treeitem")
+			.querySelector('[data-slot="tree-view-row"]');
+		expect(row?.firstElementChild?.contains(icon)).toBe(true);
+		// the label comes straight after the slot, as it does after a chevron
+		expect(row?.children[1]?.getAttribute("data-slot")).toBe(
+			"tree-view-label",
+		);
+	});
+});
+
+describe("TreeViewNote", () => {
+	it("is indented like the rows beside it, at every depth", () => {
+		render(
+			<TreeView expanded={["a", "b"]} onExpandChange={vi.fn()}>
+				<TreeViewItem id="a" item="a" label="a">
+					<TreeViewNote data-testid="note-1">Note</TreeViewNote>
+					<TreeViewItem id="b" item="b" label="b">
+						<TreeViewNote data-testid="note-2">Note</TreeViewNote>
+						<TreeViewItem id="c" item="c" label="c" />
+					</TreeViewItem>
+				</TreeViewItem>
+			</TreeView>,
+		);
+
+		const rowIndentOf = (id: string) =>
+			document
+				.getElementById(id)
+				?.querySelector<HTMLElement>('[data-slot="tree-view-row"]')
+				?.style.paddingInlineStart;
+		const first = screen.getByTestId("note-1").style.paddingInlineStart;
+		const second = screen.getByTestId("note-2").style.paddingInlineStart;
+
+		expect(first).toBe(rowIndentOf("b"));
+		expect(second).toBe(rowIndentOf("c"));
+		expect(second).not.toBe(first);
+	});
+
+	it("is not counted as an item of the tree", () => {
+		render(
+			<TreeView expanded={[FOLDER_ID]} onExpandChange={vi.fn()}>
+				<TreeViewItem id={FOLDER_ID} item={FOLDER_ID} label="Reports">
+					<TreeViewNote>This folder is empty</TreeViewNote>
+				</TreeViewItem>
+			</TreeView>,
+		);
+
+		// throws when the note is not there
+		screen.getByText("This folder is empty");
+		expect(screen.getAllByRole("treeitem")).toHaveLength(1);
 	});
 });
