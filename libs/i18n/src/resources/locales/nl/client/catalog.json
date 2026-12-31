@@ -1,4 +1,9 @@
 {
+	"fileTable": {
+		"selectAll": "Alle bestanden selecteren",
+		"selectFile": "{{fileName}} selecteren",
+		"deleteFile": "{{fileName}} verwijderen"
+	},
 	"empty": {
 		"filteredTitle": "Geen Overeenkomende {{items}}",
 		"filteredDescription": "Niets komt overeen met de huidige zoekopdracht of filters.",
