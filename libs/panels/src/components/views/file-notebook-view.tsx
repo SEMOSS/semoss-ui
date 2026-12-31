@@ -11,6 +11,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { useFileBuffer } from "../../hooks/use-file-buffer";
 import { useFilePanel } from "../../hooks/use-file-panel";
 import { useFileViewControls } from "../../hooks/use-file-view-controls";
+import { getFilePanelTitle } from "../../types/file-panel.types";
 import type { FileViewProps } from "../../types/file-view.types";
 import {
 	getCodeEditorLanguage,
@@ -67,7 +68,7 @@ export const FileNotebookView = ({
 
 	const buffer = useFileBuffer({
 		panel,
-		name: config.name,
+		name: getFilePanelTitle(config.mode, config.name),
 		rename,
 		getContent,
 		skipEmptySave: true,

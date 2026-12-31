@@ -78,7 +78,7 @@
 	"project": {
 		"title": "GitHub",
 		"description": "Connectez cette app à un dépôt GitHub pour synchroniser le code et recevoir les mises à jour des push.",
-		"syncWarning": "Les push vers la branche suivie sur GitHub sont automatiquement synchronisés dans ce projet, remplaçant les modifications locales. La branche suivie fait foi.",
+		"syncWarning": "Un push vers la branche suivie sur GitHub met à jour cette branche ici. Le travail que GitHub n'a pas est conservé sur sa propre branche, et la branche par défaut reste celle que vous avez choisie.",
 		"loading": "Chargement de la connexion GitHub...",
 		"connectedRepo": "Dépôt connecté",
 		"changeRepo": "Changer de dépôt",

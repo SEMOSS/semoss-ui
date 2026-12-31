@@ -67,12 +67,25 @@ export const getFilePanelScope = (mode: FilePanelMode): string =>
 		mode.type === "INSIGHT" ? mode.insightId : undefined,
 	);
 
-/** Whether two modes name the same resource. */
+/**
+ * The tab title for a file, which says when it belongs to a branch.
+ *
+ * @param mode - The panel's scope.
+ * @param name - The file's name.
+ * @return The name, with the branch when it is not the default one.
+ */
+export const getFilePanelTitle = (mode: FileMode, name: string): string =>
+	mode.type === "APP" && mode.branch ? `${name} (${mode.branch})` : name;
+
+/** Whether two modes name the same files. */
 export const sameFileMode = (a: FileMode, b: FileMode): boolean => {
 	if (a.type !== b.type) return false;
 	switch (a.type) {
 		case "APP":
-			return a.app === (b as typeof a).app;
+			return (
+				a.app === (b as typeof a).app &&
+				(a.branch ?? "") === ((b as typeof a).branch ?? "")
+			);
 		case "ENGINE":
 			return a.engine === (b as typeof a).engine;
 		case "STORAGE":

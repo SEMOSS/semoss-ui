@@ -78,7 +78,7 @@
 	"project": {
 		"title": "GitHub",
 		"description": "Connect this app to a GitHub repository to sync code and receive push updates.",
-		"syncWarning": "Pushes to the tracked branch on GitHub are automatically synced into this project, replacing local changes. The tracked branch is the source of truth.",
+		"syncWarning": "A push to the tracked branch on GitHub updates that branch here. Work that GitHub does not have is kept on a branch of its own, and the default branch stays the one you chose.",
 		"loading": "Loading GitHub connection...",
 		"connectedRepo": "Connected repository",
 		"changeRepo": "Change repository",

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo } from "react";
+import { useTranslation } from "@semoss/i18n";
 import { FILE_PANEL_COMPONENTS } from "@semoss/panels";
 import type { Role } from "@semoss/sdk";
 import { Session, useInsight } from "@semoss/sdk/react";
+import { getAppSpace } from "@semoss/shared";
 import { useCacheData } from "@semoss/ui/hooks/use-cache-data";
 import { toast } from "@semoss/ui/toast";
 import type {
@@ -31,7 +33,6 @@ import {
 	WORKBENCH_PANEL_RECORDS,
 } from "@/stores/workbench/workbench.constants";
 import { GIT_DIFF_PANEL } from "../../git/git-diff-panel";
-import { GIT_VERSION_PANEL } from "../../git/git-version-panel";
 import {
 	runTreeTools,
 	useAssistantFilesChanged,
@@ -50,6 +51,8 @@ import {
 } from "../project-settings-toggle";
 import { PROJECT_TERMINAL_PANEL } from "../project-terminal-panel";
 import { PROJECT_APP_RENDERER_PANEL } from "./code-app-renderer-panel";
+import { CODE_VERSION_PANEL } from "./code-version-panel";
+import { useCodeBranch, useReconcileCodeBranch } from "./use-code-branch";
 
 /**
  * Tool names that publish the app's frontend, matched case-insensitively on
@@ -135,7 +138,7 @@ export const CODE_WORKBENCH_COMPONENTS: Record<
 > = {
 	[WORKBENCH_COMPONENTS.PROJECT_APP_RENDERER]: PROJECT_APP_RENDERER_PANEL,
 	...FILE_PANEL_COMPONENTS,
-	[WORKBENCH_COMPONENTS.GIT_VERSION]: GIT_VERSION_PANEL,
+	[WORKBENCH_COMPONENTS.GIT_VERSION]: CODE_VERSION_PANEL,
 	[WORKBENCH_COMPONENTS.GIT_DIFF]: GIT_DIFF_PANEL,
 	[WORKBENCH_COMPONENTS.PROJECT_INSIGHT_EXPLORER]:
 		PROJECT_INSIGHT_EXPLORER_PANEL,
@@ -193,6 +196,10 @@ export const CodeWorkbench: React.FC = () => {
 	const emit = useWorkbench((s) => s.events.actions.emit);
 	const { project, permission } = useProject();
 	const insight = useInsight();
+	const { t } = useTranslation("appBranches");
+	const codeBranch = useCodeBranch();
+	const { branch } = codeBranch;
+	useReconcileCodeBranch(codeBranch);
 	const readOnly = !(permission === "OWNER" || permission === "EDIT");
 	const workbenchLayout = useMemo(
 		() => createCodeWorkbenchLayout(project.project_id, permission),
@@ -226,6 +233,7 @@ export const CodeWorkbench: React.FC = () => {
 	const filesChanged = useAssistantFilesChanged({
 		type: "APP",
 		app: project.project_id,
+		branch,
 	});
 
 	const handleRunCompleted = useCallback(
@@ -254,14 +262,27 @@ export const CodeWorkbench: React.FC = () => {
 		if (readOnly) {
 			return;
 		}
+		// on a branch this builds its preview and publishes nothing
 		await insight.actions.run(
-			`BuildAndPublishApp(project='${project.project_id}');`,
+			`BuildAndPublishApp(project=${JSON.stringify(getAppSpace(project.project_id, branch))});`,
 		);
 		// No delay needed here: the pixel is awaited, so the publish has
 		// already settled by the time this returns.
 		announcePublished();
-		toast.add({ type: "success", title: "App rebuilt and published." });
-	}, [readOnly, insight.actions, project.project_id, announcePublished]);
+		toast.add({
+			type: "success",
+			title: branch
+				? t("branchBuilt", { branch })
+				: "App rebuilt and published.",
+		});
+	}, [
+		readOnly,
+		insight.actions,
+		project.project_id,
+		branch,
+		announcePublished,
+		t,
+	]);
 
 	const assistantStore = useAssistantStore(workbenchId);
 
@@ -276,7 +297,7 @@ export const CodeWorkbench: React.FC = () => {
 
 		assistantStore.getState().configure({
 			defaultAgent: APP_BUILDER_AGENT,
-			systemPrompt: `You are the assistant for the ${name} code workbench (${project.project_id}). Your role is to help the user build and run this app and the rest of the project's files. Use only the tools provided in this room. Never claim that an operation succeeded unless its tool result confirms success. Keep answers concise and grounded in the active project.`,
+			systemPrompt: `You are the assistant for the ${name} code workbench (${getAppSpace(project.project_id, branch)}). Your role is to help the user build and run this app and the rest of the project's files. Use only the tools provided in this room. Never claim that an operation succeeded unless its tool result confirms success. Keep answers concise and grounded in the active project.`,
 			mcp: [
 				{
 					type: "PROJECT",
@@ -284,13 +305,15 @@ export const CodeWorkbench: React.FC = () => {
 					name: name,
 				},
 			],
-			runParams: { project: project.project_id },
+			// the branch's own files, so a run never edits the live app from here
+			runParams: { project: getAppSpace(project.project_id, branch) },
 			permissionMode: readOnly ? null : "acceptEdits",
 			onRunCompleted: handleRunCompleted,
 			onRebuild: readOnly ? undefined : handleRebuild,
 		});
 	}, [
 		assistantStore,
+		branch,
 		readOnly,
 		handleRebuild,
 		handleRunCompleted,
@@ -308,7 +331,7 @@ export const CodeWorkbench: React.FC = () => {
 			label: "Open File Explorer",
 			type: WORKBENCH_COMPONENTS.FILE_EXPLORER,
 			config: {
-				mode: { type: "APP", app: project.project_id },
+				mode: { type: "APP", app: project.project_id, branch },
 			},
 		}),
 		createOpenPanelCommand({
@@ -349,7 +372,7 @@ export const CodeWorkbench: React.FC = () => {
 						after: (
 							<>
 								<WorkbenchCommandMenuButton />
-								<ProjectPublishButton />
+								<ProjectPublishButton branch={branch} />
 								<ProjectSettingsToggle />
 								<WorkbenchResetButton
 									snapshot={workbenchLayout}

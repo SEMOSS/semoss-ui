@@ -14,6 +14,7 @@ import {
 import {
 	type FilePanelMode,
 	getFilePanelScope,
+	getFilePanelTitle,
 	sameFileMode,
 } from "../types/file-panel.types";
 import { getFilePanelType } from "../utility/file-editor.utility";
@@ -83,9 +84,8 @@ export const useWorkbenchFilePanels = (fileMode: FileMode) => {
 			const oldPath = filePathOf(record);
 			// the editors mark unsaved work with a trailing `*` on the tab —
 			// renaming must not silently clear it
-			const displayName = record.name.endsWith("*")
-				? `${newName}*`
-				: newName;
+			const title = getFilePanelTitle(fileMode, newName);
+			const displayName = record.name.endsWith("*") ? `${title}*` : title;
 
 			// the toolbox editor keeps its type through a rename; every other
 			// panel re-derives it from the new extension
@@ -108,7 +108,7 @@ export const useWorkbenchFilePanels = (fileMode: FileMode) => {
 				notifyFileEditorPathMoved(oldPath, newPath, scope);
 			}
 		},
-		[layoutActions, scope],
+		[fileMode, layoutActions, scope],
 	);
 
 	/**

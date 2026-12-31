@@ -2,9 +2,14 @@ import {
 	ChevronsUpDownIcon,
 	GitBranchIcon,
 	GitBranchPlusIcon,
+	GitMergeIcon,
 	RefreshCwIcon,
+	StarIcon,
+	Trash2Icon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useTranslation } from "@semoss/i18n";
+import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
 import {
 	Command,
@@ -31,6 +36,19 @@ interface GitBranchControlProps {
 	branches?: GitBranches;
 	/** Current state of the branches request. */
 	branchesStatus: GitDataStatus;
+	/**
+	 * The branch being worked on, for a resource that can work on one without
+	 * checking it out. The checked-out branch is then marked as the default.
+	 */
+	openBranch?: string;
+	/** Make the open branch the default one. Leave out when it cannot be. */
+	onSetDefault?: () => void;
+	/** Merge the open branch into the default one. Leave out when it cannot be. */
+	onMerge?: () => void;
+	/** Delete the open branch. Leave out when it cannot be. */
+	onDelete?: () => void;
+	/** Where a new branch starts from, when it is not checked out. */
+	createDescription?: string;
 	/** Whether repository status is currently refreshing. */
 	isRefreshing: boolean;
 	/** Whether branch mutations are disabled for this resource. */
@@ -58,6 +76,11 @@ export const GitBranchControl = ({
 	status,
 	branches,
 	branchesStatus,
+	openBranch,
+	onSetDefault,
+	onMerge,
+	onDelete,
+	createDescription,
 	isRefreshing,
 	readOnly = false,
 	label,
@@ -69,19 +92,22 @@ export const GitBranchControl = ({
 	refreshClassName,
 	refreshIconClassName,
 }: GitBranchControlProps) => {
+	const { t } = useTranslation("appBranches");
 	const [isOpen, setIsOpen] = useState(false);
 	const [isCreateOpen, setIsCreateOpen] = useState(false);
 	const [isSwitching, setIsSwitching] = useState(false);
 	const [search, setSearch] = useState("");
 	const availableBranches =
-		branches?.branches.filter((branch) => !branch.current) ?? [];
+		branches?.branches.filter((branch) =>
+			openBranch ? branch.name !== openBranch : !branch.current,
+		) ?? [];
 	const normalizedSearch = search.trim().toLocaleLowerCase();
 	const filteredBranches = availableBranches.filter((branch) =>
 		branch.name.toLocaleLowerCase().includes(normalizedSearch),
 	);
-	const branchLabel = status?.detached
-		? "Detached HEAD"
-		: status?.branch || "";
+	const branchLabel =
+		openBranch ??
+		(status?.detached ? "Detached HEAD" : status?.branch || "");
 
 	/** Check out a branch and refresh repository consumers after success. */
 	const switchBranch = async (branch: string) => {
@@ -131,6 +157,12 @@ export const GitBranchControl = ({
 	const openCreateBranch = () => {
 		handleOpenChange(false);
 		setIsCreateOpen(true);
+	};
+
+	/** Hand over from the menu to the host's confirmation. */
+	const handOver = (open: () => void) => {
+		handleOpenChange(false);
+		open();
 	};
 
 	const refreshLabel = `Refresh ${label.toLocaleLowerCase()}`;
@@ -202,6 +234,14 @@ export const GitBranchControl = ({
 								>
 									{branch.name}
 									{branch.remote ? " (remote)" : ""}
+									{openBranch && branch.current ? (
+										<Badge
+											variant="secondary"
+											className="ms-auto"
+										>
+											{t("defaultBadge")}
+										</Badge>
+									) : null}
 								</CommandItem>
 							))}
 							<CommandSeparator />
@@ -210,6 +250,32 @@ export const GitBranchControl = ({
 									<GitBranchPlusIcon aria-hidden />
 									New branch...
 								</CommandItem>
+								{onMerge ? (
+									<CommandItem
+										onSelect={() => handOver(onMerge)}
+									>
+										<GitMergeIcon aria-hidden />
+										{t("merge.menu", {
+											into: status?.branch,
+										})}
+									</CommandItem>
+								) : null}
+								{onSetDefault ? (
+									<CommandItem
+										onSelect={() => handOver(onSetDefault)}
+									>
+										<StarIcon aria-hidden />
+										{t("setDefault.action")}
+									</CommandItem>
+								) : null}
+								{onDelete ? (
+									<CommandItem
+										onSelect={() => handOver(onDelete)}
+									>
+										<Trash2Icon aria-hidden />
+										{t("delete.menu")}
+									</CommandItem>
+								) : null}
 							</CommandGroup>
 						</CommandList>
 					</Command>
@@ -255,6 +321,7 @@ export const GitBranchControl = ({
 			{readOnly ? null : (
 				<GitCreateBranchDialog
 					open={isCreateOpen}
+					description={createDescription}
 					onCreate={onCreate}
 					onSubmit={handleCreateSubmit}
 				/>

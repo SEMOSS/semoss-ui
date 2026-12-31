@@ -7,11 +7,18 @@ import { restoreGitCommit } from "@/api/git";
 import type { GitCommit, GitCommitFile } from "@/components/git";
 import { GitCommitRow } from "@/components/git";
 import { WORKBENCH_COMPONENTS, WORKBENCH_EVENTS } from "@/stores/workbench";
-import { type GitPanelScopeParams, gitFileScope } from "./git-panel.types";
+import {
+	type GitPanelScopeParams,
+	gitFileScope,
+	gitResourceArgument,
+	gitResourceId,
+} from "./git-panel.types";
 
 interface GitCommitRowAdapterProps {
 	type: GitPanelScopeParams["type"];
 	id: string;
+	/** A project branch other than the default one. */
+	branch?: string;
 	canRestore: boolean;
 	commit: GitCommit;
 	onRestored: () => void;
@@ -21,6 +28,7 @@ interface GitCommitRowAdapterProps {
 export const GitCommitRowAdapter = ({
 	type,
 	id,
+	branch,
 	canRestore,
 	commit,
 	onRestored,
@@ -30,10 +38,7 @@ export const GitCommitRowAdapter = ({
 	const layoutActions = useWorkbench((state) => state.layout.actions);
 	const emit = useWorkbench((state) => state.events.actions.emit);
 	const prefix = type === "ENGINE" ? "Engine" : "Project";
-	const resource =
-		type === "ENGINE"
-			? `engine=[${JSON.stringify(id)}]`
-			: `project=[${JSON.stringify(id)}]`;
+	const resource = gitResourceArgument({ type, id, branch });
 	const files = usePixel<GitCommitFile[]>(
 		isOpen
 			? `${prefix}CommitDiff(${resource}, commitId=[${JSON.stringify(commit.commitId)}]);`
@@ -49,6 +54,7 @@ export const GitCommitRowAdapter = ({
 			{
 				type,
 				id,
+				branch,
 				name,
 				path: file.fileName,
 				side: "COMMIT",
@@ -64,17 +70,17 @@ export const GitCommitRowAdapter = ({
 		const { warning } = await restoreGitCommit(
 			insight.insightId,
 			type,
-			id,
+			gitResourceId({ type, id, branch }),
 			commit.commitId,
 		);
 		// The files on disk are now the snapshot's, so anything showing them is
 		// stale — the same blast radius as a checkout.
 		emit(FILE_PANEL_EVENTS.FILES_CHANGED, {
-			scope: gitFileScope({ type, id }),
+			scope: gitFileScope({ type, id, branch }),
 		});
 		if (warning) {
 			toast.add({ type: "warning", title: warning });
-		} else if (type === "PROJECT") {
+		} else if (type === "PROJECT" && !branch) {
 			// ProjectCommitRestore already awaits build and publish. Reload the
 			// preview only after it finishes, without triggering a second build.
 			emit(WORKBENCH_EVENTS.APP_PUBLISHED, { projectId: id });

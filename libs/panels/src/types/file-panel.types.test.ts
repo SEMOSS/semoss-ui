@@ -4,6 +4,7 @@ import {
 	type FilePanelMode,
 	getFilePanelResource,
 	getFilePanelScope,
+	getFilePanelTitle,
 	matchesFilePanel,
 	sameFileMode,
 } from "./file-panel.types";
@@ -60,6 +61,17 @@ describe("sameFileMode", () => {
 		expect(sameFileMode(APP, ENGINE)).toBe(false);
 	});
 
+	it("tells a branch's files from the default ones and from another branch's", () => {
+		const branch: FilePanelMode = { ...APP, branch: "new-look" };
+		expect(sameFileMode(branch, { ...branch })).toBe(true);
+		expect(sameFileMode(branch, APP)).toBe(false);
+		expect(sameFileMode(branch, { ...branch, branch: "other" })).toBe(
+			false,
+		);
+		expect(sameFileMode(APP, { ...APP, branch: undefined })).toBe(true);
+		expect(getFilePanelScope(branch)).not.toBe(getFilePanelScope(APP));
+	});
+
 	it("does not confuse two scopes that share an id", () => {
 		expect(
 			sameFileMode(
@@ -93,5 +105,27 @@ describe("matchesFilePanel", () => {
 			matchesFilePanel({}, { mode: APP, path: "/a" }),
 		).not.toThrow();
 		expect(matchesFilePanel({}, { mode: APP, path: "/a" })).toBe(false);
+	});
+});
+
+describe("a branch's file panels", () => {
+	const branch: FilePanelMode = {
+		type: "APP",
+		app: "p1",
+		branch: "new-look",
+	};
+
+	it("takes permission from the project, not from the branch", () => {
+		expect(getFilePanelResource(branch)).toEqual({
+			type: "PROJECT",
+			id: "p1",
+		});
+	});
+
+	it("names the branch in the tab title", () => {
+		expect(getFilePanelTitle(branch, "bot.py")).toBe("bot.py (new-look)");
+		expect(getFilePanelTitle({ type: "APP", app: "p1" }, "bot.py")).toBe(
+			"bot.py",
+		);
 	});
 });

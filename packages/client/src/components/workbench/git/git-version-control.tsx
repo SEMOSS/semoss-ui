@@ -14,7 +14,11 @@ import {
 import type { GitBranches, GitStatus } from "@/components/git";
 import { GitBranchControl } from "@/components/git";
 import { WORKBENCH_EVENTS } from "@/stores/workbench";
-import { type GitPanelScopeParams, gitFileScope } from "./git-panel.types";
+import {
+	type GitPanelScopeParams,
+	gitFileScope,
+	gitResourceArgument,
+} from "./git-panel.types";
 
 export type GitVersionParams = GitPanelScopeParams;
 
@@ -31,10 +35,7 @@ export const GitVersionControl: FC<WorkbenchPanelProps> = ({ id }) => {
 	const [isBranchesOpen, setIsBranchesOpen] = useState(false);
 	const readOnly = access.status !== "ready" || access.readOnly;
 	const prefix = config.type === "ENGINE" ? "Engine" : "Project";
-	const resource =
-		config.type === "ENGINE"
-			? `engine=[${JSON.stringify(config.id)}]`
-			: `project=[${JSON.stringify(config.id)}]`;
+	const resource = gitResourceArgument(config);
 	const hasAccess = access.status === "ready";
 	const status = usePixel<GitStatus>(
 		hasAccess ? `${prefix}GitStatus(${resource});` : "",
@@ -79,6 +80,11 @@ export const GitVersionControl: FC<WorkbenchPanelProps> = ({ id }) => {
 		await insight.actions.run(
 			`${prefix}GitCreateBranch(${resource}, branch=[${JSON.stringify(branch)}], startPoint=["HEAD"]);`,
 		);
+		// a new project branch is not checked out, so that creating one never
+		// changes what the app's viewers get
+		if (config.type === "PROJECT") {
+			await switchBranch(branch);
+		}
 	};
 
 	if (access.status === "loading") {

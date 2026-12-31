@@ -36,6 +36,8 @@ type BranchFormValues = z.infer<typeof branchSchema>;
 interface GitCreateBranchDialogProps {
 	/** Whether the dialog is open. */
 	open: boolean;
+	/** What a new branch starts from, when it is not checked out from HEAD. */
+	description?: string;
 	/** Create and check out a branch from the current HEAD. */
 	onCreate: (branch: string) => Promise<void>;
 	/** Complete with the branch name on success, or no value on cancel. */
@@ -45,6 +47,7 @@ interface GitCreateBranchDialogProps {
 /** Create and check out a Git branch from HEAD. */
 export const GitCreateBranchDialog = ({
 	open,
+	description = "The branch will be created from the current HEAD and checked out.",
 	onCreate,
 	onSubmit,
 }: GitCreateBranchDialogProps) => {
@@ -95,7 +98,7 @@ export const GitCreateBranchDialog = ({
 						name="name"
 						label="Branch name"
 						placeholder="feature/my-branch"
-						description="The branch will be created from the current HEAD and checked out."
+						description={description}
 						autoComplete="off"
 						autoFocus
 						disabled={form.formState.isSubmitting}

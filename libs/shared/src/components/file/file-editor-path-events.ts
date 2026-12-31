@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { FileMode } from "./file.types";
+import { type FileMode, getAppSpace } from "./file.types";
 
 const FILE_EDITOR_PATH_MOVED_EVENT = "semoss:file-editor-path-moved";
 
@@ -14,7 +14,7 @@ export const getFileEditorPathScope = (
 	fallbackInsightId?: string,
 ) => {
 	if (mode.type === "APP") {
-		return `APP:${mode.app}`;
+		return `APP:${getAppSpace(mode.app, mode.branch)}`;
 	}
 
 	if (mode.type === "ENGINE") {
