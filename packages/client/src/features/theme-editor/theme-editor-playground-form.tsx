@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, TrashIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
 import { Button } from "@semoss/ui/button";
 import {
@@ -18,8 +18,10 @@ import {
 	FormTextarea,
 	useFieldArray,
 	useFormContext,
+	useFormReadOnly,
 } from "@semoss/ui/form";
 import { Item, ItemActions, ItemContent } from "@semoss/ui/item";
+import { ThemeEditorAddRow } from "./theme-editor-add-row";
 import type { ThemeEditorFormValues } from "./theme-editor-form-values";
 import { ThemeEditorImageField } from "./theme-editor-image-field";
 import { ThemeEditorTokens } from "./theme-editor-tokens";
@@ -78,7 +80,8 @@ export const ThemeEditorPlaygroundForm = () => {
 		control,
 		name: "playground.navigation.footerItems",
 	});
-	const busy = formState.isSubmitting;
+	const readOnly = useFormReadOnly();
+	const busy = formState.isSubmitting || readOnly;
 	const flag = (
 		name: keyof ThemeEditorFormValues["playground"]["featureFlags"],
 	) => (
@@ -431,19 +434,14 @@ export const ThemeEditorPlaygroundForm = () => {
 										</Item>
 									);
 								})}
-								<Button
-									type="button"
-									variant="outline"
-									size="sm"
-									className="self-start"
+								<ThemeEditorAddRow
+									label={t("fields.navigation.item.add")}
+									isEmpty={items.fields.length === 0}
 									disabled={busy}
-									onClick={() =>
+									onAdd={() =>
 										items.append({ ...EMPTY_NAV_ITEM })
 									}
-								>
-									<PlusIcon />
-									{t("fields.navigation.item.add")}
-								</Button>
+								/>
 							</div>
 						))}
 						<FormTextarea

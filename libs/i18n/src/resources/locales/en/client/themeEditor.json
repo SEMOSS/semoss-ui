@@ -20,7 +20,8 @@
 		"expand": "Expand",
 		"close": "Close",
 		"edit": "Edit",
-		"export": "Export"
+		"export": "Export",
+		"view": "View"
 	},
 	"name": {
 		"label": "Theme Name",
@@ -365,12 +366,14 @@
 	},
 	"status": {
 		"active": "Active",
-		"unsaved": "Unsaved changes"
+		"unsaved": "Unsaved changes",
+		"readOnly": "Read-Only"
 	},
 	"rows": {
 		"moveUp": "Move Up",
 		"moveDown": "Move Down",
-		"remove": "Remove"
+		"remove": "Remove",
+		"none": "None"
 	},
 	"names": {
 		"copy": "{{name}} Copy",
@@ -378,6 +381,9 @@
 	},
 	"gallery": {
 		"default": "Default"
+	},
+	"defaults": {
+		"description": "These are the values every app uses while no theme is active, and for anything a theme does not set. An empty field has no value set. To change them, create a new theme, which starts from these values."
 	},
 	"import": {
 		"title": "Import Theme",

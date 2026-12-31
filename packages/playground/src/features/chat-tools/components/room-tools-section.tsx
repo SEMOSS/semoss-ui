@@ -10,26 +10,32 @@ import { ToolCountBadge } from "./tool-count-badge";
 
 /** Props for {@link RoomToolsSection}. */
 interface RoomToolsSectionProps {
-	/** The section's heading. */
+	/** The group's heading. */
 	title: string;
+	/**
+	 * The group's accessible name, when another section has a group with the
+	 * same heading. Defaults to the heading.
+	 */
+	label?: string;
 	/** How many rows its list holds, when it lists any. */
 	count?: number;
-	/** What the section holds, shown in an info tooltip beside the title. */
+	/** What the group holds, shown in an info tooltip beside the title. */
 	tooltip: string;
 	/** Controls at the end of the header. */
 	actions?: ReactNode;
-	/** The section's rows, notes, or lists. */
+	/** The group's rows, notes, or lists. */
 	children?: ReactNode;
 }
 
 /**
- * One group of tools in Settings' Tools: a header that opens and closes the
- * group, with its title, an info tooltip saying what it holds, how many rows
- * it lists, and any actions at the end. Every group in Tools uses it, so
- * they read and work the same way. Groups start open.
+ * One group in Settings' Tools, Knowledge, or Skills: a header that opens and
+ * closes the group, with its title, an info tooltip saying what it holds, how
+ * many rows it lists, and any actions at the end. Every group in Settings uses
+ * it, so they read and work the same way. Groups start open.
  */
 export const RoomToolsSection = ({
 	title,
+	label,
 	count,
 	tooltip,
 	actions,
@@ -37,7 +43,11 @@ export const RoomToolsSection = ({
 }: RoomToolsSectionProps) => {
 	const headingId = useId();
 	return (
-		<section aria-labelledby={headingId} className="min-w-0">
+		<section
+			aria-label={label}
+			aria-labelledby={label ? undefined : headingId}
+			className="min-w-0"
+		>
 			<Collapsible defaultOpen className="flex min-w-0 flex-col gap-3">
 				<div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
 					<h5 id={headingId} className="min-w-0 text-sm font-medium">
@@ -47,7 +57,7 @@ export const RoomToolsSection = ({
 							<span className="truncate">{title}</span>
 						</CollapsibleTrigger>
 					</h5>
-					<SectionInfoTooltip label={title}>
+					<SectionInfoTooltip label={label ?? title}>
 						{tooltip}
 					</SectionInfoTooltip>
 					{count !== undefined ? (

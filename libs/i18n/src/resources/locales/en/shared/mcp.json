@@ -13,7 +13,8 @@
 		"added": "Added",
 		"available": "Available",
 		"noMatchHint": "Try a different name, or clear the search.",
-		"clearSearch": "Clear search"
+		"clearSearch": "Clear search",
+		"remove": "Remove {{name}}"
 	},
 	"permission": {
 		"owner": "Owner",
@@ -27,7 +28,8 @@
 		"tooltipMissingDependencies": "You don't have access to all dependencies of this {{type}}, so functionality may be limited. Open in the platform for more information.",
 		"tooltipOpen": "Open this {{type}} in the platform",
 		"typeToolbox": "toolbox",
-		"typeKnowledge": "knowledge store"
+		"typeKnowledge": "knowledge store",
+		"typeSkill": "skill"
 	},
 	"userInput": {
 		"title": "The assistant needs your input",

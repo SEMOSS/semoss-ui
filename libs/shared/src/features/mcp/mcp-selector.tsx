@@ -1,8 +1,7 @@
-import { Bot, PlusIcon, SearchIcon, XIcon } from "lucide-react";
+import { PlusIcon, SearchIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useIteratorPixel, usePixel } from "@semoss/sdk/react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
 import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
@@ -18,7 +17,9 @@ import { surfaceVariants } from "@semoss/ui/surface";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { Muted } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
+import { CatalogPickerAgentSummary } from "../../components/catalog-picker-agent-summary";
 import { CatalogPickerEmpty } from "../../components/catalog-picker-empty";
+import { CatalogPickerError } from "../../components/catalog-picker-error";
 import { useScrollAreaViewport } from "../../components/use-scroll-area-viewport";
 import type {
 	App,
@@ -211,6 +212,12 @@ export const MCPSelector: React.FC<MCPSelectorProps> = ({
 	}
 	const isLoading = getEngines.isLoading || getProjects.isLoading;
 	const hasMore = getEngines.hasMore || getProjects.hasMore;
+	const hasError =
+		getEngines.isError || (type === "TOOLBOX" && getProjects.isError);
+	const retry = () => {
+		getEngines.reset();
+		if (type === "TOOLBOX") getProjects.reset();
+	};
 
 	const getDependencies = usePixel<{
 		dependencies: CatalogDependency[];
@@ -330,8 +337,6 @@ export const MCPSelector: React.FC<MCPSelectorProps> = ({
 				/>
 			);
 		};
-		const hasError =
-			getEngines.isError || (type === "TOOLBOX" && getProjects.isError);
 		return (
 			<div
 				className={cn("flex h-full min-h-0 flex-col gap-2", className)}
@@ -362,24 +367,7 @@ export const MCPSelector: React.FC<MCPSelectorProps> = ({
 						</InputGroupAddon>
 					)}
 				</InputGroup>
-				{hasError && (
-					<Alert variant="destructive">
-						<AlertDescription>
-							{t("selector.loadError")}
-							<Button
-								type="button"
-								variant="outline"
-								size="sm"
-								onClick={() => {
-									getEngines.reset();
-									if (type === "TOOLBOX") getProjects.reset();
-								}}
-							>
-								{t("selector.retry")}
-							</Button>
-						</AlertDescription>
-					</Alert>
-				)}
+				{hasError && <CatalogPickerError onRetry={retry} />}
 				<ScrollArea className="-mx-1 min-h-0 flex-1" ref={scrollRef}>
 					{!groupSelected ? (
 						<div className="flex flex-col gap-2 p-1">
@@ -510,13 +498,18 @@ export const MCPSelector: React.FC<MCPSelectorProps> = ({
 				)}
 			</div>
 
+			{hasError && (
+				<div className="shrink-0 p-4">
+					<CatalogPickerError onRetry={retry} />
+				</div>
+			)}
 			<ScrollArea className="min-h-0 w-full flex-1" ref={scrollRef}>
 				{isLoading && combinedData.length === 0 && (
 					<div className="flex h-64 w-full items-center justify-center">
 						<Spinner />
 					</div>
 				)}
-				{!isLoading && combinedData.length === 0 && (
+				{!isLoading && !hasError && combinedData.length === 0 && (
 					<div className="flex h-64 w-full items-center justify-center">
 						<Muted>
 							{type === "TOOLBOX"
@@ -592,7 +585,6 @@ export const MCPSelector: React.FC<MCPSelectorProps> = ({
 					const workspaceValues = values.filter(
 						(v) => v.fromWorkspace,
 					);
-					const workspaceCount = workspaceValues.length;
 
 					const renderChip = (item: MCPConfig) => {
 						const TypeIcon = getMcpTypeIcon(item.type);
@@ -619,33 +611,8 @@ export const MCPSelector: React.FC<MCPSelectorProps> = ({
 						);
 					};
 
-					const workspaceSummary = workspaceCount > 0 && (
-						<Tooltip>
-							<TooltipTrigger
-								render={
-									<div
-										key="__workspace_summary"
-										className="border-ring/60 bg-card text-foreground inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs"
-									/>
-								}
-							>
-								<Bot className="size-4 shrink-0" />
-								<span>{workspaceCount} from agent</span>
-							</TooltipTrigger>
-							<TooltipContent
-								side="top"
-								align="start"
-								className="max-w-64"
-							>
-								<div className="flex flex-col gap-0.5">
-									{workspaceValues.map((v) => (
-										<div key={v.id} className="truncate">
-											{v.name}
-										</div>
-									))}
-								</div>
-							</TooltipContent>
-						</Tooltip>
+					const workspaceSummary = workspaceValues.length > 0 && (
+						<CatalogPickerAgentSummary items={workspaceValues} />
 					);
 
 					return isMobile ? (

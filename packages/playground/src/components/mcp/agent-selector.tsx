@@ -39,8 +39,12 @@ interface AgentSelectorProps {
 	disabled?: boolean;
 	/** Classes for the picker's outer layout. */
 	className?: string;
-	/** Harness-enabled rooms can run without a saved agent. */
-	allowDefaultAgent?: boolean;
+	/**
+	 * Whether the chat is in agent mode, where no saved agent means Default
+	 * Agent runs. Names the choice of no saved agent Default Agent, else No
+	 * Agent, unless the two are separate choices.
+	 */
+	isAgentMode?: boolean;
 	/** Whether Default Agent is picked, when it is offered beside No Agent. */
 	isDefaultAgent?: boolean;
 	/**
@@ -56,7 +60,7 @@ export function AgentSelector({
 	onChange,
 	disabled,
 	className,
-	allowDefaultAgent = false,
+	isAgentMode = false,
 	isDefaultAgent = false,
 	onDefaultAgentChange,
 }: AgentSelectorProps) {
@@ -152,7 +156,7 @@ export function AgentSelector({
 						>
 							<Bot aria-hidden="true" className="size-4" />
 							{t(
-								allowDefaultAgent && !offersDefaultAgent
+								isAgentMode && !offersDefaultAgent
 									? "room:modes.defaultAgent"
 									: "room:modes.noAgent",
 							)}

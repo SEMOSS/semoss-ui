@@ -61,7 +61,7 @@ function SelectTrigger({
 			data-size={size}
 			className={cn(
 				fieldShell,
-				"group/select-trigger data-placeholder:text-muted-foreground data-popup-open:border-ring data-popup-open:ring-ring data-popup-open:ring-offset-background flex w-fit cursor-pointer items-center justify-between gap-2 rounded-full ps-3 pe-2 text-sm whitespace-nowrap data-popup-open:ring-2 data-popup-open:ring-offset-2 data-[size=default]:h-8 data-[size=sm]:h-7 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+				"group/select-trigger data-placeholder:text-muted-foreground data-popup-open:border-ring data-popup-open:ring-ring data-popup-open:ring-offset-background flex w-fit cursor-pointer items-center justify-between gap-2 rounded-full ps-3 pe-2 text-sm whitespace-nowrap data-popup-open:ring-2 data-popup-open:ring-offset-2 data-readonly:cursor-default data-[size=default]:h-8 data-[size=sm]:h-7 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
 				className,
 			)}
 			{...props}

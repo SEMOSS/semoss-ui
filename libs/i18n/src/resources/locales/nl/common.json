@@ -41,7 +41,8 @@
 		"deleteMCP": "MCP verwijderen"
 	},
 	"badges": {
-		"fromAgent": "Van agent"
+		"fromAgent": "Van agent",
+		"fromAgentCount": "{{count}} van agent"
 	},
 	"messages": {
 		"noKnowledgeFound": "Geen kennis gevonden",

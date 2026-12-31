@@ -1,6 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
+import { runInAction } from "mobx";
 import { beforeEach, expect, test, vi } from "vitest";
 import { DEFAULT_PLATFORM_THEME } from "@semoss/shared";
+import { toast } from "@semoss/ui/toast";
 import { RoomStore } from "@/stores/room/room.store";
 import { ROOM_PANEL_TYPES } from "@/stores/room/room-sidebar";
 import { RootStore } from "@/stores/root/root.store";
@@ -68,6 +70,48 @@ test("prepares only on demand, shares concurrent requests, and disposes an aband
 	expect(chat.closeRoom).toHaveBeenCalledWith("prepared");
 });
 
+test("the prepared room's files follow the skills an agent chat has attached", async () => {
+	const updateRoomOptions = vi
+		.fn<RoomStore["updateRoomOptions"]>()
+		.mockResolvedValue();
+	const refreshFiles = vi.fn();
+	runInAction(() => {
+		prepared.updateRoomOptions = updateRoomOptions;
+		prepared.refreshSidebarFileExplorer = refreshFiles;
+	});
+	chat.createEmptyRoom.mockResolvedValue(prepared);
+	const decks = { skill_id: "decks", name: "Decks" };
+	draft.setOptions({ skills: [decks] });
+	const { result, rerender } = renderHook(
+		({ mode }: { mode: "chat" | "agent" }) =>
+			useNewRoom(draft, mode, { current: false }),
+		{ initialProps: { mode: "agent" } },
+	);
+	await act(async () => {
+		await result.current.prepare();
+	});
+	// it was prepared with these skills
+	expect(updateRoomOptions).not.toHaveBeenCalled();
+
+	draft.setOptions({ skills: [] });
+	await act(async () => rerender({ mode: "agent" }));
+	expect(updateRoomOptions).toHaveBeenLastCalledWith(
+		expect.objectContaining({ skills: [], harnessType: "semoss" }),
+	);
+	expect(refreshFiles).toHaveBeenCalledTimes(1);
+
+	// a chat without an agent keeps no skill files, so nothing is saved for it
+	draft.setOptions({ skills: [decks] });
+	await act(async () => rerender({ mode: "chat" }));
+	expect(updateRoomOptions).toHaveBeenCalledTimes(1);
+
+	await act(async () => rerender({ mode: "agent" }));
+	expect(updateRoomOptions).toHaveBeenLastCalledWith(
+		expect.objectContaining({ skills: [decks], harnessType: "semoss" }),
+	);
+	expect(refreshFiles).toHaveBeenCalledTimes(2);
+});
+
 test("failed preparation is retryable and submitted rooms survive unmount", async () => {
 	chat.createEmptyRoom
 		.mockRejectedValueOnce(new Error("Offline"))
@@ -110,4 +154,39 @@ test("a late preparation result is disposed after navigating away", async () => 
 		await pending;
 	});
 	expect(chat.closeRoom).toHaveBeenCalledWith("prepared");
+});
+
+test("a skills save that fails after the new chat was left is not reported", async () => {
+	const notify = vi.spyOn(toast, "add").mockImplementation(() => "toast");
+	const log = vi.spyOn(console, "error").mockImplementation(() => {});
+	let failSave: (reason: Error) => void = () => {};
+	runInAction(() => {
+		prepared.updateRoomOptions = vi
+			.fn<RoomStore["updateRoomOptions"]>()
+			.mockRejectedValueOnce(new Error("Offline"))
+			.mockImplementationOnce(
+				() =>
+					new Promise((_, reject) => {
+						failSave = reject;
+					}),
+			);
+	});
+	chat.createEmptyRoom.mockResolvedValue(prepared);
+	const { result, rerender, unmount } = renderHook(() =>
+		useNewRoom(draft, "agent", { current: false }),
+	);
+	await act(async () => {
+		await result.current.prepare();
+	});
+	draft.setOptions({ skills: [{ skill_id: "decks", name: "Decks" }] });
+	await act(async () => rerender());
+	expect(notify).toHaveBeenCalledTimes(1);
+
+	draft.setOptions({ skills: [{ skill_id: "reports", name: "Reports" }] });
+	await act(async () => rerender());
+	unmount();
+	await act(async () => failSave(new Error("Room closed")));
+	expect(notify).toHaveBeenCalledTimes(1);
+	notify.mockRestore();
+	log.mockRestore();
 });

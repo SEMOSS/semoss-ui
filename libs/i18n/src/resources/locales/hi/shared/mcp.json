@@ -6,14 +6,15 @@
 		"noToolboxesFound": "No toolboxes found",
 		"noKnowledgeFound": "No knowledge found",
 		"noAgentsFound": "No agents found",
-		"noSkillsFound": "कोई कौशल नहीं मिला",
+		"noSkillsFound": "कोई स्किल नहीं मिला",
 		"fromRoom": "इस चैट से",
 		"loadError": "कैटलॉग लोड नहीं हो सका।",
 		"retry": "फिर प्रयास करें",
 		"added": "जोड़े गए",
 		"available": "उपलब्ध",
 		"noMatchHint": "कोई दूसरा नाम आज़माएँ, या खोज साफ़ करें।",
-		"clearSearch": "खोज साफ़ करें"
+		"clearSearch": "खोज साफ़ करें",
+		"remove": "{{name}} हटाएँ"
 	},
 	"permission": {
 		"owner": "Owner",
@@ -23,11 +24,12 @@
 		"requestAccess": "Request access",
 		"noAccess": "No access",
 		"requestAccessButton": "Request Access",
-		"tooltipNoAccess": "You don't have access to this {{type}}. Please request access from the owner.",
-		"tooltipMissingDependencies": "You don't have access to all dependencies of this {{type}}, so functionality may be limited. Open in the platform for more information.",
-		"tooltipOpen": "Open this {{type}} in the platform",
-		"typeToolbox": "toolbox",
-		"typeKnowledge": "knowledge store"
+		"tooltipNoAccess": "आपके पास इस {{type}} तक पहुंच नहीं है। कृपया मालिक से पहुंच का अनुरोध करें।",
+		"tooltipMissingDependencies": "आपके पास इस {{type}} की सभी निर्भरताओं तक पहुंच नहीं है, इसलिए कार्यक्षमता सीमित हो सकती है। अधिक जानकारी के लिए प्लेटफ़ॉर्म में खोलें।",
+		"tooltipOpen": "प्लेटफ़ॉर्म में इस {{type}} को खोलें",
+		"typeToolbox": "टूलबॉक्स",
+		"typeKnowledge": "ज्ञान भंडार",
+		"typeSkill": "स्किल"
 	},
 	"userInput": {
 		"title": "सहायक को आपके इनपुट की आवश्यकता है",

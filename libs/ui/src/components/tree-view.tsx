@@ -22,6 +22,9 @@ const TreeViewContext = createContext<TreeViewContextProps | null>(null);
 
 const DepthContext = createContext(0);
 
+/** The space before a row's chevron slot, in px: 16 for each level it is nested, plus the row's own 4. */
+const rowIndent = (depth: number) => depth * 16 + 4;
+
 /** Reads the nearest `TreeView`'s expansion and selection handlers; throws outside one. */
 function useTreeView<T>() {
 	const context = useContext(
@@ -92,6 +95,12 @@ interface TreeViewItemProps<T = unknown>
 	loading?: boolean;
 	/** An icon after the chevron slot; `chart-3` on a folder (an item with children), muted otherwise. */
 	leadingIcon?: ReactNode;
+	/**
+	 * An icon in the chevron slot of an item with no children. For a tree whose
+	 * folders show only a chevron, so a file's name lines up with the folder
+	 * names beside it.
+	 */
+	leafIcon?: ReactNode;
 	/** Marks the row as the current one: a `muted` fill, medium text, and `aria-selected`. */
 	selected?: boolean;
 	/**
@@ -108,10 +117,11 @@ interface TreeViewItemProps<T = unknown>
 
 /**
  * One node of a `TreeView`: the board's `rounded-xl` row, 6px by 8px inside, indented 16px per
- * level; a 16px chevron slot, then the optional icon and the label. Hover is a faint `muted`
- * wash (5% grey in both themes, hence `muted/40` light and `muted/20` dark), selected the full
- * `muted` fill. Children render indented below it when expanded. A quick
- * second click is a double-click and replaces the select.
+ * level; a 16px chevron slot, which holds `leafIcon` on an item with no children, then the
+ * optional icon and the label. Hover is a faint `muted` wash (5% grey in both themes, hence
+ * `muted/40` light and `muted/20` dark), selected the full `muted` fill. Children render
+ * indented below it when expanded. A quick second click is a double-click and replaces the
+ * select.
  */
 const TreeViewItem = React.forwardRef(function TreeViewItem<T>(
 	{
@@ -122,6 +132,7 @@ const TreeViewItem = React.forwardRef(function TreeViewItem<T>(
 		item,
 		loading,
 		leadingIcon,
+		leafIcon,
 		rowClassName,
 		selected,
 		expandLabel = "Expand",
@@ -197,7 +208,7 @@ const TreeViewItem = React.forwardRef(function TreeViewItem<T>(
 				// `paddingInlineStart` flips with writing direction so the
 				// nested-item indent ends up on the leading edge in both LTR
 				// and RTL (vs. `paddingLeft` which is physical).
-				style={{ paddingInlineStart: depth * 16 + 4 }}
+				style={{ paddingInlineStart: rowIndent(depth) }}
 			>
 				{hasChildren ? (
 					<button
@@ -220,7 +231,12 @@ const TreeViewItem = React.forwardRef(function TreeViewItem<T>(
 						)}
 					</button>
 				) : (
-					<div className="flex size-4 shrink-0" />
+					<div
+						data-slot="tree-view-leaf-icon"
+						className="text-muted-foreground flex size-4 shrink-0 items-center justify-center [&_svg:not([class*='size-'])]:size-4"
+					>
+						{leafIcon}
+					</div>
 				)}
 				{leadingIcon && (
 					<div
@@ -268,5 +284,38 @@ const TreeViewItem = React.forwardRef(function TreeViewItem<T>(
 	props: TreeViewItemProps<T> & React.RefAttributes<HTMLLIElement>,
 ) => React.ReactElement | null;
 
-export type { TreeViewItemProps, TreeViewProps };
-export { TreeView, TreeViewItem, useTreeView };
+/** Props for `TreeViewNote`: its text as `children`, and any `li` attribute. */
+type TreeViewNoteProps = React.LiHTMLAttributes<HTMLLIElement>;
+
+/**
+ * A muted line of text among an item's children, such as that a folder is empty. It starts where
+ * a child's name would, at any depth. It is not an item: it cannot be focused or selected.
+ */
+function TreeViewNote({
+	children,
+	className,
+	style,
+	...otherProps
+}: TreeViewNoteProps) {
+	const depth = useContext(DepthContext);
+
+	return (
+		<li
+			role="none"
+			data-slot="tree-view-note"
+			className={cn(
+				"text-muted-foreground flex items-center gap-1 py-1.5 pe-2 text-xs",
+				className,
+			)}
+			style={{ paddingInlineStart: rowIndent(depth), ...style }}
+			{...otherProps}
+		>
+			{/* the chevron slot of a row, left empty so the text lines up with the names */}
+			<span aria-hidden className="size-4 shrink-0" />
+			{children}
+		</li>
+	);
+}
+
+export type { TreeViewItemProps, TreeViewNoteProps, TreeViewProps };
+export { TreeView, TreeViewItem, TreeViewNote, useTreeView };

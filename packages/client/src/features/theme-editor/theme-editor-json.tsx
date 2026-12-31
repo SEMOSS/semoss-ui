@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { isPlatformTheme, parsePlatformTheme } from "@semoss/shared";
 import { CodeEditor } from "@semoss/ui/code-editor";
-import { useFormContext } from "@semoss/ui/form";
+import { useFormContext, useFormReadOnly } from "@semoss/ui/form";
 import { tryParseJson } from "@semoss/utility/json";
 import {
 	fromThemeEditorFormValues,
@@ -17,10 +17,12 @@ export interface ThemeEditorJsonProps {
 
 /**
  * The whole theme as JSON, starting from the form's values when it mounts. Nothing is checked; a
- * current-version theme also goes into the form, so the preview follows it.
+ * current-version theme also goes into the form, so the preview follows it. In a read-only form the
+ * text can be read and copied only.
  */
 export const ThemeEditorJson = ({ onChange }: ThemeEditorJsonProps) => {
 	const { getValues, setValue } = useFormContext<ThemeEditorFormValues>();
+	const readOnly = useFormReadOnly();
 	const [code, setCode] = useState(() =>
 		JSON.stringify(fromThemeEditorFormValues(getValues()), null, 2),
 	);
@@ -44,6 +46,7 @@ export const ThemeEditorJson = ({ onChange }: ThemeEditorJsonProps) => {
 			<CodeEditor
 				code={code}
 				language="json"
+				disabled={readOnly}
 				options={{ minimap: { enabled: false } }}
 				onChange={handleChange}
 			/>

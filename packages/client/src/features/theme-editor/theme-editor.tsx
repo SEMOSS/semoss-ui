@@ -3,12 +3,13 @@ import { Spinner } from "@semoss/ui/spinner";
 import { ThemeEditorBreadcrumb } from "./theme-editor-breadcrumb";
 import { ThemeEditorForm } from "./theme-editor-form";
 import { ThemeEditorGallery } from "./theme-editor-gallery";
-import { useThemeEditor } from "./use-theme-editor";
+import { THEME_EDITOR_BUILT_IN, useThemeEditor } from "./use-theme-editor";
 
 /**
  * The admin theme editor: the gallery of every theme, or, given a theme's id, the editor for it on
- * its own page. Each app's section is edited in its own tab and previewed on mocks only, so the
- * live theme and this page never change until a theme is saved or activated.
+ * its own page, where the defaults can be read but not changed. Each app's section is edited in its
+ * own tab and previewed on mocks only, so the live theme and this page never change until a theme
+ * is saved or activated.
  */
 export const ThemeEditor = ({
 	themeId,
@@ -41,6 +42,7 @@ export const ThemeEditor = ({
 					key={editor.opened.id}
 					editor={editor}
 					theme={editor.opened}
+					readOnly={editor.opened.id === THEME_EDITOR_BUILT_IN}
 				/>
 			</>
 		);

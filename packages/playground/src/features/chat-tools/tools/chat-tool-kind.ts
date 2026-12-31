@@ -4,22 +4,22 @@ import {
 } from "@/features/connectors/connector.catalog";
 import type { PixelMessageToolCallPart } from "@/types";
 import { getToolEngineId, ROOM_MCP_ID } from "@/utility/mcp-utils";
-import { isFolderToolName } from "./folder-tools";
+import { isDefaultToolName } from "./default-tools";
 
 type ToolCall = PixelMessageToolCallPart["toolCall"];
 
 /**
- * Whether a tool call is one of the work folder tools the browser runs.
+ * Whether a tool call is one of the default tools, which the browser runs.
  *
  * Matched by name as well as by the client tool flag: a chat turn's calls come
  * back from the model with no metadata at all, while an agent run's carry the
  * metadata the harness was given.
  *
  * @param call - The tool call.
- * @return True for work folder calls.
+ * @return True for default tool calls.
  */
-export const isFolderToolCall = (call: ToolCall): boolean =>
-	isFolderToolName(call.name) || call._meta?.SMSS_CLIENT_TOOL === true;
+export const isDefaultToolCall = (call: ToolCall): boolean =>
+	isDefaultToolName(call.name) || call._meta?.SMSS_CLIENT_TOOL === true;
 
 /**
  * The connector service behind a tool call, when the call is one of the
@@ -40,7 +40,7 @@ export const getConnectorToolService = (
  * generic tool view.
  *
  * @param call - The tool call.
- * @return True for folder and connector calls.
+ * @return True for default tool and connector calls.
  */
 export const isChatToolCall = (call: ToolCall): boolean =>
-	isFolderToolCall(call) || !!getConnectorToolService(call);
+	isDefaultToolCall(call) || !!getConnectorToolService(call);

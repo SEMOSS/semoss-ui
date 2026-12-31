@@ -22,6 +22,7 @@ import type {
 	MCPConfig,
 	PixelMessageTextPart,
 	PixelMessageToolCallPart,
+	SkillConfig,
 	Workspace,
 } from "@/types";
 import { throwOnPixelErrors } from "@/utility/pixel-errors";
@@ -658,6 +659,41 @@ export class ChatStore {
 				this._store.models.contextWindow = pixelReturn[0].output;
 			});
 		}
+	};
+
+	/**
+	 * The skills an agent brings itself, without the ones a room adds to it.
+	 *
+	 * @param agentId - The agent's workspace id.
+	 * @throws Error when the agent cannot be read.
+	 */
+	getAgentSkills = async (agentId: string): Promise<SkillConfig[]> => {
+		const { pixelReturn } = await this.run<[Workspace]>(
+			`GetWorkspace(${JSON.stringify(agentId)});`,
+		);
+		return pixelReturn[0].output.skills ?? [];
+	};
+
+	/**
+	 * The skills among these that the user can open. A room's agent can have
+	 * been given skills its users cannot open, and a new agent has no access of
+	 * its own to them.
+	 *
+	 * @param skills - The skills to check.
+	 * @return The ones the user can open, in the same order.
+	 * @throws Error when the user's skills cannot be read.
+	 */
+	getViewableSkills = async (
+		skills: readonly SkillConfig[],
+	): Promise<SkillConfig[]> => {
+		if (skills.length === 0) return [];
+		const { pixelReturn } = await this.run<[{ project_id: string }[]]>(
+			`META | MyProjects(project=${JSON.stringify(skills.map(({ id }) => id))}, projectType=["SKILL"], noMeta=[true]);`,
+		);
+		const viewableIds = new Set(
+			pixelReturn[0].output.map(({ project_id }) => project_id),
+		);
+		return skills.filter(({ id }) => viewableIds.has(id));
 	};
 
 	/**

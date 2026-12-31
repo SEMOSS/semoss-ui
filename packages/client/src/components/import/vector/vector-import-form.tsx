@@ -108,9 +108,11 @@ export const VectorForm = ({
 		const metaData = JSON.stringify({ description, tag });
 
 		setLoading(true);
-		const pixel = `CreateVectorDatabaseEngine(catalogName=["${
+		// databaseVar holds the create's return, which carries the new engine's
+		// id: metadata is set by id, and a name is refused
+		const pixel = `databaseVar = CreateVectorDatabaseEngine(catalogName=["${
 			formData[CATALOG_NAME_KEY]
-		}"],conDetails=[${JSON.stringify(newFormData)}]);SetDatabaseMetadata(database=["${formData[CATALOG_NAME_KEY]}"],meta=[${metaData}])`;
+		}"],conDetails=[${JSON.stringify(newFormData)}]);SetDatabaseMetadata(database=[databaseVar],meta=[${metaData}])`;
 
 		runPixel(pixel).then(async (response) => {
 			const pixelOutput = response.pixelReturn[0].output as {

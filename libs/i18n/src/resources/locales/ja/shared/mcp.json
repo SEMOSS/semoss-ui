@@ -13,7 +13,8 @@
 		"added": "追加済み",
 		"available": "利用可能",
 		"noMatchHint": "別の名前を試すか、検索をクリアしてください。",
-		"clearSearch": "検索をクリア"
+		"clearSearch": "検索をクリア",
+		"remove": "{{name}}を削除"
 	},
 	"permission": {
 		"owner": "Owner",
@@ -23,11 +24,12 @@
 		"requestAccess": "Request access",
 		"noAccess": "No access",
 		"requestAccessButton": "Request Access",
-		"tooltipNoAccess": "You don't have access to this {{type}}. Please request access from the owner.",
-		"tooltipMissingDependencies": "You don't have access to all dependencies of this {{type}}, so functionality may be limited. Open in the platform for more information.",
-		"tooltipOpen": "Open this {{type}} in the platform",
-		"typeToolbox": "toolbox",
-		"typeKnowledge": "knowledge store"
+		"tooltipNoAccess": "この{{type}}へのアクセス権がありません。オーナーにアクセスをリクエストしてください。",
+		"tooltipMissingDependencies": "この{{type}}のすべての依存関係にアクセスできないため、機能が制限される場合があります。詳細については、プラットフォームで開いてください。",
+		"tooltipOpen": "プラットフォームでこの{{type}}を開く",
+		"typeToolbox": "ツールボックス",
+		"typeKnowledge": "ナレッジストア",
+		"typeSkill": "スキル"
 	},
 	"userInput": {
 		"title": "アシスタントはあなたの入力を必要としています",

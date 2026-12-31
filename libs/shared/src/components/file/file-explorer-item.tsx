@@ -5,7 +5,7 @@ import { useTranslation } from "@semoss/i18n";
 import { useInsight, usePixel } from "@semoss/sdk/react";
 import { Button } from "@semoss/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { TreeViewItem, useTreeView } from "@semoss/ui/tree-view";
+import { TreeViewItem, TreeViewNote, useTreeView } from "@semoss/ui/tree-view";
 import { Muted } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
 import { startOfLocalDay } from "@semoss/utility/date";
@@ -282,7 +282,8 @@ export const FileExplorerItem: React.FC<FileExplorerItemProps> = ({
 			id={item.path}
 			item={item}
 			loading={getChildren.status === "LOADING"}
-			leadingIcon={
+			// a folder shows only its chevron, and a file its icon in that place
+			leafIcon={
 				FileIcon ? <FileIcon className="size-4 shrink-0" /> : undefined
 			}
 			// the whole row, its icon or chevron included, shows its state, and
@@ -396,16 +397,7 @@ export const FileExplorerItem: React.FC<FileExplorerItemProps> = ({
 			label={
 				<div
 					data-testid={`${itemTestId}-row`}
-					className={cn(
-						// `rtl:flex-row-reverse` mirrors the header's column
-						// order in RTL. The header (in file-explorer.tsx)
-						// flips correctly via writing-direction inheritance,
-						// but inside TreeViewItem the row label doesn't —
-						// likely because nested Radix wrappers swallow the
-						// direction context. Explicit reverse keeps Name and
-						// Date aligned with the header in both directions.
-						"flex min-h-7 min-w-full flex-row items-center pe-2 rtl:flex-row-reverse",
-					)}
+					className="flex min-h-7 min-w-full flex-row items-center pe-2"
 					title={
 						item.lastModified
 							? `${t("fileExplorer.pathLabel", {
@@ -567,12 +559,11 @@ export const FileExplorerItem: React.FC<FileExplorerItemProps> = ({
 						))}
 					{getChildren.status === "SUCCESS" &&
 						children.length === 0 && (
-							<Muted
+							<TreeViewNote
 								data-testid={`${itemTestId}-empty-folder`}
-								className="py-1.5 pr-2 pl-9 text-left text-xs"
 							>
 								{t("fileExplorer.emptyFolder")}
-							</Muted>
+							</TreeViewNote>
 						)}
 					{childrenNote ? (
 						<Muted

@@ -119,3 +119,29 @@ test("pixel errors from the session's insight reject, as the insight's did", asy
 		expect.stringContaining('RenameRoom(roomId=["room-1"]'),
 	);
 });
+
+test("only the skills the user can open are viewable, in the order they were given", async () => {
+	const store = await createStore();
+	const [decks, secret, reports] = ["decks", "secret", "reports"].map(
+		(id) => ({ id, name: id }),
+	);
+	mocks.run.mockClear();
+	mocks.run.mockResolvedValueOnce({
+		errors: [],
+		pixelReturn: [
+			{ output: [{ project_id: "reports" }, { project_id: "decks" }] },
+		],
+	});
+
+	expect(await store.getViewableSkills([decks, secret, reports])).toEqual([
+		decks,
+		reports,
+	]);
+	expect(mocks.run.mock.lastCall?.[0]).toBe(
+		'META | MyProjects(project=["decks","secret","reports"], projectType=["SKILL"], noMeta=[true]);',
+	);
+
+	mocks.run.mockClear();
+	expect(await store.getViewableSkills([])).toEqual([]);
+	expect(mocks.run).not.toHaveBeenCalled();
+});
