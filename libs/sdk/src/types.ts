@@ -553,6 +553,8 @@ export type AgentRunItem =
 			name: string;
 			/** Human-readable display name, if the backend already resolved one. Falls back to `metadata.SMSS_ORIGINAL_TOOL_NAME` or `name`. */
 			title?: string;
+			/** The model's short line telling the user what this call does; absent when it gave none. */
+			activityDescription?: string;
 			/** The arguments the model called it with. */
 			arguments: Record<string, unknown>;
 			/** The tool definition's `_meta`, if it has one. */

@@ -72,7 +72,7 @@ test("does not call a group failed or force it open when only some steps failed"
 			tools={[tool("ok", "SUCCESS"), tool("bad", "ERROR")]}
 		/>,
 	);
-	const trigger = screen.getByRole("button", { name: /group.labelClosed/ });
+	const trigger = screen.getByRole("button", { name: /ok\s*\+ 1 more task/ });
 	expect(trigger).toHaveAttribute("aria-expanded", "false");
 	expect(trigger).toHaveTextContent(
 		"group.summaryCompleted, group.summaryError",

@@ -124,14 +124,31 @@ export const ResponseMessageToolGroup = observer(
 							/>
 						)}
 						<span className="min-w-0 flex-1 break-words whitespace-normal">
-							{isOpen
-								? t("activity.steps", {
-										count: visibleTools.length,
-									})
-								: t("group.labelClosed", {
-										toolName: firstTool.displayName,
-										count: visibleTools.length - 1,
-									})}
+							{isOpen ? (
+								t("activity.steps", {
+									count: visibleTools.length,
+								})
+							) : (
+								<>
+									{(() => {
+										const desc =
+											firstTool.json
+												.activity_description ??
+											firstTool.json.activityDescription;
+										return desc || firstTool.displayName;
+									})()}
+									{visibleTools.length > 1 && (
+										<span className="text-muted-foreground font-normal">
+											{" + "}
+											{visibleTools.length - 1}
+											{" more "}
+											{visibleTools.length - 1 === 1
+												? "task"
+												: "tasks"}
+										</span>
+									)}
+								</>
+							)}
 						</span>
 						<Muted className="text-xs whitespace-normal">
 							{hasPartialError && status === "completed"

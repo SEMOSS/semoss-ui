@@ -132,6 +132,9 @@ export const ResponseMessageTool = observer(
 			: opensInSidebar
 				? t("actions.openInSidebar")
 				: t("actions.openInline");
+		const rawDesc =
+			tool.json.activity_description ?? tool.json.activityDescription;
+		const activityLabel = rawDesc || tool.displayName;
 		const sidebarAction = isOpenInSidebar
 			? t("actions.openInline")
 			: t("actions.openInSidebar");
@@ -208,10 +211,10 @@ export const ResponseMessageTool = observer(
 						onClick={handleToggle}
 						className="h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 px-2 py-1 text-start whitespace-normal"
 						aria-expanded={opensInSidebar ? undefined : isExpanded}
-						aria-label={`${tool.displayName}: ${status}. ${openAction}`}
+						aria-label={`${activityLabel}: ${status}. ${openAction}`}
 					>
 						<TraceLine
-							className="min-w-0 flex-1"
+							className="min-w-0 flex-1 items-baseline"
 							status={
 								running
 									? "running"
@@ -221,7 +224,10 @@ export const ResponseMessageTool = observer(
 							}
 						>
 							<TraceIcon
-								className={cn(succeeded && "text-success")}
+								className={cn(
+									"self-center",
+									succeeded && "text-success",
+								)}
 							>
 								{running ? (
 									<Spinner />
@@ -234,10 +240,13 @@ export const ResponseMessageTool = observer(
 								)}
 							</TraceIcon>
 							<TraceTitle className="text-foreground">
-								{tool.displayName}
+								{activityLabel}
 							</TraceTitle>
 							<TraceDescription className="truncate text-xs font-normal">
-								{status}
+								{(tool.json.activity_description ??
+								tool.json.activityDescription)
+									? `${tool.displayName} · ${status}`
+									: status}
 							</TraceDescription>
 						</TraceLine>
 						{!opensInSidebar && (

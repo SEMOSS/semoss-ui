@@ -108,6 +108,7 @@ const buildToolCallPart = (item: {
 	id: string;
 	name: string;
 	title?: string;
+	activityDescription?: string;
 	arguments: Record<string, unknown>;
 	metadata?: Record<string, unknown>;
 }): PixelMessageToolCallPart => {
@@ -122,6 +123,7 @@ const buildToolCallPart = (item: {
 			type: "function",
 			name: item.name,
 			title: displayName,
+			activityDescription: item.activityDescription,
 			arguments: item.arguments,
 			_tool_found: true,
 			original_name: originalName,
@@ -162,6 +164,8 @@ const buildPendingToolCallPart = (
 			type: "function",
 			name: action.toolName ?? "",
 			title: displayName,
+			activityDescription: action.toolMeta
+				?.SMSS_TOOL_ACTIVITY_DESCRIPTION as string | undefined,
 			arguments: action.toolArgs ?? {},
 			_tool_found: true,
 			original_name: displayName,
