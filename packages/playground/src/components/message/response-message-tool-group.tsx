@@ -94,17 +94,13 @@ export const ResponseMessageToolGroup = observer(
 		}
 		return (
 			<div className="flex min-w-0 flex-col gap-2">
-				<Collapsible
-					open={isOpen}
-					onOpenChange={setManualOpen}
-					className="bg-accent/40 dark:bg-accent/20 overflow-hidden rounded-lg border"
-				>
+				<Collapsible open={isOpen} onOpenChange={setManualOpen}>
 					<CollapsibleTrigger
 						render={
 							<Button
 								variant="ghost"
 								size="sm"
-								className="h-auto min-h-8 w-full justify-start gap-2 rounded-none px-2 py-1 text-start"
+								className="h-auto min-h-8 w-full justify-start gap-2 px-2 py-1 text-start"
 							/>
 						}
 					>
@@ -138,8 +134,7 @@ export const ResponseMessageToolGroup = observer(
 										const desc =
 											firstTool.json
 												.activity_description ??
-											firstTool.json
-												.activityDescription;
+											firstTool.json.activityDescription;
 										return desc
 											? status === "completed"
 												? toPastTense(desc)

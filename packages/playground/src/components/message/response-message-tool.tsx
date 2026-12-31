@@ -49,25 +49,35 @@ export const ING_TO_PAST: Record<string, string> = {
 	finding: "found",
 	putting: "put",
 	setting: "set",
+	checking: "checked",
+	inspecting: "inspected",
+	searching: "searched",
+	listing: "listed",
+	creating: "created",
+	updating: "updated",
+	deleting: "deleted",
+	fetching: "fetched",
+	testing: "tested",
+	attaching: "attached",
+	adding: "added",
+	loading: "loaded",
+	opening: "opened",
+	analyzing: "analyzed",
+	generating: "generated",
+	installing: "installed",
+	reviewing: "reviewed",
+	verifying: "verified",
 };
 
-/** Convert a present-participle activity description to past tense on success. */
+/** Convert the first verb of an activity description to past tense on success, only when it is in ING_TO_PAST. */
 export const toPastTense = (description: string): string => {
 	const spaceIdx = description.indexOf(" ");
 	const firstWord =
 		spaceIdx === -1 ? description : description.slice(0, spaceIdx);
 	const rest = spaceIdx === -1 ? "" : description.slice(spaceIdx);
-	const lower = firstWord.toLowerCase();
-	const irregular = ING_TO_PAST[lower];
-	if (irregular) {
-		return irregular.charAt(0).toUpperCase() + irregular.slice(1) + rest;
-	}
-	if (lower.endsWith("ing")) {
-		const stem = lower.slice(0, -3);
-		const past = stem + "ed";
-		return past.charAt(0).toUpperCase() + past.slice(1) + rest;
-	}
-	return description;
+	const past = ING_TO_PAST[firstWord.toLowerCase()];
+	if (!past) return description;
+	return past.charAt(0).toUpperCase() + past.slice(1) + rest;
 };
 
 interface ResponseMessageToolProps {
@@ -250,7 +260,7 @@ export const ResponseMessageTool = observer(
 						aria-label={`${activityLabel}: ${status}. ${openAction}`}
 					>
 						<TraceLine
-							className="min-w-0 flex-1"
+							className="min-w-0 flex-1 items-baseline"
 							status={
 								running
 									? "running"
@@ -260,7 +270,10 @@ export const ResponseMessageTool = observer(
 							}
 						>
 							<TraceIcon
-								className={cn(succeeded && "text-success")}
+								className={cn(
+									"self-center",
+									succeeded && "text-success",
+								)}
 							>
 								{running ? (
 									<Spinner />
