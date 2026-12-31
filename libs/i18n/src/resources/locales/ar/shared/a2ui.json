@@ -1,0 +1,22 @@
+{
+	"defaultTitle": "نموذج",
+	"loading": "جارٍ تحميل الواجهة",
+	"savingResponse": "جارٍ حفظ الاستجابة…",
+	"updatingAgent": "جارٍ تحديث الوكيل…",
+	"displayError": "تعذّر عرض هذا. {{error}}",
+	"agentNotified": "تم إبلاغ الوكيل بالسبب ويمكنه المحاولة مرة أخرى.",
+	"untitledTab": "علامة تبويب {{number}}",
+	"recommended": "موصى به",
+	"feature": "الميزة",
+	"yes": "نعم",
+	"no": "لا",
+	"saveFailed": "تعذّر حفظ ردك. حاول مرة أخرى.",
+	"reportFailed": "تعذّر إبلاغ الوكيل بما حدث من خطأ.",
+	"showMedia": "عرض الوسائط",
+	"mediaHidden": "الوسائط من {{host}} مخفية.",
+	"mediaBlocked": "لا يمكن عرض هذه الوسائط.",
+	"mediaFailed": "تعذّر تحميل هذه الوسائط.",
+	"modalTitle": "التفاصيل",
+	"close": "إغلاق",
+	"filterOptions": "تصفية الخيارات"
+}

@@ -1,0 +1,22 @@
+{
+	"defaultTitle": "Formulier",
+	"loading": "Interface laden",
+	"savingResponse": "Antwoord opslaan…",
+	"updatingAgent": "Agent bijwerken…",
+	"displayError": "Kon dit niet tonen. {{error}}",
+	"agentNotified": "De agent weet waarom en kan het opnieuw proberen.",
+	"untitledTab": "Tabblad {{number}}",
+	"recommended": "Aanbevolen",
+	"feature": "Functie",
+	"yes": "Ja",
+	"no": "Nee",
+	"saveFailed": "Je antwoord kon niet worden opgeslagen. Probeer het opnieuw.",
+	"reportFailed": "De agent kon niet worden verteld wat er misging.",
+	"showMedia": "Media tonen",
+	"mediaHidden": "Media van {{host}} is verborgen.",
+	"mediaBlocked": "Deze media kan niet worden getoond.",
+	"mediaFailed": "Deze media kon niet worden geladen.",
+	"modalTitle": "Details",
+	"close": "Sluiten",
+	"filterOptions": "Opties filteren"
+}

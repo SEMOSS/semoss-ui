@@ -36,7 +36,12 @@ more than one app. The supported languages are `en`, `es`, `fr`, `nl`, `ar`, `hi
 English is the fallback and Arabic is right-to-left.
 
 Collaboration uses the playground resource map and loads its own `twinStudio` namespace on demand.
-The client loads `adminTheme` on demand for the admin theme editor. Its `catalog` namespace holds
+
+The `a2ui` namespace (`shared/a2ui.json`) holds the copy of agent-generated interfaces: the
+`@semoss/a2ui` components and the tool view in `@semoss/shared`.
+The client loads `adminTheme` on demand for the admin theme editor. 
+
+Its `catalog` namespace holds
 the catalog lists' empty-state text.
 
 ## Initialize an app

@@ -42,6 +42,18 @@ const baseConfig = createViteConfig({
 		passWithNoTests: true,
 		// Base UI popups settle on timers, so a long interaction test needs room on a busy machine
 		testTimeout: 20000,
+		// Keep A2UI's ESM graph in the same VM context as its renderer tests.
+		server: {
+			deps: {
+				inline: [
+					/@a2ui\//,
+					/@lit\//,
+					/lit-html/,
+					/lit-element/,
+					/\/lit\//,
+				],
+			},
+		},
 	},
 });
 

@@ -21,6 +21,7 @@
     "@iconify-icons/vscode-icons": "^1.1.18",
     "@iconify/react": "^5.2.0",
     "@monaco-editor/react": "^4.5.1",
+    "@semoss/a2ui": "workspace:*",
     "@semoss/i18n": "workspace:*",
     "@semoss/sdk": "workspace:*",
     "@semoss/utility": "workspace:*",

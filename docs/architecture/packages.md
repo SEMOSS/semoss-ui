@@ -14,6 +14,7 @@ source of truth for its dependencies and `exports`, and its `index.ts` for its A
 | `@semoss/ui` | Design-system components and tokens | `@semoss/ui/<file>`, `/utils`, `/hooks/<file>`, `/globals.css` | Public; no root entry; `/next` is legacy |
 | `@semoss/i18n` | Translations, namespaces, lazy locales | `@semoss/i18n` | Public |
 | `@semoss/shared` | Shared product components | `@semoss/shared`, `@semoss/shared/globals.css` | Public |
+| `@semoss/a2ui` | Agent-generated interfaces: A2UI catalog, payload checks, surface host | `@semoss/a2ui` | Public |
 | `@semoss/connectors` | Microsoft 365 and Google Workspace viewers | `@semoss/connectors`, `@semoss/connectors/globals.css` | Public |
 | `@semoss/renderer` | Notebook and block rendering, visualization | `@semoss/renderer`, `@semoss/renderer/version` | Public |
 | `@semoss/workbench` | Multi-panel dock shell; domain-agnostic | `@semoss/workbench`, `@semoss/workbench/globals.css` | Public |
