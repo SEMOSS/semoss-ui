@@ -31,10 +31,16 @@ afterEach(cleanup);
 
 it("names the selection and delete controls for each file", async () => {
 	render(<FileTable id="example" />);
-	screen.getByRole("checkbox", { name: "Select all files" });
+	screen.getByRole("checkbox", { name: "Select files" });
 	for (const { fileName } of files) {
-		await screen.findByRole("checkbox", { name: `Select ${fileName}` });
-		screen.getByRole("button", { name: `Delete ${fileName}` });
+		const row = within(
+			await screen.findByRole("row", {
+				name: (name) => name.includes(fileName),
+			}),
+		);
+		row.getByRole("cell", { name: fileName });
+		row.getByRole("checkbox", { name: `Select ${fileName}` });
+		row.getByRole("button", { name: `Delete ${fileName}` });
 	}
 });
 

@@ -862,7 +862,7 @@ export const FileTable = (props: FileTableProps) => {
 											}
 										}}
 										aria-label={t(
-											"catalog:fileTable.selectAll",
+											"catalog:fileTable.selectFiles",
 										)}
 										data-testid="files-checkbox"
 									/>

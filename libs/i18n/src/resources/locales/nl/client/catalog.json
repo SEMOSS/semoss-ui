@@ -1,6 +1,6 @@
 {
 	"fileTable": {
-		"selectAll": "Alle bestanden selecteren",
+		"selectFiles": "Bestanden selecteren",
 		"selectFile": "{{fileName}} selecteren",
 		"deleteFile": "{{fileName}} verwijderen"
 	},
