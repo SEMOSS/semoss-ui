@@ -6,6 +6,11 @@ packages:
 
 overrides:
     'fflate': '0.8.4'
+    'fast-uri@<3.1.9': '^3.1.9'
+    'ws@<8.20.1': '^8.20.1'
+    'es-toolkit@<1.53.1': '^1.53.1'
+    'terser@<5.51.3': '^5.51.3'
+    'katex@<0.18.2': '^0.19.1'
 
 # Install scripts of dependencies; pnpm 11+ fails the install on any not listed
 allowBuilds:
