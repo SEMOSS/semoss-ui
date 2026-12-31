@@ -120,6 +120,14 @@ export function CustomRoutineCard({
 		onChange(null);
 	};
 
+	const handleClone = async (): Promise<void> => {
+		const cloned = await manageCustomRoutine(actions, routine.id, "clone");
+		if (cloned && typeof cloned === "object") {
+			onChange(cloned);
+			onRefresh();
+		}
+	};
+
 	return (
 		<Card className="gap-0 py-0">
 			<Form
@@ -142,6 +150,7 @@ export function CustomRoutineCard({
 					isStarting={isStarting}
 					onRunNow={() => void handleRunNow()}
 					onShare={() => setIsSharing(true)}
+					onClone={handleClone}
 					onDelete={handleDelete}
 				/>
 				<Tabs value={tab} onValueChange={setTab} className="gap-0">
