@@ -88,6 +88,8 @@ export const FileTable = (props: FileTableProps) => {
 		null,
 	);
 	const [deleteFilesModal, setDeleteFilesModal] = useState<boolean>(false);
+	// kept while the question closes, when the selection is already dropped
+	const [filesToDelete, setFilesToDelete] = useState<FileExplorerProps[]>([]);
 	const [isLoading, setIsLoading] = useState<boolean>(false);
 	const [selectedFiles, setSelectedFiles] = useState<FileExplorerProps[]>([]);
 	const [filePage, setFilePage] = useState<number>(1);
@@ -319,8 +321,16 @@ export const FileTable = (props: FileTableProps) => {
 		}
 	};
 
+	// An open question would ask about a selection that is gone.
+	const dropSelection = () => {
+		setSelectedFiles([]);
+		setDeleteFileModal(false);
+		setDeleteFilesModal(false);
+	};
+
 	const refreshFilesSafely = () => {
 		setTimeout(() => {
+			dropSelection();
 			getFileDetails.refresh();
 		}, 50);
 	};
@@ -463,9 +473,9 @@ export const FileTable = (props: FileTableProps) => {
 		} catch (e) {
 			toast.add({ type: "warning", title: String(e) });
 		} finally {
+			dropSelection();
 			getFileDetails.refresh();
 			setIsLoading(false);
-			setDeleteFileModal(false);
 		}
 	};
 
@@ -495,10 +505,10 @@ export const FileTable = (props: FileTableProps) => {
 		} catch (e) {
 			toast.add({ type: "warning", title: String(e) });
 		} finally {
+			dropSelection();
 			getFileDetails.refresh();
 			setIsLoading(false);
 			setFileToDelete(null);
-			setDeleteFilesModal(false);
 		}
 	};
 
@@ -530,6 +540,7 @@ export const FileTable = (props: FileTableProps) => {
 		const newOrder = isAsc ? "desc" : "asc";
 		setOrder(newOrder);
 		setOrderBy(property);
+		setSelectedFiles([]);
 
 		const sortedFiles = [...verifiedFiles].sort((a, b) => {
 			if (property === "name") {
@@ -554,6 +565,18 @@ export const FileTable = (props: FileTableProps) => {
 		setValue("FILES", sortedFiles);
 	};
 
+	// A file that the table does not show must not stay selected, or Delete and
+	// Download would take it too. So each change of the rows drops the selection.
+	const goToPage = (page: number) => {
+		dropSelection();
+		setFilePage(page);
+	};
+
+	const pageFiles = verifiedFiles.slice(
+		(filePage - 1) * NUM_RESULTS_PER_PAGE,
+		filePage * NUM_RESULTS_PER_PAGE,
+	);
+
 	const renderLoadingRows = () => {
 		return (
 			<TableRow>
@@ -570,10 +593,21 @@ export const FileTable = (props: FileTableProps) => {
 	};
 
 	/**
-	 * Render empty state when no files match the current filter.
+	 * Render the row in place of the files: none, no match, or a refused list.
 	 */
 	const renderEmptyState = () => {
 		const isFiltered = searchFilter.length > 0;
+		if (getFileDetails.status === "ERROR") {
+			return (
+				<TableRow>
+					<TableCell colSpan={5} className="h-50">
+						<P className="text-foreground text-center font-medium">
+							The files could not be loaded
+						</P>
+					</TableCell>
+				</TableRow>
+			);
+		}
 		return (
 			<TableRow>
 				<TableCell colSpan={5} className="h-50">
@@ -790,6 +824,7 @@ export const FileTable = (props: FileTableProps) => {
 								value={searchFilter}
 								onChange={(e) => {
 									setValue("SEARCH_FILTER", e.target.value);
+									setSelectedFiles([]);
 								}}
 								data-testid="file-search"
 							/>
@@ -798,7 +833,10 @@ export const FileTable = (props: FileTableProps) => {
 							<Button
 								variant="outline"
 								size="sm"
-								onClick={() => setDeleteFilesModal(true)}
+								onClick={() => {
+									setFilesToDelete(selectedFiles);
+									setDeleteFilesModal(true);
+								}}
 								data-testid="delete-files-btn"
 								className="text-destructive hover:text-destructive"
 							>
@@ -844,17 +882,20 @@ export const FileTable = (props: FileTableProps) => {
 							<TableRow>
 								<TableHead className="w-12">
 									<Checkbox
+										disabled={
+											getFileDetails.status !== "SUCCESS"
+										}
 										checked={
 											selectedFiles.length ===
-												verifiedFiles.length &&
-											verifiedFiles.length > 0
+												pageFiles.length &&
+											pageFiles.length > 0
 										}
 										onCheckedChange={() => {
 											if (
 												selectedFiles.length !==
-												verifiedFiles.length
+												pageFiles.length
 											) {
-												setSelectedFiles(verifiedFiles);
+												setSelectedFiles(pageFiles);
 											} else {
 												setSelectedFiles([]);
 											}
@@ -887,7 +928,8 @@ export const FileTable = (props: FileTableProps) => {
 							{getFileDetails.status === "LOADING" ||
 							getFileDetails.status === "INITIAL"
 								? renderLoadingRows()
-								: verifiedFiles.length === 0
+								: getFileDetails.status === "ERROR" ||
+										verifiedFiles.length === 0
 									? renderEmptyState()
 									: verifiedFiles.map((_x, i) => {
 											if (
@@ -1005,7 +1047,7 @@ export const FileTable = (props: FileTableProps) => {
 											<Button
 												variant="outline"
 												size="icon-sm"
-												onClick={() => setFilePage(1)}
+												onClick={() => goToPage(1)}
 												disabled={filePage === 1}
 												data-testid="pagination-first"
 											>
@@ -1015,7 +1057,7 @@ export const FileTable = (props: FileTableProps) => {
 												variant="outline"
 												size="icon-sm"
 												onClick={() =>
-													setFilePage(
+													goToPage(
 														Math.max(
 															1,
 															filePage - 1,
@@ -1031,7 +1073,7 @@ export const FileTable = (props: FileTableProps) => {
 												variant="outline"
 												size="icon-sm"
 												onClick={() =>
-													setFilePage(
+													goToPage(
 														Math.min(
 															Math.ceil(
 																filteredFileCount /
@@ -1056,7 +1098,7 @@ export const FileTable = (props: FileTableProps) => {
 												variant="outline"
 												size="icon-sm"
 												onClick={() =>
-													setFilePage(
+													goToPage(
 														Math.ceil(
 															filteredFileCount /
 																NUM_RESULTS_PER_PAGE,
@@ -1230,7 +1272,8 @@ export const FileTable = (props: FileTableProps) => {
 									}
 									deleteFile(fileToDelete);
 								}}
-								disabled={isLoading}
+								// a closing question stays on the page for a moment
+								disabled={isLoading || !deleteFileModal}
 								data-testid="delete-file-confirm-btn"
 							>
 								{isLoading && <Spinner className="size-4" />}
@@ -1251,7 +1294,14 @@ export const FileTable = (props: FileTableProps) => {
 						<DialogTitle className="text-base leading-6 font-medium">
 							Delete files?
 						</DialogTitle>
-						<P>Would you like to delete all selected files?</P>
+						<P>
+							This will remove{" "}
+							<b>
+								{filesToDelete
+									.map((file) => file.fileName)
+									.join(", ")}
+							</b>
+						</P>
 						<div className="flex justify-end gap-2">
 							<Button
 								variant="ghost"
@@ -1262,9 +1312,9 @@ export const FileTable = (props: FileTableProps) => {
 							</Button>
 							<Button
 								variant="destructive"
-								disabled={isLoading}
+								disabled={isLoading || !deleteFilesModal}
 								onClick={() =>
-									deleteSelectedFiles(selectedFiles)
+									deleteSelectedFiles(filesToDelete)
 								}
 								data-testid="delete-files-confirm-btn"
 							>
