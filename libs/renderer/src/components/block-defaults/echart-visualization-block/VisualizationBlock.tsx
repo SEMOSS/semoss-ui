@@ -1,8 +1,9 @@
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useRef } from "react";
-import { useBlock } from "../../../hooks";
+import { useBlock, useBlocks } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 import type { PathValue } from "../../../types";
+import { copy } from "../../../utility";
 import { Bar } from "./variant/bar-chart/Bar";
 import { Dendrogram } from "./variant/dendrogram/Dendrogram";
 import { Gantt } from "./variant/Gantt/Gantt";
@@ -64,10 +65,51 @@ export interface EchartVisualizationBlockDef {
 	slots: never;
 }
 
+function snapshotStoredOption(option: unknown) {
+	if (option === null || typeof option !== "object") {
+		return option;
+	}
+	try {
+		return JSON.parse(JSON.stringify(option));
+	} catch {
+		return option;
+	}
+}
+
+function resolveStoredOption(
+	state: {
+		parseVariable: (expression: string, id?: string) => unknown;
+	},
+	id: string,
+	option: unknown,
+) {
+	return copy(option, (instance) => {
+		if (typeof instance === "string") {
+			return state.parseVariable(instance, id);
+		}
+		return instance;
+	});
+}
+
+function sameStoredOption(current: unknown, scheduled: unknown) {
+	if (typeof current !== typeof scheduled) {
+		return false;
+	}
+	if (current === null || scheduled === null || typeof current !== "object") {
+		return current === scheduled;
+	}
+	try {
+		return JSON.stringify(current) === JSON.stringify(scheduled);
+	} catch {
+		return false;
+	}
+}
+
 export const VisualizationBlock: BlockComponent = observer(
 	<D extends BlockDef = BlockDef>({ id }) => {
 		const { data, setData, attrs, listeners } =
 			useBlock<EchartVisualizationBlockDef>(id);
+		const { state } = useBlocks();
 
 		const elementRef = useRef<HTMLDivElement>(null);
 		const timeoutRef = useRef<ReturnType<typeof setTimeout>>(null);
@@ -79,16 +121,42 @@ export const VisualizationBlock: BlockComponent = observer(
 			}
 		}, []);
 
+		useEffect(() => {
+			return () => {
+				if (timeoutRef.current) {
+					clearTimeout(timeoutRef.current);
+					timeoutRef.current = null;
+				}
+			};
+		}, []);
+
 		// biome-ignore lint/correctness/noUnusedFunctionParameters: path required for type safety
 		//biome-ignore lint/suspicious/noExplicitAny: data and path's value can't be predicted
 		function updateChartJson(data: any, path: any) {
 			const parsedData =
 				typeof data === "string" ? JSON.parse(data) : data;
+			const storedOption = state.getBlock(id)?.data.option;
+			const scheduledFrom = snapshotStoredOption(storedOption);
+			const scheduledResolved = snapshotStoredOption(
+				resolveStoredOption(state, id, storedOption),
+			);
 			if (timeoutRef.current) {
 				clearTimeout(timeoutRef.current);
 				timeoutRef.current = null;
 			}
 			timeoutRef.current = setTimeout(() => {
+				const current = state.getBlock(id)?.data.option;
+				if (!sameStoredOption(current, scheduledFrom)) {
+					return;
+				}
+				if (
+					!sameStoredOption(
+						resolveStoredOption(state, id, current),
+						scheduledResolved,
+					)
+				) {
+					return;
+				}
 				try {
 					setData(
 						"option",

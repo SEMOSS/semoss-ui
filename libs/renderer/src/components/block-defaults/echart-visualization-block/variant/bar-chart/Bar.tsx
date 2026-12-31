@@ -4,7 +4,7 @@ import { computed } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBlock, useFrame } from "../../../../../hooks";
-import { getValueByPath } from "../../../../../utility";
+import { copy, getValueByPath } from "../../../../../utility";
 import type { EchartVisualizationBlockDef } from "../../VisualizationBlock";
 import { ChartContextMenu } from "./ChartContextMenu";
 
@@ -86,14 +86,31 @@ export const Bar = observer(({ id, updateJson }: BarProps) => {
 		});
 	}, [data, "option"]).get();
 
-	const parsedOption = useMemo(() => {
-		return typeof computedValue === "string"
-			? JSON.parse(computedValue)
-			: computedValue;
+	const { parsedOption, optionParseFailed } = useMemo(() => {
+		if (typeof computedValue !== "string") {
+			return {
+				parsedOption: computedValue,
+				optionParseFailed: false,
+			};
+		}
+		try {
+			return {
+				parsedOption: JSON.parse(computedValue),
+				optionParseFailed: false,
+			};
+		} catch {
+			return {
+				parsedOption: {},
+				optionParseFailed: true,
+			};
+		}
 	}, [computedValue]);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: intentional dependency on frameData.data.values only
 	useEffect(() => {
+		if (optionParseFailed) {
+			return;
+		}
 		const toolsUpdated =
 			Object.hasOwn(parsedOption, "customSettings") &&
 			Object.hasOwn(parsedOption.customSettings, "toolsUpdated")
@@ -210,21 +227,37 @@ export const Bar = observer(({ id, updateJson }: BarProps) => {
 		[frameData.data.values],
 	);
 
+	const frameSuppliedBars =
+		Boolean(data.frame.name) &&
+		frameData.data.values.length > 0 &&
+		frameData.isLoading === false;
+
+	const filterColumn = () =>
+		data.option.xAxis?.pixelvalue?.[0] ??
+		(frameSuppliedBars ? frameData.data?.headers?.[0] : undefined);
+
+	const categoryValue = (index: number) => {
+		if (frameSuppliedBars) {
+			const frameRow = frameData.data.values[index];
+			if (frameRow) {
+				return frameRow[0];
+			}
+		}
+		const item = data.option.xAxis?.data?.[index];
+		return typeof item === "object" &&
+			item !== null &&
+			Object.hasOwn(item, "value")
+			? item.value
+			: item;
+	};
+
 	//on events object for getting and processing events with chart
 	const onClickChart = {
 		//when contextmenu event is raised, default context menu made hidden, and custom component is shown
 		contextmenu: (params) => {
 			if (params.data) {
-				const xAxisName = data.option.xAxis.pixelvalue[0];
-				const xAxisValue =
-					typeof data.option.xAxis.data[params.dataIndex] ===
-						"object" &&
-					Object.hasOwn(
-						data.option.xAxis.data[params.dataIndex],
-						"value",
-					)
-						? data.option.xAxis.data[params.dataIndex].value
-						: data.option.xAxis.data[params.dataIndex];
+				const xAxisName = filterColumn();
+				const xAxisValue = categoryValue(params.dataIndex);
 				setContextMenu(
 					contextMenu === null
 						? {
@@ -248,10 +281,12 @@ export const Bar = observer(({ id, updateJson }: BarProps) => {
 		//After brushing in bar chart, this event will be triggered to filter the selected data
 		brushend: (params) => {
 			const _batch = params.batch;
-			const xAxisName = data.option.xAxis.pixelvalue[0];
+			const xAxisName = filterColumn();
 			const xAxisValue = chartOperationData.current.brushSelected.map(
 				(item) =>
-					typeof item === "object" && Object.hasOwn(item, "value")
+					typeof item === "object" &&
+					item !== null &&
+					Object.hasOwn(item, "value")
 						? item.value
 						: item,
 			);
@@ -266,11 +301,10 @@ export const Bar = observer(({ id, updateJson }: BarProps) => {
 				const firstBatch = batch[0];
 				const selectedData = firstBatch.selected;
 				const firstSelectedData = selectedData[0] || [];
-				const xAxisData = data.option.xAxis.data.filter(
-					(_item, index) =>
-						firstSelectedData.dataIndex.includes(index),
+				const indexes = firstSelectedData.dataIndex ?? [];
+				chartOperationData.current.brushSelected = indexes.map(
+					(index: number) => categoryValue(index),
 				);
-				chartOperationData.current.brushSelected = xAxisData;
 			}
 		},
 	};
@@ -287,7 +321,7 @@ export const Bar = observer(({ id, updateJson }: BarProps) => {
 		} catch (_e) {
 			return (
 				<div className="flex h-[inherit] max-h-[30vh] w-[inherit] max-w-[80vh] flex-wrap content-start">
-					There is an issue parsing your JSON.
+					There was an issue parsing your JSON.
 				</div>
 			);
 		}
@@ -297,7 +331,7 @@ export const Bar = observer(({ id, updateJson }: BarProps) => {
 			data.frame.name &&
 			frameData.data.values.length > 0 &&
 			frameData.isLoading === false
-				? receiveValueswithCorrections(parsedOption)
+				? receiveValueswithCorrections(copy(parsedOption))
 				: parsedOption;
 		return (
 			<div id={id} className="h-full w-full">
