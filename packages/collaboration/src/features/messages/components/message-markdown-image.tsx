@@ -1,0 +1,84 @@
+import { type ComponentProps, useContext, useState } from "react";
+import { Button, Spinner } from "@semoss/ui/next";
+import { getImageMimeType } from "@semoss/utility/image";
+import { ToolWorkbenchContext } from "@/features/tools/tool-workbench.context";
+import { useRoomImage } from "../hooks/use-room-image";
+import { parseRoomImageLink } from "../utils/room-file-link";
+
+// About 10 MB of image once decoded; a larger one is opened in the dock instead
+const MAX_INLINE_IMAGE_BASE64_CHARS = 14 * 1024 * 1024;
+
+const STATUS_CLASS_NAME =
+	"flex items-center gap-2 text-xs text-muted-foreground";
+
+/**
+ * Show a room image in the message, read through the room's own session. Any
+ * other image renders as the default Markdown image does, and a click on a room
+ * image opens it in the dock.
+ */
+export function MessageMarkdownImage({
+	src,
+	alt,
+	title,
+	node: _node,
+	...props
+}: ComponentProps<"img"> & { node?: unknown }) {
+	const workbench = useContext(ToolWorkbenchContext);
+	const link = src ? parseRoomImageLink(src) : null;
+	const image = useRoomImage(workbench?.insightId, link?.path);
+	const [brokenPath, setBrokenPath] = useState<string | null>(null);
+
+	if (!link)
+		return <img src={src} alt={alt ?? ""} title={title} {...props} />;
+	const label = alt || link.name;
+	// without a room there are no files to read: its name is only text
+	if (!workbench) return <span>{label}</span>;
+
+	const isTooLarge =
+		image.status === "ready" &&
+		image.data.length > MAX_INLINE_IMAGE_BASE64_CHARS;
+	const isBroken = brokenPath === link.path;
+
+	// a file that cannot be read is only its name: there is nothing to open
+	if (image.status === "failed" || isBroken)
+		return (
+			<span className={STATUS_CLASS_NAME}>
+				{label}: image could not be loaded
+			</span>
+		);
+
+	const dataUrl =
+		image.status === "ready" && !isTooLarge
+			? `data:${getImageMimeType(link.name.split(".").pop() ?? "")};base64,${image.data}`
+			: undefined;
+
+	return (
+		<Button
+			type="button"
+			variant="ghost"
+			data-testid="message-markdown-image"
+			className="h-auto max-w-full flex-col items-start p-0 text-left font-normal whitespace-normal"
+			title={title ?? `Open room file: ${link.name}`}
+			onClick={() => workbench.openFile(link.path, link.name)}
+		>
+			{/* kept in the DOM without a source until the bytes arrive */}
+			<img
+				src={dataUrl}
+				alt={label}
+				hidden={!dataUrl}
+				className="max-h-80 max-w-full rounded-md border object-contain"
+				onError={() => setBrokenPath(link.path)}
+			/>
+			{image.status === "loading" && (
+				<span className={STATUS_CLASS_NAME}>
+					<Spinner aria-hidden="true" /> Loading {label}…
+				</span>
+			)}
+			{isTooLarge && (
+				<span className={STATUS_CLASS_NAME}>
+					{label}: image is too large to preview, click to open
+				</span>
+			)}
+		</Button>
+	);
+}
