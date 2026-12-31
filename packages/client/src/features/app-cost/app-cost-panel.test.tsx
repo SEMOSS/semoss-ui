@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppCostPanel } from "./app-cost-panel";
-import { figures, ownedBody } from "./fixtures.test-helper";
+import { budgetsBody, figures, ownedBody } from "./fixtures.test-helper";
 
 vi.mock("echarts/core", () => ({
 	use: vi.fn(),
@@ -32,9 +32,12 @@ afterEach(() => {
 const NOW = () => new Date("2026-12-23T15:00:00Z");
 
 function serve(body: unknown, status = 200) {
-	return vi
-		.spyOn(globalThis, "fetch")
-		.mockImplementation(async () => Response.json(body, { status }));
+	return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+		// the budget card reads its own route; here the person owns no budget
+		String(input).includes("platform/owned/budgets")
+			? Response.json(budgetsBody([]))
+			: Response.json(body, { status }),
+	);
 }
 
 const mount = (applicationId = "app-one") =>

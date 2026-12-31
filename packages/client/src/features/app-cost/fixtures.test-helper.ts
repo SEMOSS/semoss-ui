@@ -58,3 +58,46 @@ export function ownedBody(
 		],
 	};
 }
+
+/** One application's state in the plugin's `GET /platform/owned/budgets`, for tests. */
+export function budgetState(
+	over: Record<string, unknown> = {},
+): Record<string, unknown> {
+	return {
+		application_id: "app-one",
+		name: "First app",
+		budget: {
+			application_id: "app-one",
+			amount_usd: "10.000000",
+			basis: "semoss_recorded_model_cost",
+			threshold_percent: "80",
+			set_by: "bob (NATIVE)",
+			set_at: "2026-12-03T00:00:00Z",
+		},
+		window: { start: "2026-12-01", end: "2027-01-01" },
+		status: "ok",
+		observed_usd: "2.500000",
+		percent_used: "25.0",
+		projected_usd: "7.500000",
+		runs_out_on: null,
+		unpriced_events: 0,
+		alerts: [],
+		drivers: [],
+		...over,
+	};
+}
+
+/** A response body shaped like the plugin's `GET /platform/owned/budgets`, for tests. */
+export function budgetsBody(
+	applications: unknown[] = [budgetState()],
+	over: Record<string, unknown> = {},
+): Record<string, unknown> {
+	return {
+		window: { start: "2026-12-01", end: "2027-01-01" },
+		timezone: "UTC",
+		synced: true,
+		applications,
+		notes: ["A budget here is a watch, not a limit."],
+		...over,
+	};
+}

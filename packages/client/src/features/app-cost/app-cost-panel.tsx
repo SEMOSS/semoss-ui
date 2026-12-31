@@ -29,6 +29,7 @@ import {
 	type CloudSummaryError,
 	lastClosedDays,
 } from "../enterprise-usage/cost-summary";
+import { AppBudgetCard } from "./app-budget-card";
 import {
 	loadOwnedSummary,
 	type OwnedApplication,
@@ -122,6 +123,7 @@ export function AppCostPanel({
 				</ToggleGroup>
 			</div>
 			<Body state={state} applicationId={applicationId} />
+			<AppBudgetCard apiPath={apiPath} applicationId={applicationId} />
 		</section>
 	);
 }
