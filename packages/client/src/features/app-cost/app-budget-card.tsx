@@ -20,6 +20,7 @@ import {
 	type BudgetStatus,
 	loadOwnerBudgets,
 	type OwnerBudgetState,
+	type OwnerDataFreshness,
 	removeOwnerBudget,
 	saveOwnerBudget,
 } from "./owner-budgets";
@@ -35,7 +36,13 @@ const STATUS_LABEL: Record<BudgetStatus, string> = {
 type State =
 	| { status: "loading" }
 	| { status: "error"; message: string; signedOut: boolean }
-	| { status: "ready"; item: OwnerBudgetState | null; synced: boolean };
+	| {
+			status: "ready";
+			item: OwnerBudgetState | null;
+			synced: boolean;
+			data: OwnerDataFreshness;
+			timezone: string;
+	  };
 
 function messageOf(error: unknown, fallback: string): string {
 	return error instanceof Error ? error.message : fallback;
@@ -69,6 +76,8 @@ export function AppBudgetCard({ apiPath, applicationId }: AppBudgetCardProps) {
 				setState({
 					status: "ready",
 					synced: budgets.synced,
+					data: budgets.data,
+					timezone: budgets.timezone,
 					item:
 						budgets.applications.find(
 							(item) => item.applicationId === applicationId,
@@ -108,7 +117,7 @@ export function AppBudgetCard({ apiPath, applicationId }: AppBudgetCardProps) {
 			</Muted>
 		);
 	}
-	const { item, synced } = state;
+	const { item, synced, data, timezone } = state;
 	// not an owner: the budget is theirs to see and change, and nobody else's
 	if (!item) return null;
 
@@ -120,6 +129,8 @@ export function AppBudgetCard({ apiPath, applicationId }: AppBudgetCardProps) {
 			setState({
 				status: "ready",
 				synced,
+				data,
+				timezone,
 				item: next ?? { ...item, budget: null, ...cleared(item) },
 			});
 			setEditing(false);
@@ -182,6 +193,8 @@ export function AppBudgetCard({ apiPath, applicationId }: AppBudgetCardProps) {
 					<AppBudgetSummary
 						item={item}
 						synced={synced}
+						data={data}
+						timezone={timezone}
 						busy={busy}
 						onEdit={() => setEditing(true)}
 						onRemove={() =>

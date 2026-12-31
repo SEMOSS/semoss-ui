@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { budgetState, budgetsBody } from "./fixtures.test-helper";
 import {
+	describeFreshness,
 	loadOwnerBudgets,
 	parseOwnerBudgets,
 	removeOwnerBudget,
@@ -227,5 +228,107 @@ describe("saving and removing a budget", () => {
 		await expect(removeOwnerBudget("/cost/", "app-one")).rejects.toThrow(
 			/could not be reached/,
 		);
+	});
+});
+
+describe("freshness and the unpriced share", () => {
+	it("reads how old the data is, how much of the month has no price and the latest usage day", () => {
+		const parsed = parseOwnerBudgets(
+			budgetsBody(
+				[
+					budgetState({
+						counted_events: 20,
+						unpriced_events: 5,
+						unpriced_percent: "25.0",
+						unpriced_warning: true,
+						latest_usage_day: null,
+					}),
+				],
+				{
+					data: {
+						last_sync_at: null,
+						stale: true,
+						stale_after_days: 2,
+					},
+				},
+			),
+		);
+		expect(parsed.timezone).toBe("UTC");
+		expect(parsed.data).toEqual({
+			lastSyncAt: null,
+			stale: true,
+			staleAfterDays: 2,
+		});
+		expect(parsed.applications[0]).toMatchObject({
+			countedEvents: 20,
+			unpricedPercent: 25,
+			unpricedWarning: true,
+			latestUsageDay: null,
+		});
+	});
+
+	it.each([
+		["a missing data block", { data: undefined }],
+		[
+			"a stale flag that is not a boolean",
+			{ data: { last_sync_at: null, stale: "no", stale_after_days: 2 } },
+		],
+		[
+			"a stale limit that is not a count",
+			{
+				data: {
+					last_sync_at: null,
+					stale: false,
+					stale_after_days: -1,
+				},
+			},
+		],
+	])("refuses %s", (_name, over) => {
+		expect(() => parseOwnerBudgets(budgetsBody([], over))).toThrow(
+			/unexpected/,
+		);
+	});
+
+	it("refuses a state with no unpriced warning flag", () => {
+		expect(() =>
+			parseOwnerBudgets(
+				budgetsBody([budgetState({ unpriced_warning: undefined })]),
+			),
+		).toThrow(/unpriced warning/);
+	});
+
+	it("says when the usage was last imported, in the budget's own time zone", () => {
+		const fresh = {
+			lastSyncAt: "2026-12-03T08:00:00+00:00",
+			stale: false,
+			staleAfterDays: 2,
+		};
+		expect(describeFreshness(fresh, "America/New_York")).toMatch(
+			/last imported Dec 3, 2026, 3:00 AM America\/New_York\. Only usage already imported is counted\./,
+		);
+		expect(describeFreshness(fresh, "UTC")).toMatch(/8:00 AM UTC/);
+	});
+
+	it("warns when the data is stale or its age is unknown", () => {
+		const stale = {
+			lastSyncAt: "2026-11-20T00:00:00+00:00",
+			stale: true,
+			staleAfterDays: 2,
+		};
+		expect(describeFreshness(stale, "UTC")).toMatch(
+			/more than 2 days ago, so these figures may be out of date\. Ask an administrator to sync/,
+		);
+		expect(
+			describeFreshness({ ...stale, lastSyncAt: null }, "UTC"),
+		).toMatch(/is unknown, so these figures may be out of date/);
+	});
+
+	it("falls back to UTC for a time zone the browser does not know", () => {
+		const data = {
+			lastSyncAt: "2026-12-03T08:00:00+00:00",
+			stale: false,
+			staleAfterDays: 2,
+		};
+		expect(describeFreshness(data, "Not/AZone")).toMatch(/UTC/);
 	});
 });

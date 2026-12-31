@@ -73,14 +73,31 @@ export interface OwnerBudgetState {
 	projectedUsd: number | null;
 	runsOutOn: string | null;
 	unpricedEvents: number;
+	/** Operations counted for the budget's basis this month, and the share with no price. */
+	countedEvents: number;
+	unpricedPercent: number | null;
+	/** True when so many operations have no price that the spend is far from the whole. */
+	unpricedWarning: boolean;
+	/** The latest day with usage this month, or null when there is none. */
+	latestUsageDay: string | null;
 	alerts: { kind: string; message: string }[];
 	drivers: OwnerBudgetDriver[];
+}
+
+/** How old the imported usage is, so a month-to-date is never read as live. */
+export interface OwnerDataFreshness {
+	/** The oldest source's last import, or null when it is unknown. */
+	lastSyncAt: string | null;
+	stale: boolean;
+	staleAfterDays: number;
 }
 
 export interface OwnerBudgets {
 	start: string;
 	end: string;
+	/** The zone the budget's month and days are counted in. */
 	timezone: string;
+	data: OwnerDataFreshness;
 	/** False before the plugin has synced any usage: nothing is zero, nothing is known. */
 	synced: boolean;
 	applications: OwnerBudgetState[];
@@ -159,6 +176,13 @@ export function parseOwnerBudgetState(body: unknown): OwnerBudgetState {
 				? null
 				: text(runsOutOn, "run-out date"),
 		unpricedEvents: count(raw.unpriced_events, "unpriced count"),
+		countedEvents: count(raw.counted_events, "operation count"),
+		unpricedPercent: dollars(raw.unpriced_percent, "unpriced share"),
+		unpricedWarning: flag(raw.unpriced_warning, "unpriced warning"),
+		latestUsageDay:
+			raw.latest_usage_day === null
+				? null
+				: text(raw.latest_usage_day, "latest usage day"),
 		alerts: list(raw.alerts, "alert list").map((item) => {
 			const alert = record(item, "alert");
 			return {
@@ -178,6 +202,46 @@ export function parseOwnerBudgetState(body: unknown): OwnerBudgetState {
 	};
 }
 
+function parseFreshness(raw: Record<string, unknown>): OwnerDataFreshness {
+	return {
+		lastSyncAt:
+			raw.last_sync_at === null
+				? null
+				: text(raw.last_sync_at, "last import time"),
+		stale: flag(raw.stale, "stale flag"),
+		staleAfterDays: count(raw.stale_after_days, "stale limit"),
+	};
+}
+
+/**
+ * One plain sentence about how old the figures are. Spend only moves when someone imports
+ * usage, so a month-to-date that has stopped moving would otherwise look "on track".
+ */
+export function describeFreshness(
+	data: OwnerDataFreshness,
+	timezone: string,
+): string {
+	if (data.lastSyncAt === null) {
+		return "When usage was last imported is unknown, so these figures may be out of date.";
+	}
+	const moment = new Date(data.lastSyncAt);
+	let when = data.lastSyncAt;
+	if (!Number.isNaN(moment.getTime())) {
+		try {
+			when = `${new Intl.DateTimeFormat("en-US", {
+				dateStyle: "medium",
+				timeStyle: "short",
+				timeZone: timezone,
+			}).format(moment)} ${timezone}`;
+		} catch {
+			when = `${moment.toISOString()} UTC`;
+		}
+	}
+	return data.stale
+		? `Usage was last imported ${when}, more than ${data.staleAfterDays} days ago, so these figures may be out of date. Ask an administrator to sync.`
+		: `Usage was last imported ${when}. Only usage already imported is counted.`;
+}
+
 export function parseOwnerBudgets(body: unknown): OwnerBudgets {
 	const root = record(body, "answer");
 	const window = record(root.window, "window");
@@ -185,6 +249,7 @@ export function parseOwnerBudgets(body: unknown): OwnerBudgets {
 		start: text(window.start, "window"),
 		end: text(window.end, "window"),
 		timezone: text(root.timezone, "time zone"),
+		data: parseFreshness(record(root.data, "data age")),
 		synced: flag(root.synced, "sync flag"),
 		notes: list(root.notes, "notes").map((note) => text(note, "note")),
 		applications: list(root.applications, "application list").map(

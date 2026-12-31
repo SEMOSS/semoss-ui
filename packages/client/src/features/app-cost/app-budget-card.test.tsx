@@ -255,4 +255,113 @@ describe("AppBudgetCard", () => {
 			screen.getByText(/No usage has been synced yet/),
 		).toBeInTheDocument();
 	});
+
+	it("warns loudly when a large share of the month has no price, and only footnotes a small one", async () => {
+		plugin(() =>
+			Response.json(
+				budgetsBody([
+					budgetState({
+						unpriced_events: 12,
+						counted_events: 40,
+						unpriced_percent: "30.0",
+						unpriced_warning: true,
+					}),
+				]),
+			),
+		);
+		mount();
+		expect(
+			await screen.findByText("Much Of This Month Has No Price"),
+		).toBeInTheDocument();
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			/30% of this month's operations \(12 of 40\) have no price, so the spend shown is probably well under the real spend/,
+		);
+		// the footnote would say the same thing twice
+		expect(
+			screen.queryByText(/operations have no price and are left out/),
+		).toBeNull();
+		cleanup();
+		plugin(() =>
+			Response.json(
+				budgetsBody([
+					budgetState({
+						unpriced_events: 1,
+						counted_events: 40,
+						unpriced_percent: "2.5",
+						unpriced_warning: false,
+					}),
+				]),
+			),
+		);
+		mount();
+		expect(
+			await screen.findByText(/1 operation has no price and is left out/),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByText("Much Of This Month Has No Price"),
+		).toBeNull();
+	});
+
+	it("says how old the data is, the zone the month is counted in and the latest usage day", async () => {
+		plugin(() =>
+			Response.json(
+				budgetsBody([budgetState({ latest_usage_day: "2026-12-02" })], {
+					timezone: "America/New_York",
+				}),
+			),
+		);
+		mount();
+		expect(
+			await screen.findByText(/Latest usage seen: 2026-12-02\./),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(/Month and days are counted in America\/New_York/),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(/Usage was last imported Dec 3, 2026, 3:00 AM/),
+		).toBeInTheDocument();
+	});
+
+	it("warns that the figures may be out of date when the data is stale", async () => {
+		plugin(() =>
+			Response.json(
+				budgetsBody([budgetState()], {
+					data: {
+						last_sync_at: "2026-11-20T00:00:00+00:00",
+						stale: true,
+						stale_after_days: 2,
+					},
+				}),
+			),
+		);
+		mount();
+		expect(
+			await screen.findByText(
+				/more than 2 days ago, so these figures may be out of date/,
+			),
+		).toBeInTheDocument();
+	});
+
+	it("keeps the age and zone after a budget is changed", async () => {
+		plugin((_url, init) =>
+			init?.method === "PUT"
+				? Response.json(
+						budgetState({
+							observed_usd: "1.000000",
+							percent_used: "10.0",
+						}),
+					)
+				: Response.json(budgetsBody()),
+		);
+		mount();
+		fireEvent.click(
+			await screen.findByRole("button", { name: "Change Budget" }),
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Save Budget" }));
+		expect(
+			await screen.findByText(/10.0% Of The Month's Budget/),
+		).toBeInTheDocument();
+		expect(screen.getByText(/Usage was last imported/)).toBeInTheDocument();
+		expect(screen.getByText(/counted in UTC/)).toBeInTheDocument();
+	});
 });

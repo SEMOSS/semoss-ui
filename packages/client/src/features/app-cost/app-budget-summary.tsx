@@ -1,24 +1,33 @@
 import {
 	Alert,
 	AlertDescription,
+	AlertTitle,
 	Button,
 	Muted,
 	Progress,
 } from "@semoss/ui/next";
 import { formatUsd } from "../enterprise-usage/cloud-trend-chart";
 import { BASIS_LABEL } from "./app-budget-form";
-import type { OwnerBudgetState } from "./owner-budgets";
+import {
+	describeFreshness,
+	type OwnerBudgetState,
+	type OwnerDataFreshness,
+} from "./owner-budgets";
 
 /** What the month looks like against a budget that is set: spend, pace, alerts, resources. */
 export function AppBudgetSummary({
 	item,
 	synced,
+	data,
+	timezone,
 	busy,
 	onEdit,
 	onRemove,
 }: {
 	item: OwnerBudgetState;
 	synced: boolean;
+	data: OwnerDataFreshness;
+	timezone: string;
 	busy: boolean;
 	onEdit: () => void;
 	onRemove: () => void;
@@ -54,6 +63,19 @@ export function AppBudgetSummary({
 					No usage has been synced yet, so no spend is shown.
 				</Muted>
 			)}
+			{item.unpricedWarning && (
+				<Alert variant="destructive">
+					<AlertTitle>Much Of This Month Has No Price</AlertTitle>
+					<AlertDescription>
+						{item.unpricedPercent}% of this month's operations (
+						{item.unpricedEvents.toLocaleString()} of{" "}
+						{item.countedEvents.toLocaleString()}) have no price, so
+						the spend shown is probably well under the real spend.
+						Ask an administrator to set a rate for the models that
+						have none.
+					</AlertDescription>
+				</Alert>
+			)}
 			{item.alerts.map((alert) => (
 				<Alert
 					key={alert.kind}
@@ -66,7 +88,7 @@ export function AppBudgetSummary({
 					<AlertDescription>{alert.message}</AlertDescription>
 				</Alert>
 			))}
-			{item.unpricedEvents > 0 && (
+			{item.unpricedEvents > 0 && !item.unpricedWarning && (
 				<Muted className="block text-xs">
 					{item.unpricedEvents.toLocaleString()}{" "}
 					{item.unpricedEvents === 1
@@ -91,6 +113,17 @@ export function AppBudgetSummary({
 						.join("; ")}
 				</Muted>
 			)}
+			<Muted className="block text-xs">
+				{item.latestUsageDay
+					? `Latest usage seen: ${item.latestUsageDay}.`
+					: "No usage seen this month."}{" "}
+				Month and days are counted in {timezone}.
+			</Muted>
+			<Muted
+				className={`block text-xs ${data.stale ? "text-foreground font-medium" : ""}`}
+			>
+				{describeFreshness(data, timezone)}
+			</Muted>
 			<Muted className="block text-xs">
 				Counts {BASIS_LABEL[budget.basis]}. Warns at{" "}
 				{budget.thresholdPercent}%. It adds up everyone's use of this
