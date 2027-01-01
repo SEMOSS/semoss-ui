@@ -1,6 +1,8 @@
 import { getI18n } from "@semoss/i18n";
 import { normalizeFolderPath } from "../folders/folder-path";
-import { FOLDER_TOOL_NAMES, type FolderToolName } from "./folder-tools";
+import type { DefaultToolName } from "./default-tools";
+import { FOLDER_TOOL_NAMES } from "./folder-tools";
+import { SKILL_TOOL_NAMES } from "./skill-tools";
 
 /**
  * A path argument for display. Falls back to the raw text when it does not
@@ -21,24 +23,24 @@ const displayPath = (value: unknown): string => {
 };
 
 /**
- * The name the user sees for a folder tool, such as "Read File".
+ * The name the user sees for a default tool, such as "Read File".
  *
- * @param name - A folder tool.
+ * @param name - A default tool.
  * @return Its translated title.
  */
-export const getFolderToolTitle = (name: FolderToolName): string =>
+export const getDefaultToolTitle = (name: DefaultToolName): string =>
 	getI18n().t(`chatTools:tools.titles.${name}`);
 
 /**
  * A one-line summary of what a call acts on, such as `reports/q3.md`, shown
  * beside the tool's title while it waits and in its approval card.
  *
- * @param name - A folder tool.
+ * @param name - A default tool.
  * @param args - The call's arguments.
  * @return The summary.
  */
-export const summarizeFolderToolCall = (
-	name: FolderToolName,
+export const summarizeDefaultToolCall = (
+	name: DefaultToolName,
 	args: Record<string, unknown>,
 ): string => {
 	switch (name) {
@@ -49,6 +51,12 @@ export const summarizeFolderToolCall = (
 				from: displayPath(args.from),
 				to: displayPath(args.to),
 			});
+		case SKILL_TOOL_NAMES.LIST:
+			return "";
+		case SKILL_TOOL_NAMES.LOAD:
+			return [args.skill, args.path]
+				.filter((part) => typeof part === "string" && part)
+				.join("/");
 		default:
 			return displayPath(args.path);
 	}

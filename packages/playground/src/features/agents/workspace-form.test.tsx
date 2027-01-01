@@ -9,6 +9,8 @@ import { NewWorkspacePage } from "@/pages/new-workspace-page";
 const mocks = vi.hoisted(() => ({
 	addWorkspace: vi.fn(),
 	createAgent: vi.fn(),
+	getAgentSkills: vi.fn(),
+	getViewableSkills: vi.fn(),
 	navigate: vi.fn(),
 	run: vi.fn(),
 	upload: vi.fn(),
@@ -23,7 +25,10 @@ const mockPixel = vi.hoisted(() => (pixel: string) => ({
 				: [],
 }));
 vi.mock("@semoss/i18n", () => ({
-	useTranslation: () => ({ t: (key: string) => key }),
+	useTranslation: () => ({
+		t: (key: string, args?: { names?: string }) =>
+			args?.names ? `${key} ${args.names}` : key,
+	}),
 }));
 vi.mock("react-router", () => ({ useNavigate: () => mocks.navigate }));
 vi.mock("@/hooks", () => ({
@@ -31,6 +36,8 @@ vi.mock("@/hooks", () => ({
 		chat: {
 			addWorkspace: mocks.addWorkspace,
 			createAgent: mocks.createAgent,
+			getAgentSkills: mocks.getAgentSkills,
+			getViewableSkills: mocks.getViewableSkills,
 		},
 	}),
 	useRoot: () => ({
@@ -47,6 +54,8 @@ vi.mock("@/hooks/use-chat", () => ({
 		chat: {
 			addWorkspace: mocks.addWorkspace,
 			createAgent: mocks.createAgent,
+			getAgentSkills: mocks.getAgentSkills,
+			getViewableSkills: mocks.getViewableSkills,
 		},
 	}),
 }));
@@ -79,7 +88,11 @@ vi.mock("@semoss/shared", async (original) => ({
 	SkillSelector: () => null,
 }));
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+	vi.clearAllMocks();
+	// the user can open every skill unless a test says otherwise
+	mocks.getViewableSkills.mockImplementation(async (skills) => skills);
+});
 
 test("saving an agent from a conversation validates and retains the form after a failed save", async () => {
 	mocks.addWorkspace.mockRejectedValueOnce(new Error("Save failed"));
@@ -87,6 +100,7 @@ test("saving an agent from a conversation validates and retains the form after a
 		<SaveWorkspaceDialog
 			systemPrompt="Current instructions"
 			mcps={[]}
+			skills={[{ id: "reports", name: "Reports" }]}
 			open
 			onOpenChange={vi.fn()}
 		/>,
@@ -105,10 +119,101 @@ test("saving an agent from a conversation validates and retains the form after a
 		screen.getByRole("button", { name: "workspace.publishButton" }),
 	);
 	await screen.findByText("workspace.publishError");
+	expect(mocks.addWorkspace).toHaveBeenCalledWith(
+		expect.objectContaining({
+			system_prompt: "Current instructions",
+			skills: [{ id: "reports", name: "Reports" }],
+		}),
+	);
 	expect(screen.getByLabelText("workspace.nameLabel")).toHaveValue(
 		"Saved agent",
 	);
 	expect(screen.getByRole("dialog")).toBeInTheDocument();
+});
+
+test("publishing carries the agent's own skills with the ones the room added, each once", async () => {
+	const decks = { id: "decks", name: "Decks" };
+	const reports = { id: "reports", name: "Reports" };
+	mocks.getAgentSkills
+		.mockRejectedValueOnce(new Error("Agent unavailable"))
+		.mockResolvedValueOnce([decks]);
+	const onOpenChange = vi.fn();
+	render(
+		<SaveWorkspaceDialog
+			systemPrompt="Current instructions"
+			mcps={[]}
+			skills={[decks, reports]}
+			agentId="agent-1"
+			open
+			onOpenChange={onOpenChange}
+		/>,
+	);
+	fireEvent.change(screen.getByLabelText("workspace.nameLabel"), {
+		target: { value: "Saved agent" },
+	});
+	const publish = async () =>
+		fireEvent.click(
+			await screen.findByRole("button", {
+				name: "workspace.publishButton",
+			}),
+		);
+
+	// an agent that cannot be read is not published without its skills
+	await publish();
+	await screen.findByText("workspace.publishError");
+	expect(mocks.addWorkspace).not.toHaveBeenCalled();
+
+	await publish();
+	await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+	expect(mocks.getAgentSkills).toHaveBeenLastCalledWith("agent-1");
+	expect(mocks.addWorkspace).toHaveBeenCalledWith(
+		expect.objectContaining({ skills: [decks, reports] }),
+	);
+});
+
+test("publishing leaves out the room's own toolbox and names the skills the user cannot open", async () => {
+	const notify = vi.spyOn(toast, "add").mockImplementation(() => "toast");
+	const decks = { id: "decks", name: "Decks" };
+	const reports = { id: "reports", name: "Reports" };
+	const search = { id: "search", name: "Search", type: "FUNCTION" } as const;
+	mocks.getAgentSkills.mockResolvedValueOnce([decks]);
+	mocks.getViewableSkills.mockResolvedValueOnce([reports]);
+	render(
+		<SaveWorkspaceDialog
+			systemPrompt="Current instructions"
+			mcps={[
+				search,
+				{
+					id: "__room__",
+					name: "Room files",
+					type: "ROOM",
+					fromRoom: true,
+				},
+			]}
+			skills={[reports]}
+			agentId="agent-1"
+			open
+			onOpenChange={vi.fn()}
+		/>,
+	);
+	fireEvent.change(screen.getByLabelText("workspace.nameLabel"), {
+		target: { value: "Saved agent" },
+	});
+	fireEvent.click(
+		screen.getByRole("button", { name: "workspace.publishButton" }),
+	);
+	await waitFor(() =>
+		expect(notify).toHaveBeenCalledWith({
+			type: "success",
+			title: "workspace.publishSuccess",
+			description: "workspace.publishSkillsLeftOut Decks",
+		}),
+	);
+	expect(mocks.getViewableSkills).toHaveBeenCalledWith([decks, reports]);
+	expect(mocks.addWorkspace).toHaveBeenCalledWith(
+		expect.objectContaining({ mcp: [search], skills: [reports] }),
+	);
+	notify.mockRestore();
 });
 
 test("agent creation retains all settings on failure and retries with the full configuration", async () => {

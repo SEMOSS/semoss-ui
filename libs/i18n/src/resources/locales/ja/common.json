@@ -41,7 +41,8 @@
 		"deleteMCP": "MCPを削除"
 	},
 	"badges": {
-		"fromAgent": "エージェントから"
+		"fromAgent": "エージェントから",
+		"fromAgentCount": "エージェントから {{count}} 件"
 	},
 	"messages": {
 		"noKnowledgeFound": "ナレッジが見つかりません",

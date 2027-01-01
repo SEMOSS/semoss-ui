@@ -6,7 +6,7 @@
 		"about": "À propos de {{section}}",
 		"default": {
 			"title": "Par défaut",
-			"tooltip": "Outils que ce navigateur ajoute à chaque message et exécute dans Fichiers de la salle. Auto exécute un outil seul, Demander attend votre accord pour chaque appel, et Désactivé le retire.",
+			"tooltip": "Outils que ce navigateur exécute pour vos messages, afin de travailler dans Fichiers de la salle et de lire les compétences que vous avez ajoutées. Auto exécute un outil seul, Demander attend votre accord pour chaque appel, et Désactivé le retire.",
 			"agentNote": "Les exécutions de l'agent apportent leurs propres outils de fichiers, de shell et de code, et travaillent dans Fichiers de la salle."
 		},
 		"connectors": {
@@ -53,7 +53,9 @@
 			"folder_edit": "Modifier le fichier",
 			"folder_create_directory": "Créer un dossier",
 			"folder_move": "Déplacer ou renommer",
-			"folder_delete": "Supprimer"
+			"folder_delete": "Supprimer",
+			"skill_list": "Lister les compétences",
+			"skill_load": "Charger la compétence"
 		}
 	},
 	"card": {
@@ -66,6 +68,7 @@
 			"notRun": "Non exécuté"
 		},
 		"folderApproval": "L'assistant souhaite modifier un fichier dans Fichiers de la salle. Examinez la modification, puis autorisez-la ou refusez-la.",
+		"skillApproval": "L'assistant souhaite lire une compétence ajoutée à cette salle. Examinez les détails, puis autorisez-le ou refusez-le.",
 		"connectorApproval": "L'assistant souhaite agir avec votre compte. Examinez les détails, puis autorisez ou refusez l'action.",
 		"deleteRecursive": "Tout le contenu de ce dossier est également supprimé.",
 		"result": "Résultat",
@@ -75,6 +78,7 @@
 		"deny": "Refuser",
 		"denying": "Refus en cours...",
 		"decisionError": "Impossible de terminer cette action. {{message}}",
-		"roomFiles": "Fichiers de la salle"
+		"roomFiles": "Fichiers de la salle",
+		"skills": "Compétences"
 	}
 }

@@ -30,11 +30,15 @@ import { FileDropzone } from "./file-dropzone";
 import {
 	Form,
 	FormActions,
+	FormCheckbox,
 	FormInput,
+	FormRadioGroup,
 	FormSelect,
 	FormSelectItem,
+	FormSlider,
 	FormSwitch,
 	useForm,
+	useFormReadOnly,
 	z,
 	zodResolver,
 } from "./form";
@@ -539,6 +543,43 @@ function Autosave({ onSubmit }: { onSubmit: () => Promise<void> }) {
 	);
 }
 
+/** A form that only shows its values, with an action of its own that reads the same state. */
+function ReadOnlyForm({ onSubmit }: { onSubmit: () => void }) {
+	const form = useForm({
+		defaultValues: {
+			name: "Sales",
+			note: "",
+			share: true,
+			size: 3,
+			type: null,
+			log: false,
+			level: "low",
+		},
+	});
+	return (
+		<Form form={form} onSubmit={onSubmit} readOnly>
+			<FormInput name="name" label="Name" />
+			<FormInput name="note" label="Note" placeholder="Add a note" />
+			<FormSwitch name="share" label="Share" />
+			<FormSlider name="size" label="Size" min={0} max={5} />
+			<FormSelect name="type" label="Type" placeholder="Pick a type">
+				<FormSelectItem value="model">Model</FormSelectItem>
+			</FormSelect>
+			<FormCheckbox name="log" label="Log" />
+			<FormRadioGroup name="level" label="Level">
+				<RadioGroupItem value="low" aria-label="Low" />
+				<RadioGroupItem value="high" aria-label="High" />
+			</FormRadioGroup>
+			<ReadOnlyLabel />
+		</Form>
+	);
+}
+
+/** Says whether the form around it is read-only. */
+function ReadOnlyLabel() {
+	return <output>{useFormReadOnly() ? "Read-only" : "Editable"}</output>;
+}
+
 describe("form states", () => {
 	it("idle: labels, descriptions, a switch row, and Cancel and Save", () => {
 		const { container } = render(<EngineForm onSubmit={vi.fn()} />);
@@ -628,6 +669,46 @@ describe("form states", () => {
 		});
 		await screen.findByRole("button", { name: "Save" });
 		expect(onSubmit).toHaveBeenCalledTimes(1);
+	});
+
+	it("readOnly shows the values, takes no edits and submits nothing", async () => {
+		const onSubmit = vi.fn();
+		const { container } = render(<ReadOnlyForm onSubmit={onSubmit} />);
+		const name = screen.getByRole("textbox", {
+			name: "Name",
+		}) as HTMLInputElement;
+		expect(name.value).toBe("Sales");
+		expect(name.readOnly).toBe(true);
+		// still focusable, so the text can be copied
+		expect(name.disabled).toBe(false);
+		expect(
+			screen
+				.getByRole("textbox", { name: "Note" })
+				.hasAttribute("placeholder"),
+		).toBe(false);
+		const share = screen.getByRole("switch", { name: "Share" });
+		fireEvent.click(share);
+		expect(share.getAttribute("aria-checked")).toBe("true");
+		const type = screen.getByRole("combobox", { name: "Type" });
+		expect(type.getAttribute("aria-readonly")).toBe("true");
+		expect(slot(type, "select-value")?.textContent).toBe("");
+		const log = screen.getByRole("checkbox", { name: "Log" });
+		fireEvent.click(log);
+		expect(log.getAttribute("aria-checked")).toBe("false");
+		const high = screen.getByRole("radio", { name: "High" });
+		fireEvent.click(high);
+		expect(high.getAttribute("aria-checked")).toBe("false");
+		// a slider has no read-only state, so it is disabled
+		expect(slot(container, "slider")?.hasAttribute("data-disabled")).toBe(
+			true,
+		);
+		expect(screen.getByRole("status").textContent).toBe("Read-only");
+		await act(async () => {
+			fireEvent.submit(
+				container.querySelector("form") as HTMLFormElement,
+			);
+		});
+		expect(onSubmit).not.toHaveBeenCalled();
 	});
 
 	it("lockWhileSubmitting={false} keeps fields editable during a save", async () => {

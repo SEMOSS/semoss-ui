@@ -229,6 +229,47 @@ test("a pending decision shows inline once and steps aside for the sidebar", () 
 	expect(screen.queryByLabelText("Approval parameters")).toBeNull();
 });
 
+test("a pending decision moved to the sidebar shows inline again once its tab closes", () => {
+	const tool = createTool("agent", true);
+	const { rerender } = render(<ResponseMessageTool tool={tool} isLarge />);
+	fireEvent.click(
+		screen.getByRole("button", {
+			name: "Search: activity.needsInput. actions.collapse",
+		}),
+	);
+	fireEvent.click(
+		screen.getByRole("button", { name: "actions.openInSidebar" }),
+	);
+	expect(tool.openTool).toHaveBeenCalledWith("sidebar");
+
+	rerender(
+		<ResponseMessageTool
+			tool={createTool("agent", true, { isOpen: true })}
+			isLarge
+		/>,
+	);
+	expect(screen.queryByLabelText("Approval parameters")).toBeNull();
+
+	rerender(<ResponseMessageTool tool={createTool("agent", true)} isLarge />);
+	expect(screen.getByLabelText("Approval parameters")).toBeInTheDocument();
+});
+
+test.each([
+	[false, undefined],
+	[true, "inline"],
+])("a tool that asks to opens by itself (mobile: %s)", (isMobile, display) => {
+	mocks.isMobile = isMobile;
+	const base = createTool("chat");
+	const autoOpenTool = vi.fn();
+	const tool = {
+		...base,
+		json: { ...base.json, _meta: { SMSS_MCP_UI: { autoOpen: true } } },
+		autoOpenTool,
+	} as unknown as ToolStore;
+	render(<ResponseMessageTool tool={tool} />);
+	expect(autoOpenTool).toHaveBeenCalledWith(display);
+});
+
 test("the actions menu only appears when a decision can be cancelled", () => {
 	const { rerender } = render(
 		<ResponseMessageTool tool={createTool("chat")} />,

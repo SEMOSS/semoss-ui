@@ -2,6 +2,7 @@ import { TrashIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
 import { PLATFORM_THEME_TOKENS, type PlatformAppTheme } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
+import { useFormReadOnly } from "@semoss/ui/form";
 import { Input } from "@semoss/ui/input";
 import {
 	Select,
@@ -16,6 +17,7 @@ import {
 	removeThemeToken,
 	setThemeToken,
 } from "./theme-editor-model";
+import { ThemeEditorTokenTable } from "./theme-editor-token-table";
 
 type Tokens = PlatformAppTheme["tokens"];
 
@@ -70,7 +72,7 @@ const TokenInput = ({
 /**
  * The token overrides of one app: none by default. Each row overrides one `globals.css` colour
  * token for light and dark pages; an empty mode keeps the token's own value, shown as the
- * placeholder.
+ * placeholder. A read-only form lists every token with its value instead.
  */
 export const ThemeEditorTokens = ({
 	tokens,
@@ -78,6 +80,9 @@ export const ThemeEditorTokens = ({
 	disabled,
 }: ThemeEditorTokensProps) => {
 	const { t } = useTranslation("themeEditor");
+	const readOnly = useFormReadOnly();
+	if (readOnly) return <ThemeEditorTokenTable tokens={tokens} />;
+
 	const overridden = listOverriddenTokens(tokens);
 	const available = PLATFORM_THEME_TOKENS.filter(
 		(token) => !overridden.includes(token.name),

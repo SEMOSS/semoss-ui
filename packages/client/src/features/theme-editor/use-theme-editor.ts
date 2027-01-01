@@ -10,7 +10,7 @@ import { sanitizeFileNameStem } from "@semoss/utility/file";
 import {
 	type AdminTheme,
 	createAdminTheme,
-	deactivateAdminTheme,
+	deactivateAdminThemes,
 	deleteAdminTheme,
 	editAdminTheme,
 	getAdminThemes,
@@ -21,8 +21,11 @@ import { getUniqueThemeName } from "./theme-editor-model";
 /** The gallery's address; each theme opens at its own page under it. */
 const THEME_GALLERY_PATH = "/settings/admin-theme";
 
-/** The gallery's id for the defaults: activating it turns the active theme off. */
-export const THEME_EDITOR_NONE = "__none__";
+/**
+ * The id of the defaults, in the gallery and in the address of their page. They are no saved theme,
+ * so their page only shows them, and activating them turns the active theme off.
+ */
+export const THEME_EDITOR_BUILT_IN = "built-in";
 
 /** What the theme editor needs: the saved themes, the one open in the editor, and the actions. */
 export interface ThemeEditorState {
@@ -30,18 +33,16 @@ export interface ThemeEditorState {
 	/** The saved themes, in the server's order. */
 	themes: AdminTheme[];
 	/**
-	 * The theme open in the editor, as its page's address names it; undefined on the gallery, or
-	 * when the address names a theme that does not exist.
+	 * The theme open in the editor, as its page's address names it, {@link THEME_EDITOR_BUILT_IN}
+	 * for the defaults; undefined on the gallery, or when the address names a theme that does not
+	 * exist.
 	 */
 	opened: AdminTheme | undefined;
-	/**
-	 * The theme every app shows now; undefined when none is active, or when the active row is from an
-	 * older version, since the apps then show the defaults.
-	 */
-	active: AdminTheme | undefined;
+	/** Whether every app shows the defaults now; false until the list of themes was read. */
+	isBuiltInActive: boolean;
 	/** Whether a create, activate or delete is running. */
 	isBusy: boolean;
-	/** Open a saved theme on its own page, as a new history entry. */
+	/** Open a theme on its own page, as a new history entry. */
 	open: (id: string) => void;
 	/**
 	 * Save the open theme: a checked theme from the form, or the JSON tab's text, unchecked.
@@ -56,7 +57,7 @@ export interface ThemeEditorState {
 	importTheme: (name: string, theme: PlatformThemeMap) => Promise<void>;
 	/** Download a saved theme as `<name>.json`, in the format Import reads back. */
 	exportTheme: (id: string) => void;
-	/** Activate a theme; {@link THEME_EDITOR_NONE} turns the active theme off. */
+	/** Activate a theme; {@link THEME_EDITOR_BUILT_IN} turns the active theme off. */
 	activate: (id: string) => Promise<void>;
 	remove: (id: string) => Promise<void>;
 }
@@ -84,8 +85,18 @@ export const useThemeEditor = (openId?: string): ThemeEditorState => {
 	);
 	const [isBusy, setIsBusy] = useState(false);
 
-	const opened = themes.find((theme) => theme.id === openId);
-	const active = themes.find((theme) => theme.isActive);
+	// a list that failed to load does not say that no theme is active
+	const isBuiltInActive =
+		status === "READY" && !themes.some((theme) => theme.isActive);
+	const opened =
+		openId === THEME_EDITOR_BUILT_IN
+			? {
+					id: THEME_EDITOR_BUILT_IN,
+					name: t("gallery.default"),
+					isActive: isBuiltInActive,
+					theme: DEFAULT_PLATFORM_THEME,
+				}
+			: themes.find((theme) => theme.id === openId);
 
 	/** Read the list; returns it, or undefined when the read failed and was reported. */
 	const load = useCallback(async () => {
@@ -154,7 +165,7 @@ export const useThemeEditor = (openId?: string): ThemeEditorState => {
 		status,
 		themes,
 		opened,
-		active,
+		isBuiltInActive,
 		isBusy,
 		open: setOpenId,
 		save: async (name, theme) => {
@@ -199,10 +210,9 @@ export const useThemeEditor = (openId?: string): ThemeEditorState => {
 			);
 		},
 		activate: async (id) => {
-			if (id === THEME_EDITOR_NONE) {
-				if (!active) return;
+			if (id === THEME_EDITOR_BUILT_IN) {
 				await run(
-					() => deactivateAdminTheme(active),
+					deactivateAdminThemes,
 					t("toasts.deactivated"),
 					t("errors.deactivate"),
 					true,

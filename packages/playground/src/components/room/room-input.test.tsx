@@ -157,14 +157,15 @@ vi.mock("@/components/mcp/mcp-overlay", () => ({
 		defaultTab,
 		onClose,
 		values,
-		allowDefaultAgent,
+		skills = [],
+		isAgentMode,
 		isDefaultAgent,
 	}: React.ComponentProps<typeof MCPOverlay>) =>
 		open ? (
 			<div
 				role="dialog"
 				aria-label={defaultTab}
-				data-allow-default-agent={String(Boolean(allowDefaultAgent))}
+				data-agent-mode={String(Boolean(isAgentMode))}
 				data-default-agent={String(isDefaultAgent)}
 			>
 				<button type="button" onClick={() => onClose()}>
@@ -175,6 +176,7 @@ vi.mock("@/components/mcp/mcp-overlay", () => ({
 					onClick={() =>
 						onClose({
 							mcp: values,
+							skills,
 							workspace: { workspace_id: "alpha", name: "Alpha" },
 						})
 					}
@@ -186,12 +188,27 @@ vi.mock("@/components/mcp/mcp-overlay", () => ({
 					onClick={() =>
 						onClose({
 							mcp: values,
+							skills,
 							workspace: null,
 							isDefaultAgent: true,
 						})
 					}
 				>
 					Save Default Agent
+				</button>
+				<button
+					type="button"
+					onClick={() =>
+						onClose({
+							mcp: values,
+							skills: [
+								...skills,
+								{ skill_id: "reports", name: "Reports" },
+							],
+						})
+					}
+				>
+					Attach Reports
 				</button>
 			</div>
 		) : null,
@@ -634,12 +651,42 @@ test("locks mutating menu actions during a turn", async () => {
 		/^menuUpload\.attachDocument$/,
 		/^menuKnowledge\.addKnowledge\s*0$/,
 		/^menuToolbox\.addToolbox\s*0$/,
+		/^menuSkills\.addSkills\s*0$/,
 	]) {
 		expect(await screen.findByRole("menuitem", { name })).toHaveAttribute(
 			"aria-disabled",
 			"true",
 		);
 	}
+});
+
+test("Add Skills shows how many are attached and attaches more to an existing chat", async () => {
+	const user = userEvent.setup();
+	const onSkillsChange = vi.fn();
+	const decks = { skill_id: "decks", name: "Decks" };
+	render(
+		<RoomInput
+			{...defaultProps}
+			MenuComponent={undefined}
+			options={{ ...defaultProps.options, skills: [decks] }}
+			onMcpChange={vi.fn()}
+			onSkillsChange={onSkillsChange}
+		/>,
+	);
+	setEditorText("Keep composed text");
+	await user.click(screen.getByRole("button", { name: "input.addToChat" }));
+	const addSkills = await screen.findByRole("menuitem", {
+		name: /^menuSkills.addSkills/,
+	});
+	expect(addSkills).toHaveTextContent("1");
+	await user.click(addSkills);
+	expect(await screen.findByRole("dialog", { name: "SKILLS" })).toBeVisible();
+	await user.click(screen.getByRole("button", { name: "Attach Reports" }));
+	expect(onSkillsChange).toHaveBeenCalledExactlyOnceWith([
+		decks,
+		{ skill_id: "reports", name: "Reports" },
+	]);
+	expect(fakeEditorText).toBe("Keep composed text");
 });
 
 test("new chats choose execution mode separately from the saved agent", async () => {
@@ -688,6 +735,8 @@ test("new chats choose execution mode separately from the saved agent", async ()
 		await screen.findByRole("menuitemradio", { name: "modes.ask" }),
 	);
 	expect(onExitAgentHarness).toHaveBeenCalledTimes(1);
+	// the menu has to be closed before it can be opened again
+	await waitFor(() => expect(add).toHaveFocus());
 	await user.click(add);
 	await user.click(
 		await screen.findByRole("menuitem", { name: "modes.selectedAgent" }),
@@ -743,6 +792,34 @@ test.each([true, false])(
 	},
 );
 
+test.each([
+	{ mode: "chat", item: "menuWorkspace.selectAgent", isAgentMode: "false" },
+	{ mode: "agent", item: "modes.selectedAgent", isAgentMode: "true" },
+] as const)(
+	"where users pick the mode, the agent picker follows a chat in $mode mode",
+	async ({ mode, item, isAgentMode }) => {
+		chat.agentMode = "choice";
+		const user = userEvent.setup();
+		render(
+			<RoomInput
+				{...defaultProps}
+				room={{ ...defaultProps.room, mode } as RoomStore}
+				MenuComponent={undefined}
+				onMcpChange={vi.fn()}
+				onWorkspaceChange={vi.fn()}
+			/>,
+		);
+		await user.click(
+			screen.getByRole("button", { name: "input.addToChat" }),
+		);
+		await user.click(await screen.findByRole("menuitem", { name: item }));
+		const picker = await screen.findByRole("dialog", { name: "AGENT" });
+		expect(picker).toHaveAttribute("data-agent-mode", isAgentMode);
+		// one choice of no saved agent, not No Agent beside Default Agent
+		expect(picker).toHaveAttribute("data-default-agent", "undefined");
+	},
+);
+
 test("when the agent decides the mode, new chats pick a saved agent, Default Agent, or No Agent", async () => {
 	chat.agentMode = "followsAgent";
 	const user = userEvent.setup();
@@ -772,7 +849,7 @@ test("when the agent decides the mode, new chats pick a saved agent, Default Age
 	);
 	// the picker opens once the menu has closed
 	const picker = await screen.findByRole("dialog", { name: "AGENT" });
-	expect(picker).toHaveAttribute("data-allow-default-agent", "false");
+	expect(picker).toHaveAttribute("data-agent-mode", "false");
 	expect(picker).toHaveAttribute("data-default-agent", "false");
 	await user.click(await screen.findByRole("button", { name: "Save agent" }));
 	expect(onWorkspaceChange).toHaveBeenCalledExactlyOnceWith({

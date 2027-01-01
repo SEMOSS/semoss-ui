@@ -27,7 +27,7 @@
 		"title": "Voorgestelde vervolgberichten"
 	},
 	"settings": {
-		"description": "Model, instructies, kennis en tools voor deze kamer.",
+		"description": "Model, instructies, kennis, vaardigheden en tools voor deze kamer.",
 		"compact": "Gesprek comprimeren",
 		"compactSuccess": "Gesprek succesvol gecomprimeerd",
 		"compactSkipped": "Niets te comprimeren — het gesprek is al beknopt",
@@ -49,10 +49,15 @@
 			"AUTO": "Kiest samenvatten of tools opschonen op basis van het huidige gesprek."
 		},
 		"noKnowledge": "Geen kennis geselecteerd.",
-		"fromRoom": "Van de chatruimte",
-		"inheritedSelection": "Overgenomen selecties kunnen niet uit deze chat worden verwijderd.",
+		"noSkills": "Geen vaardigheden geselecteerd.",
+		"agentKnowledgeInfo": "Kennis die de agent van deze kamer meebrengt. Bewerk de agent om deze te wijzigen.",
+		"agentSkillsInfo": "Vaardigheden die de agent van deze kamer meebrengt. Bewerk de agent om ze te wijzigen.",
+		"addedKnowledgeInfo": "Kennis die je aan deze kamer hebt toegevoegd.",
+		"addedSkillsInfo": "Vaardigheden die je aan deze kamer hebt toegevoegd.",
+		"addedTitle": "Toegevoegd",
 		"removeSelection": "{{name}} verwijderen",
 		"agentLoadError": "De agent kon niet worden geladen. Probeer opnieuw of kies een andere agent.",
+		"agentSkillsLoadError": "De vaardigheden van de agent konden niet worden geladen.",
 		"toolsTitle": "Tools"
 	},
 	"form": {
@@ -60,6 +65,7 @@
 		"instructionsLabel": "Instructies",
 		"agentLabel": "Agent",
 		"knowledgeLabel": "Kennis",
+		"skillsLabel": "Vaardigheden",
 		"temperatureLabel": "Temperatuur"
 	},
 	"modes": {
@@ -73,7 +79,7 @@
 	"workspace": {
 		"publish": "Publiceren als agent",
 		"publishTitle": "Agent publiceren",
-		"publishDescription": "Publiceer een nieuwe agent met de huidige kamerconfiguratie, inclusief instructies en MCP's.",
+		"publishDescription": "Publiceer een nieuwe agent met de huidige kamerconfiguratie, inclusief instructies, MCP's en vaardigheden.",
 		"nameLabel": "Naam *",
 		"namePlaceholder": "Voer agentnaam in",
 		"descriptionLabel": "Beschrijving",
@@ -83,6 +89,7 @@
 		"publishButton": "Agent publiceren",
 		"nameRequired": "Agentnaam is verplicht",
 		"publishSuccess": "Agent succesvol aangemaakt",
+		"publishSkillsLeftOut": "Vaardigheden weggelaten omdat je er geen toegang toe hebt: {{names}}",
 		"publishError": "Aanmaken van agent mislukt: {{error}}"
 	},
 	"input": {
@@ -129,6 +136,9 @@
 	"menuKnowledge": {
 		"addKnowledge": "Kennis toevoegen"
 	},
+	"menuSkills": {
+		"addSkills": "Vaardigheden toevoegen"
+	},
 	"menuWorkspace": {
 		"selectAgent": "Agent selecteren",
 		"searchPlaceholder": "Agents zoeken",
@@ -142,7 +152,8 @@
 	},
 	"errors": {
 		"createRoom": "Er is een fout opgetreden bij het aanmaken van de kamer. Fout: {{message}}",
-		"fileInUse": "Het/de geüploade bestand(en) is/zijn momenteel in gebruik door een ander programma. Sluit het programma en upload het/de bestand(en) opnieuw in een nieuwe chat."
+		"fileInUse": "Het/de geüploade bestand(en) is/zijn momenteel in gebruik door een ander programma. Sluit het programma en upload het/de bestand(en) opnieuw in een nieuwe chat.",
+		"saveSkills": "De vaardigheden konden niet worden opgeslagen. Ze worden met je volgende bericht opgeslagen."
 	},
 	"contextWindow": {
 		"descriptionLow": "Alle gesprekken hebben een limiet. Bij zeer lange gesprekken zal het model uiteindelijk eerdere berichten vergeten.",
@@ -187,7 +198,7 @@
 		"settings": "Instellingen",
 		"descriptions": {
 			"files": "Bestanden die je hier uploadt en alles wat de tools van de kamer maken",
-			"settings": "Het model, de instructies, kennis en tools van deze kamer",
+			"settings": "Het model, de instructies, kennis, vaardigheden en tools van deze kamer",
 			"activity": "Elke toolaanroep en wijziging in deze kamer"
 		}
 	},
@@ -232,6 +243,10 @@
 			"toolbox": {
 				"label": "Tools toevoegen",
 				"description": "Voeg toolboxes toe die de assistent kan gebruiken"
+			},
+			"skills": {
+				"label": "Vaardigheden toevoegen",
+				"description": "Koppel vaardigheden die de assistent kan volgen"
 			},
 			"agent": {
 				"label": "Agent kiezen",

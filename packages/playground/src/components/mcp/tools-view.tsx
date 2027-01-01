@@ -15,7 +15,7 @@ import { getErrorMessage } from "@semoss/utility/error";
 import { ChatToolCard } from "@/features/chat-tools/components/chat-tool-card";
 import {
 	isChatToolCall,
-	isFolderToolCall,
+	isDefaultToolCall,
 } from "@/features/chat-tools/tools/chat-tool-kind";
 import { ComponentToolView } from "@/features/tool-views/component-tool-view";
 import type { RoomStore } from "@/stores";
@@ -296,8 +296,8 @@ export const ToolsView = observer(
 		}
 
 		// A call that names a component:// view the playground draws gets it,
-		// in place of its card; work folder calls keep theirs.
-		if (liveTool && toolView && !isFolderToolCall(tool)) {
+		// in place of its card; default tool calls keep theirs.
+		if (liveTool && toolView && !isDefaultToolCall(tool)) {
 			return (
 				<ComponentToolView
 					tool={liveTool}

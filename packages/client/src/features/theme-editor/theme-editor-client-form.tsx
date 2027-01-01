@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, TrashIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
 import { Button } from "@semoss/ui/button";
 import {
@@ -16,8 +16,10 @@ import {
 	FormTextarea,
 	useFieldArray,
 	useFormContext,
+	useFormReadOnly,
 } from "@semoss/ui/form";
 import { Item, ItemActions, ItemContent } from "@semoss/ui/item";
+import { ThemeEditorAddRow } from "./theme-editor-add-row";
 import type { ThemeEditorFormValues } from "./theme-editor-form-values";
 import { ThemeEditorImageField } from "./theme-editor-image-field";
 import { ThemeEditorTokens } from "./theme-editor-tokens";
@@ -42,7 +44,8 @@ export const ThemeEditorClientForm = () => {
 		control,
 		name: "client.cookies.policies",
 	});
-	const busy = formState.isSubmitting;
+	const readOnly = useFormReadOnly();
+	const busy = formState.isSubmitting || readOnly;
 
 	return (
 		<div className="grid gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
@@ -261,23 +264,18 @@ export const ThemeEditorClientForm = () => {
 								</ItemActions>
 							</Item>
 						))}
-						<Button
-							type="button"
-							variant="outline"
-							size="sm"
-							className="self-start"
+						<ThemeEditorAddRow
+							label={t("fields.help.add")}
+							isEmpty={links.fields.length === 0}
 							disabled={busy}
-							onClick={() =>
+							onAdd={() =>
 								links.append({
 									label: "",
 									url: "",
 									disabled: false,
 								})
 							}
-						>
-							<PlusIcon />
-							{t("fields.help.add")}
-						</Button>
+						/>
 					</CardContent>
 				</Card>
 
@@ -373,19 +371,14 @@ export const ThemeEditorClientForm = () => {
 								</ItemActions>
 							</Item>
 						))}
-						<Button
-							type="button"
-							variant="outline"
-							size="sm"
-							className="self-start"
+						<ThemeEditorAddRow
+							label={t("fields.legal.addPolicy")}
+							isEmpty={policies.fields.length === 0}
 							disabled={busy}
-							onClick={() =>
+							onAdd={() =>
 								policies.append({ name: "", html: "" })
 							}
-						>
-							<PlusIcon />
-							{t("fields.legal.addPolicy")}
-						</Button>
+						/>
 						<FormTextarea
 							name="client.html.privacyNoticePage"
 							label={t("fields.legal.privacyNoticePage")}

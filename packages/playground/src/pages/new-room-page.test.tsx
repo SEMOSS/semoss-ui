@@ -932,7 +932,7 @@ test("connector viewers share the prepared room and transfer draft context befor
 	// Settings and the Files the prepared room adds to the rail, then Gmail
 	expect(screen.getAllByRole("tab")).toHaveLength(3);
 	fireEvent.click(
-		screen.getByRole("button", { name: "Add email to context" }),
+		await screen.findByRole("button", { name: "Add email to context" }),
 	);
 	expect(screen.getByLabelText("Queued context")).toHaveTextContent(
 		"email.md",

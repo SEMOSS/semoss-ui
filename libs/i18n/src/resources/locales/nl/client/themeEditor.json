@@ -20,7 +20,8 @@
 		"expand": "Vergroten",
 		"close": "Sluiten",
 		"edit": "Bewerken",
-		"export": "Exporteren"
+		"export": "Exporteren",
+		"view": "Bekijken"
 	},
 	"name": {
 		"label": "Themanaam",
@@ -365,12 +366,14 @@
 	},
 	"status": {
 		"active": "Actief",
-		"unsaved": "Niet-opgeslagen wijzigingen"
+		"unsaved": "Niet-opgeslagen wijzigingen",
+		"readOnly": "Alleen-lezen"
 	},
 	"rows": {
 		"moveUp": "Omhoog",
 		"moveDown": "Omlaag",
-		"remove": "Verwijderen"
+		"remove": "Verwijderen",
+		"none": "Geen"
 	},
 	"names": {
 		"copy": "{{name}} Kopie",
@@ -378,6 +381,9 @@
 	},
 	"gallery": {
 		"default": "Standaard"
+	},
+	"defaults": {
+		"description": "Dit zijn de waarden die elke app gebruikt zolang er geen thema actief is, en voor alles wat een thema niet instelt. Een leeg veld heeft geen ingestelde waarde. Maak een nieuw thema om ze te wijzigen; dat begint met deze waarden."
 	},
 	"import": {
 		"title": "Thema Importeren",

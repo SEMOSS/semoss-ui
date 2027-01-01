@@ -17,7 +17,7 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
 			className={cn(
 				focusRing,
 				invalidRing,
-				"group/checkbox peer border-input bg-control text-primary-foreground group-has-[:focus-visible]/field-label:not-data-checked:border-input aria-invalid:aria-checked:border-primary data-checked:border-primary data-checked:bg-primary data-indeterminate:border-primary data-indeterminate:bg-primary group-has-[:focus-visible]/field-label:data-checked:border-primary relative flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm border transition-shadow group-has-disabled/field:opacity-50 group-has-[:focus-visible]/field-label:ring-0 after:absolute after:-inset-x-3 after:-inset-y-2 data-disabled:cursor-not-allowed data-disabled:opacity-50",
+				"group/checkbox peer border-input bg-control text-primary-foreground group-has-[:focus-visible]/field-label:not-data-checked:border-input aria-invalid:aria-checked:border-primary data-checked:border-primary data-checked:bg-primary data-indeterminate:border-primary data-indeterminate:bg-primary group-has-[:focus-visible]/field-label:data-checked:border-primary relative flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm border transition-shadow group-has-disabled/field:opacity-50 group-has-[:focus-visible]/field-label:ring-0 after:absolute after:-inset-x-3 after:-inset-y-2 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-readonly:cursor-default",
 				className,
 			)}
 			{...props}

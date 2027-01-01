@@ -206,6 +206,13 @@ export class ToolStore {
 	isOpen: boolean = false;
 
 	/**
+	 * Whether the tool had its one chance to open by itself. Kept here and not
+	 * in its row, which mounts again when the tool joins a group or the user
+	 * comes back to the room.
+	 */
+	private hasAutoOpened: boolean = false;
+
+	/**
 	 * Track if the tool is expanded (fullscreen) in inline mode
 	 */
 	isExpanded: boolean = false;
@@ -372,6 +379,22 @@ export class ToolStore {
 			);
 		} else if (this.display === "hidden") {
 			// noop
+		}
+	};
+
+	/**
+	 * Open a tool that asks to open by itself, the first time only, so that a
+	 * tool the user closed stays closed.
+	 *
+	 * @param display - Where to open it, else where it is placed.
+	 */
+	autoOpenTool = (display?: "inline" | "sidebar") => {
+		if (this.hasAutoOpened) {
+			return;
+		}
+		this.hasAutoOpened = true;
+		if (!this.isOpen) {
+			this.openTool(display);
 		}
 	};
 

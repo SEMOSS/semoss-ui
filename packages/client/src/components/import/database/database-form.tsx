@@ -718,8 +718,10 @@ export const DatabaseForm = ({
 				}),
 			};
 
+			// databaseVar holds the upload's return, which carries the new database's
+			// id: metadata is set by id, and a name is refused
 			const response = await runPixel(
-				`${pixelCommands.join("")}SetDatabaseMetadata(database=[${JSON.stringify(formValuesLocal[CATALOG_NAME_KEY])}], meta=[${JSON.stringify(meta)}]);`,
+				`${pixelCommands.join("")}SetDatabaseMetadata(database=[databaseVar], meta=[${JSON.stringify(meta)}]);`,
 			);
 
 			if (response.errors?.length > 0) {
@@ -755,9 +757,11 @@ export const DatabaseForm = ({
 		setLoadingMessage("Starting database synchronization...");
 		setLoadingLogMessages(["Starting database synchronization..."]);
 		setOpenLoadingLog(false);
+		// newDbInfo holds the last upload's return, which carries the new
+		// database's id: every step after the first upload finds it by that id
 		let pixelStatements = payloadArray
 			.map((payloadObject) => {
-				return `newDbInfo=RdbmsUploadExcelData(database=["${formValues[CATALOG_NAME_KEY]}"],filePath=${JSON.stringify(payloadObject.filePath)},dataTypeMap=[${JSON.stringify(payloadObject.dataTypeMap)}],newHeaders=[${JSON.stringify(payloadObject.newHeaders)}],additionalDataTypes=[${JSON.stringify(payloadObject.additionalDataTypes)}],descriptionMap=[${JSON.stringify(payloadObject.descriptionMap)}],logicalNamesMap=[${JSON.stringify(payloadObject.logicalNamesMap)}],existing=[${payloadObject.existing}],tables=[${JSON.stringify(payloadObject.tables)}]);SyncDatabaseWithLocalMaster(database=[newDbInfo]);`;
+				return `newDbInfo=RdbmsUploadExcelData(database=[${payloadObject.existing ? "newDbInfo" : JSON.stringify(formValues[CATALOG_NAME_KEY])}],filePath=${JSON.stringify(payloadObject.filePath)},dataTypeMap=[${JSON.stringify(payloadObject.dataTypeMap)}],newHeaders=[${JSON.stringify(payloadObject.newHeaders)}],additionalDataTypes=[${JSON.stringify(payloadObject.additionalDataTypes)}],descriptionMap=[${JSON.stringify(payloadObject.descriptionMap)}],logicalNamesMap=[${JSON.stringify(payloadObject.logicalNamesMap)}],existing=[${payloadObject.existing}],tables=[${JSON.stringify(payloadObject.tables)}]);SyncDatabaseWithLocalMaster(database=[newDbInfo]);`;
 			})
 			.join("");
 		const meta = {
@@ -768,7 +772,7 @@ export const DatabaseForm = ({
 				tag: formValues.DATABASE_TAG,
 			}),
 		};
-		pixelStatements += `SetDatabaseMetadata(database=["${formValues[CATALOG_NAME_KEY]}"],meta=[${JSON.stringify(meta)}])`;
+		pixelStatements += `SetDatabaseMetadata(database=[newDbInfo],meta=[${JSON.stringify(meta)}])`;
 		try {
 			const response = await runPixelWithConsole(pixelStatements);
 			const output = response.pixelReturn[0].output as {
@@ -803,9 +807,11 @@ export const DatabaseForm = ({
 		setLoadingMessage("Starting database synchronization...");
 		setLoadingLogMessages(["Starting database synchronization..."]);
 		setOpenLoadingLog(false);
+		// newDbInfo holds the last upload's return, which carries the new
+		// database's id: every step after the first upload finds it by that id
 		let pixel = payloadObject
 			.map((pixel) => {
-				return `newDbInfo=RdbmsUploadTableData(database=["${formValues[CATALOG_NAME_KEY]}"],filePath=["${pixel.filePath}"],delimiter=["${formValues.DELIMITER}"],dataTypeMap=[${JSON.stringify(pixel.dataTypeMap)}],newHeaders=[${JSON.stringify(pixel.newHeaders)}],additionalDataTypes=[${JSON.stringify(pixel.additionalDataTypes)}],descriptionMap=[${JSON.stringify(pixel.descriptionMap)}],logicalNamesMap=[${JSON.stringify(pixel.logicalNamesMap)}],existing=[${JSON.stringify(pixel.existing)}],table=[${JSON.stringify(pixel.table)}]);SyncDatabaseWithLocalMaster(database=[newDbInfo]);`;
+				return `newDbInfo=RdbmsUploadTableData(database=[${pixel.existing ? "newDbInfo" : JSON.stringify(formValues[CATALOG_NAME_KEY])}],filePath=["${pixel.filePath}"],delimiter=["${formValues.DELIMITER}"],dataTypeMap=[${JSON.stringify(pixel.dataTypeMap)}],newHeaders=[${JSON.stringify(pixel.newHeaders)}],additionalDataTypes=[${JSON.stringify(pixel.additionalDataTypes)}],descriptionMap=[${JSON.stringify(pixel.descriptionMap)}],logicalNamesMap=[${JSON.stringify(pixel.logicalNamesMap)}],existing=[${JSON.stringify(pixel.existing)}],table=[${JSON.stringify(pixel.table)}]);SyncDatabaseWithLocalMaster(database=[newDbInfo]);`;
 			})
 			.join("");
 		const meta = {

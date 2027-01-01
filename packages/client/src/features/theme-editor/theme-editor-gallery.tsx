@@ -1,6 +1,7 @@
 import {
 	CopyIcon,
 	DownloadIcon,
+	EyeIcon,
 	Maximize2Icon,
 	PencilIcon,
 	PlusIcon,
@@ -22,7 +23,10 @@ import { ThemeEditorConfirmDialog } from "./theme-editor-confirm-dialog";
 import { ThemeEditorGalleryTile } from "./theme-editor-gallery-tile";
 import { ThemeEditorImportDialog } from "./theme-editor-import-dialog";
 import { ThemeEditorPreviewDialog } from "./theme-editor-preview-dialog";
-import { THEME_EDITOR_NONE, type ThemeEditorState } from "./use-theme-editor";
+import {
+	THEME_EDITOR_BUILT_IN,
+	type ThemeEditorState,
+} from "./use-theme-editor";
 
 /** Props for {@link ThemeEditorGallery}. */
 export interface ThemeEditorGalleryProps {
@@ -33,8 +37,8 @@ export interface ThemeEditorGalleryProps {
  * Every theme as a tile, like a wallpaper picker: Default (the apps' own look), each saved theme,
  * then New and Import. Clicking a tile activates it after a confirm, since every user of every app
  * sees it at once, and Default turns the active theme off. Each tile's icons expand it to a
- * full-window preview, and on saved themes edit, copy, export (as a `theme.json` Import reads)
- * or delete it.
+ * full-window preview, on Default open a page that shows its values, and on saved themes edit,
+ * copy, export (as a `theme.json` Import reads) or delete it.
  */
 export const ThemeEditorGallery = ({ editor }: ThemeEditorGalleryProps) => {
 	const { t } = useTranslation("themeEditor");
@@ -52,7 +56,7 @@ export const ThemeEditorGallery = ({ editor }: ThemeEditorGalleryProps) => {
 	} | null>(null);
 	const [previewApp, setPreviewApp] = useState<PlatformThemeApp>("client");
 	const [previewMode, setPreviewMode] = useState(resolvedTheme);
-	const { themes, active, isBusy } = editor;
+	const { themes, isBuiltInActive, isBusy } = editor;
 
 	/**
 	 * A tile's icon buttons, on the solid card fill so they read over any wallpaper; a disabled one
@@ -94,13 +98,14 @@ export const ThemeEditorGallery = ({ editor }: ThemeEditorGalleryProps) => {
 				name={t("gallery.default")}
 				theme={DEFAULT_PLATFORM_THEME}
 				mode={resolvedTheme}
-				isActive={!active}
+				isActive={isBuiltInActive}
 				activeLabel={t("status.active")}
+				readOnlyLabel={t("status.readOnly")}
 				disabled={isBusy}
 				onSelect={() =>
 					setConfirming({
 						kind: "activate",
-						id: THEME_EDITOR_NONE,
+						id: THEME_EDITOR_BUILT_IN,
 						name: t("gallery.default"),
 					})
 				}
@@ -113,6 +118,11 @@ export const ThemeEditorGallery = ({ editor }: ThemeEditorGalleryProps) => {
 								name: t("gallery.default"),
 								theme: DEFAULT_PLATFORM_THEME,
 							}),
+					},
+					{
+						label: t("actions.view"),
+						icon: <EyeIcon />,
+						onClick: () => editor.open(THEME_EDITOR_BUILT_IN),
 					},
 				])}
 			/>

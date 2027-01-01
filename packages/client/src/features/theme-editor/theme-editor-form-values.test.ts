@@ -61,7 +61,7 @@ describe("theme editor form values", () => {
 				...values.playground,
 				chat: {
 					...chat,
-					agentMode: "choice",
+					agentMode: "followsAgent",
 					defaults: {
 						...chat.defaults,
 						temperature: "0.4",
@@ -75,7 +75,7 @@ describe("theme editor form values", () => {
 		});
 		expect(theme.playground.chat).toEqual(
 			expect.objectContaining({
-				agentMode: "choice",
+				agentMode: "followsAgent",
 				defaults: expect.objectContaining({
 					temperature: 0.4,
 					mode: "agent",

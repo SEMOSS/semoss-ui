@@ -390,6 +390,9 @@ the layout and states are in [DESIGN.md: Forms](../../DESIGN.md#forms).
   controls and repeat submission while pending. Standalone forms use `FormActions` (Cancel
   `secondary`, then submit `default`, right-aligned; the submit button shows the spinner and
   `aria-busy` while pending); dialogs use the [modal composition](#modal-and-dialog-forms).
+- **Read-only.** To show values nobody may change here, pass `readOnly` to `Form` instead of
+  disabling each field: the text stays readable and can be copied. A custom control, or an action
+  such as Add, reads `useFormReadOnly()` from `@semoss/ui/form`.
 
 ### Canonical Pattern
 

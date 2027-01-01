@@ -20,7 +20,8 @@
 		"expand": "Expandir",
 		"close": "Cerrar",
 		"edit": "Editar",
-		"export": "Exportar"
+		"export": "Exportar",
+		"view": "Ver"
 	},
 	"name": {
 		"label": "Nombre del tema",
@@ -365,12 +366,14 @@
 	},
 	"status": {
 		"active": "Activo",
-		"unsaved": "Cambios sin guardar"
+		"unsaved": "Cambios sin guardar",
+		"readOnly": "Solo lectura"
 	},
 	"rows": {
 		"moveUp": "Subir",
 		"moveDown": "Bajar",
-		"remove": "Quitar"
+		"remove": "Quitar",
+		"none": "Sin elementos"
 	},
 	"names": {
 		"copy": "{{name}} Copia",
@@ -378,6 +381,9 @@
 	},
 	"gallery": {
 		"default": "Predeterminado"
+	},
+	"defaults": {
+		"description": "Estos son los valores que usa cada aplicación mientras no hay ningún tema activo, y para todo lo que un tema no define. Un campo vacío no tiene ningún valor definido. Para cambiarlos, crea un tema nuevo, que parte de estos valores."
 	},
 	"import": {
 		"title": "Importar Tema",

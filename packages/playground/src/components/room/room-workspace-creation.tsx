@@ -16,23 +16,40 @@ import { Form, FormTextarea, useForm, z, zodResolver } from "@semoss/ui/form";
 import { Spinner } from "@semoss/ui/spinner";
 import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
+import { getAddedSkills } from "@/features/room-skills/room-skills";
 import { useChat } from "@/hooks";
-import type { MCPConfig } from "@/types";
+import type { MCPConfig, SkillConfig } from "@/types";
 
 interface SaveWorkspaceDialogProps {
 	/** System prompt/instructions to save. */
 	systemPrompt: string;
 	/** MCPs to include in the saved agent. */
 	mcps: MCPConfig[];
+	/** Skills attached to the room, to include in the saved agent. */
+	skills: SkillConfig[];
+	/** The room's agent, whose own skills the saved agent gets as well. */
+	agentId?: string;
 	/** Whether the dialog is open; Publish as Agent opens it. */
 	open: boolean;
 	/** Called as the dialog opens or closes. */
 	onOpenChange: (open: boolean) => void;
 }
 
-/** Publishes the room's instructions and tools as a new agent. */
+/**
+ * Publishes the room's instructions, tools, and skills as a new agent. The
+ * room's tools already include its agent's; the agent's own skills are read
+ * when it is published. The toolbox the room keeps in its own folder stays with
+ * the room, and skills the user cannot open are left out and named.
+ */
 export const SaveWorkspaceDialog = observer(
-	({ systemPrompt, mcps, open, onOpenChange }: SaveWorkspaceDialogProps) => {
+	({
+		systemPrompt,
+		mcps,
+		skills,
+		agentId,
+		open,
+		onOpenChange,
+	}: SaveWorkspaceDialogProps) => {
 		const { chat } = useChat();
 		const { t } = useTranslation("room");
 		const form = useForm({
@@ -69,13 +86,26 @@ export const SaveWorkspaceDialog = observer(
 			description: string;
 		}) => {
 			form.clearErrors("root.server");
+			let leftOut: SkillConfig[];
 			try {
+				const agentSkills = agentId
+					? await chat.getAgentSkills(agentId)
+					: [];
+				const allSkills = [
+					...agentSkills,
+					...getAddedSkills(skills, agentSkills),
+				];
+				const viewable = await chat.getViewableSkills(allSkills);
+				leftOut = allSkills.filter(
+					({ id }) => !viewable.some((skill) => skill.id === id),
+				);
 				await chat.addWorkspace({
 					name,
 					description,
 					system_prompt: systemPrompt,
-					mcp: mcps,
-					skills: [],
+					// the room's own toolbox has no catalog entry to publish
+					mcp: mcps.filter((mcp) => !mcp.fromRoom),
+					skills: viewable,
 					prompts: [],
 				});
 			} catch (error) {
@@ -89,6 +119,14 @@ export const SaveWorkspaceDialog = observer(
 			toast.add({
 				type: "success",
 				title: t("workspace.publishSuccess"),
+				description:
+					leftOut.length > 0
+						? t("workspace.publishSkillsLeftOut", {
+								names: leftOut
+									.map((skill) => skill.name)
+									.join(", "),
+							})
+						: undefined,
 			});
 			onOpenChange(false);
 			form.reset();

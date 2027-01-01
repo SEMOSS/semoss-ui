@@ -6,11 +6,13 @@ import {
 	MessageCircleIcon,
 	PanelRightCloseIcon,
 	PaperclipIcon,
+	PuzzleIcon,
 	SparklesIcon,
 	TextQuoteIcon,
 } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
 import type { SlashCommand } from "@/components/common/lexical/slash-command/types";
+import type { MCPOverlayTab } from "@/components/mcp/mcp-overlay";
 import type { PromptLibraryItem } from "@/components/prompts/prompt-library-dialog";
 import { useRoomActionsContext } from "@/features/room-actions/room-actions.context";
 import { useRoomActionItems } from "@/features/room-actions/use-room-action-items";
@@ -28,6 +30,7 @@ const PANEL_KEYWORDS: Readonly<Record<string, string[]>> = {
 		"options",
 		"model",
 		"instructions",
+		"skills",
 		"tools",
 		"default tools",
 	],
@@ -41,8 +44,8 @@ interface RoomSlashCommandsOptions {
 	workbenchRoom?: RoomStore;
 	/** A new chat's own actions, until its first message. */
 	newRoomPanels?: NewRoomWorkbenchPanels;
-	/** Opens the knowledge, toolbox, or agent picker. */
-	onOpenMcpOverlay: (tab: "AGENT" | "TOOLBOX" | "KNOWLEDGE") => void;
+	/** Opens the knowledge, toolbox, skill, or agent picker. */
+	onOpenMcpOverlay: (tab: MCPOverlayTab) => void;
 	/** Opens the file picker for the next message. */
 	onAttachFiles: () => void;
 	/** Compacts the conversation; leaves Compact out when absent. */
@@ -113,6 +116,9 @@ export const useRoomSlashCommands = ({
 		),
 		command("toolbox", "chat", <HammerIcon />, () =>
 			onOpenMcpOverlay("TOOLBOX"),
+		),
+		command("skills", "chat", <PuzzleIcon />, () =>
+			onOpenMcpOverlay("SKILLS"),
 		),
 	];
 	if (canChooseAgent) {

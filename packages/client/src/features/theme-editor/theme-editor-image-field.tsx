@@ -3,7 +3,7 @@ import { useId } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { Button } from "@semoss/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
-import { FormField, useFormContext } from "@semoss/ui/form";
+import { FormField, useFormContext, useFormReadOnly } from "@semoss/ui/form";
 import { Input } from "@semoss/ui/input";
 import { sanitizeImageSource } from "@semoss/utility/sanitize";
 
@@ -17,7 +17,7 @@ export interface ThemeEditorImageFieldProps {
 
 /**
  * An image of the theme form: an https URL, server path or image data URI, with a preview and a reset. A value a
- * theme cannot carry is cleared when the field loses focus.
+ * theme cannot carry is cleared when the field loses focus. A read-only form shows the value alone.
  */
 export const ThemeEditorImageField = ({
 	name,
@@ -26,6 +26,7 @@ export const ThemeEditorImageField = ({
 }: ThemeEditorImageFieldProps) => {
 	const { t } = useTranslation("themeEditor");
 	const { control, formState } = useFormContext();
+	const readOnly = useFormReadOnly();
 	const id = useId();
 
 	return (
@@ -54,7 +55,12 @@ export const ThemeEditorImageField = ({
 								name={field.name}
 								value={value}
 								disabled={formState.isSubmitting}
-								placeholder={t("image.placeholder")}
+								readOnly={readOnly}
+								placeholder={
+									readOnly
+										? undefined
+										: t("image.placeholder")
+								}
 								onChange={(event) =>
 									field.onChange(event.target.value.trim())
 								}
@@ -63,16 +69,18 @@ export const ThemeEditorImageField = ({
 									field.onBlur();
 								}}
 							/>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon"
-								aria-label={t("image.reset")}
-								disabled={formState.isSubmitting || !value}
-								onClick={() => field.onChange("")}
-							>
-								<RotateCcwIcon />
-							</Button>
+							{readOnly ? null : (
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon"
+									aria-label={t("image.reset")}
+									disabled={formState.isSubmitting || !value}
+									onClick={() => field.onChange("")}
+								>
+									<RotateCcwIcon />
+								</Button>
+							)}
 						</div>
 						{description ? (
 							<FieldDescription>{description}</FieldDescription>

@@ -83,8 +83,10 @@ const SKIPPED_DIRECTORIES = new Set([
 
 const MAX_LIST_ENTRIES = 500;
 const MAX_LIST_DEPTH = 3;
-const DEFAULT_READ_LINES = 2000;
-const MAX_READ_CHARS = 60_000;
+/** Most lines one read returns. */
+export const DEFAULT_READ_LINES = 2000;
+/** Most characters one read returns. */
+export const MAX_READ_CHARS = 60_000;
 const MAX_READ_BYTES = 10 * 1024 * 1024;
 const DEFAULT_SEARCH_RESULTS = 50;
 const MAX_SEARCH_RESULTS = 200;
@@ -381,7 +383,7 @@ const readRequiredPath = (
  * @param max - Largest allowed value.
  * @return The number.
  */
-const readInteger = (
+export const readInteger = (
 	value: unknown,
 	fallback: number,
 	min: number,
@@ -415,7 +417,7 @@ const readBoolean = (value: unknown): boolean =>
  * @param key - Which argument.
  * @return The string.
  */
-const readRequiredString = (
+export const readRequiredString = (
 	args: Record<string, unknown>,
 	key: string,
 ): string => {
