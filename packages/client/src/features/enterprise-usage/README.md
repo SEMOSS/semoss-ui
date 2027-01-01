@@ -117,10 +117,11 @@ The tab is off until `public/cost-plugin.json` (served at `./cost-plugin.json` a
 
 `url` must be an HTTPS origin, or `http://127.0.0.1` / `http://[::1]` for local development, with no credentials, path, query or fragment (`cost-plugin.ts`). Anything else shows a configuration problem and frames nothing. The frame opens `<url>/embed/applications`, with `referrerpolicy="no-referrer"` and a sandbox that allows scripts, forms, popups and the add-on's own origin, but not top-level navigation.
 
-The add-on has its own sign-in (a SEMOSS username and password, held in a cookie scoped to the add-on). The tab therefore asks for it once, inside the frame. Two things must be set on the add-on for the frame to load:
+The add-on has no sign-in of its own. It takes the SEMOSS session cookie the browser sends, asks SEMOSS who that is, and applies SEMOSS's permissions, so a person who is signed in to SEMOSS is not asked again. That only works when the browser sends SEMOSS's cookie to the add-on: serve it where that cookie reaches it, under the SEMOSS address or on a host SEMOSS's cookie is scoped to. Browsers do not send a cookie to a framed page on another site. One thing must be set on the add-on for the frame to load:
 
 - `SEMOSS_COST_FRAME_ANCESTORS` names this app's origin. Without it the add-on forbids all framing.
-- `SEMOSS_COST_COOKIE_SAMESITE` stays `strict` when the add-on and this app share a site (for example `app.example.com` and `costs.example.com`, the recommended layout). On different sites, browsers that block third-party cookies keep the sign-in from sticking; use `none` (HTTPS only) and expect that limit.
+
+If the frame stays blank, open it in its own tab to see whether the add-on says the person is not signed in to SEMOSS, and check that the cookie reaches the add-on's host or path.
 
 The shared usage filters hide on this tab, since the framed page has its own dates.
 

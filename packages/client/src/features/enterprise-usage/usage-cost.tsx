@@ -16,8 +16,8 @@ type PluginState =
 
 /**
  * Cost by application and user, shown by the SEMOSS cost plugin inside a frame. The plugin
- * signs the person in and applies SEMOSS permissions itself; an administrator sees every
- * application and user. The page is only mounted inside the administrator-only usage route.
+ * has no sign-in of its own: it uses the SEMOSS session the browser already holds and applies
+ * SEMOSS permissions itself; an administrator sees every application and user. The page is only mounted inside the administrator-only usage route.
  */
 export function UsageCost() {
 	const [state, setState] = useState<PluginState>({ status: "loading" });
@@ -96,8 +96,7 @@ function CostFrame({ origin }: { origin: string }) {
 				sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
 			/>
 			<p className="text-muted-foreground text-xs">
-				Signed in separately from this page, with your SEMOSS account.
-				If the view stays blank,{" "}
+				Shown with your SEMOSS sign-in. If the view stays blank,{" "}
 				<a
 					href={src}
 					target="_blank"
