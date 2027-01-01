@@ -9,28 +9,13 @@ import {
 } from "@semoss/ui/next";
 import { formatUsd } from "../enterprise-usage/cloud-trend-chart";
 import {
-	type Change,
 	changeBetween,
 	type DayWindow,
 	daysIn,
+	describeChange,
 } from "./owned-periods";
 import type { OwnedApplication } from "./owned-summary";
 import type { OwnedSummaryState } from "./use-owned-summary";
-
-function describe(change: Change, format: (amount: number) => string): string {
-	switch (change.kind) {
-		case "unavailable":
-			return "Not Comparable: An Amount Is Unavailable";
-		case "same":
-			return "No Change";
-		case "new":
-			return `Up ${format(change.deltaUsd)} (Nothing Before)`;
-		case "up":
-			return `Up ${format(change.deltaUsd)} (${change.percent.toFixed(1)}%)`;
-		case "down":
-			return `Down ${format(-change.deltaUsd)} (${change.percent.toFixed(1)}%)`;
-	}
-}
 
 /** The last day of a window: its end is exclusive. */
 function lastDay(end: string): string {
@@ -133,7 +118,7 @@ export function AppPeriodChange({
 									: row.format(row.was)}
 							</TableCell>
 							<TableCell>
-								{describe(
+								{describeChange(
 									changeBetween(row.now, row.was),
 									row.format,
 								)}

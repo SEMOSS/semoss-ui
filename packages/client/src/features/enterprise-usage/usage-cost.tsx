@@ -7,6 +7,7 @@ import {
 	loadCostSettings,
 } from "./cost-plugin";
 import { CloudSummaryPanel } from "./usage-cloud-summary";
+import { PlatformStatusPanel } from "./usage-platform-status";
 
 type PluginState =
 	| { status: "loading" }
@@ -78,6 +79,7 @@ export function UsageCost() {
 	const { frame, apiPath } = state.settings;
 	return (
 		<div className="space-y-4">
+			{apiPath && <PlatformStatusPanel apiPath={apiPath} />}
 			{apiPath && <CloudSummaryPanel apiPath={apiPath} />}
 			{frame && <CostFrame origin={frame} />}
 		</div>

@@ -102,3 +102,22 @@ export function suggestedMonthly(
 	if (knownUsd === null || knownUsd <= 0 || days < 1) return null;
 	return Math.ceil((knownUsd / days) * 30 * 100) / 100;
 }
+
+/** A change in words; `format` writes an amount, so the same words serve dollars and counts. */
+export function describeChange(
+	change: Change,
+	format: (amount: number) => string,
+): string {
+	switch (change.kind) {
+		case "unavailable":
+			return "Not Comparable: An Amount Is Unavailable";
+		case "same":
+			return "No Change";
+		case "new":
+			return `Up ${format(change.deltaUsd)} (Nothing Before)`;
+		case "up":
+			return `Up ${format(change.deltaUsd)} (${change.percent.toFixed(1)}%)`;
+		case "down":
+			return `Down ${format(-change.deltaUsd)} (${change.percent.toFixed(1)}%)`;
+	}
+}

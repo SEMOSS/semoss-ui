@@ -172,19 +172,23 @@ export function parseCloudSummary(body: unknown): CloudSummary {
 	};
 }
 
-/** Reads the summary through the same-origin proxy path, with the browser's own SEMOSS login. */
-export async function loadCloudSummary(
+/**
+ * Reads one GET route of the plugin through the same-origin proxy path, with the browser's own
+ * SEMOSS login, and says in words why it could not be read. The answer is JSON, unchecked:
+ * each caller checks it field by field.
+ */
+export async function readPlugin(
 	apiPath: string,
-	window: { start: string; end: string },
+	route: string,
+	params: Record<string, string>,
 	signal?: AbortSignal,
-): Promise<CloudSummary> {
-	const query = new URLSearchParams({
-		start: window.start,
-		end: window.end,
-	});
+	forbidden = "Cloud cost is shown to SEMOSS administrators only.",
+): Promise<unknown> {
+	const query = new URLSearchParams(params);
 	let response: Response;
 	try {
-		response = await fetch(`${apiPath}${SUMMARY_PATH}?${query}`, {
+		const search = query.size > 0 ? `?${query}` : "";
+		response = await fetch(`${apiPath}${route}${search}`, {
 			credentials: "same-origin",
 			cache: "no-store",
 			headers: { Accept: "application/json" },
@@ -205,10 +209,7 @@ export async function loadCloudSummary(
 		);
 	}
 	if (response.status === 403) {
-		throw new CloudSummaryError(
-			"Cloud cost is shown to SEMOSS administrators only.",
-			"not-admin",
-		);
+		throw new CloudSummaryError(forbidden, "not-admin");
 	}
 	if (!response.ok) {
 		throw new CloudSummaryError(
@@ -216,14 +217,28 @@ export async function loadCloudSummary(
 			"unavailable",
 		);
 	}
-	let body: unknown;
 	try {
-		body = await response.json();
+		return await response.json();
 	} catch {
 		throw new CloudSummaryError(
 			"The cost plugin sent an answer that is not JSON. Check the proxy path.",
 			"invalid",
 		);
 	}
-	return parseCloudSummary(body);
+}
+
+/** Reads the summary through the same-origin proxy path, with the browser's own SEMOSS login. */
+export async function loadCloudSummary(
+	apiPath: string,
+	window: { start: string; end: string },
+	signal?: AbortSignal,
+): Promise<CloudSummary> {
+	return parseCloudSummary(
+		await readPlugin(
+			apiPath,
+			SUMMARY_PATH,
+			{ start: window.start, end: window.end },
+			signal,
+		),
+	);
 }
