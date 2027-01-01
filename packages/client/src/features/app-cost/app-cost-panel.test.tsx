@@ -31,14 +31,34 @@ afterEach(() => {
 
 const NOW = () => new Date("2026-12-23T15:00:00Z");
 
-function serve(body: unknown, status = 200) {
-	return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+/** The windows a 28-day panel asks for at NOW: what is shown, the 28 days before, the month. */
+const SHOWN = "start=2026-11-25&end=2026-12-23";
+const BEFORE = "start=2026-10-28&end=2026-11-25";
+const MONTH = "start=2026-12-01&end=2026-12-23";
+
+function serve(
+	body: unknown,
+	status = 200,
+	other: (window: string) => Response | null = () => null,
+) {
+	return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+		const url = String(input);
 		// the budget card reads its own route; here the person owns no budget
-		String(input).includes("platform/owned/budgets")
-			? Response.json(budgetsBody([]))
-			: Response.json(body, { status }),
-	);
+		if (url.includes("platform/owned/budgets"))
+			return Response.json(budgetsBody([]));
+		const window = url.split("?")[1] ?? "";
+		return (
+			(window === SHOWN ? null : other(window)) ??
+			Response.json(body, { status })
+		);
+	});
 }
+
+const summaryCalls = (spy: ReturnType<typeof serve>) =>
+	spy.mock.calls
+		.map((call) => String(call[0]))
+		.filter((url) => url.includes("platform/owned/summary"))
+		.map((url) => url.split("?")[1]);
 
 const mount = (applicationId = "app-one") =>
 	render(
@@ -90,13 +110,17 @@ describe("AppCostPanel", () => {
 		const spy = serve(ownedBody());
 		mount();
 		await screen.findByText("Fast model");
-		expect(String(spy.mock.calls.at(-1)?.[0])).toBe(
-			"/cost/platform/owned/summary?start=2026-11-25&end=2026-12-23",
+		// what is shown, the same number of days right before it, and the month so far
+		expect(summaryCalls(spy)).toEqual(
+			expect.arrayContaining([SHOWN, BEFORE, MONTH]),
 		);
 		fireEvent.click(screen.getByRole("radio", { name: "7 Days" }));
 		await waitFor(() =>
-			expect(String(spy.mock.calls.at(-1)?.[0])).toBe(
-				"/cost/platform/owned/summary?start=2026-12-16&end=2026-12-23",
+			expect(summaryCalls(spy)).toEqual(
+				expect.arrayContaining([
+					"start=2026-12-16&end=2026-12-23",
+					"start=2026-12-09&end=2026-12-16",
+				]),
 			),
 		);
 	});
@@ -197,5 +221,197 @@ describe("AppCostPanel", () => {
 		expect(
 			screen.getByText(/did not receive your SEMOSS sign-in/),
 		).toBeInTheDocument();
+	});
+
+	it("compares this period with the one before it, in known amounts only", async () => {
+		serve(ownedBody(), 200, (window) =>
+			window === BEFORE
+				? Response.json(
+						ownedBody({
+							application: {
+								totals: figures({
+									events: 2,
+									recorded_usd: "0.002500",
+									estimated_usd: null,
+								}),
+							},
+						}),
+					)
+				: null,
+		);
+		mount();
+		expect(
+			await screen.findByText(/Compared With The Previous 28 Days/),
+		).toBeInTheDocument();
+		// 0.005 against 0.0025: up by 0.0025, which is 100%
+		expect(
+			screen.getByText(/Up \$0\.0025 \(100\.0%\)/),
+		).toBeInTheDocument();
+		// neither period has an estimate, so there is nothing to compare, and no percentage
+		expect(
+			screen.getByText("Not Comparable: An Amount Is Unavailable"),
+		).toBeInTheDocument();
+	});
+
+	it("never divides by nothing: a period that had no cost before says so", async () => {
+		serve(ownedBody(), 200, (window) =>
+			window === BEFORE
+				? Response.json(
+						ownedBody({
+							application: {
+								totals: figures({
+									events: 1,
+									recorded_usd: "0.000000",
+								}),
+							},
+						}),
+					)
+				: null,
+		);
+		mount();
+		expect(await screen.findByText(/Nothing Before/)).toBeInTheDocument();
+		expect(document.body.textContent).not.toMatch(/Infinity|NaN/);
+	});
+
+	it("compares nothing when the period before has no usage or was not collected", async () => {
+		serve(ownedBody(), 200, (window) =>
+			window === BEFORE
+				? Response.json(ownedBody({ synced: false }))
+				: null,
+		);
+		mount();
+		expect(
+			await screen.findByText(/there is nothing to compare with/),
+		).toBeInTheDocument();
+		expect(screen.queryByText(/^Up /)).toBeNull();
+	});
+
+	it("keeps the main figures when the period before cannot be read", async () => {
+		serve(ownedBody(), 200, (window) =>
+			window === BEFORE ? Response.json({}, { status: 500 }) : null,
+		);
+		mount();
+		expect(await screen.findByText("Fast model")).toBeInTheDocument();
+		expect(
+			await screen.findByText(/nothing is compared/),
+		).toBeInTheDocument();
+		expect(screen.queryByText("App Cost Is Unavailable")).toBeNull();
+	});
+
+	it("shows the month so far and a pace, labelled as not a forecast", async () => {
+		serve(ownedBody());
+		mount();
+		const card = await screen.findByLabelText("This Month So Far");
+		expect(card).toHaveTextContent(
+			"22 Completed Days Of 31, Counted In UTC",
+		);
+		// 0.005 over 22 days, to 31 days: about 0.007
+		expect(card).toHaveTextContent(/At This Pace, About \$0\.007/);
+		expect(card).toHaveTextContent(/not a forecast/);
+		// nothing was estimated, so no pace is invented for it
+		expect(card.textContent?.match(/At This Pace/g)).toHaveLength(1);
+	});
+
+	it("asks for no month on the first day of the month, and draws no pace from two days", async () => {
+		const first = vi
+			.spyOn(globalThis, "fetch")
+			.mockImplementation(async (input) =>
+				String(input).includes("platform/owned/budgets")
+					? Response.json(budgetsBody([]))
+					: Response.json(ownedBody()),
+			);
+		render(
+			<AppCostPanel
+				apiPath="/cost/"
+				applicationId="app-one"
+				now={() => new Date("2026-12-01T10:00:00Z")}
+			/>,
+		);
+		await screen.findByText("Fast model");
+		expect(screen.queryByLabelText("This Month So Far")).toBeNull();
+		expect(
+			first.mock.calls.filter((call) =>
+				String(call[0]).includes("start=2026-12-01&end=2026-12-01"),
+			),
+		).toHaveLength(0);
+		cleanup();
+		render(
+			<AppCostPanel
+				apiPath="/cost/"
+				applicationId="app-one"
+				now={() => new Date("2026-12-03T10:00:00Z")}
+			/>,
+		);
+		const card = await screen.findByLabelText("This Month So Far");
+		expect(card).toHaveTextContent("2 Completed Days Of 31");
+		expect(card).not.toHaveTextContent(/At This Pace/);
+		expect(card).toHaveTextContent(/shown from the third completed day/);
+	});
+
+	it("puts the monthly budget above the charts", async () => {
+		vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+			String(input).includes("platform/owned/budgets")
+				? Response.json(budgetsBody())
+				: Response.json(ownedBody()),
+		);
+		mount();
+		const budget = await screen.findByLabelText("Monthly Budget");
+		const resources = await screen.findByRole("heading", {
+			name: "Resources",
+		});
+		expect(
+			budget.compareDocumentPosition(resources) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+	});
+
+	it("downloads the days and the resources as CSV, with formulas made inert", async () => {
+		const made: Blob[] = [];
+		vi.stubGlobal("URL", {
+			...URL,
+			createObjectURL: (blob: Blob) => {
+				made.push(blob);
+				return "blob:test";
+			},
+			revokeObjectURL: vi.fn(),
+		});
+		serve(
+			ownedBody({
+				application: {
+					resources: [
+						{
+							resource_id: "m1",
+							label: '=HYPERLINK("http://x","hi"), ok',
+							kind: "model",
+							...figures(),
+						},
+					],
+				},
+			}),
+		);
+		mount();
+		await screen.findByText(/HYPERLINK/);
+		fireEvent.click(
+			screen.getByRole("button", { name: "Download Resources (CSV)" }),
+		);
+		fireEvent.click(
+			screen.getByRole("button", { name: "Download Daily Values (CSV)" }),
+		);
+		expect(made).toHaveLength(2);
+		// Blob.text() drops a byte-order mark, so read the raw bytes to see it is there
+		const first = made[0];
+		expect(first).toBeDefined();
+		const head = new Uint8Array(
+			(await first?.arrayBuffer()) ?? new ArrayBuffer(0),
+		).slice(0, 3);
+		expect([...head]).toEqual([0xef, 0xbb, 0xbf]);
+		const resources = await made[0]?.text();
+		expect(resources).toContain('"\'=HYPERLINK(""http://x"",""hi""), ok"');
+		expect(resources?.startsWith("application,")).toBe(true);
+		const daily = await made[1]?.text();
+		// the quiet day is blank, not 0.000000
+		expect(daily).toContain("2026-12-02,0,,,0,0");
+		expect(daily).toContain("2026-12-01,3,0.005000,,0,0");
+		vi.unstubAllGlobals();
 	});
 });

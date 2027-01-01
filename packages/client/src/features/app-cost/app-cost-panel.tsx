@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import {
 	Alert,
 	AlertDescription,
@@ -25,24 +25,22 @@ import {
 	CloudTrendChart,
 	formatUsd,
 } from "../enterprise-usage/cloud-trend-chart";
-import {
-	type CloudSummaryError,
-	lastClosedDays,
-} from "../enterprise-usage/cost-summary";
+import { lastClosedDays } from "../enterprise-usage/cost-summary";
 import { AppBudgetCard } from "./app-budget-card";
+import { AppCsvDownload } from "./app-csv-download";
+import { AppMonthSoFar } from "./app-month-so-far";
+import { AppPeriodChange } from "./app-period-change";
 import {
-	loadOwnedSummary,
-	type OwnedApplication,
-	type OwnedSummary,
-} from "./owned-summary";
+	type DayWindow,
+	monthSoFar,
+	previousWindow,
+	suggestedMonthly,
+} from "./owned-periods";
+import type { OwnedApplication, OwnedSummary } from "./owned-summary";
+import { type OwnedSummaryState, useOwnedSummary } from "./use-owned-summary";
 
 const WINDOWS = [7, 14, 28] as const;
 type WindowDays = (typeof WINDOWS)[number];
-
-type State =
-	| { status: "loading" }
-	| { status: "error"; error: CloudSummaryError | Error }
-	| { status: "ready"; summary: OwnedSummary };
 
 interface AppCostPanelProps {
 	/** The same-origin proxy path to the cost plugin, with a trailing slash. */
@@ -65,32 +63,22 @@ export function AppCostPanel({
 	now,
 }: AppCostPanelProps) {
 	const [days, setDays] = useState<WindowDays>(28);
-	const [state, setState] = useState<State>({ status: "loading" });
-
-	useEffect(() => {
-		const controller = new AbortController();
-		setState({ status: "loading" });
-		loadOwnedSummary(
-			apiPath,
-			lastClosedDays(days, now?.()),
-			controller.signal,
-		)
-			.then((summary) => {
-				if (!controller.signal.aborted)
-					setState({ status: "ready", summary });
-			})
-			.catch((error: unknown) => {
-				if (controller.signal.aborted) return;
-				setState({
-					status: "error",
-					error:
-						error instanceof Error
-							? error
-							: new Error("Unable to read this app's cost."),
-				});
-			});
-		return () => controller.abort();
-	}, [apiPath, days, now]);
+	// the windows follow the toggle and the clock; the comparison and the month are read
+	// apart from the main figures, so a failure of either leaves the main figures alone
+	const time = now?.().getTime();
+	const { current, before, month } = useMemo(() => {
+		const moment = time === undefined ? undefined : new Date(time);
+		const current = lastClosedDays(days, moment);
+		return {
+			current,
+			before: previousWindow(current),
+			month: monthSoFar(moment),
+		};
+	}, [days, time]);
+	const state = useOwnedSummary(apiPath, current);
+	const beforeState = useOwnedSummary(apiPath, before);
+	const monthState = useOwnedSummary(apiPath, month);
+	const suggestion = suggestionFrom(state, applicationId, days);
 
 	return (
 		<section aria-label="App Cost" className="min-w-0 space-y-3">
@@ -122,19 +110,60 @@ export function AppCostPanel({
 					))}
 				</ToggleGroup>
 			</div>
-			<Body state={state} applicationId={applicationId} />
-			<AppBudgetCard apiPath={apiPath} applicationId={applicationId} />
+			<AppBudgetCard
+				apiPath={apiPath}
+				applicationId={applicationId}
+				suggestion={suggestion}
+			/>
+			<AppMonthSoFar
+				month={monthState}
+				period={month}
+				applicationId={applicationId}
+			/>
+			<Body
+				state={state}
+				before={beforeState}
+				period={before}
+				applicationId={applicationId}
+			/>
 		</section>
 	);
 }
 
+/** A monthly amount to start from: the known cost of the days shown, scaled to 30 days. */
+function suggestionFrom(
+	state: OwnedSummaryState,
+	applicationId: string,
+	days: number,
+) {
+	if (state.status !== "ready" || !state.summary.synced) return null;
+	const application = state.summary.applications.find(
+		(item) => item.applicationId === applicationId,
+	);
+	if (!application) return null;
+	return {
+		days,
+		semoss_recorded_model_cost: suggestedMonthly(
+			application.totals.recordedUsd,
+			days,
+		),
+		usage_estimate: suggestedMonthly(application.totals.estimatedUsd, days),
+	};
+}
+
 function Body({
 	state,
+	before,
+	period,
 	applicationId,
 }: {
-	state: State;
+	state: OwnedSummaryState;
+	before: OwnedSummaryState;
+	/** The window before the one shown, which is what it is compared with. */
+	period: DayWindow;
 	applicationId: string;
 }) {
+	if (state.status === "off") return null;
 	if (state.status === "loading") {
 		return (
 			<div className="space-y-2">
@@ -178,7 +207,14 @@ function Body({
 			</Alert>
 		);
 	}
-	return <Application application={application} summary={summary} />;
+	return (
+		<Application
+			application={application}
+			summary={summary}
+			before={before}
+			period={period}
+		/>
+	);
 }
 
 /** The last day shown: the plugin's window ends the day after it (the end is exclusive). */
@@ -191,9 +227,13 @@ function lastDay(end: string): string {
 function Application({
 	application,
 	summary,
+	before,
+	period,
 }: {
 	application: OwnedApplication;
 	summary: OwnedSummary;
+	before: OwnedSummaryState;
+	period: DayWindow;
 }) {
 	const { totals } = application;
 	const last = lastDay(summary.end);
@@ -263,6 +303,12 @@ function Application({
 				{totals.events > 0 &&
 					" Only Completed Days Are Shown; Today's Usage Appears After The Day Ends (UTC)."}
 			</Muted>
+			<AppPeriodChange
+				application={application}
+				before={before}
+				period={period}
+				applicationId={application.applicationId}
+			/>
 			{totals.unpricedEvents > 0 && (hasRecorded || hasEstimate) && (
 				<Alert>
 					<AlertTitle>Some Operations Have No Price</AlertTitle>
@@ -379,6 +425,9 @@ function Application({
 					This app used more resources than the plugin lists
 					individually; the totals above still cover all of them.
 				</Muted>
+			)}
+			{totals.events > 0 && (
+				<AppCsvDownload application={application} summary={summary} />
 			)}
 			<ul className="text-muted-foreground list-disc space-y-1 pl-4 text-xs">
 				{summary.notes.map((note) => (

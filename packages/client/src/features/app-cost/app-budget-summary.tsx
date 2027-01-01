@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
 	Alert,
 	AlertDescription,
@@ -33,6 +34,7 @@ export function AppBudgetSummary({
 	onRemove: () => void;
 }) {
 	const { budget } = item;
+	const [confirming, setConfirming] = useState(false);
 	if (!budget) return null;
 	return (
 		<div className="space-y-2">
@@ -128,25 +130,54 @@ export function AppBudgetSummary({
 				Counts {BASIS_LABEL[budget.basis]}. Warns at{" "}
 				{budget.thresholdPercent}%. It adds up everyone's use of this
 				app and names no one.
+				{budget.setAt &&
+					` Last changed ${budget.setAt.slice(0, 10)} (UTC).`}
 			</Muted>
-			<div className="flex gap-2">
-				<Button
-					size="sm"
-					variant="outline"
-					disabled={busy}
-					onClick={onEdit}
-				>
-					Change Budget
-				</Button>
-				<Button
-					size="sm"
-					variant="outline"
-					disabled={busy}
-					onClick={onRemove}
-				>
-					Remove Budget
-				</Button>
-			</div>
+			{confirming ? (
+				<div className="space-y-2" role="alert">
+					<p className="text-sm">
+						Remove this month's budget? Nothing else changes; you
+						can set a new one at any time.
+					</p>
+					<div className="flex gap-2">
+						<Button
+							size="sm"
+							variant="destructive"
+							disabled={busy}
+							onClick={onRemove}
+						>
+							Yes, Remove Budget
+						</Button>
+						<Button
+							size="sm"
+							variant="outline"
+							disabled={busy}
+							onClick={() => setConfirming(false)}
+						>
+							Keep Budget
+						</Button>
+					</div>
+				</div>
+			) : (
+				<div className="flex gap-2">
+					<Button
+						size="sm"
+						variant="outline"
+						disabled={busy}
+						onClick={onEdit}
+					>
+						Change Budget
+					</Button>
+					<Button
+						size="sm"
+						variant="outline"
+						disabled={busy}
+						onClick={() => setConfirming(true)}
+					>
+						Remove Budget
+					</Button>
+				</div>
+			)}
 		</div>
 	);
 }

@@ -3,9 +3,11 @@ import {
 	Button,
 	Input,
 	Label,
+	Muted,
 	RadioGroup,
 	RadioGroupItem,
 } from "@semoss/ui/next";
+import { formatUsd } from "../enterprise-usage/cloud-trend-chart";
 import type { BudgetBasis, OwnerBudgetState } from "./owner-budgets";
 
 /** The words for each cost basis; the two are never added together. */
@@ -16,14 +18,26 @@ export const BASIS_LABEL: Record<BudgetBasis, string> = {
 
 const BASES = Object.keys(BASIS_LABEL) as BudgetBasis[];
 
+/**
+ * A monthly amount to start from, per basis, taken from the known cost of the days the page
+ * shows. It is only a starting point the owner can take or leave, and it is missing for a
+ * basis with no known cost.
+ */
+export type BudgetSuggestion = { days: number } & Record<
+	BudgetBasis,
+	number | null
+>;
+
 /** Sets or changes a budget; the amount stays as typed so no float rounds it. */
 export function AppBudgetForm({
 	item,
+	suggestion,
 	busy,
 	onSave,
 	onCancel,
 }: {
 	item: OwnerBudgetState;
+	suggestion: BudgetSuggestion | null;
 	busy: boolean;
 	onSave: (settings: {
 		amountUsd: string;
@@ -42,6 +56,7 @@ export function AppBudgetForm({
 	const [threshold, setThreshold] = useState(
 		item.budget ? String(item.budget.thresholdPercent) : "80",
 	);
+	const suggested = suggestion?.[basis] ?? null;
 	const submit = (event: FormEvent) => {
 		event.preventDefault();
 		onSave({ amountUsd: amount, basis, thresholdPercent: threshold });
@@ -60,6 +75,24 @@ export function AppBudgetForm({
 					value={amount}
 					onChange={(event) => setAmount(event.target.value)}
 				/>
+				{suggestion && suggested !== null && (
+					<div className="flex flex-wrap items-center gap-2">
+						<Muted className="text-xs">
+							Suggested {formatUsd(suggested)}: the last{" "}
+							{suggestion.days} days of known cost, scaled to 30
+							days. A starting point, not a forecast.
+						</Muted>
+						<Button
+							type="button"
+							size="sm"
+							variant="outline"
+							disabled={busy}
+							onClick={() => setAmount(suggested.toFixed(2))}
+						>
+							Use {formatUsd(suggested)}
+						</Button>
+					</div>
+				)}
 			</div>
 			<fieldset className="space-y-1">
 				<legend className="text-sm font-medium">What To Count</legend>

@@ -64,6 +64,8 @@ export interface OwnerBudgetState {
 		amountUsd: number;
 		basis: BudgetBasis;
 		thresholdPercent: number;
+		/** When it was last set (an ISO time), or null when the plugin did not say. */
+		setAt: string | null;
 	} | null;
 	start: string;
 	end: string;
@@ -158,6 +160,8 @@ export function parseOwnerBudgetState(body: unknown): OwnerBudgetState {
 							dollars(set.threshold_percent, "budget threshold"),
 							"budget threshold",
 						),
+						setAt:
+							typeof set.set_at === "string" ? set.set_at : null,
 					};
 				})();
 	const runsOutOn = raw.runs_out_on;

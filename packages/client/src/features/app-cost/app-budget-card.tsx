@@ -14,7 +14,7 @@ import {
 	Skeleton,
 } from "@semoss/ui/next";
 import { CloudSummaryError } from "../enterprise-usage/cost-summary";
-import { AppBudgetForm } from "./app-budget-form";
+import { AppBudgetForm, type BudgetSuggestion } from "./app-budget-form";
 import { AppBudgetSummary } from "./app-budget-summary";
 import {
 	type BudgetStatus,
@@ -53,6 +53,8 @@ interface AppBudgetCardProps {
 	apiPath: string;
 	/** The application whose budget to show; shown only when the person owns it. */
 	applicationId: string;
+	/** A monthly amount to offer when the owner sets a budget, or null when none is known. */
+	suggestion?: BudgetSuggestion | null;
 }
 
 /**
@@ -61,7 +63,11 @@ interface AppBudgetCardProps {
  * contributors are resources. Nothing is drawn for someone who does not own the app, so a
  * reader of the tab never sees an empty box or an error for a budget they could not set.
  */
-export function AppBudgetCard({ apiPath, applicationId }: AppBudgetCardProps) {
+export function AppBudgetCard({
+	apiPath,
+	applicationId,
+	suggestion = null,
+}: AppBudgetCardProps) {
 	const [state, setState] = useState<State>({ status: "loading" });
 	const [editing, setEditing] = useState(false);
 	const [failure, setFailure] = useState<string | null>(null);
@@ -174,6 +180,7 @@ export function AppBudgetCard({ apiPath, applicationId }: AppBudgetCardProps) {
 				{editing ? (
 					<AppBudgetForm
 						item={item}
+						suggestion={suggestion}
 						busy={busy}
 						onCancel={() => {
 							setEditing(false);

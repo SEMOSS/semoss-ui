@@ -5,6 +5,7 @@ import {
 	screen,
 	waitFor,
 } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppBudgetCard } from "./app-budget-card";
 import { budgetState, budgetsBody } from "./fixtures.test-helper";
@@ -36,8 +37,17 @@ function plugin(handler: Handler) {
 		);
 }
 
-const mount = (applicationId = "app-one") =>
-	render(<AppBudgetCard apiPath="/cost/" applicationId={applicationId} />);
+const mount = (
+	applicationId = "app-one",
+	suggestion: ComponentProps<typeof AppBudgetCard>["suggestion"] = null,
+) =>
+	render(
+		<AppBudgetCard
+			apiPath="/cost/"
+			applicationId={applicationId}
+			suggestion={suggestion}
+		/>,
+	);
 
 describe("AppBudgetCard", () => {
 	it("shows spend against the budget, the alerts and the biggest resources, naming no one", async () => {
@@ -180,6 +190,63 @@ describe("AppBudgetCard", () => {
 		).toBeInTheDocument();
 	});
 
+	it("asks before it removes a budget, and keeps it when the owner changes their mind", async () => {
+		const removed = vi.fn();
+		plugin((_url, init) => {
+			if (init?.method === "DELETE") removed();
+			return Response.json(budgetsBody());
+		});
+		mount();
+		fireEvent.click(
+			await screen.findByRole("button", { name: "Remove Budget" }),
+		);
+		expect(screen.getByText(/Remove this month's budget\?/)).toBeVisible();
+		expect(removed).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole("button", { name: "Keep Budget" }));
+		expect(
+			screen.getByRole("button", { name: "Change Budget" }),
+		).toBeInTheDocument();
+		expect(removed).not.toHaveBeenCalled();
+	});
+
+	it("says when the budget was last changed, in UTC", async () => {
+		plugin(() => Response.json(budgetsBody()));
+		mount();
+		expect(
+			await screen.findByText(/Last changed 2026-12-03 \(UTC\)\./),
+		).toBeInTheDocument();
+		// the plugin's opaque user id is never shown
+		expect(document.body.textContent).not.toMatch(/bob|NATIVE/);
+	});
+
+	it("offers a starting amount from the known cost, and only when one is known", async () => {
+		plugin(() =>
+			Response.json(budgetsBody([budgetState({ budget: null })])),
+		);
+		const view = mount("app-one", {
+			days: 28,
+			semoss_recorded_model_cost: 12.35,
+			usage_estimate: null,
+		});
+		fireEvent.click(
+			await screen.findByRole("button", { name: "Set A Budget" }),
+		);
+		expect(screen.getByText(/Suggested \$12\.35/)).toBeInTheDocument();
+		expect(screen.getByText(/not a forecast/)).toBeInTheDocument();
+		// nothing is filled in until the owner takes it
+		expect(screen.getByLabelText("Monthly Budget (USD)")).toHaveValue(null);
+		fireEvent.click(screen.getByRole("button", { name: /Use \$12\.35/ }));
+		expect(screen.getByLabelText("Monthly Budget (USD)")).toHaveValue(
+			12.35,
+		);
+		// the other basis has no known cost, so it offers nothing
+		fireEvent.click(
+			screen.getByRole("radio", { name: /Estimate from your/ }),
+		);
+		expect(screen.queryByText(/Suggested/)).toBeNull();
+		view.unmount();
+	});
+
 	it("removes a budget and then offers to set one", async () => {
 		const removed = vi.fn();
 		plugin((_url, init) => {
@@ -192,6 +259,9 @@ describe("AppBudgetCard", () => {
 		mount();
 		fireEvent.click(
 			await screen.findByRole("button", { name: "Remove Budget" }),
+		);
+		fireEvent.click(
+			screen.getByRole("button", { name: "Yes, Remove Budget" }),
 		);
 		expect(
 			await screen.findByRole("button", { name: "Set A Budget" }),
