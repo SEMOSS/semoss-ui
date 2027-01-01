@@ -41,7 +41,8 @@
 		"deleteMCP": "Supprimer MCP"
 	},
 	"badges": {
-		"fromAgent": "De l'agent"
+		"fromAgent": "De l'agent",
+		"fromAgentCount": "{{count}} de l'agent"
 	},
 	"messages": {
 		"noKnowledgeFound": "Aucune connaissance trouvée",

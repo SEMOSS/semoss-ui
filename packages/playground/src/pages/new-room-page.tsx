@@ -936,6 +936,9 @@ export const NewRoomPage = observer(() => {
 												mcp,
 											})
 										}
+										onSkillsChange={(skills) =>
+											newRoom.setOptions({ skills })
+										}
 										onWorkspaceChange={handleAgentChange}
 										onPrompt={createRoom}
 										excludeCommandIds={

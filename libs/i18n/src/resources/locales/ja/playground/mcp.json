@@ -23,14 +23,19 @@
 		"loadError": "カタログを読み込めませんでした。",
 		"retry": "再試行",
 		"added": "追加済み",
-		"available": "利用可能"
+		"available": "利用可能",
+		"noSkillsFound": "スキルが見つかりません",
+		"noMatchHint": "別の名前を試すか、検索をクリアしてください。",
+		"clearSearch": "検索をクリア",
+		"remove": "{{name}}を削除"
 	},
 	"overlay": {
 		"title": "チャットを設定",
-		"description": "保存済みのエージェントを選択するか、独自のナレッジとツールボックスを組み合わせてください。",
+		"description": "保存済みのエージェントを選択するか、独自のナレッジ、ツールボックス、スキルを組み合わせてください。",
 		"tabAgent": "エージェント",
 		"tabKnowledge": "ナレッジ",
-		"tabToolbox": "ツールボックス"
+		"tabToolbox": "ツールボックス",
+		"tabSkills": "スキル"
 	},
 	"tools": {
 		"enterValues": "カンマ区切りの値を入力",
@@ -65,7 +70,8 @@
 		"tooltipMissingDependencies": "この{{type}}のすべての依存関係にアクセスできないため、機能が制限される場合があります。詳細については、プラットフォームで開いてください。",
 		"tooltipOpen": "プラットフォームでこの{{type}}を開く",
 		"typeToolbox": "ツールボックス",
-		"typeKnowledge": "ナレッジストア"
+		"typeKnowledge": "ナレッジストア",
+		"typeSkill": "スキル"
 	},
 	"userInput": {
 		"title": "アシスタントはあなたの入力を必要としています",

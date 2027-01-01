@@ -1,4 +1,4 @@
-import { PlusIcon } from "lucide-react";
+import { BookOpenIcon, PlusIcon } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
@@ -14,11 +14,11 @@ import { Form, FormField, useForm, z, zodResolver } from "@semoss/ui/form";
 import { Slider } from "@semoss/ui/slider";
 import { Textarea } from "@semoss/ui/textarea";
 import { H2 } from "@semoss/ui/typography";
-import { MCPOverlay } from "@/components/mcp/mcp-overlay";
+import { MCPOverlay, type MCPOverlayTab } from "@/components/mcp/mcp-overlay";
 import { RoomToolsDefaultSection } from "@/features/chat-tools/components/room-tools-default-section";
 import { RoomToolsToolboxesSection } from "@/features/chat-tools/components/room-tools-toolboxes-section";
-import { offersDefaultAgent } from "@/features/conversation/agent-mode-choice";
 import { RoomSelectedResources } from "@/features/conversation/room-selected-resources";
+import { RoomSkillsSection } from "@/features/room-skills/room-skills-section";
 import { useRoot } from "@/hooks/use-root";
 import type { RoomStore } from "@/stores/room/room.store";
 import { isRemovableToolbox, splitMcpByType } from "@/utility/mcp-utils";
@@ -34,7 +34,7 @@ interface RoomOptionsFormProps {
 	model: RoomStore["model"];
 	/** Told when the user picks another model. */
 	onModelChange: (model: RoomStore["model"]) => void;
-	/** The room's options: instructions, knowledge, toolboxes, and tools. */
+	/** The room's options: instructions, knowledge, skills, and tools. */
 	options: RoomStore["options"];
 	/** Told of each change to the options, with only the changed ones. */
 	onOptionsChange: (options: Partial<RoomStore["options"]>) => void;
@@ -57,8 +57,8 @@ interface RoomOptionsFormProps {
 }
 
 /**
- * A room's settings: its agent, model, instructions, knowledge, every tool the
- * assistant has. Changes apply as they are made.
+ * A room's settings: its agent, model, instructions, knowledge, skills, and every
+ * tool the assistant has. Changes apply as they are made.
  */
 export const RoomOptionsForm = observer(
 	({
@@ -80,7 +80,7 @@ export const RoomOptionsForm = observer(
 			resolver: zodResolver(instructionsSchema),
 		});
 		const [overlay, setOverlay] = useState<{
-			type: "KNOWLEDGE" | "TOOLBOX";
+			type: MCPOverlayTab;
 			isOpen: boolean;
 		}>({ type: "KNOWLEDGE", isOpen: false });
 		const { knowledge, toolbox: toolboxes } = splitMcpByType(options.mcp);
@@ -88,12 +88,10 @@ export const RoomOptionsForm = observer(
 		// toolboxes and the ones the user added are listed here
 		const agentToolboxes = toolboxes.filter((item) => item.fromWorkspace);
 		const addedToolboxes = toolboxes.filter(isRemovableToolbox);
-		const handleRemove = (item: (typeof options.mcp)[number]): void => {
+		const handleRemove = (id: string): void => {
 			if (!disabled) {
 				onOptionsChange({
-					mcp: options.mcp.filter(
-						(selected) => selected.id !== item.id,
-					),
+					mcp: options.mcp.filter((selected) => selected.id !== id),
 				});
 			}
 		};
@@ -102,13 +100,14 @@ export const RoomOptionsForm = observer(
 			onOptionsChange,
 			onDefaultAgentChange,
 		});
-		// Default Agent stands beside No Agent where the room can run without a
-		// saved agent
-		const offersDefault =
-			onDefaultAgentChange !== undefined &&
-			offersDefaultAgent(root.theme.chat.agentMode);
+		// Default Agent stands beside No Agent where picking an agent also sets
+		// the chat's mode
+		const offersDefault = onDefaultAgentChange !== undefined;
 		const isDefaultAgent = isAgentMode && !options.workspace;
-		// an external agent has its own model, instructions, knowledge and tools
+		// elsewhere the one choice of no saved agent is named after what runs
+		// without one: Default Agent in agent mode, No Agent in chat mode
+		const isNoneDefaultAgent = isAgentMode && !offersDefault;
+		// an external agent has its own model, instructions, knowledge, skills and tools
 		const isExternalAgent = options.workspace?.external_agent === true;
 		// an agent run with none picked uses the default agent
 		const agentName = options.workspace
@@ -149,9 +148,14 @@ export const RoomOptionsForm = observer(
 								disabled={disabled || !agentEditable}
 								popoverContentProps={{ align: "start" }}
 								noneOption={{
-									label: t("room:modes.noAgent"),
+									label: t(
+										isNoneDefaultAgent
+											? "room:modes.defaultAgent"
+											: "room:modes.noAgent",
+									),
 									selected:
-										!options.workspace && !isDefaultAgent,
+										!options.workspace &&
+										isDefaultAgent === isNoneDefaultAgent,
 									onSelect: () => chooseAgent(null),
 								}}
 								extraOptions={
@@ -222,134 +226,152 @@ export const RoomOptionsForm = observer(
 							</Field>
 						)}
 					{!isExternalAgent && (
-						<>
-							<FormField
-								control={form.control}
-								name="instructions"
-								render={({ field }) => (
-									<Field>
-										<FieldLabel
-											htmlFor={`${id}-instructions`}
-										>
-											{t("room:form.instructionsLabel")}
-										</FieldLabel>
-										<Textarea
-											{...field}
-											id={`${id}-instructions`}
-											placeholder={t(
-												"common:placeholders.updateInstructions",
-											)}
-											rows={3}
-											className="field-sizing-fixed min-h-24 resize-y"
-											onChange={(event) => {
-												field.onChange(event);
-												if (!disabled)
-													onOptionsChange({
-														instructions:
-															event.target.value,
-													});
-											}}
-										/>
-									</Field>
-								)}
-							/>
-							<RoomSelectedResources
-								items={knowledge}
-								disabled={disabled}
-								onAdd={() =>
-									setOverlay({
-										type: "KNOWLEDGE",
-										isOpen: true,
-									})
-								}
-								onRemove={handleRemove}
-							/>
-							{root.theme.featureFlags.enableTemperature && (
+						<FormField
+							control={form.control}
+							name="instructions"
+							render={({ field }) => (
 								<Field>
-									<FieldLabel htmlFor={`${id}-temperature`}>
-										{t("room:form.temperatureLabel")} (
-										{(options.temperature ?? 0).toFixed(2)})
+									<FieldLabel htmlFor={`${id}-instructions`}>
+										{t("room:form.instructionsLabel")}
 									</FieldLabel>
-									<Slider
-										id={`${id}-temperature`}
-										aria-label={t(
-											"room:form.temperatureLabel",
+									<Textarea
+										{...field}
+										id={`${id}-instructions`}
+										placeholder={t(
+											"common:placeholders.updateInstructions",
 										)}
-										min={0}
-										max={1}
-										step={0.01}
-										value={[options.temperature ?? 0]}
-										disabled={disabled}
-										onValueChange={(value) => {
+										rows={3}
+										className="field-sizing-fixed min-h-24 resize-y"
+										onChange={(event) => {
+											field.onChange(event);
 											if (!disabled)
 												onOptionsChange({
-													temperature: value[0],
+													instructions:
+														event.target.value,
 												});
 										}}
 									/>
 								</Field>
 							)}
-						</>
+						/>
 					)}
 				</fieldset>
-				{/* outside the fieldset, so its sections still open and explain
-				    themselves while a response runs; its edits lock on their own */}
+				{/* outside the fieldset, so the groups in Knowledge, Skills and Tools still open
+				    and explain themselves while a response runs; their edits lock on their own */}
 				{!isExternalAgent && (
-					<ImportSection
-						title={t("room:settings.toolsTitle")}
-						description={t(
-							disabled
-								? "room:studio.toolsLocked"
-								: "room:settings.toolsDescription",
-						)}
-						action={
-							<Button
-								type="button"
-								variant="secondary"
-								size="sm"
-								disabled={disabled}
-								onClick={() =>
-									setOverlay({
-										type: "TOOLBOX",
-										isOpen: true,
-									})
-								}
-							>
-								<PlusIcon aria-hidden="true" />
-								{t("room:menuToolbox.addToolbox")}
-							</Button>
-						}
-					>
-						<RoomToolsDefaultSection
-							defaultTools={options.defaultTools}
+					<>
+						<RoomSelectedResources
+							title={t("room:form.knowledgeLabel")}
+							icon={<BookOpenIcon aria-hidden="true" />}
+							addLabel={t("room:menuKnowledge.addKnowledge")}
+							emptyTitle={t("room:settings.noKnowledge")}
+							agentItems={knowledge.filter(
+								(item) => item.fromWorkspace,
+							)}
+							agentInfo={t("room:settings.agentKnowledgeInfo")}
+							addedItems={knowledge.filter(isRemovableToolbox)}
+							addedInfo={t("room:settings.addedKnowledgeInfo")}
 							disabled={disabled}
-							isAgentMode={isAgentMode}
-							onChange={(defaultTools) =>
-								onOptionsChange({ defaultTools })
+							onAdd={() =>
+								setOverlay({ type: "KNOWLEDGE", isOpen: true })
 							}
-						/>
-						{connectorsSection}
-						<RoomToolsToolboxesSection
-							variant="agent"
-							toolboxes={agentToolboxes}
-						/>
-						<RoomToolsToolboxesSection
-							variant="added"
-							toolboxes={addedToolboxes}
-							disabled={disabled}
 							onRemove={handleRemove}
 						/>
-					</ImportSection>
+						<RoomSkillsSection
+							options={options}
+							isAgentMode={isAgentMode}
+							disabled={disabled}
+							onAdd={() =>
+								setOverlay({ type: "SKILLS", isOpen: true })
+							}
+							onChange={(skills) => {
+								if (!disabled) onOptionsChange({ skills });
+							}}
+						/>
+						{root.theme.featureFlags.enableTemperature && (
+							<Field>
+								<FieldLabel htmlFor={`${id}-temperature`}>
+									{t("room:form.temperatureLabel")} (
+									{(options.temperature ?? 0).toFixed(2)})
+								</FieldLabel>
+								<Slider
+									id={`${id}-temperature`}
+									aria-label={t("room:form.temperatureLabel")}
+									min={0}
+									max={1}
+									step={0.01}
+									value={[options.temperature ?? 0]}
+									disabled={disabled}
+									onValueChange={(value) => {
+										if (!disabled)
+											onOptionsChange({
+												temperature: value[0],
+											});
+									}}
+								/>
+							</Field>
+						)}
+						<ImportSection
+							title={t("room:settings.toolsTitle")}
+							description={t(
+								disabled
+									? "room:studio.toolsLocked"
+									: "room:settings.toolsDescription",
+							)}
+							action={
+								<Button
+									type="button"
+									variant="secondary"
+									size="sm"
+									disabled={disabled}
+									onClick={() =>
+										setOverlay({
+											type: "TOOLBOX",
+											isOpen: true,
+										})
+									}
+								>
+									<PlusIcon aria-hidden="true" />
+									{t("room:menuToolbox.addToolbox")}
+								</Button>
+							}
+						>
+							<RoomToolsDefaultSection
+								defaultTools={options.defaultTools}
+								disabled={disabled}
+								isAgentMode={isAgentMode}
+								onChange={(defaultTools) =>
+									onOptionsChange({ defaultTools })
+								}
+							/>
+							{connectorsSection}
+							<RoomToolsToolboxesSection
+								variant="agent"
+								toolboxes={agentToolboxes}
+							/>
+							<RoomToolsToolboxesSection
+								variant="added"
+								toolboxes={addedToolboxes}
+								disabled={disabled}
+								onRemove={(item) => handleRemove(item.id)}
+							/>
+						</ImportSection>
+					</>
 				)}
 				<MCPOverlay
 					open={overlay.isOpen}
 					disabled={disabled}
 					defaultTab={overlay.type}
 					values={options.mcp}
+					skills={options.skills}
 					workspace={options.workspace ?? null}
+					isAgentMode={isAgentMode}
 					onClose={(next) => {
 						if (next && !disabled)
-							onOptionsChange({ mcp: next.mcp });
+							onOptionsChange({
+								mcp: next.mcp,
+								skills: next.skills,
+							});
 						setOverlay((current) => ({
 							...current,
 							isOpen: false,

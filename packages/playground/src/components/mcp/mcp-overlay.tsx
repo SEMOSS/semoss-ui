@@ -1,9 +1,20 @@
-import { BookOpenIcon, Bot, CheckIcon, HammerIcon } from "lucide-react";
+import {
+	BookOpenIcon,
+	Bot,
+	CheckIcon,
+	HammerIcon,
+	PuzzleIcon,
+} from "lucide-react";
 import type React from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useSessionPixel } from "@semoss/sdk/react";
-import { type MCPConfig, MCPSelector } from "@semoss/shared";
+import {
+	type MCPConfig,
+	MCPSelector,
+	type SkillConfig,
+	SkillSelector,
+} from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
@@ -18,18 +29,31 @@ import {
 import { Spinner } from "@semoss/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { cn } from "@semoss/ui/utils";
+import {
+	getAddedSkills,
+	type RoomSkill,
+	toRoomSkills,
+	toSkillConfigs,
+} from "@/features/room-skills/room-skills";
 import { useRoot } from "@/hooks/use-root";
 import type { Workspace } from "@/types";
-import { mcpToPlatformUrl, splitMcpByType } from "@/utility/mcp-utils";
+import {
+	getPlaygroundAgentLinks,
+	mcpToPlatformUrl,
+	splitMcpByType,
+} from "@/utility/mcp-utils";
 import { NewKnowledgeFormBody } from "../knowledge/new-knowledge-form-body";
 import { AgentSelector } from "./agent-selector";
 
-type Tab = "AGENT" | "TOOLBOX" | "KNOWLEDGE";
+/** The overlay's tabs. */
+export type MCPOverlayTab = "AGENT" | "KNOWLEDGE" | "TOOLBOX" | "SKILLS";
 type WorkspaceRef = Pick<Workspace, "workspace_id"> &
 	Partial<Pick<Workspace, "name" | "external_agent">>;
 
 interface MCPOverlaySave {
 	mcp: MCPConfig[];
+	/** The skills to attach to the room. */
+	skills: RoomSkill[];
 	/** Only present when the overlay was opened with an `workspace` prop. */
 	workspace?: WorkspaceRef | null;
 	/** Only present when the overlay was opened with an `isDefaultAgent` prop. */
@@ -41,10 +65,13 @@ interface MCPOverlayProps {
 	open: boolean;
 
 	/** Which tab is active when the overlay opens */
-	defaultTab: Tab;
+	defaultTab: MCPOverlayTab;
 
 	/** Full MCP list (any types). The overlay splits these into the two tabs. */
 	values: MCPConfig[];
+
+	/** The skills attached to the room, without the ones its agent brings. */
+	skills?: RoomSkill[];
 
 	/**
 	 * Currently-selected agent (workspace), if any. When `agentEditable` is
@@ -59,7 +86,12 @@ interface MCPOverlayProps {
 	 * omitted entirely (existing rooms have their workspace baked in).
 	 */
 	agentEditable?: boolean;
-	allowDefaultAgent?: boolean;
+	/**
+	 * Whether the chat is in agent mode, where the agent's own skills are used
+	 * and shown in the Skills tab. It also names the Agent tab's choice of no
+	 * saved agent: Default Agent in agent mode, else No Agent.
+	 */
+	isAgentMode?: boolean;
 	/**
 	 * Whether Default Agent is picked. Passing it offers Default Agent and No
 	 * agent as separate choices in the Agent tab, and the save reports
@@ -76,13 +108,22 @@ interface MCPOverlayProps {
 	onClose: (next?: MCPOverlaySave) => void;
 }
 
+/**
+ * One tab's trigger. On phones each is as wide as its label needs, so four tabs fit a narrow
+ * dialog; from `sm` up they share the width equally.
+ */
+const TAB_CLASS_NAME = "min-w-0 flex-auto gap-1 max-sm:px-1 sm:flex-1 sm:gap-2";
+
+const NO_SKILLS: SkillConfig[] = [];
+
 export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 	open,
 	defaultTab,
 	values,
+	skills,
 	workspace,
 	agentEditable = false,
-	allowDefaultAgent = false,
+	isAgentMode = false,
 	isDefaultAgent,
 	disabled = false,
 	onClose,
@@ -96,6 +137,9 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 	const [toolbox, setToolbox] = useState<MCPConfig[]>(
 		() => splitMcpByType(values).toolbox,
 	);
+	const [skillDraft, setSkillDraft] = useState<SkillConfig[]>(() =>
+		toSkillConfigs(skills),
+	);
 	const [workspaceDraft, setWorkspaceDraft] = useState<WorkspaceRef | null>(
 		workspace ?? null,
 	);
@@ -103,7 +147,7 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 	const [defaultAgentDraft, setDefaultAgentDraft] = useState(
 		isDefaultAgent ?? false,
 	);
-	const [activeTab, setActiveTab] = useState<Tab>(defaultTab);
+	const [activeTab, setActiveTab] = useState<MCPOverlayTab>(defaultTab);
 
 	// Routed view inside the overlay. "list" shows tabs + selectors; "create"
 	// swaps the body for the create-knowledge form so we don't stack Dialogs.
@@ -128,6 +172,7 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 			const next = splitMcpByType(values);
 			setKnowledge(next.knowledge);
 			setToolbox(next.toolbox);
+			setSkillDraft(toSkillConfigs(skills));
 			setWorkspaceDraft(workspace ?? null);
 			setDefaultAgentDraft(isDefaultAgent ?? false);
 			setActiveTab(defaultTab);
@@ -135,7 +180,7 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 			mergedWorkspaceId.current = workspace?.workspace_id ?? null;
 		}
 		wasOpen.current = open;
-	}, [open, values, defaultTab, workspace, isDefaultAgent]);
+	}, [open, values, skills, defaultTab, workspace, isDefaultAgent]);
 
 	// Fetch the selected agent's MCPs whenever the user picks one in the
 	// modal. Empty string disables the call (per the usePixel convention).
@@ -186,12 +231,27 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 		mergedWorkspaceId.current = draftId;
 	}, [workspaceDraft?.workspace_id, getWorkspace.status, getWorkspace.data]);
 
+	// The skills the picked agent brings. Only an agent run uses them, and where
+	// the overlay offers Default Agent, picking a saved agent starts agent mode.
+	const usesAgentSkills = isAgentMode || offersDefaultAgent;
+	const agentSkills =
+		usesAgentSkills &&
+		workspaceDraft &&
+		getWorkspace.data?.workspace_id === workspaceDraft.workspace_id
+			? (getWorkspace.data.skills ?? NO_SKILLS)
+			: NO_SKILLS;
+	const skillCount =
+		agentSkills.length + getAddedSkills(skillDraft, agentSkills).length;
+
 	const popupRef = useRef<HTMLDivElement>(null);
 	const needsAgentLoad =
 		!!workspaceDraft &&
 		mergedWorkspaceId.current !== workspaceDraft.workspace_id;
+	// the tools of the agent the overlay opened with are in the drafts already, so
+	// a failed read leaves out only its skills
 	const agentLoadFailed =
-		needsAgentLoad &&
+		!!workspaceDraft &&
+		(needsAgentLoad || usesAgentSkills) &&
 		(getWorkspace.status === "ERROR" ||
 			(getWorkspace.status === "SUCCESS" && !getWorkspace.data));
 
@@ -283,7 +343,8 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 								if (
 									value === "AGENT" ||
 									value === "TOOLBOX" ||
-									value === "KNOWLEDGE"
+									value === "KNOWLEDGE" ||
+									value === "SKILLS"
 								)
 									setActiveTab(value);
 							}}
@@ -291,18 +352,14 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 						>
 							{/* Triggers stay one 28px line: labels truncate, and the
 							    icons and counts drop below sm so phones keep the words. */}
-							<TabsList
-								className={cn(
-									"grid w-full",
-									agentEditable
-										? "grid-cols-3"
-										: "grid-cols-2",
-								)}
-							>
+							<TabsList className="flex w-full">
 								{agentEditable && (
 									<TabsTrigger
 										value="AGENT"
-										className="relative min-w-0 gap-1 sm:gap-2"
+										className={cn(
+											"relative",
+											TAB_CLASS_NAME,
+										)}
 									>
 										<Bot
 											aria-hidden="true"
@@ -312,17 +369,22 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 											{t("overlay.tabAgent")}
 										</span>
 										{/* Absolutely positioned so the centered label
-										    doesn't shift when the indicator appears. */}
+										    doesn't shift when the indicator appears. On
+										    phones it follows the label, which has no
+										    space beside it to spare. */}
 										{workspaceDraft ||
 										(offersDefaultAgent &&
 											defaultAgentDraft) ? (
-											<CheckIcon className="text-foreground absolute end-2.5 size-3.5" />
+											<CheckIcon
+												aria-hidden="true"
+												className="text-foreground absolute end-2.5 size-3.5 max-sm:static max-sm:shrink-0"
+											/>
 										) : null}
 									</TabsTrigger>
 								)}
 								<TabsTrigger
 									value="KNOWLEDGE"
-									className="min-w-0 gap-1 sm:gap-2"
+									className={TAB_CLASS_NAME}
 								>
 									<BookOpenIcon
 										aria-hidden="true"
@@ -340,7 +402,7 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 								</TabsTrigger>
 								<TabsTrigger
 									value="TOOLBOX"
-									className="min-w-0 gap-1 sm:gap-2"
+									className={TAB_CLASS_NAME}
 								>
 									<HammerIcon
 										aria-hidden="true"
@@ -356,6 +418,24 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 										{toolbox.length}
 									</Badge>
 								</TabsTrigger>
+								<TabsTrigger
+									value="SKILLS"
+									className={TAB_CLASS_NAME}
+								>
+									<PuzzleIcon
+										aria-hidden="true"
+										className="hidden size-4 sm:block"
+									/>
+									<span className="min-w-0 truncate">
+										{t("overlay.tabSkills")}
+									</span>
+									<Badge
+										variant="outline"
+										className="shrink-0 max-sm:hidden"
+									>
+										{skillCount}
+									</Badge>
+								</TabsTrigger>
 							</TabsList>
 
 							{agentEditable && (
@@ -365,9 +445,7 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 								>
 									{activeTab === "AGENT" && (
 										<AgentSelector
-											allowDefaultAgent={
-												allowDefaultAgent
-											}
+											isAgentMode={isAgentMode}
 											disabled={disabled}
 											value={workspaceDraft}
 											onChange={setWorkspaceDraft}
@@ -436,12 +514,40 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 									/>
 								)}
 							</TabsContent>
+							<TabsContent
+								value="SKILLS"
+								className="flex min-h-0 flex-1 flex-col"
+							>
+								{activeTab === "SKILLS" && (
+									<SkillSelector
+										disabled={disabled}
+										values={skillDraft}
+										agentSkills={agentSkills}
+										onChange={setSkillDraft}
+										autoFocus
+										showSystemSkills={
+											root.theme.featureFlags
+												.showSystemSkills
+										}
+										getPlatformUrl={
+											getPlaygroundAgentLinks(
+												root.theme.featureFlags
+													.showPlatformLinks,
+											).getSkillUrl
+										}
+									/>
+								)}
+							</TabsContent>
 						</Tabs>
 
 						{agentLoadFailed && (
 							<Alert variant="destructive">
 								<AlertDescription>
-									{t("room:settings.agentLoadError")}
+									{t(
+										needsAgentLoad
+											? "room:settings.agentLoadError"
+											: "room:settings.agentSkillsLoadError",
+									)}
 								</AlertDescription>
 								<Button
 									type="button"
@@ -469,6 +575,10 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 									!needsAgentLoad &&
 									onClose({
 										mcp: [...knowledge, ...toolbox],
+										skills: toRoomSkills(
+											skillDraft,
+											skills,
+										),
 										workspace: workspaceDraft,
 										...(offersDefaultAgent
 											? {

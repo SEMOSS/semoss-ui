@@ -17,6 +17,7 @@ import { RoomInput, type SendButtonState } from "@/components/room/room-input";
 import { useFileDrag } from "@/contexts/file-drag-context";
 import { AgentQueueSteerMessage } from "@/features/agent-queue/agent-queue-steer-message";
 import { ModelRouterAttribution } from "@/features/conversation/model-router-attribution";
+import { useRoomSkillsSave } from "@/features/room-skills/use-room-skills-save";
 import { useChat } from "@/hooks/use-chat";
 import { useGracefulErrors } from "@/hooks/use-graceful-errors";
 import { decideAgentToolAction } from "@/stores/message/agent-harness";
@@ -44,6 +45,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 	const { t: tChat } = useTranslation("chat");
 	const { getGracefulErrorMessage } = useGracefulErrors();
 	const { isDragging } = useFileDrag();
+	const saveSkills = useRoomSkillsSave(room);
 	const [scrollEle, setScrollEle] = useState<HTMLDivElement | null>(null);
 	const [contentEle, setContentEle] = useState<HTMLDivElement | null>(null);
 	const [contentHeight, setContentHeight] = useState(0);
@@ -708,6 +710,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 								mcp,
 							})
 						}
+						onSkillsChange={saveSkills}
 						onPrompt={handlePrompt}
 						queue={
 							room.mode === "agent" ? room.agentQueue : undefined

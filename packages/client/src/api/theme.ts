@@ -87,20 +87,16 @@ export const editAdminTheme = async (
 };
 
 /**
- * Turn the active theme off, so every app shows its defaults.
+ * Leave no admin theme active, so every app shows its defaults. The themes themselves are not
+ * saved again, and nothing changes when none is active.
  *
- * @param theme - The active theme.
  * @throws When the server refuses it.
  */
-export const deactivateAdminTheme = async (
-	theme: AdminTheme,
-): Promise<void> => {
-	const response = await post(`${Env.MODULE}/api/themes/editAdminTheme`, {
-		id: theme.id,
-		name: theme.name,
-		json: JSON.stringify(theme.theme),
-		isActive: false,
-	});
+export const deactivateAdminThemes = async (): Promise<void> => {
+	const response = await post(
+		`${Env.MODULE}/api/themes/setAllAdminThemesInactive`,
+		{},
+	);
 	if (!response.data)
 		throw new Error("The server did not turn the theme off");
 };

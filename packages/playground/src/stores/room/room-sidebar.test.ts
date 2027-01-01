@@ -202,7 +202,7 @@ test("a connector viewer opens as a tab and closes with its connector", () => {
 	]);
 });
 
-test("closing a tool's tab returns it inline", () => {
+test("closing a tool's tab closes the tool", () => {
 	const room = createRoom("room-tool-close");
 	const tool = new ToolStore(room, "t1");
 	room.tools.t1 = tool;
@@ -215,15 +215,65 @@ test("closing a tool's tab returns it inline", () => {
 	);
 	room.workbench.getState().layout.actions.closePanel(pid);
 
-	expect(tool.isOpen).toBe(true);
-	expect(tool.display).toBe("inline");
+	expect(tool.isOpen).toBe(false);
 	// the Workspace stays open on Files and Settings
 	expect(room.sidebar.isOpen).toBe(true);
 	expect(openedPanelIds(room)).toHaveLength(0);
+
+	// the row opens it in the sidebar again
+	tool.openTool(tool.display);
+	expect(tool.isOpen).toBe(true);
+	expect(openedPanelIds(room)).toHaveLength(1);
 });
 
-test("closing Workspace returns all its tools inline and retains file panels", async () => {
-	const room = createRoom("room-tools-return-inline");
+test("closing the tab of a tool that was open inline before closes the tool", () => {
+	const room = createRoom("room-inline-tool-close");
+	const tool = new ToolStore(room, "t1");
+	room.tools.t1 = tool;
+	tool.openTool("inline");
+	tool.openTool("sidebar");
+
+	for (const pid of openedPanelIds(room)) {
+		room.workbench.getState().layout.actions.closePanel(pid);
+	}
+
+	expect(tool.isOpen).toBe(false);
+});
+
+test("closing one tool's tab leaves the other tools open", () => {
+	const room = createRoom("room-one-of-two-tools");
+	const [first, second] = ["t1", "t2"].map((id) => {
+		const tool = new ToolStore(room, id);
+		room.tools[id] = tool;
+		tool.openTool("sidebar");
+		return tool;
+	});
+
+	room.closeSidebarPanel(ROOM_PANEL_TYPES.TOOL, first.panelConfig);
+
+	expect(first.isOpen).toBe(false);
+	expect(second.isOpen).toBe(true);
+	expect(openedPanelIds(room)).toHaveLength(1);
+});
+
+test("a tool that opened by itself stays closed after its tab closes", () => {
+	const room = createRoom("room-auto-open-once");
+	const tool = new ToolStore(room, "t1");
+	room.tools.t1 = tool;
+	tool.autoOpenTool();
+	expect(tool.isOpen).toBe(true);
+	expect(openedPanelIds(room)).toHaveLength(1);
+
+	room.closeSidebarPanel(ROOM_PANEL_TYPES.TOOL, tool.panelConfig);
+	// its row asks again each time it mounts
+	tool.autoOpenTool();
+
+	expect(tool.isOpen).toBe(false);
+	expect(openedPanelIds(room)).toHaveLength(0);
+});
+
+test("closing Workspace closes all its tools and retains file panels", async () => {
+	const room = createRoom("room-tools-close");
 	const tools = ["t1", "t2", "t3"].map((id) => {
 		const tool = new ToolStore(room, id);
 		room.tools[id] = tool;
@@ -235,8 +285,7 @@ test("closing Workspace returns all its tools inline and retains file panels", a
 	await room.closeSidebar();
 
 	for (const tool of tools) {
-		expect(tool.isOpen).toBe(true);
-		expect(tool.display).toBe("inline");
+		expect(tool.isOpen).toBe(false);
 	}
 	expect(room.sidebar.isOpen).toBe(false);
 	expect(openedPanelIds(room)).toEqual([filePanel]);

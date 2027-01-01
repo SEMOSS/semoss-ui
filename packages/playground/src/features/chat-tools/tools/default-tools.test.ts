@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { getDefaultToolMode, setDefaultToolMode } from "./default-tools";
 import { FOLDER_TOOL_NAMES } from "./folder-tools";
+import { SKILL_TOOL_NAMES } from "./skill-tools";
 
 describe("default tool modes", () => {
 	test("a tool the setting does not name runs its usual way", () => {
@@ -8,6 +9,7 @@ describe("default tool modes", () => {
 			"auto",
 		);
 		expect(getDefaultToolMode({}, FOLDER_TOOL_NAMES.WRITE)).toBe("ask");
+		expect(getDefaultToolMode({}, SKILL_TOOL_NAMES.LOAD)).toBe("auto");
 		expect(
 			getDefaultToolMode(
 				{ [FOLDER_TOOL_NAMES.WRITE]: "sometimes" },

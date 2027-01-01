@@ -13,7 +13,8 @@
 		"added": "Añadidos",
 		"available": "Disponibles",
 		"noMatchHint": "Prueba con otro nombre o borra la búsqueda.",
-		"clearSearch": "Borrar búsqueda"
+		"clearSearch": "Borrar búsqueda",
+		"remove": "Quitar {{name}}"
 	},
 	"permission": {
 		"owner": "Owner",
@@ -23,11 +24,12 @@
 		"requestAccess": "Request access",
 		"noAccess": "No access",
 		"requestAccessButton": "Request Access",
-		"tooltipNoAccess": "You don't have access to this {{type}}. Please request access from the owner.",
-		"tooltipMissingDependencies": "You don't have access to all dependencies of this {{type}}, so functionality may be limited. Open in the platform for more information.",
-		"tooltipOpen": "Open this {{type}} in the platform",
-		"typeToolbox": "toolbox",
-		"typeKnowledge": "knowledge store"
+		"tooltipNoAccess": "No tienes acceso a este {{type}}. Por favor, solicita acceso al propietario.",
+		"tooltipMissingDependencies": "No tienes acceso a todas las dependencias de este {{type}}, por lo que la funcionalidad puede ser limitada. Ábrelo en la plataforma para más información.",
+		"tooltipOpen": "Abrir este {{type}} en la plataforma",
+		"typeToolbox": "caja de herramientas",
+		"typeKnowledge": "almacén de conocimiento",
+		"typeSkill": "habilidad"
 	},
 	"userInput": {
 		"title": "El asistente necesita tu respuesta",

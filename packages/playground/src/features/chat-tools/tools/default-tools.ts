@@ -5,13 +5,33 @@ import {
 	type FolderToolName,
 	getUsualFolderToolExecution,
 } from "./folder-tools";
+import {
+	isSkillToolName,
+	SKILL_TOOL_NAMES,
+	type SkillToolName,
+} from "./skill-tools";
+
+/** One of the tools this browser runs for a chat. */
+export type DefaultToolName = FolderToolName | SkillToolName;
 
 /**
- * The tools every chat offers the model unless its settings disable them:
- * the folder tools, which this browser runs in Room Files.
+ * The tools a chat offers the model unless its settings disable them, all run
+ * by this browser: the folder tools, in Room Files, and the skill tools, once
+ * the chat has a skill attached.
  */
-export const DEFAULT_TOOL_NAMES: readonly FolderToolName[] =
-	Object.values(FOLDER_TOOL_NAMES);
+export const DEFAULT_TOOL_NAMES: readonly DefaultToolName[] = [
+	...Object.values(FOLDER_TOOL_NAMES),
+	...Object.values(SKILL_TOOL_NAMES),
+];
+
+/**
+ * Whether a tool call name is one of the default tools.
+ *
+ * @param name - The name the model called.
+ * @return True for the default tools.
+ */
+export const isDefaultToolName = (name: string): name is DefaultToolName =>
+	(DEFAULT_TOOL_NAMES as readonly string[]).includes(name);
 
 /**
  * How a default tool runs: on its own, once the user approves each call, or
@@ -26,6 +46,10 @@ export const DEFAULT_TOOL_MODES: readonly DefaultToolMode[] = [
 	"ask",
 	"disabled",
 ];
+
+/** How a default tool runs when the chat's settings do not name it. */
+const getUsualExecution = (name: DefaultToolName): FolderToolExecution =>
+	isSkillToolName(name) ? "auto" : getUsualFolderToolExecution(name);
 
 const isMode = (value: unknown): value is DefaultToolMode =>
 	DEFAULT_TOOL_MODES.includes(value as DefaultToolMode);
@@ -42,10 +66,10 @@ const isMode = (value: unknown): value is DefaultToolMode =>
  */
 export const getDefaultToolMode = (
 	setting: unknown,
-	name: FolderToolName,
+	name: DefaultToolName,
 ): DefaultToolMode => {
 	const stored = isRecord(setting) ? setting[name] : undefined;
-	return isMode(stored) ? stored : getUsualFolderToolExecution(name);
+	return isMode(stored) ? stored : getUsualExecution(name);
 };
 
 /**
@@ -59,14 +83,14 @@ export const getDefaultToolMode = (
  */
 export const setDefaultToolMode = (
 	setting: unknown,
-	name: FolderToolName,
+	name: DefaultToolName,
 	mode: DefaultToolMode,
-): Partial<Record<FolderToolName, DefaultToolMode>> => {
-	const next: Partial<Record<FolderToolName, DefaultToolMode>> = {};
+): Partial<Record<DefaultToolName, DefaultToolMode>> => {
+	const next: Partial<Record<DefaultToolName, DefaultToolMode>> = {};
 	for (const tool of DEFAULT_TOOL_NAMES) {
 		const toolMode =
 			tool === name ? mode : getDefaultToolMode(setting, tool);
-		if (toolMode !== getUsualFolderToolExecution(tool)) {
+		if (toolMode !== getUsualExecution(tool)) {
 			next[tool] = toolMode;
 		}
 	}

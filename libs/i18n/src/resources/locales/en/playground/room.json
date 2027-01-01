@@ -27,7 +27,7 @@
 		"title": "Suggested follow-ups"
 	},
 	"settings": {
-		"description": "Model, instructions, knowledge, and tools for this room.",
+		"description": "Model, instructions, knowledge, skills, and tools for this room.",
 		"compact": "Compact Conversation",
 		"compactSuccess": "Conversation compacted successfully",
 		"compactSkipped": "Nothing to compact — conversation is already concise",
@@ -49,10 +49,15 @@
 			"AUTO": "Will select summarization or tool pruning based on the current conversation."
 		},
 		"noKnowledge": "No Knowledge selected.",
-		"fromRoom": "From room",
-		"inheritedSelection": "Inherited selections cannot be removed from this room.",
+		"noSkills": "No Skills selected.",
+		"agentKnowledgeInfo": "Knowledge this room's agent brings. Edit the agent to change it.",
+		"agentSkillsInfo": "Skills this room's agent brings. Edit the agent to change them.",
+		"addedKnowledgeInfo": "Knowledge you added to this room.",
+		"addedSkillsInfo": "Skills you added to this room.",
+		"addedTitle": "Added",
 		"removeSelection": "Remove {{name}}",
 		"agentLoadError": "Could not load the agent. Try again or select another agent.",
+		"agentSkillsLoadError": "Could not load the agent's skills.",
 		"toolsTitle": "Tools",
 		"toolsDescription": "Built-in tools, connectors, and toolboxes this room can call."
 	},
@@ -61,6 +66,7 @@
 		"instructionsLabel": "Instructions",
 		"agentLabel": "Agent",
 		"knowledgeLabel": "Knowledge",
+		"skillsLabel": "Skills",
 		"temperatureLabel": "Temperature"
 	},
 	"modes": {
@@ -74,7 +80,7 @@
 	"workspace": {
 		"publish": "Publish as Agent",
 		"publishTitle": "Publish Agent",
-		"publishDescription": "Publish a new agent with the current room configuration, including instructions and MCPs.",
+		"publishDescription": "Publish a new agent with the current room configuration, including instructions, MCPs, and skills.",
 		"nameLabel": "Name *",
 		"namePlaceholder": "Enter agent name",
 		"descriptionLabel": "Description",
@@ -84,6 +90,7 @@
 		"publishButton": "Publish Agent",
 		"nameRequired": "Agent name is required",
 		"publishSuccess": "Agent created successfully",
+		"publishSkillsLeftOut": "Skills left out because you do not have access to them: {{names}}",
 		"publishError": "Failed to create agent: {{error}}"
 	},
 	"input": {
@@ -130,6 +137,9 @@
 	"menuKnowledge": {
 		"addKnowledge": "Add Knowledge"
 	},
+	"menuSkills": {
+		"addSkills": "Add Skills"
+	},
 	"menuWorkspace": {
 		"selectAgent": "Select Agent",
 		"searchPlaceholder": "Search agents",
@@ -143,7 +153,8 @@
 	},
 	"errors": {
 		"createRoom": "An error occurred while creating the room. Error: {{message}}",
-		"fileInUse": "At least one uploaded file is currently in use by another program. Close the program and re-upload."
+		"fileInUse": "At least one uploaded file is currently in use by another program. Close the program and re-upload.",
+		"saveSkills": "The skills could not be saved. Your next message will save them."
 	},
 	"contextWindow": {
 		"descriptionLow": "All conversations have a limit. Very long conversations will eventually cause the model to forget earlier messages.",
@@ -188,7 +199,7 @@
 		"settings": "Settings",
 		"descriptions": {
 			"files": "Files you upload here and anything the room's tools create",
-			"settings": "This room's model, instructions, knowledge, and tools",
+			"settings": "This room's model, instructions, knowledge, skills, and tools",
 			"activity": "Every tool call and change in this room"
 		}
 	},
@@ -233,6 +244,10 @@
 			"toolbox": {
 				"label": "Add tools",
 				"description": "Add toolboxes the assistant can use"
+			},
+			"skills": {
+				"label": "Add skills",
+				"description": "Attach skills the assistant can follow"
 			},
 			"agent": {
 				"label": "Choose agent",

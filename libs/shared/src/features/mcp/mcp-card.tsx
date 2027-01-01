@@ -27,7 +27,8 @@ const toSentenceCase = (str: string | undefined): string | undefined => {
 
 export interface MCPCardProps {
 	m: MCP;
-	type?: "TOOLBOX" | "KNOWLEDGE";
+	/** What the card is, as its tooltips name it. */
+	type?: "TOOLBOX" | "KNOWLEDGE" | "SKILL";
 	effectivePermission?:
 		| "READ_ONLY"
 		| "EDIT"
@@ -49,7 +50,7 @@ export interface MCPCardProps {
 	 * Optional callback to generate an external platform URL for the MCP.
 	 * When provided, an external link icon is shown in the card header.
 	 */
-	getPlatformUrl?: (mcp: MCP) => string;
+	getPlatformUrl?: (mcp: MCP) => string | undefined;
 	/**
 	 * Optional override for the type label shown under the name. Defaults to
 	 * the sentence-cased MCP type (e.g. "Project"). Lets the same card render
@@ -82,8 +83,11 @@ export const MCPCard = ({
 	const tooltipType =
 		type === "TOOLBOX"
 			? t("permission.typeToolbox")
-			: t("permission.typeKnowledge");
+			: type === "SKILL"
+				? t("permission.typeSkill")
+				: t("permission.typeKnowledge");
 	const platformUrl = getPlatformUrl?.(m);
+	const openLabel = t("permission.tooltipOpen", { type: tooltipType });
 
 	const permissionLabel = ((): string => {
 		switch (effectivePermission) {
@@ -133,6 +137,7 @@ export const MCPCard = ({
 											target="_blank"
 											rel="noopener noreferrer"
 											href={platformUrl}
+											aria-label={openLabel}
 											onClick={(event) =>
 												event.stopPropagation()
 											}
@@ -142,11 +147,7 @@ export const MCPCard = ({
 								>
 									<SquareArrowOutUpRightIcon className="size-4" />
 								</TooltipTrigger>
-								<TooltipContent>
-									{t("permission.tooltipOpen", {
-										type: tooltipType,
-									})}
-								</TooltipContent>
+								<TooltipContent>{openLabel}</TooltipContent>
 							</Tooltip>
 						) : null}
 

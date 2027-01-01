@@ -926,7 +926,7 @@ test("connector viewers share the prepared room and transfer draft context befor
 	// Settings and the Files the prepared room adds to the rail, then Gmail
 	expect(screen.getAllByRole("tab")).toHaveLength(3);
 	fireEvent.click(
-		screen.getByRole("button", { name: "Add email to context" }),
+		await screen.findByRole("button", { name: "Add email to context" }),
 	);
 	expect(screen.getByLabelText("Queued context")).toHaveTextContent(
 		"email.md",
@@ -952,7 +952,9 @@ test("retrying failed source preparation reopens the requested viewer", async ()
 	fireEvent.click(screen.getByRole("button", { name: "Open Gmail" }));
 	await waitFor(() => expect(mocks.createEmptyRoom).toHaveBeenCalledTimes(2));
 	mocks.createEmptyRoom.mockResolvedValueOnce(createPreparedRoom());
-	fireEvent.click(screen.getByRole("button", { name: "room:studio.retry" }));
+	fireEvent.click(
+		await screen.findByRole("button", { name: "room:studio.retry" }),
+	);
 	await screen.findByRole("tab", { name: "connectors:services.gmail" });
 	// the prepared room offers Files on its rail without opening it
 	expect(
@@ -965,7 +967,9 @@ test("Activity prepares the room and opens its log, and Retry after a failure op
 	selectWorkspaceItem("workspacePlaces.activity");
 	await waitFor(() => expect(mocks.createEmptyRoom).toHaveBeenCalledTimes(2));
 	mocks.createEmptyRoom.mockResolvedValueOnce(createPreparedRoom());
-	fireEvent.click(screen.getByRole("button", { name: "room:studio.retry" }));
+	fireEvent.click(
+		await screen.findByRole("button", { name: "room:studio.retry" }),
+	);
 	await screen.findByRole("tab", { name: "room:workspacePlaces.activity" });
 	expect(mocks.createEmptyRoom).toHaveBeenCalledTimes(3);
 	// the prepared room offers Files on its rail without opening it

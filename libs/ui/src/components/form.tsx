@@ -77,11 +77,26 @@ type FormProps<
 	 * where the user keeps typing while a save is in flight.
 	 */
 	lockWhileSubmitting?: boolean;
+	/**
+	 * Shows the values without letting them change (default `false`). Text stays at full strength
+	 * and can be focused and copied, unlike in a disabled field; a control with no read-only state
+	 * of its own, such as a slider or a picker, is disabled. Nothing is submitted.
+	 */
+	readOnly?: boolean;
 	children: React.ReactNode;
 };
 
 /** Whether the fields below lock during a submit; `Form` provides it from `lockWhileSubmitting`. */
 const FormLockContext = React.createContext(true);
+
+/** Whether the fields below only show their values; `Form` provides it from `readOnly`. */
+const FormReadOnlyContext = React.createContext(false);
+
+/**
+ * Whether the surrounding `Form` is read-only, for a custom control or an action, such as Add,
+ * that the field wrappers do not cover.
+ */
+const useFormReadOnly = (): boolean => React.useContext(FormReadOnlyContext);
 
 /**
  * A `<form>` wired to react-hook-form: provides the form context to the field wrappers below and
@@ -101,6 +116,7 @@ const Form = <
 	onSubmit,
 	onError,
 	lockWhileSubmitting = true,
+	readOnly = false,
 	className,
 	...otherProps
 }: FormProps<TFieldValues, TContext, TTransformedValues>) => {
@@ -109,7 +125,7 @@ const Form = <
 	const pending = React.useRef(false);
 
 	const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-		if (pending.current) {
+		if (readOnly || pending.current) {
 			event.preventDefault();
 			return;
 		}
@@ -130,7 +146,9 @@ const Form = <
 				{...otherProps}
 			>
 				<FormLockContext.Provider value={lockWhileSubmitting}>
-					{children}
+					<FormReadOnlyContext.Provider value={readOnly}>
+						{children}
+					</FormReadOnlyContext.Provider>
 				</FormLockContext.Provider>
 			</form>
 		</FormProvider>
@@ -165,15 +183,16 @@ type FormFieldBaseProps = {
 
 /**
  * What every wrapper needs from the form: its control, whether a submit is running (controls
- * lock while it is), and the control's id.
+ * lock while it is), whether the form is read-only, and the control's id.
  */
 function useFormFieldWrapper(idProp?: string) {
 	const { control } = useFormContext();
 	const { isSubmitting: submitting } = useFormState({ control });
 	const lock = React.useContext(FormLockContext);
 	const isSubmitting = submitting && lock;
+	const isReadOnly = useFormReadOnly();
 	const generatedId = React.useId();
-	return { control, isSubmitting, id: idProp ?? generatedId };
+	return { control, isSubmitting, isReadOnly, id: idProp ?? generatedId };
 }
 
 /** The ids a control is described by: the caller's own, then the error or the description. */
@@ -242,7 +261,9 @@ function FormInput({
 	className,
 	...inputProps
 }: FormInputProps) {
-	const { control, isSubmitting, id } = useFormFieldWrapper(inputProps.id);
+	const { control, isSubmitting, isReadOnly, id } = useFormFieldWrapper(
+		inputProps.id,
+	);
 
 	return (
 		<FormField
@@ -263,6 +284,11 @@ function FormInput({
 						)}
 						{...field}
 						disabled={inputProps.disabled || isSubmitting}
+						readOnly={inputProps.readOnly || isReadOnly}
+						// a placeholder asks for a value, so an empty field stays blank here
+						placeholder={
+							isReadOnly ? undefined : inputProps.placeholder
+						}
 					/>
 					<FormFieldMessage
 						id={id}
@@ -290,7 +316,9 @@ function FormTextarea({
 	className,
 	...textareaProps
 }: FormTextareaProps) {
-	const { control, isSubmitting, id } = useFormFieldWrapper(textareaProps.id);
+	const { control, isSubmitting, isReadOnly, id } = useFormFieldWrapper(
+		textareaProps.id,
+	);
 
 	return (
 		<FormField
@@ -311,6 +339,11 @@ function FormTextarea({
 						)}
 						{...field}
 						disabled={textareaProps.disabled || isSubmitting}
+						readOnly={textareaProps.readOnly || isReadOnly}
+						// a placeholder asks for a value, so an empty field stays blank here
+						placeholder={
+							isReadOnly ? undefined : textareaProps.placeholder
+						}
 					/>
 					<FormFieldMessage
 						id={id}
@@ -348,7 +381,9 @@ function FormCheckbox({
 	className,
 	...checkboxProps
 }: FormCheckboxProps) {
-	const { control, isSubmitting, id } = useFormFieldWrapper(checkboxProps.id);
+	const { control, isSubmitting, isReadOnly, id } = useFormFieldWrapper(
+		checkboxProps.id,
+	);
 
 	return (
 		<FormField
@@ -373,6 +408,7 @@ function FormCheckbox({
 						id={id}
 						ref={field.ref}
 						disabled={checkboxProps.disabled || isSubmitting}
+						readOnly={checkboxProps.readOnly || isReadOnly}
 						aria-invalid={!!fieldState.error}
 						aria-describedby={describedBy(
 							id,
@@ -409,7 +445,9 @@ function FormSwitch({
 	className,
 	...switchProps
 }: FormSwitchProps) {
-	const { control, isSubmitting, id } = useFormFieldWrapper(switchProps.id);
+	const { control, isSubmitting, isReadOnly, id } = useFormFieldWrapper(
+		switchProps.id,
+	);
 
 	return (
 		<FormField
@@ -434,6 +472,7 @@ function FormSwitch({
 						id={id}
 						ref={field.ref}
 						disabled={switchProps.disabled || isSubmitting}
+						readOnly={switchProps.readOnly || isReadOnly}
 						aria-invalid={!!fieldState.error}
 						aria-describedby={describedBy(
 							id,
@@ -479,7 +518,7 @@ function FormSelect({
 	children,
 	...selectProps
 }: FormSelectProps) {
-	const { control, isSubmitting, id } = useFormFieldWrapper();
+	const { control, isSubmitting, isReadOnly, id } = useFormFieldWrapper();
 
 	return (
 		<FormField
@@ -491,6 +530,7 @@ function FormSelect({
 					<Select
 						{...selectProps}
 						disabled={selectProps.disabled || isSubmitting}
+						readOnly={selectProps.readOnly || isReadOnly}
 						value={field.value ?? null}
 						onValueChange={(value) => field.onChange(value)}
 						name={field.name}
@@ -507,7 +547,12 @@ function FormSelect({
 							)}
 							className={cn("w-full", triggerClassName)}
 						>
-							<SelectValue placeholder={placeholder} />
+							{/* a placeholder asks for a value, so an empty field stays blank here */}
+							<SelectValue
+								placeholder={
+									isReadOnly ? undefined : placeholder
+								}
+							/>
 						</SelectTrigger>
 						<SelectContent>{children}</SelectContent>
 					</Select>
@@ -541,7 +586,9 @@ function FormRadioGroup({
 	children,
 	...radioProps
 }: FormRadioGroupProps) {
-	const { control, isSubmitting, id } = useFormFieldWrapper(radioProps.id);
+	const { control, isSubmitting, isReadOnly, id } = useFormFieldWrapper(
+		radioProps.id,
+	);
 
 	return (
 		<FormField
@@ -562,6 +609,7 @@ function FormRadioGroup({
 							)
 						}
 						disabled={radioProps.disabled || isSubmitting}
+						readOnly={radioProps.readOnly || isReadOnly}
 						aria-invalid={!!fieldState.error}
 						aria-describedby={describedBy(
 							id,
@@ -605,7 +653,9 @@ function FormSlider({
 	className,
 	...sliderProps
 }: FormSliderProps) {
-	const { control, isSubmitting, id } = useFormFieldWrapper(sliderProps.id);
+	const { control, isSubmitting, isReadOnly, id } = useFormFieldWrapper(
+		sliderProps.id,
+	);
 
 	return (
 		<FormField
@@ -632,7 +682,11 @@ function FormSlider({
 									focusInside(element, 'input[type="range"]'),
 								)
 							}
-							disabled={sliderProps.disabled || isSubmitting}
+							disabled={
+								sliderProps.disabled ||
+								isSubmitting ||
+								isReadOnly
+							}
 							aria-invalid={!!fieldState.error}
 							aria-describedby={describedBy(
 								id,
@@ -677,7 +731,9 @@ function FormFileDropzone({
 	className,
 	...dropzoneProps
 }: FormFileDropzoneProps) {
-	const { control, isSubmitting, id } = useFormFieldWrapper(dropzoneProps.id);
+	const { control, isSubmitting, isReadOnly, id } = useFormFieldWrapper(
+		dropzoneProps.id,
+	);
 
 	return (
 		<FormField
@@ -697,7 +753,9 @@ function FormFileDropzone({
 						ref={(element: HTMLDivElement | null) =>
 							field.ref(focusInside(element, "button"))
 						}
-						disabled={dropzoneProps.disabled || isSubmitting}
+						disabled={
+							dropzoneProps.disabled || isSubmitting || isReadOnly
+						}
 						aria-invalid={!!fieldState.error}
 						aria-describedby={describedBy(
 							id,
@@ -731,7 +789,9 @@ function FormPasswordInput({
 	className,
 	...inputProps
 }: FormPasswordInputProps) {
-	const { control, isSubmitting, id } = useFormFieldWrapper(inputProps.id);
+	const { control, isSubmitting, isReadOnly, id } = useFormFieldWrapper(
+		inputProps.id,
+	);
 
 	return (
 		<FormField
@@ -753,6 +813,11 @@ function FormPasswordInput({
 						{...field}
 						value={field.value ?? ""}
 						disabled={inputProps.disabled || isSubmitting}
+						readOnly={inputProps.readOnly || isReadOnly}
+						// a placeholder asks for a value, so an empty field stays blank here
+						placeholder={
+							isReadOnly ? undefined : inputProps.placeholder
+						}
 					/>
 					<FormFieldMessage
 						id={id}
@@ -777,7 +842,9 @@ function FormColorPicker({
 	className,
 	...pickerProps
 }: FormColorPickerProps) {
-	const { control, isSubmitting, id } = useFormFieldWrapper(pickerProps.id);
+	const { control, isSubmitting, isReadOnly, id } = useFormFieldWrapper(
+		pickerProps.id,
+	);
 
 	return (
 		<FormField
@@ -801,7 +868,9 @@ function FormColorPicker({
 						value={field.value ?? ""}
 						onValueChange={field.onChange}
 						onBlur={field.onBlur}
-						disabled={pickerProps.disabled || isSubmitting}
+						disabled={
+							pickerProps.disabled || isSubmitting || isReadOnly
+						}
 					/>
 					<FormFieldMessage
 						id={id}
@@ -841,7 +910,9 @@ function FormImagePicker({
 	onReject,
 	...pickerProps
 }: FormImagePickerProps) {
-	const { control, isSubmitting, id } = useFormFieldWrapper(pickerProps.id);
+	const { control, isSubmitting, isReadOnly, id } = useFormFieldWrapper(
+		pickerProps.id,
+	);
 	const { setError, clearErrors } = useFormContext();
 
 	return (
@@ -862,7 +933,9 @@ function FormImagePicker({
 						ref={(element: HTMLDivElement | null) =>
 							field.ref(focusInside(element, "button"))
 						}
-						disabled={pickerProps.disabled || isSubmitting}
+						disabled={
+							pickerProps.disabled || isSubmitting || isReadOnly
+						}
 						aria-invalid={!!fieldState.error}
 						aria-describedby={describedBy(
 							id,
@@ -908,7 +981,9 @@ function FormDatePicker({
 	className,
 	...pickerProps
 }: FormDatePickerProps) {
-	const { control, isSubmitting, id } = useFormFieldWrapper(pickerProps.id);
+	const { control, isSubmitting, isReadOnly, id } = useFormFieldWrapper(
+		pickerProps.id,
+	);
 
 	return (
 		<FormField
@@ -926,7 +1001,9 @@ function FormDatePicker({
 						id={id}
 						aria-labelledby={label ? `${id}-label` : undefined}
 						ref={field.ref}
-						disabled={pickerProps.disabled || isSubmitting}
+						disabled={
+							pickerProps.disabled || isSubmitting || isReadOnly
+						}
 						aria-invalid={!!fieldState.error}
 						aria-describedby={describedBy(
 							id,
@@ -963,7 +1040,9 @@ function FormDateRangePicker({
 	className,
 	...pickerProps
 }: FormDateRangePickerProps) {
-	const { control, isSubmitting, id } = useFormFieldWrapper(pickerProps.id);
+	const { control, isSubmitting, isReadOnly, id } = useFormFieldWrapper(
+		pickerProps.id,
+	);
 
 	return (
 		<FormField
@@ -981,7 +1060,9 @@ function FormDateRangePicker({
 						id={id}
 						aria-labelledby={label ? `${id}-label` : undefined}
 						ref={field.ref}
-						disabled={pickerProps.disabled || isSubmitting}
+						disabled={
+							pickerProps.disabled || isSubmitting || isReadOnly
+						}
 						aria-invalid={!!fieldState.error}
 						aria-describedby={describedBy(
 							id,
@@ -1018,7 +1099,9 @@ function FormTimePicker({
 	className,
 	...pickerProps
 }: FormTimePickerProps) {
-	const { control, isSubmitting, id } = useFormFieldWrapper(pickerProps.id);
+	const { control, isSubmitting, isReadOnly, id } = useFormFieldWrapper(
+		pickerProps.id,
+	);
 
 	return (
 		<FormField
@@ -1032,7 +1115,9 @@ function FormTimePicker({
 						id={id}
 						ref={field.ref}
 						name={field.name}
-						disabled={pickerProps.disabled || isSubmitting}
+						disabled={
+							pickerProps.disabled || isSubmitting || isReadOnly
+						}
 						aria-invalid={!!fieldState.error}
 						aria-describedby={describedBy(
 							id,
@@ -1067,7 +1152,9 @@ function FormDateTimePicker({
 	className,
 	...pickerProps
 }: FormDateTimePickerProps) {
-	const { control, isSubmitting, id } = useFormFieldWrapper(pickerProps.id);
+	const { control, isSubmitting, isReadOnly, id } = useFormFieldWrapper(
+		pickerProps.id,
+	);
 
 	return (
 		<FormField
@@ -1085,7 +1172,9 @@ function FormDateTimePicker({
 						id={id}
 						aria-labelledby={label ? `${id}-label` : undefined}
 						ref={field.ref}
-						disabled={pickerProps.disabled || isSubmitting}
+						disabled={
+							pickerProps.disabled || isSubmitting || isReadOnly
+						}
 						aria-invalid={!!fieldState.error}
 						aria-describedby={describedBy(
 							id,
@@ -1227,4 +1316,5 @@ export {
 	FormSwitch,
 	FormTextarea,
 	FormTimePicker,
+	useFormReadOnly,
 };

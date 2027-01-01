@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { type ReactNode, useState } from "react";
 import { expect, test, vi } from "vitest";
 import { RoomToolsConnectorsSection } from "@/features/chat-tools/components/room-tools-connectors-section";
@@ -17,9 +18,8 @@ vi.mock("@/hooks/use-root", () => ({
 	useRoot: () => ({
 		root: {
 			theme: {
-				featureFlags: {},
+				featureFlags: { enableTemperature: true },
 				html: {},
-				chat: { agentMode: "choice" },
 				knowledge: { defaultEmbedderId: "" },
 			},
 		},
@@ -38,8 +38,16 @@ vi.mock("@semoss/shared", async (original) => ({
 	}: {
 		name: string;
 		value: string;
-		noneOption?: { label: string; onSelect: () => void };
-		extraOptions?: { label: string; onSelect: () => void }[];
+		noneOption?: {
+			label: string;
+			selected?: boolean;
+			onSelect: () => void;
+		};
+		extraOptions?: {
+			label: string;
+			selected: boolean;
+			onSelect: () => void;
+		}[];
 		onChange: (project: {
 			project_id: string;
 			project_name: string;
@@ -52,6 +60,7 @@ vi.mock("@semoss/shared", async (original) => ({
 					<button
 						key={option.label}
 						type="button"
+						aria-pressed={option.selected ?? !value}
 						onClick={option.onSelect}
 					>
 						{option.label}
@@ -69,23 +78,43 @@ vi.mock("@semoss/shared", async (original) => ({
 		</fieldset>
 	),
 }));
+const agentQuery = vi.hoisted(() => ({
+	/** What GetWorkspace returns; null until a test sets it. */
+	data: null as unknown,
+	/** Whether GetWorkspace fails. */
+	hasFailed: false,
+	/** The pixels asked for. */
+	pixels: [] as string[],
+	refresh: vi.fn(),
+}));
 vi.mock("@semoss/sdk/react", () => ({
-	useSessionPixel: () => ({ status: "LOADING", data: null }),
+	useSessionPixel: (pixel: string) => {
+		agentQuery.pixels.push(pixel);
+		const unanswered = agentQuery.hasFailed ? "ERROR" : "LOADING";
+		return {
+			status: agentQuery.data ? "SUCCESS" : unanswered,
+			data: agentQuery.data,
+			refresh: agentQuery.refresh,
+		};
+	},
 }));
 vi.mock("@/components/mcp/mcp-overlay", () => ({
 	MCPOverlay: ({
 		open,
 		defaultTab,
 		values,
+		skills = [],
 		isDefaultAgent,
 		onClose,
 	}: {
 		open: boolean;
 		defaultTab: string;
 		values: RoomStore["options"]["mcp"];
+		skills?: RoomStore["options"]["skills"];
 		isDefaultAgent?: boolean;
 		onClose: (next?: {
 			mcp: RoomStore["options"]["mcp"];
+			skills: RoomStore["options"]["skills"];
 			workspace?: null;
 			isDefaultAgent?: boolean;
 		}) => void;
@@ -104,12 +133,27 @@ vi.mock("@/components/mcp/mcp-overlay", () => ({
 					onClick={() =>
 						onClose({
 							mcp: values,
+							skills,
 							workspace: null,
 							isDefaultAgent: true,
 						})
 					}
 				>
 					Save Default Agent
+				</button>
+				<button
+					type="button"
+					onClick={() =>
+						onClose({
+							mcp: values,
+							skills: [
+								...skills,
+								{ skill_id: "reports", name: "Reports" },
+							],
+						})
+					}
+				>
+					Attach Reports
 				</button>
 			</div>
 		) : null,
@@ -242,6 +286,7 @@ test("routes Add to the right overlay without changing selections on Cancel", ()
 	for (const [label, tab] of [
 		["room:menuKnowledge.addKnowledge", "KNOWLEDGE"],
 		["room:menuToolbox.addToolbox", "TOOLBOX"],
+		["menuSkills.addSkills", "SKILLS"],
 	]) {
 		fireEvent.click(screen.getByRole("button", { name: label }));
 		expect(screen.getByRole("dialog", { name: tab })).toBeVisible();
@@ -251,8 +296,194 @@ test("routes Add to the right overlay without changing selections on Cancel", ()
 	expect(screen.getByText("Calculator")).toBeVisible();
 });
 
+test("a skill is attached and detached without changing the room's tools", () => {
+	const onOptionsChange = vi.fn();
+	render(<Settings onOptionsChange={onOptionsChange} />);
+	expect(screen.getByText("settings.noSkills")).toBeVisible();
+	fireEvent.click(
+		screen.getByRole("button", { name: "menuSkills.addSkills" }),
+	);
+	fireEvent.click(screen.getByRole("button", { name: "Attach Reports" }));
+	expect(onOptionsChange).toHaveBeenLastCalledWith({
+		mcp: options.mcp,
+		skills: [{ skill_id: "reports", name: "Reports" }],
+	});
+	expect(screen.getByText("Reports")).toBeVisible();
+	fireEvent.click(
+		screen.getByRole("button", {
+			name: "room:settings.removeSelection Reports",
+		}),
+	);
+	expect(onOptionsChange).toHaveBeenLastCalledWith({ skills: [] });
+	expect(screen.queryByText("Reports")).toBeNull();
+});
+
+test("agent mode lists the agent's own skills, which cannot be removed here", () => {
+	agentQuery.data = {
+		workspace_id: "agent-1",
+		skills: [
+			{ id: "decks", name: "Decks" },
+			{ id: "reports", name: "Reports" },
+		],
+	};
+	const initialOptions: RoomStore["options"] = {
+		...options,
+		workspace: { workspace_id: "agent-1", name: "Analyst" },
+		skills: [
+			{ skill_id: "reports", name: "Reports" },
+			{ skill_id: "sheets", name: "Sheets" },
+		],
+	};
+	const removeButton = (name: string) =>
+		screen.queryByRole("button", {
+			name: `room:settings.removeSelection ${name}`,
+		});
+	try {
+		const { unmount } = render(
+			<Settings isAgentMode initialOptions={initialOptions} />,
+		);
+		expect(agentQuery.pixels).toContain('GetWorkspace("agent-1");');
+		expect(screen.getByText("Decks")).toBeVisible();
+		expect(removeButton("Decks")).toBeNull();
+		// attached by both, so it is listed once, as the agent's
+		expect(screen.getAllByText("Reports")).toHaveLength(1);
+		expect(removeButton("Reports")).toBeNull();
+		expect(removeButton("Sheets")).toBeEnabled();
+		unmount();
+
+		// a chat uses only the skills attached to the room
+		render(<Settings initialOptions={initialOptions} />);
+		expect(screen.queryByText("Decks")).toBeNull();
+		expect(removeButton("Reports")).toBeEnabled();
+	} finally {
+		agentQuery.data = null;
+		agentQuery.pixels = [];
+	}
+});
+
+test("what the agent brings has a group of its own in Knowledge and Skills", async () => {
+	const user = userEvent.setup();
+	agentQuery.data = {
+		workspace_id: "agent-1",
+		skills: [{ id: "decks", name: "Decks" }],
+	};
+	const group = (section: string, title: string) =>
+		screen.queryByRole("region", { name: `${section}: ${title}` });
+	const inGroup = (section: string, title: string) => {
+		const found = group(section, title);
+		if (!found) throw new Error(`no ${title} group in ${section}`);
+		return within(found);
+	};
+	const agent = "chatTools:sections.agent.title";
+	const added = "room:settings.addedTitle";
+	const initialOptions: RoomStore["options"] = {
+		...options,
+		workspace: { workspace_id: "agent-1", name: "Analyst" },
+		skills: [{ skill_id: "sheets", name: "Sheets" }],
+	};
+	try {
+		const { unmount } = render(
+			<Settings isAgentMode initialOptions={initialOptions} />,
+		);
+		const knowledge = "room:form.knowledgeLabel";
+		expect(
+			inGroup(knowledge, agent).getByText("Inherited search"),
+		).toBeVisible();
+		expect(inGroup(knowledge, added).getByText("Handbook")).toBeVisible();
+		const skills = "form.skillsLabel";
+		expect(inGroup(skills, agent).getByText("Decks")).toBeVisible();
+		expect(inGroup(skills, added).getByText("Sheets")).toBeVisible();
+
+		await user.hover(
+			inGroup(skills, agent).getByRole("button", {
+				name: /^sections.about/,
+			}),
+		);
+		expect(
+			await screen.findByText("settings.agentSkillsInfo", undefined, {
+				timeout: 3000,
+			}),
+		).toBeVisible();
+
+		await user.click(
+			screen.getByRole("button", {
+				name: "room:settings.removeSelection Sheets",
+			}),
+		);
+		expect(group(skills, added)).toBeNull();
+		unmount();
+
+		// with nothing from an agent, the user's own skills are a plain list
+		render(<Settings initialOptions={initialOptions} />);
+		expect(screen.getByText("Sheets")).toBeVisible();
+		expect(group(skills, agent)).toBeNull();
+		expect(group(skills, added)).toBeNull();
+	} finally {
+		agentQuery.data = null;
+		agentQuery.pixels = [];
+	}
+});
+
+test("Skills never says there are none while the agent's are unread, and a failed read can be retried", () => {
+	const initialOptions: RoomStore["options"] = {
+		...options,
+		workspace: { workspace_id: "agent-1", name: "Analyst" },
+		skills: [],
+	};
+	const getSkillsCard = () => {
+		const card = screen
+			.getByText("form.skillsLabel")
+			.closest<HTMLElement>("[data-slot=card]");
+		if (!card) throw new Error("no Skills card");
+		return within(card);
+	};
+	try {
+		const { unmount } = render(
+			<Settings isAgentMode initialOptions={initialOptions} />,
+		);
+		expect(getSkillsCard().getByRole("status")).toBeVisible();
+		expect(getSkillsCard().queryByText("0")).toBeNull();
+		expect(screen.queryByText("settings.noSkills")).toBeNull();
+		unmount();
+
+		agentQuery.hasFailed = true;
+		render(<Settings isAgentMode initialOptions={initialOptions} />);
+		expect(getSkillsCard().getByRole("alert")).toHaveTextContent(
+			"settings.agentSkillsLoadError",
+		);
+		expect(screen.queryByText("settings.noSkills")).toBeNull();
+		expect(
+			screen.getByRole("button", { name: "menuSkills.addSkills" }),
+		).toBeEnabled();
+		fireEvent.click(screen.getByRole("button", { name: "studio.retry" }));
+		expect(agentQuery.refresh).toHaveBeenCalledTimes(1);
+	} finally {
+		agentQuery.hasFailed = false;
+		agentQuery.pixels = [];
+	}
+});
+
 test("running chats keep selections visible and disable all edits", () => {
-	render(<Settings disabled />);
+	render(
+		<Settings
+			disabled
+			initialOptions={{
+				...options,
+				skills: [{ skill_id: "reports", name: "Reports" }],
+			}}
+		/>,
+	);
+	// the thumb stays hidden until it is measured, which needs a real layout
+	expect(screen.getByRole("slider", { hidden: true })).toBeDisabled();
+	expect(screen.getByText("Reports")).toBeVisible();
+	expect(
+		screen.getByRole("button", {
+			name: "room:settings.removeSelection Reports",
+		}),
+	).toBeDisabled();
+	expect(
+		screen.getByRole("button", { name: "menuSkills.addSkills" }),
+	).toBeDisabled();
 	expect(screen.getByText("Handbook")).toBeVisible();
 	expect(
 		screen.getByRole("button", {
@@ -273,8 +504,10 @@ test("running chats keep selections visible and disable all edits", () => {
 	expect(screen.getByLabelText("room:form.instructionsLabel")).toBeDisabled();
 	for (const select of screen.getAllByRole("combobox"))
 		expect(select).toBeDisabled();
-	// the tools can still be browsed and explained while a response runs
+	// the groups can still be browsed and explained while a response runs
 	for (const name of [
+		"chatTools:sections.agent.title",
+		"room:settings.addedTitle",
 		"sections.default.title",
 		"sections.toolboxes.title",
 		"sections.agent.title",
@@ -289,7 +522,7 @@ test("agent mode notes its own tools in place of the default tools", () => {
 	const { rerender } = render(<Settings />);
 	const defaults = () =>
 		screen.getByRole("region", { name: "sections.default.title" });
-	expect(within(defaults()).getAllByRole("combobox")).toHaveLength(8);
+	expect(within(defaults()).getAllByRole("combobox")).toHaveLength(10);
 	expect(
 		within(defaults()).queryByText("sections.default.agentNote"),
 	).toBeNull();
@@ -442,4 +675,83 @@ test("a new chat's Settings picks an agent, Default Agent, or No Agent", () => {
 			"room:modes.defaultAgent",
 		),
 	).toHaveLength(2);
+});
+
+test.each([
+	{
+		mode: "chat",
+		named: "room:modes.noAgent",
+		other: "room:modes.defaultAgent",
+	},
+	{
+		mode: "agent",
+		named: "room:modes.defaultAgent",
+		other: "room:modes.noAgent",
+	},
+])(
+	"where users pick the mode, a chat in $mode mode has $named as its one choice of no saved agent",
+	({ mode, named, other }) => {
+		const onOptionsChange = vi.fn();
+		const props = {
+			model: null,
+			onModelChange: vi.fn(),
+			options,
+			onOptionsChange,
+			agentEditable: true,
+			isAgentMode: mode === "agent",
+		};
+		const { rerender } = render(<RoomOptionsForm {...props} />);
+		const agent = screen.getByRole("group", { name: "agent" });
+		expect(
+			within(agent).getByRole("button", { name: named, pressed: true }),
+		).toBeVisible();
+		expect(within(agent).queryByRole("button", { name: other })).toBeNull();
+		// with a saved agent picked, the same choice takes it out
+		rerender(
+			<RoomOptionsForm
+				{...props}
+				options={{
+					...options,
+					workspace: { workspace_id: "agent-1", name: "Researcher" },
+				}}
+			/>,
+		);
+		fireEvent.click(
+			within(agent).getByRole("button", { name: named, pressed: false }),
+		);
+		expect(onOptionsChange).toHaveBeenLastCalledWith({
+			mcp: options.mcp.filter((item) => !item.fromWorkspace),
+			workspace: undefined,
+		});
+	},
+);
+
+test("when the agent decides the mode, No Agent stands beside Default Agent and leaves agent mode", () => {
+	const onDefaultAgentChange = vi.fn();
+	render(
+		<RoomOptionsForm
+			model={null}
+			onModelChange={vi.fn()}
+			options={options}
+			onOptionsChange={vi.fn()}
+			agentEditable
+			isAgentMode
+			onDefaultAgentChange={onDefaultAgentChange}
+		/>,
+	);
+	const agent = screen.getByRole("group", { name: "agent" });
+	expect(
+		within(agent).getByRole("button", {
+			name: "room:modes.defaultAgent",
+			pressed: true,
+		}),
+	).toBeVisible();
+	// Default Agent runs, so No Agent is not the selected choice
+	fireEvent.click(
+		within(agent).getByRole("button", {
+			name: "room:modes.noAgent",
+			pressed: false,
+		}),
+	);
+	expect(onDefaultAgentChange).toHaveBeenCalledExactlyOnceWith(false);
 });

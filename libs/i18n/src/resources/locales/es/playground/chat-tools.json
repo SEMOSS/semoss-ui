@@ -6,7 +6,7 @@
 		"about": "Acerca de {{section}}",
 		"default": {
 			"title": "Predeterminadas",
-			"tooltip": "Herramientas que este navegador añade a cada mensaje y ejecuta en Archivos de la sala. Automático ejecuta una herramienta sola, Preguntar espera tu aprobación en cada llamada y Desactivada la deja fuera.",
+			"tooltip": "Herramientas que este navegador ejecuta para tus mensajes, para trabajar en Archivos de la sala y leer las habilidades que añadiste. Automático ejecuta una herramienta sola, Preguntar espera tu aprobación en cada llamada y Desactivada la deja fuera.",
 			"agentNote": "Las ejecuciones del agente traen sus propias herramientas de archivos, shell y código, y trabajan en Archivos de la sala."
 		},
 		"connectors": {
@@ -53,7 +53,9 @@
 			"folder_edit": "Editar archivo",
 			"folder_create_directory": "Crear carpeta",
 			"folder_move": "Mover o renombrar",
-			"folder_delete": "Eliminar"
+			"folder_delete": "Eliminar",
+			"skill_list": "Listar habilidades",
+			"skill_load": "Cargar habilidad"
 		}
 	},
 	"card": {
@@ -66,6 +68,7 @@
 			"notRun": "No ejecutado"
 		},
 		"folderApproval": "El asistente quiere cambiar un archivo en Archivos de la sala. Revisa el cambio y luego permítelo o deniégalo.",
+		"skillApproval": "El asistente quiere leer una habilidad añadida a esta sala. Revisa los detalles y luego permítelo o deniégalo.",
 		"connectorApproval": "El asistente quiere actuar con tu cuenta. Revisa los detalles y luego permite o deniega la acción.",
 		"deleteRecursive": "También se elimina todo lo que contiene esta carpeta.",
 		"result": "Resultado",
@@ -75,6 +78,7 @@
 		"deny": "Denegar",
 		"denying": "Denegando...",
 		"decisionError": "No se pudo completar la acción. {{message}}",
-		"roomFiles": "Archivos de la sala"
+		"roomFiles": "Archivos de la sala",
+		"skills": "Habilidades"
 	}
 }
