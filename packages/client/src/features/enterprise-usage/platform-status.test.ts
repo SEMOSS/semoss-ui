@@ -18,7 +18,7 @@ const STATUS = {
 			last_sync_at: "2026-12-21T08:00:00+00:00",
 			completeness: "unknown",
 		},
-		query: { last_sync_at: null, completeness: "unknown" },
+		database: { last_sync_at: null, completeness: "unknown" },
 	},
 	autosync: {
 		lookback_days: 7,
@@ -44,7 +44,7 @@ describe("parsePlatformStatus", () => {
 		expect(parsePlatformStatus(STATUS)).toEqual({
 			syncs: [
 				{ kind: "model", lastSyncAt: "2026-12-21T08:00:00+00:00" },
-				{ kind: "query", lastSyncAt: null },
+				{ kind: "database", lastSyncAt: null },
 			],
 			autosyncState: "failed",
 			autosyncError: "Administrator session ended",

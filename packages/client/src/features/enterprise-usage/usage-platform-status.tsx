@@ -25,7 +25,7 @@ import {
 
 const SYNC_LABEL: Record<string, string> = {
 	model: "Model usage",
-	query: "Database queries",
+	database: "Database queries",
 };
 
 const ALERT_LABEL: Record<string, string> = {

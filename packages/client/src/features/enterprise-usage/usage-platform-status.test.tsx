@@ -15,7 +15,7 @@ const status = (over: Record<string, unknown> = {}) => ({
 			last_sync_at: "2026-12-23T08:00:00+00:00",
 			completeness: "unknown",
 		},
-		query: {
+		database: {
 			last_sync_at: "2026-12-22T08:00:00+00:00",
 			completeness: "unknown",
 		},
@@ -82,7 +82,7 @@ describe("PlatformStatusPanel", () => {
 						last_sync_at: "2026-12-19T08:00:00+00:00",
 						completeness: "unknown",
 					},
-					query: { last_sync_at: null, completeness: "unknown" },
+					database: { last_sync_at: null, completeness: "unknown" },
 				},
 			}),
 			[],
