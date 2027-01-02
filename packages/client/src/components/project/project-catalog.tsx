@@ -205,7 +205,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 	// Clone modal state
 	const [cloneModalApp, setCloneModalApp] = useState<Project | null>(null);
 
-	const metaKeysDescription = [...metaKeys, "description"];
+	const metaKeysDescription = [...metaKeys, "description", "external_agent"];
 
 	// The project types this view lists. Shared by the MyProjects calls below
 	// and by the filter box's GetProjectMetaValues call, so the filter options

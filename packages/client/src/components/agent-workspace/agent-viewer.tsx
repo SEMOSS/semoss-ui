@@ -2,6 +2,7 @@ import { usePixel } from "@semoss/sdk/react";
 import { AgentDefinition, type AgentWorkspace } from "@semoss/shared";
 import { Markdown } from "@semoss/ui/markdown";
 import { Spinner } from "@semoss/ui/spinner";
+import { ExternalAgentOverview } from "@/features/external-agent/external-agent-overview";
 import { useProject } from "@/hooks";
 import { CLIENT_AGENT_LINKS } from "@/utility";
 
@@ -30,7 +31,7 @@ export const AgentDefinitionView = ({
  * tab (which owns scrolling).
  */
 export const AgentViewer = () => {
-	const { project } = useProject();
+	const { project, permission } = useProject();
 	const { data, status } = usePixel<AgentWorkspace>(
 		`GetWorkspace(workspaceId=["${project.project_id}"]);`,
 	);
@@ -56,7 +57,15 @@ export const AgentViewer = () => {
 					{markdown}
 				</Markdown>
 			) : null}
-			<AgentDefinitionView workspace={data} />
+			{data.external_agent ? (
+				<ExternalAgentOverview
+					workspaceId={project.project_id}
+					description={data.description}
+					canEdit={permission === "OWNER" || permission === "EDIT"}
+				/>
+			) : (
+				<AgentDefinitionView workspace={data} />
+			)}
 		</div>
 	);
 };

@@ -464,13 +464,15 @@ const createReply = (room: RoomStore): ResponseMessageStore =>
 		messageId: STREAMING_PLACEHOLDER_ID,
 		visible: true,
 		platform_generated: true,
-		modelId: room.model.engine_id,
+		modelId: room.turnModel?.engine_id ?? "",
 		dateCreated: new Date().toISOString(),
 		parts: [],
 		tokens: 0,
 		ornaments: {
 			modelName:
-				room.model.engine_display_name || room.model.engine_name || "",
+				room.turnModel?.engine_display_name ||
+				room.turnModel?.engine_name ||
+				"",
 		},
 	} as ResponsePixelMessage);
 
@@ -800,7 +802,7 @@ export const runAgentMessage = async (
 					{
 						roomId: room.roomId,
 						command: text,
-						engine: room.model.engine_id,
+						engine: room.turnModel?.engine_id,
 						harnessType: AGENT_HARNESS_TYPE,
 						agentId: room.options.workspace?.workspace_id,
 						media: media,

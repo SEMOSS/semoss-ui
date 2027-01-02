@@ -367,5 +367,55 @@
 	},
 	"toolGroups": {
 		"builtIn": "組み込み"
+	},
+	"external": {
+		"badge": "外部",
+		"choice": {
+			"label": "エージェントをどのように追加しますか？",
+			"build": "ここでエージェントを作成",
+			"buildHint": "指示、ナレッジ、ツールを選択します。",
+			"connect": "外部エージェントを接続",
+			"connectHint": "別の場所で動作するエージェントを A2A で利用します。"
+		},
+		"connection": {
+			"title": "接続",
+			"description": "エージェントの場所とサインイン方法。",
+			"address": "アドレス",
+			"addressHint": "エージェントの Web アドレス、またはエージェントカードのアドレス。",
+			"signIn": "サインイン",
+			"none": "なし",
+			"bearer": "Bearer トークン",
+			"apiKey": "API キー",
+			"header": "ヘッダー名",
+			"token": "トークン",
+			"key": "API キー",
+			"keep": "保存済みの値を使う場合は空のままにします。",
+			"show": "表示",
+			"hide": "非表示",
+			"test": "接続をテスト",
+			"testing": "テスト中...",
+			"found": "{{name}} に接続しました",
+			"version": "バージョン {{version}}",
+			"by": "提供元: {{provider}}",
+			"skills": "スキル: {{skills}}",
+			"failed": "接続できませんでした",
+			"adminOnly": "アドレスを変更できるのは管理者のみです。",
+			"ownerOnly": "接続を変更できるのは所有者のみです。"
+		},
+		"details": {
+			"title": "詳細",
+			"description": "カタログでのこのエージェントの表示。",
+			"name": "名前"
+		},
+		"create": "接続",
+		"save": "保存",
+		"saved": "接続を保存しました",
+		"loadError": "接続を読み込めませんでした。",
+		"saveError": "接続を保存できませんでした。",
+		"about": "このエージェントはこのプラットフォームの外で動作し、独自のモデルとツールを使用します。Playground でチャットできます。",
+		"edit": "編集",
+		"ownTools": "独自のモデル、ナレッジ、ツールを使用します。",
+		"chat": "チャット",
+		"textOnly": "このエージェントはテキストのみに対応しているため、ファイルは添付できません。"
 	}
 }

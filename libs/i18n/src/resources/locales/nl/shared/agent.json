@@ -373,5 +373,55 @@
 	},
 	"toolGroups": {
 		"builtIn": "Ingebouwd"
+	},
+	"external": {
+		"badge": "Extern",
+		"choice": {
+			"label": "Hoe wil je de agent toevoegen?",
+			"build": "Hier een agent bouwen",
+			"buildHint": "Kies de instructies, kennis en tools.",
+			"connect": "Een externe agent verbinden",
+			"connectHint": "Gebruik een agent die ergens anders draait, via A2A."
+		},
+		"connection": {
+			"title": "Verbinding",
+			"description": "Waar de agent staat en hoe je erop inlogt.",
+			"address": "Adres",
+			"addressHint": "Het webadres van de agent of dat van de agentkaart.",
+			"signIn": "Inloggen",
+			"none": "Geen",
+			"bearer": "Bearer-token",
+			"apiKey": "API-sleutel",
+			"header": "Naam van de header",
+			"token": "Token",
+			"key": "API-sleutel",
+			"keep": "Laat leeg om de opgeslagen waarde te behouden.",
+			"show": "Tonen",
+			"hide": "Verbergen",
+			"test": "Verbinding testen",
+			"testing": "Testen...",
+			"found": "Verbonden met {{name}}",
+			"version": "Versie {{version}}",
+			"by": "Van {{provider}}",
+			"skills": "Vaardigheden: {{skills}}",
+			"failed": "Verbinden is niet gelukt",
+			"adminOnly": "Alleen een beheerder kan het adres wijzigen.",
+			"ownerOnly": "Alleen een eigenaar kan de verbinding wijzigen."
+		},
+		"details": {
+			"title": "Details",
+			"description": "Hoe deze agent in de catalogus staat.",
+			"name": "Naam"
+		},
+		"create": "Verbinden",
+		"save": "Opslaan",
+		"saved": "Verbinding opgeslagen",
+		"loadError": "De verbinding kon niet worden geladen.",
+		"saveError": "De verbinding kon niet worden opgeslagen.",
+		"about": "Deze agent draait buiten dit platform en houdt zijn eigen model en tools. Chat ermee in de Playground.",
+		"edit": "Bewerken",
+		"ownTools": "Deze gebruikt een eigen model, kennis en tools.",
+		"chat": "Chatten",
+		"textOnly": "Deze agent accepteert alleen tekst, dus bestanden kunnen niet worden toegevoegd."
 	}
 }

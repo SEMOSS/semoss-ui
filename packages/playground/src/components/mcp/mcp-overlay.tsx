@@ -48,7 +48,7 @@ import { AgentSelector } from "./agent-selector";
 /** The overlay's tabs. */
 export type MCPOverlayTab = "AGENT" | "KNOWLEDGE" | "TOOLBOX" | "SKILLS";
 type WorkspaceRef = Pick<Workspace, "workspace_id"> &
-	Partial<Pick<Workspace, "name">>;
+	Partial<Pick<Workspace, "name" | "external_agent">>;
 
 interface MCPOverlaySave {
 	mcp: MCPConfig[];

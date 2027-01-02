@@ -3,7 +3,12 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "@semoss/i18n";
 import { getResourceNameError } from "@semoss/sdk";
-import { usePixel, useSessionInsight } from "@semoss/sdk/react";
+import {
+	useConfig,
+	usePixel,
+	useSession,
+	useSessionInsight,
+} from "@semoss/sdk/react";
 import {
 	AGENT_FORM_DEFAULT_VALUES,
 	type AgentDefaultTool,
@@ -30,12 +35,17 @@ import { toast } from "@semoss/ui/toast";
 import { UploadProjectDialog } from "@/components/project/upload-project-dialog";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
+import {
+	type AgentSource,
+	AgentSourceChoice,
+} from "@/features/external-agent/agent-source-choice";
+import { NewExternalAgentForm } from "@/features/external-agent/new-external-agent-form";
 import { useNavigate } from "@/hooks/useNavigate";
 import { CLIENT_AGENT_LINKS } from "@/utility/mcp-utils";
 
 /**
  * New Agent: create an agent from the agent form, or upload one, then open it
- * in its editor.
+ * in its editor; or connect an external agent, for those who may.
  */
 export const CreateAgentPage = () => {
 	const { t } = useTranslation(["agent", "common"]);
@@ -43,6 +53,13 @@ export const CreateAgentPage = () => {
 	const { run: runPixel } = useSessionInsight();
 	const [isUploadOpen, setIsUploadOpen] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
+	const [source, setSource] = useState<AgentSource>("build");
+	const isAdmin = useSession((state) => state.user?.isAdmin === true);
+	const isExternalAdminOnly = useConfig((state) =>
+		state.isExternalAgentAdminOnly(),
+	);
+	const canConnect = isAdmin || !isExternalAdminOnly;
+	const isConnecting = canConnect && source === "connect";
 	const [hasTriedCreate, setHasTriedCreate] = useState(false);
 	const [formValues, setFormValues] = useState<AgentFormValues>(
 		AGENT_FORM_DEFAULT_VALUES,
@@ -143,8 +160,16 @@ export const CreateAgentPage = () => {
 					}
 				/>
 
-				{formOptions.status === "INITIAL" ||
-				formOptions.status === "LOADING" ? (
+				{canConnect ? (
+					<AgentSourceChoice value={source} onChange={setSource} />
+				) : null}
+
+				{isConnecting ? (
+					<NewExternalAgentForm
+						onCreated={(agentId) => navigate(`/agent/${agentId}`)}
+					/>
+				) : formOptions.status === "INITIAL" ||
+					formOptions.status === "LOADING" ? (
 					<div className="flex w-full items-center justify-center py-12">
 						<Spinner />
 					</div>
@@ -165,15 +190,17 @@ export const CreateAgentPage = () => {
 					/>
 				)}
 
-				<ImportActions>
-					<Button
-						type="button"
-						onClick={onCreate}
-						disabled={!formValues.name.trim() || isLoading}
-					>
-						{t("common:buttons.create")}
-					</Button>
-				</ImportActions>
+				{isConnecting ? null : (
+					<ImportActions>
+						<Button
+							type="button"
+							onClick={onCreate}
+							disabled={!formValues.name.trim() || isLoading}
+						>
+							{t("common:buttons.create")}
+						</Button>
+					</ImportActions>
+				)}
 				{isLoading && <Progress value={null} className="h-1" />}
 				{isUploadOpen && (
 					<UploadProjectDialog

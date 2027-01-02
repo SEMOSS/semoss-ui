@@ -23,6 +23,8 @@ export type AgentWorkspace = {
 	mcp: (MCPConfig & { display_name?: string; description?: string })[];
 	skills: (SkillConfig & { description?: string })[];
 	prompts: { id: string; name: string; type: string }[];
+	/** Whether the agent runs outside this platform, with its own model. */
+	external_agent?: boolean;
 	known_hook_kinds?: string[];
 	default_tools?: AgentDefaultTool[];
 	config_json?: {

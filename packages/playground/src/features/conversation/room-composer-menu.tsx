@@ -49,6 +49,8 @@ export function RoomComposerMenu({
 	isDefaultAgent,
 }: RoomComposerMenuProps) {
 	const { t } = useTranslation("room");
+	// an external agent has its own knowledge and tools and takes only text
+	const isExternalAgent = options.workspace?.external_agent === true;
 	const close = () => onOpenChange(false);
 	const openPicker = (tab: MCPOverlayTab) => {
 		onOpenMcpOverlay(tab);
@@ -63,28 +65,32 @@ export function RoomComposerMenu({
 			: t("menuWorkspace.selectAgent");
 	return (
 		<>
-			<RoomInputMenuUpload disabled={disabled} onSelect={close} />
-			<RoomInputMenuMCP
-				type="KNOWLEDGE"
-				options={options}
-				disabled={disabled}
-				onSelect={() => openPicker("KNOWLEDGE")}
-			/>
-			<RoomInputMenuMCP
-				type="TOOLBOX"
-				options={options}
-				disabled={disabled}
-				onSelect={() => openPicker("TOOLBOX")}
-			/>
-			<RoomSkillsMenuItem
-				options={options}
-				disabled={disabled}
-				onSelect={() => openPicker("SKILLS")}
-			/>
+			{!isExternalAgent && (
+				<>
+					<RoomInputMenuUpload disabled={disabled} onSelect={close} />
+					<RoomInputMenuMCP
+						type="KNOWLEDGE"
+						options={options}
+						disabled={disabled}
+						onSelect={() => openPicker("KNOWLEDGE")}
+					/>
+					<RoomInputMenuMCP
+						type="TOOLBOX"
+						options={options}
+						disabled={disabled}
+						onSelect={() => openPicker("TOOLBOX")}
+					/>
+					<RoomSkillsMenuItem
+						options={options}
+						disabled={disabled}
+						onSelect={() => openPicker("SKILLS")}
+					/>
+				</>
+			)}
 			{agentEditable && (
 				<>
-					<DropdownMenuSeparator />
-					{canChooseMode && (
+					{!isExternalAgent && <DropdownMenuSeparator />}
+					{canChooseMode && !isExternalAgent && (
 						<DropdownMenuRadioGroup
 							aria-label={`${t("modes.ask")} / ${t("modes.agent")}`}
 							value={mode === "agent" ? "agent" : "chat"}
@@ -113,7 +119,9 @@ export function RoomComposerMenu({
 							</DropdownMenuRadioItem>
 						</DropdownMenuRadioGroup>
 					)}
-					{canChooseMode && <DropdownMenuSeparator />}
+					{canChooseMode && !isExternalAgent && (
+						<DropdownMenuSeparator />
+					)}
 					<DropdownMenuItem
 						disabled={disabled}
 						onClick={() => openPicker("AGENT")}

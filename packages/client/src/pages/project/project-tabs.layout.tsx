@@ -23,6 +23,7 @@ import { ProjectAccessRequestButton } from "@/components/project/project-access-
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
 import { CatalogTabHeader } from "@/features/catalog/catalog-tab-header";
+import { ExternalAgentBadge } from "@/features/external-agent/external-agent-badge";
 import { MyAccessRequestNotice } from "@/features/my-access-request/my-access-request-notice";
 import { useMyAccessRequest } from "@/features/my-access-request/use-my-access-request";
 import { ProjectActionsMenu } from "@/features/project-actions/project-actions-menu";
@@ -148,6 +149,11 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 							project.project_display_name ||
 							project.project_name ||
 							""
+						}
+						nameAddon={
+							project.external_agent ? (
+								<ExternalAgentBadge />
+							) : undefined
 						}
 						id={project.project_id}
 						copyLabel="Copy ID"

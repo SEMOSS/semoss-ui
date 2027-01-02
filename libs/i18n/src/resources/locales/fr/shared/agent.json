@@ -373,5 +373,55 @@
 	},
 	"toolGroups": {
 		"builtIn": "Intégrés"
+	},
+	"external": {
+		"badge": "Externe",
+		"choice": {
+			"label": "Comment voulez-vous ajouter l'agent ?",
+			"build": "Créer un agent ici",
+			"buildHint": "Choisissez ses instructions, ses connaissances et ses outils.",
+			"connect": "Connecter un agent externe",
+			"connectHint": "Utilisez un agent qui s'exécute ailleurs, via A2A."
+		},
+		"connection": {
+			"title": "Connexion",
+			"description": "Où se trouve l'agent et comment s'y connecter.",
+			"address": "Adresse",
+			"addressHint": "L'adresse web de l'agent ou celle de sa carte d'agent.",
+			"signIn": "Authentification",
+			"none": "Aucune",
+			"bearer": "Jeton Bearer",
+			"apiKey": "Clé API",
+			"header": "Nom de l'en-tête",
+			"token": "Jeton",
+			"key": "Clé API",
+			"keep": "Laissez vide pour conserver la valeur enregistrée.",
+			"show": "Afficher",
+			"hide": "Masquer",
+			"test": "Tester la connexion",
+			"testing": "Test en cours...",
+			"found": "Connecté à {{name}}",
+			"version": "Version {{version}}",
+			"by": "Par {{provider}}",
+			"skills": "Compétences : {{skills}}",
+			"failed": "Connexion impossible",
+			"adminOnly": "Seul un administrateur peut modifier l'adresse.",
+			"ownerOnly": "Seul un propriétaire peut modifier la connexion."
+		},
+		"details": {
+			"title": "Détails",
+			"description": "Comment cet agent apparaît dans le catalogue.",
+			"name": "Nom"
+		},
+		"create": "Connecter",
+		"save": "Enregistrer",
+		"saved": "Connexion enregistrée",
+		"loadError": "La connexion n'a pas pu être chargée.",
+		"saveError": "La connexion n'a pas pu être enregistrée.",
+		"about": "Cet agent s'exécute en dehors de cette plateforme et conserve son propre modèle et ses outils. Discutez avec lui dans le Playground.",
+		"edit": "Modifier",
+		"ownTools": "Il utilise son propre modèle, ses connaissances et ses outils.",
+		"chat": "Discuter",
+		"textOnly": "Cet agent n'accepte que du texte : aucun fichier ne peut être joint."
 	}
 }
