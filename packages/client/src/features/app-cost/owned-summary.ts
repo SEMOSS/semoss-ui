@@ -45,6 +45,28 @@ export interface OwnedResource extends UsageFigures {
 	kind: string;
 }
 
+/** How long a model took to answer, over the responses that logged a time. */
+export interface ModelLatency {
+	/** Responses that logged a time. */
+	knownResponses: number;
+	/** Null when none logged one, or too few did for the plugin to show a typical value. */
+	medianMs: number | null;
+	p95Ms: number | null;
+}
+
+/** One model's use in one application, summed over everyone; never a user or a single call. */
+export interface OwnedModel {
+	modelId: string;
+	label: string;
+	responses: number;
+	/** Null when no response had its request logged; otherwise a lower bound, not a total. */
+	inputTokens: number | null;
+	outputTokens: number | null;
+	/** Responses missing an input or an output count, so the sums above may be lower. */
+	responsesWithoutTokens: number;
+	latency: ModelLatency;
+}
+
 export interface OwnedApplication {
 	applicationId: string;
 	label: string;
@@ -54,6 +76,10 @@ export interface OwnedApplication {
 	resources: OwnedResource[];
 	totalResources: number;
 	resourcesTruncated: boolean;
+	/** Empty when the plugin is older than the model figures or the app used no model. */
+	models: OwnedModel[];
+	totalModels: number;
+	modelsTruncated: boolean;
 }
 
 export interface OwnedSummary {
@@ -85,6 +111,32 @@ function figures(raw: Record<string, unknown>): UsageFigures {
 	};
 }
 
+/** A count the plugin may leave out because nobody reported it: null, never zero. */
+function knownCount(value: unknown, what: string): number | null {
+	return value === null ? null : count(value, what);
+}
+
+function parseModel(item: unknown): OwnedModel {
+	const model = record(item, "model");
+	const latency = record(model.latency, "latency");
+	return {
+		modelId: text(model.model_id, "model id"),
+		label: text(model.label, "model name"),
+		responses: count(model.responses, "response count"),
+		inputTokens: knownCount(model.input_tokens, "input token count"),
+		outputTokens: knownCount(model.output_tokens, "output token count"),
+		responsesWithoutTokens: count(
+			model.responses_without_tokens,
+			"missing token count",
+		),
+		latency: {
+			knownResponses: count(latency.known_responses, "latency count"),
+			medianMs: dollars(latency.median_ms, "median latency"),
+			p95Ms: dollars(latency.p95_ms, "95th percentile latency"),
+		},
+	};
+}
+
 /** Checks a response body field by field; anything unexpected is refused, never guessed at. */
 export function parseOwnedSummary(body: unknown): OwnedSummary {
 	const root = record(body, "answer");
@@ -111,6 +163,24 @@ export function parseOwnedSummary(body: unknown): OwnedSummary {
 					application.resources_truncated,
 					"truncation flag",
 				),
+				// An older plugin has no model figures: none is shown, and nothing is refused.
+				models:
+					application.models === undefined
+						? []
+						: list(application.models, "model list").map(
+								parseModel,
+							),
+				totalModels:
+					application.total_models === undefined
+						? 0
+						: count(application.total_models, "model count"),
+				modelsTruncated:
+					application.models_truncated === undefined
+						? false
+						: flag(
+								application.models_truncated,
+								"model truncation flag",
+							),
 				days: list(application.days, "day list").map((item) => {
 					const day = record(item, "day");
 					return {

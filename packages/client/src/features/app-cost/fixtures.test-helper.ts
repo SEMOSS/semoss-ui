@@ -59,6 +59,20 @@ export function ownedBody(
 	};
 }
 
+/** One model in an application's `models`, as the plugin's `GET /platform/owned/summary` sends it. */
+export const modelUse = (
+	over: Record<string, unknown> = {},
+): Record<string, unknown> => ({
+	model_id: "model-1",
+	label: "Fast model",
+	responses: 12,
+	input_tokens: 1500,
+	output_tokens: 2400,
+	responses_without_tokens: 0,
+	latency: { known_responses: 12, median_ms: "350.00", p95_ms: "1240.50" },
+	...over,
+});
+
 /** One application's state in the plugin's `GET /platform/owned/budgets`, for tests. */
 export function budgetState(
 	over: Record<string, unknown> = {},

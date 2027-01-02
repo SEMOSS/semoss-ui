@@ -28,6 +28,7 @@ import {
 import { lastClosedDays } from "../enterprise-usage/cost-summary";
 import { AppBudgetCard } from "./app-budget-card";
 import { AppCsvDownload } from "./app-csv-download";
+import { AppModelUsage } from "./app-model-usage";
 import { AppMonthSoFar } from "./app-month-so-far";
 import { AppPeriodChange } from "./app-period-change";
 import {
@@ -420,6 +421,7 @@ function Application({
 					</Table>
 				</div>
 			)}
+			<AppModelUsage application={application} />
 			{application.resourcesTruncated && (
 				<Muted className="block text-xs">
 					This app used more resources than the plugin lists

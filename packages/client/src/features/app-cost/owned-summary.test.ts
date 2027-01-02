@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { figures, ownedBody } from "./fixtures.test-helper";
+import { figures, modelUse, ownedBody } from "./fixtures.test-helper";
 import { loadOwnedSummary, parseOwnedSummary } from "./owned-summary";
 
 afterEach(() => vi.restoreAllMocks());
@@ -31,6 +31,92 @@ describe("parseOwnedSummary", () => {
 			label: "Fast model",
 			kind: "model",
 		});
+	});
+
+	it("reads each model's tokens and latency, and keeps a missing count null, never zero", () => {
+		const body = ownedBody({
+			application: {
+				models: [
+					modelUse(),
+					modelUse({
+						model_id: "quiet",
+						label: "Quiet model",
+						input_tokens: null,
+						output_tokens: null,
+						responses_without_tokens: 3,
+						latency: {
+							known_responses: 0,
+							median_ms: null,
+							p95_ms: null,
+						},
+					}),
+				],
+				total_models: 2,
+				models_truncated: false,
+			},
+		});
+		const application = parseOwnedSummary(body).applications[0];
+		expect(application?.models[0]).toEqual({
+			modelId: "model-1",
+			label: "Fast model",
+			responses: 12,
+			inputTokens: 1500,
+			outputTokens: 2400,
+			responsesWithoutTokens: 0,
+			latency: { knownResponses: 12, medianMs: 350, p95Ms: 1240.5 },
+		});
+		expect(application?.models[1]).toMatchObject({
+			inputTokens: null,
+			outputTokens: null,
+			responsesWithoutTokens: 3,
+			latency: { knownResponses: 0, medianMs: null, p95Ms: null },
+		});
+		expect(application).toMatchObject({
+			totalModels: 2,
+			modelsTruncated: false,
+		});
+	});
+
+	it("accepts a plugin that is older than the model figures, and shows no model", () => {
+		const application = parseOwnedSummary(ownedBody()).applications[0];
+		expect(application?.models).toEqual([]);
+		expect(application?.totalModels).toBe(0);
+		expect(application?.modelsTruncated).toBe(false);
+	});
+
+	it.each([
+		["a model list that is not a list", { models: "none" }],
+		["a model with no latency", { models: [modelUse({ latency: null })] }],
+		[
+			"a token count that is a string",
+			{ models: [modelUse({ input_tokens: "9" })] },
+		],
+		[
+			"a negative token count",
+			{ models: [modelUse({ output_tokens: -1 })] },
+		],
+		[
+			"a latency that is not numeric",
+			{
+				models: [
+					modelUse({
+						latency: {
+							known_responses: 1,
+							median_ms: "fast",
+							p95_ms: null,
+						},
+					}),
+				],
+			},
+		],
+		[
+			"a model truncation flag that is not a flag",
+			{ models_truncated: "no" },
+		],
+	])("refuses %s", (_name, application) => {
+		expect(() => parseOwnedSummary(ownedBody({ application }))).toThrow(
+			/cost plugin/,
+		);
 	});
 
 	it("accepts a resource with no id", () => {

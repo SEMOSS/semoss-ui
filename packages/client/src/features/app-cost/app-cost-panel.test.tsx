@@ -4,10 +4,17 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppCostPanel } from "./app-cost-panel";
-import { budgetsBody, figures, ownedBody } from "./fixtures.test-helper";
+import { formatLatency } from "./app-model-usage";
+import {
+	budgetsBody,
+	figures,
+	modelUse,
+	ownedBody,
+} from "./fixtures.test-helper";
 
 vi.mock("echarts/core", () => ({
 	use: vi.fn(),
@@ -94,6 +101,112 @@ describe("AppCostPanel", () => {
 			screen.getByText(/Only Completed Days Are Shown/),
 		).toBeInTheDocument();
 		expect(screen.getByText("Fast model")).toBeInTheDocument();
+	});
+
+	it("shows each model's tokens and typical latency, summed over everyone", async () => {
+		serve(
+			ownedBody({
+				application: {
+					models: [
+						modelUse(),
+						modelUse({
+							model_id: "slow",
+							label: "Slow model",
+							input_tokens: null,
+							output_tokens: 90,
+							responses_without_tokens: 4,
+							latency: {
+								known_responses: 3,
+								median_ms: null,
+								p95_ms: null,
+							},
+						}),
+						modelUse({
+							model_id: "quiet",
+							label: "Quiet model",
+							output_tokens: null,
+							responses_without_tokens: 1,
+							latency: {
+								known_responses: 0,
+								median_ms: null,
+								p95_ms: null,
+							},
+						}),
+						modelUse({
+							model_id: "long",
+							label: "Long model",
+							latency: {
+								known_responses: 9,
+								median_ms: "2500.00",
+								p95_ms: "12000.00",
+							},
+						}),
+					],
+					total_models: 4,
+				},
+			}),
+		);
+		const view = mount();
+		expect(
+			await screen.findByRole("heading", { name: "Models" }),
+		).toBeInTheDocument();
+		// the Resources table lists the same model labels, so read only the Models table
+		const models = screen.getByRole("heading", { name: "Models" })
+			.parentElement as HTMLElement;
+		const rows = within(models)
+			.getAllByRole("row")
+			.map((row) => row.textContent ?? "");
+		const fast = rows.find((row) => row.startsWith("Fast model"));
+		expect(fast).toBe("Fast model121,5002,400350 ms1.24 s");
+		// a typical latency the plugin withheld is said to be withheld, not zero
+		const slow = rows.find((row) => row.startsWith("Slow model"));
+		expect(slow).toContain("Unavailable");
+		expect(slow).toContain("90");
+		expect(slow?.match(/Too Few Responses/g)).toHaveLength(2);
+		// nobody logged a latency or an output count: unavailable, never 0
+		const quiet = rows.find((row) => row.startsWith("Quiet model"));
+		expect(quiet).toContain("Unavailable");
+		expect(quiet?.match(/Unavailable/g)).toHaveLength(3);
+		expect(quiet).not.toMatch(/\b0\b/);
+		expect(rows.find((row) => row.startsWith("Long model"))).toContain(
+			"2.50 s12.00 s",
+		);
+		expect(
+			screen.getByText(/5 Responses Have No Token Count/),
+		).toBeInTheDocument();
+		expect(view.container.textContent).not.toMatch(/alice|bob|user id/i);
+	});
+
+	it("writes a latency in the unit a person reads, without a 1,000 ms", () => {
+		expect(formatLatency(0.4)).toBe("0 ms");
+		expect(formatLatency(850)).toBe("850 ms");
+		expect(formatLatency(999.6)).toBe("1.00 s");
+		expect(formatLatency(1240.5)).toBe("1.24 s");
+	});
+
+	it("draws no Models table when the plugin sent none or the app used no model", async () => {
+		serve(ownedBody());
+		mount();
+		await screen.findByText("Fast model");
+		expect(
+			screen.queryByRole("heading", { name: "Models" }),
+		).not.toBeInTheDocument();
+	});
+
+	it("says when the plugin lists only some of the models", async () => {
+		serve(
+			ownedBody({
+				application: {
+					models: [modelUse()],
+					total_models: 3,
+					models_truncated: true,
+				},
+			}),
+		);
+		mount();
+		expect(
+			await screen.findByText(/Showing 1 Of 3 Models/),
+		).toBeInTheDocument();
 	});
 
 	it("never names a user or lists a request", async () => {
