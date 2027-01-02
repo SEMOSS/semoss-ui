@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { formatUsd } from "../enterprise-usage/cloud-trend-chart";
 import {
 	changeBetween,
 	daysIn,
 	daysInMonthOf,
+	describeChange,
 	monthEndPace,
 	monthSoFar,
 	previousWindow,
@@ -58,6 +60,35 @@ describe("owned-periods", () => {
 		expect(down).toMatchObject({ kind: "down", deltaUsd: -5 });
 		expect(down.kind === "down" && down.percent).toBeCloseTo(50);
 		expect(changeBetween(0, 10)).toMatchObject({ kind: "down" });
+	});
+
+	it("does not call a move up or down when the amount would read as zero", () => {
+		// formatUsd keeps four decimals under a dollar, so only a move below $0.00005 reads as $0.00.
+		const tiny = changeBetween(5.00003, 5);
+		expect(tiny.kind).toBe("up");
+		expect(describeChange(tiny, formatUsd)).toBe(
+			"No Change (Too Small To Show)",
+		);
+		expect(describeChange(changeBetween(5, 5.00003), formatUsd)).toBe(
+			"No Change (Too Small To Show)",
+		);
+		// A visible amount keeps its direction, even under a cent or under a tenth of a percent.
+		expect(describeChange(changeBetween(0.0002, 0.0001), formatUsd)).toBe(
+			"Up $0.0001 (100.0%)",
+		);
+		expect(describeChange(changeBetween(0.5, 1), formatUsd)).toBe(
+			"Down $0.50 (50.0%)",
+		);
+		expect(describeChange(changeBetween(1000.01, 1000), formatUsd)).toBe(
+			"Up $0.01 (0.0%)",
+		);
+		expect(describeChange(changeBetween(5, 5), formatUsd)).toBe(
+			"No Change",
+		);
+		// Counts are whole numbers, so a change of one is never hidden.
+		expect(describeChange(changeBetween(5, 4), String)).toBe(
+			"Up 1 (25.0%)",
+		);
 	});
 
 	it("suggests a month at the recent pace, rounded up, or nothing", () => {

@@ -103,11 +103,21 @@ export function suggestedMonthly(
 	return Math.ceil((knownUsd / days) * 30 * 100) / 100;
 }
 
-/** A change in words; `format` writes an amount, so the same words serve dollars and counts. */
+/**
+ * A change in words; `format` writes an amount, so the same words serve dollars and counts. A move
+ * that `format` would write as zero (under $0.00005 in dollars) is not called up or
+ * down, because "Down $0.00 (0.0%)" says nothing the reader can check.
+ */
 export function describeChange(
 	change: Change,
 	format: (amount: number) => string,
 ): string {
+	if (
+		(change.kind === "up" || change.kind === "down") &&
+		format(Math.abs(change.deltaUsd)) === format(0)
+	) {
+		return "No Change (Too Small To Show)";
+	}
 	switch (change.kind) {
 		case "unavailable":
 			return "Not Comparable: An Amount Is Unavailable";
