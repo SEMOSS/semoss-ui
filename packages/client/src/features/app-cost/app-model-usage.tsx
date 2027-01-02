@@ -50,9 +50,11 @@ export function AppModelUsage({
 	return (
 		<div className="min-w-0 space-y-1">
 			<H4 className="text-sm">Models</H4>
+			{/* Six columns do not fit the settings pane beside the file tree and the assistant, so
+			    the table scrolls sideways inside its own box instead of being cut off. */}
 			<Table
-				wrapperClassName="overflow-visible"
-				className="text-xs [&_td]:py-1 [&_th]:h-8"
+				wrapperClassName="overflow-x-auto"
+				className="min-w-[40rem] text-xs [&_td]:py-1 [&_th]:h-8"
 			>
 				<TableHeader>
 					<TableRow>

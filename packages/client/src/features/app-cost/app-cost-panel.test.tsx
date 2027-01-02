@@ -184,6 +184,21 @@ describe("AppCostPanel", () => {
 		expect(formatLatency(1240.5)).toBe("1.24 s");
 	});
 
+	it("lets the six-column Models table scroll sideways instead of being cut off", async () => {
+		serve(
+			ownedBody({
+				application: { models: [modelUse()], total_models: 1 },
+			}),
+		);
+		mount();
+		const heading = await screen.findByRole("heading", { name: "Models" });
+		const table = within(heading.parentElement as HTMLElement).getByRole(
+			"table",
+		);
+		expect(table.parentElement?.className).toContain("overflow-x-auto");
+		expect(table.className).toContain("min-w-");
+	});
+
 	it("draws no Models table when the plugin sent none or the app used no model", async () => {
 		serve(ownedBody());
 		mount();
