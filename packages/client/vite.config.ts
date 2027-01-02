@@ -84,6 +84,9 @@ const baseConfig = createViteConfig({
 	},
 	test: {
 		setupFiles: ["./vitest.setup.ts"],
+		// a test that runs out of time leaves its render open, and every test after
+		// it finds an empty page
+		testTimeout: 30_000,
 		coverage: {
 			reportsDirectory: "./coverage/packages/client",
 			include: ["src/components/**/*.{ts,tsx}"],

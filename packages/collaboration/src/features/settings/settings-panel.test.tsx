@@ -261,21 +261,28 @@ it("keeps rule and filing drafts across categories, validates thresholds, and sa
 	expect(value).toHaveValue("private@example.invalid");
 	expect(ask).toHaveValue(84);
 	await user.click(screen.getByRole("button", { name: "Save preferences" }));
-	expect(ask).toHaveAccessibleDescription(
-		"Ask threshold must be at least five points below filing threshold.",
+	// a save checks the form first, so what it does shows a moment later
+	await waitFor(() =>
+		expect(ask).toHaveAccessibleDescription(
+			"Ask threshold must be at least five points below filing threshold.",
+		),
 	);
 	expect(onChange).not.toHaveBeenCalled();
 	await user.clear(ask);
 	await user.type(ask, "45");
 	await user.click(screen.getByRole("button", { name: "Save preferences" }));
-	expect(onChange.mock.lastCall?.[0].next.settings.askAt).toBe(45);
+	await waitFor(() =>
+		expect(onChange.mock.lastCall?.[0].next.settings.askAt).toBe(45),
+	);
 	await user.click(screen.getByRole("button", { name: "Add rule" }));
-	expect(onChange.mock.lastCall?.[0].next.rules).toEqual([
-		expect.objectContaining({
-			value: "private@example.invalid",
-			kind: "never_sender",
-		}),
-	]);
+	await waitFor(() =>
+		expect(onChange.mock.lastCall?.[0].next.rules).toEqual([
+			expect.objectContaining({
+				value: "private@example.invalid",
+				kind: "never_sender",
+			}),
+		]),
+	);
 	await user.click(
 		screen.getByRole("button", {
 			name: "Remove sender rule private@example.invalid",

@@ -582,7 +582,9 @@ test("a pending agent stays selected in Chat, and removing it ignores its late r
 	expect(mocks.createRoom).not.toHaveBeenCalled();
 	mocks.workspaceStatus = "ERROR";
 	fireEvent.click(screen.getByRole("button", { name: "Add local" }));
-	fireEvent.click(screen.getByRole("button", { name: "room:studio.retry" }));
+	fireEvent.click(
+		await screen.findByRole("button", { name: "room:studio.retry" }),
+	);
 	expect(mocks.refreshWorkspace).toHaveBeenCalledTimes(1);
 	fireEvent.click(screen.getByRole("button", { name: "Save default" }));
 	mocks.workspaceStatus = "SUCCESS";
@@ -819,7 +821,9 @@ test("Retry after a failed preparation reopens the Workspace in the prepared roo
 		screen.getByRole("button", { name: "studio.openWorkspace" }),
 	);
 	await screen.findByRole("alert");
-	fireEvent.click(screen.getByRole("button", { name: "room:studio.retry" }));
+	fireEvent.click(
+		await screen.findByRole("button", { name: "room:studio.retry" }),
+	);
 	await screen.findByRole("tab", { name: "room:workspacePlaces.files" });
 	expect(room.sidebar.isOpen).toBe(true);
 	expect(mocks.createEmptyRoom).toHaveBeenCalledTimes(2);
@@ -883,7 +887,9 @@ test("failed preparation keeps draft settings usable, and Retry reopens Settings
 		target: { value: "Keep after retry" },
 	});
 	mocks.createEmptyRoom.mockResolvedValueOnce(room);
-	fireEvent.click(screen.getByRole("button", { name: "room:studio.retry" }));
+	fireEvent.click(
+		await screen.findByRole("button", { name: "room:studio.retry" }),
+	);
 	await screen.findByRole("tab", { name: "room:workspacePlaces.files" });
 	expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 	expect(

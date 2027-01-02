@@ -847,6 +847,7 @@ test("when the agent decides the mode, new chats pick a saved agent, Default Age
 			name: "menuWorkspace.selectAgent",
 		}),
 	);
+	// the picker opens once the menu has closed
 	const picker = await screen.findByRole("dialog", { name: "AGENT" });
 	expect(picker).toHaveAttribute("data-agent-mode", "false");
 	expect(picker).toHaveAttribute("data-default-agent", "false");
