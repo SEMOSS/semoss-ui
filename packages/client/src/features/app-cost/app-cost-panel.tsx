@@ -374,9 +374,11 @@ function Application({
 			{application.resources.length > 0 && (
 				<div className="min-w-0 space-y-1">
 					<H4 className="text-sm">Resources</H4>
+					{/* Six columns do not fit the settings pane beside the file tree and the
+					    assistant, so the table scrolls sideways instead of cutting off the last one. */}
 					<Table
-						wrapperClassName="overflow-visible"
-						className="text-xs [&_td]:py-1 [&_th]:h-8"
+						wrapperClassName="overflow-x-auto"
+						className="min-w-[40rem] text-xs [&_td]:py-1 [&_th]:h-8"
 					>
 						<TableHeader>
 							<TableRow>

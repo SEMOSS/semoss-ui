@@ -199,6 +199,24 @@ describe("AppCostPanel", () => {
 		expect(table.className).toContain("min-w-");
 	});
 
+	it("lets the six-column Resources table scroll sideways instead of cutting off its last column", async () => {
+		serve(ownedBody());
+		mount();
+		const heading = await screen.findByRole("heading", {
+			name: "Resources",
+		});
+		const table = within(heading.parentElement as HTMLElement).getByRole(
+			"table",
+		);
+		expect(table.parentElement?.className).toContain("overflow-x-auto");
+		expect(table.className).toContain("min-w-");
+		expect(
+			within(table).getByRole("columnheader", {
+				name: "Without A Price",
+			}),
+		).toBeInTheDocument();
+	});
+
 	it("draws no Models table when the plugin sent none or the app used no model", async () => {
 		serve(ownedBody());
 		mount();
